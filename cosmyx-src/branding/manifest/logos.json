@@ -4,6 +4,7 @@
   "rows": [
     {
       "dest": "resources/Icon.icns",
+      "src": "overlay/resources/Icon.icns",
       "usage": "macOS app bundle icon (src/CMakeLists.txt MACOSX_BUNDLE_ICON_FILE)"
     },
     {
@@ -12,6 +13,7 @@
     },
     {
       "dest": "resources/images/OrcaSlicer-mac_256px.ico",
+      "src": "overlay/resources/images/OrcaSlicer-mac_256px.ico",
       "usage": "macOS main frame icon (MainFrame.cpp)"
     },
     {
@@ -20,18 +22,22 @@
     },
     {
       "dest": "resources/images/OrcaSlicer.ico",
+      "src": "overlay/resources/images/OrcaSlicer.ico",
       "usage": "Windows executable and installer icon (OrcaSlicer.rc.in, CPack/NSIS)"
     },
     {
       "dest": "resources/images/OrcaSlicer.png",
+      "src": "overlay/resources/images/OrcaSlicer.png",
       "usage": "Linux desktop integration (DesktopIntegrationDialog.cpp)"
     },
     {
       "dest": "resources/images/OrcaSlicer.svg",
+      "src": "overlay/resources/images/OrcaSlicer.svg",
       "usage": "app logo: release notes, update and message dialogs, Flatpak icon"
     },
     {
       "dest": "resources/images/OrcaSlicerTitle.ico",
+      "src": "overlay/resources/images/OrcaSlicerTitle.ico",
       "usage": "Windows dialog title icon (AMSDryControl, AmsMappingPopup, DeviceErrorDialog, SafetyOptionsDialog)"
     },
     {
@@ -40,6 +46,7 @@
     },
     {
       "dest": "resources/images/OrcaSlicer_128px.png",
+      "src": "overlay/resources/images/OrcaSlicer_128px.png",
       "usage": "main frame icon (MainFrame.cpp); Linux hicolor 128"
     },
     {
@@ -52,6 +59,7 @@
     },
     {
       "dest": "resources/images/OrcaSlicer_192px.png",
+      "src": "overlay/resources/images/OrcaSlicer_192px.png",
       "usage": "About dialog, system info dialog; Linux hicolor 192"
     },
     {
@@ -64,6 +72,7 @@
     },
     {
       "dest": "resources/images/OrcaSlicer_32px.png",
+      "src": "overlay/resources/images/OrcaSlicer_32px.png",
       "usage": "Linux hicolor 32 (CMakeLists.txt)"
     },
     {
@@ -72,10 +81,12 @@
     },
     {
       "dest": "resources/images/OrcaSlicer_about.svg",
+      "src": "overlay/resources/images/OrcaSlicer_about.svg",
       "usage": "About dialog banner, light (AboutDialog.cpp)"
     },
     {
       "dest": "resources/images/OrcaSlicer_about_dark.svg",
+      "src": "overlay/resources/images/OrcaSlicer_about_dark.svg",
       "usage": "About dialog banner, dark (AboutDialog.cpp)"
     },
     {
@@ -108,10 +119,12 @@
     },
     {
       "dest": "resources/images/splash_logo.svg",
+      "src": "overlay/resources/images/splash_logo.svg",
       "usage": "splash screen, light (GUI_App.cpp, 480x480 canvas)"
     },
     {
       "dest": "resources/images/splash_logo_dark.svg",
+      "src": "overlay/resources/images/splash_logo_dark.svg",
       "usage": "splash screen, dark (GUI_App.cpp, 480x480 canvas)"
     },
     {
@@ -132,18 +145,22 @@
     },
     {
       "dest": "scripts/msix/assets/Square150x150Logo.png",
+      "src": "overlay/scripts/msix/assets/Square150x150Logo.png",
       "usage": "MSIX tile (AppxManifest.xml)"
     },
     {
       "dest": "scripts/msix/assets/Square44x44Logo.png",
+      "src": "overlay/scripts/msix/assets/Square44x44Logo.png",
       "usage": "MSIX small tile (AppxManifest.xml)"
     },
     {
       "dest": "scripts/msix/assets/Square44x44Logo.targetsize-44_altform-unplated.png",
+      "src": "overlay/scripts/msix/assets/Square44x44Logo.targetsize-44_altform-unplated.png",
       "usage": "MSIX taskbar icon (AppxManifest.xml)"
     },
     {
       "dest": "scripts/msix/assets/StoreLogo.png",
+      "src": "overlay/scripts/msix/assets/StoreLogo.png",
       "usage": "MSIX store logo (AppxManifest.xml)"
     }
   ]
