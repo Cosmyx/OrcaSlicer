@@ -36,6 +36,9 @@ here; see the upstream release notes.
   test leg, the flatpak one included), this changelog, the decision
   register under `wiki/decisions/`, the justfile and the Cosmyx checks
   workflow. Pull request: https://github.com/Cosmyx/OrcaSlicer/pull/86. Decisions: 0001, 0002, 0003, 0004.
+  `resources/cosmyx` and `resources/info` folders the suite reads), this
+  changelog, the decision register under `wiki/decisions/`, the justfile and
+  the Cosmyx checks workflow. Pull request: https://github.com/Cosmyx/OrcaSlicer/pull/86. Decisions: 0001, 0002, 0003, 0004, 0005.
 
 ### libslic3r
 
