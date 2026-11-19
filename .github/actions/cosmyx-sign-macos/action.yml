@@ -1,8 +1,9 @@
-# Cosmyx macOS signing: Developer ID signing, notarisation and stapling of the universal
-# build (wiki/cosmyx/macos-signing.md, decisions 0150-0158).
-# build_orca.yml calls it once, from its "# Cosmyx" step after "Create DMG without notary":
-# it signs every .app of build/universal/OrcaSlicer inside out, notarises and staples it,
-# rebuilds the DMGs under the same names, signs, notarises and staples them, and verifies.
+# Cosmyx macOS signing: Developer ID signing, notarisation and stapling of a macOS build
+# (wiki/cosmyx/macos-signing.md, decisions 0150-0159).
+# build_orca.yml calls it from its "# Cosmyx" step after "Create DMG without notary" for the
+# universal build and for the per-arch DMG of a same-repository pull request (decision 0233);
+# the development build calls it on each per-arch DMG it repacks (apps-dir and arch). It signs every .app of apps-dir inside out, notarises and staples it, rebuilds
+# the DMGs under the same names, signs, notarises and staples them, and verifies.
 # The settings are the repository's seven Apple secrets, passed as inputs because a step's
 # `if:` cannot read secrets. None set: signing is off with a notice. Some set: the step fails
 # and names the missing ones. All set: it signs.
@@ -13,6 +14,14 @@ inputs:
   version:
     description: Build version in the DMG names (build_orca.yml's env.ver).
     required: true
+  arch:
+    description: Architecture in the DMG names, <app>_Mac_<arch>_<version>.dmg (universal, arm64 or x86_64).
+    required: false
+    default: universal
+  apps-dir:
+    description: Folder holding the apps to sign, relative to the workspace or absolute; empty means build/universal/OrcaSlicer.
+    required: false
+    default: ''
   self-hosted:
     description: The SELF_HOSTED variable; non-empty means a self-hosted runner (no pf rule).
     required: false
@@ -145,16 +154,19 @@ runs:
         COSMYX_MAC_APP_PASSWORD: ${{ inputs.app-password }}
         COSMYX_MAC_TEAM_ID: ${{ inputs.team-id }}
         VERSION: ${{ inputs.version }}
+        ARCH: ${{ inputs.arch }}
+        APPS_DIR: ${{ inputs.apps-dir }}
       run: |
         python3 -I "$GITHUB_WORKSPACE/scripts/cosmyx/macos_signing/cli.py" run --root "$GITHUB_WORKSPACE" \
-          --version "$VERSION" --summary "$GITHUB_STEP_SUMMARY" --log-dir "$RUNNER_TEMP/cosmyx-notary-logs" \
+          --version "$VERSION" --arch "$ARCH" ${APPS_DIR:+--apps-dir "$APPS_DIR"} \
+          --summary "$GITHUB_STEP_SUMMARY" --log-dir "$RUNNER_TEMP/cosmyx-notary-logs" \
           --work "$RUNNER_TEMP/cosmyx-notary-work"
 
     - name: Keep the notary logs
       if: failure() && steps.settings.outputs.enabled == 'true'
       uses: actions/upload-artifact@v7
       with:
-        name: cosmyx-notary-log-${{ inputs.version }}
+        name: cosmyx-notary-log-${{ inputs.arch }}-${{ inputs.version }}
         path: ${{ runner.temp }}/cosmyx-notary-logs
         retention-days: 30
         if-no-files-found: ignore

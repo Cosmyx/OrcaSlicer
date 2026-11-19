@@ -1,4 +1,4 @@
-"""Which Windows signing rules apply to a build run (decisions 0098, 0144, 0232).
+"""Which signing rules apply to a build run (decisions 0098, 0144, 0156, 0232, 0233).
 
 The build signs Windows when the 0232 predicate holds: not the upstream
 repository, a "Build all" run, not a pull request, on a release/* branch or a
@@ -17,6 +17,13 @@ secrets, the same for both workflows). The checks mirror the predicate:
   check is an explicit skip that names this decision, never a silent pass.
   The other Windows checks (payload, names, required set) still apply;
 - report: a run of the upstream repository; signatures are reported only.
+
+macOS has its own seven Apple secrets (decision 0151) and no signing quota:
+every build of this repository signs macOS (decision 0233), "Build all" or the
+Cosmyx dev build, any event and branch, MIXED included. `mac_mode` is
+`enforce` or `not-configured` (the same secrets rule), and `report` only for
+the upstream repository and a pull request from a fork, which gets no
+secrets and cannot sign (`MAC_REPORT_REASONS` says which).
 """
 
 from __future__ import annotations
@@ -40,17 +47,27 @@ SIGNING_SECRETS = (
     "AZURE_CLIENT_ID", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID",
     "AZURE_TRUSTED_SIGNING_ENDPOINT", "AZURE_CODE_SIGNING_NAME", "AZURE_CERT_PROFILE_NAME",
 )
+MAC_NOTICE = "macOS signing not configured (0151): reported, not enforced"
+MAC_SIGNING_SECRETS = (
+    "BUILD_CERTIFICATE_BASE64", "P12_PASSWORD", "KEYCHAIN_PASSWORD", "MACOS_CERTIFICATE_ID",
+    "APPLE_DEV_ACCOUNT", "APP_PWD", "TEAM_ID",
+)
+MAC_REPORT_REASONS = {
+    "upstream": "upstream repository, never signed by Cosmyx (decision 0233)",
+    "fork": "pull request from a fork: GitHub gives it no secrets, it cannot sign (decision 0233)",
+}
 SECRET_ENV_PREFIX = "COSMYX_HAS_"
 
 
 def secrets_from_env(env: Mapping[str, str]) -> dict[str, bool]:
     """Which signing secrets are set, from COSMYX_HAS_<SECRET>=true|false (the
     workflow writes `secrets.X != ''` there, never the secret itself)."""
-    return {name: env.get(SECRET_ENV_PREFIX + name, "").strip().lower() == "true" for name in SIGNING_SECRETS}
+    return {name: env.get(SECRET_ENV_PREFIX + name, "").strip().lower() == "true"
+            for name in SIGNING_SECRETS + MAC_SIGNING_SECRETS}
 
 
-def missing_secrets(secrets: Mapping[str, bool]) -> list[str]:
-    return [name for name in SIGNING_SECRETS if not secrets.get(name)]
+def missing_secrets(secrets: Mapping[str, bool], names: tuple[str, ...] = SIGNING_SECRETS) -> list[str]:
+    return [name for name in names if not secrets.get(name)]
 
 
 def workflow_of(run: dict) -> str:
@@ -81,6 +98,28 @@ def mode(repository: str, event: str, head_branch: str, secrets: Mapping[str, bo
 def mode_for_run(run: dict, secrets: Mapping[str, bool]) -> str:
     return mode(run["repository"]["full_name"], run.get("event", ""), run.get("head_branch") or "", secrets,
                 workflow_of(run))
+
+
+def from_fork(run: dict) -> bool:
+    """A pull request whose head is another repository: no secrets, no OIDC."""
+    head = (run.get("head_repository") or {}).get("full_name")
+    return run.get("event") == "pull_request" and head != run["repository"]["full_name"]
+
+
+def mac_report_reason(run: dict) -> str:
+    """Why macOS signatures are only reported for this run, or '' when they are checked."""
+    if run["repository"]["full_name"] == UPSTREAM_REPOSITORY:
+        return MAC_REPORT_REASONS["upstream"]
+    if from_fork(run):
+        return MAC_REPORT_REASONS["fork"]
+    return ""
+
+
+def mac_mode_for_run(run: dict, secrets: Mapping[str, bool]) -> str:
+    """The mode of the macOS checks (decision 0233)."""
+    if mac_report_reason(run):
+        return REPORT
+    return NOT_CONFIGURED if missing_secrets(secrets, MAC_SIGNING_SECRETS) else ENFORCE
 
 
 def exec_ok(run: dict) -> bool:

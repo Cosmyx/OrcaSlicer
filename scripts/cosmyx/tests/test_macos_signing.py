@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -32,16 +32,20 @@ def thin_macho(filetype: int = 2) -> bytes:
     return struct.pack("<IiII", 0xFEEDFACF, 0x0100000C, 0, filetype) + bytes(32)
 
 
-def make_app(root: Path, name: str = "OrcaSlicer") -> Path:
+def make_app(root: Path, name: str = "OrcaSlicer", executable: str | None = None) -> Path:
     """A fake universal-build app: main executable, a dylib, a nested framework,
-    the relocated Python runtime with its link, an object file and a non-Mach-O."""
+    the relocated Python runtime with its link, an object file and a non-Mach-O.
+    The executable is named after the app unless given (CosmoSlice.app keeps
+    the OrcaSlicer executable)."""
+    executable = executable or name
     app = root / "build" / "universal" / "OrcaSlicer" / f"{name}.app"
     contents = app / "Contents"
     (contents / "MacOS").mkdir(parents=True)
     (contents / "Info.plist").write_bytes(b'<?xml version="1.0"?><plist version="1.0"><dict>'
                                           b'<key>CFBundleName</key><string>' + name.encode() + b'</string>'
+                                          b'<key>CFBundleExecutable</key><string>' + executable.encode() + b'</string>'
                                           b'</dict></plist>')
-    (contents / "MacOS" / name).write_bytes(thin_macho())
+    (contents / "MacOS" / executable).write_bytes(thin_macho())
     (contents / "Frameworks").mkdir()
     (contents / "Frameworks" / "libfoo.dylib").write_bytes(thin_macho(6))
     fw = contents / "Frameworks" / "Bar.framework"
@@ -68,11 +72,14 @@ class FakeRunner:
 
     def __init__(self, handlers=None) -> None:
         self.calls: list[list[str]] = []
+        self.inputs: list[tuple[list[str], dict]] = []
         self.handlers = handlers or {}
 
-    def __call__(self, args, **_kwargs):
+    def __call__(self, args, **kwargs):
         args = [str(a) for a in args]
         self.calls.append(args)
+        if "input" in kwargs:
+            self.inputs.append((args, kwargs))
         key = " ".join(args[:3]) if args[0] == "xcrun" else args[0]
         handler = self.handlers.get(key)
         if handler is not None:
@@ -201,6 +208,23 @@ def notary_handlers(wait_answers, submit_answers=None, log=None):
 
 
 class NotarizeTests(TempCase):
+    def test_profile_needs_the_temporary_keychain(self) -> None:
+        runner = FakeRunner()
+        ctx, _ = context(runner)
+        ctx.settings.keychain = ""
+        with self.assertRaises(SigningError) as raised:
+            notarize.notarize(ctx, [self.root / "a.zip"], None)
+        self.assertIn("COSMYX_MAC_KEYCHAIN", str(raised.exception))
+        self.assertEqual(runner.calls, [])
+
+    def test_failed_profile_store_is_redacted(self) -> None:
+        handlers = {"xcrun notarytool store-credentials": lambda a: done(a, 1, "", f"bad {APPLE_ID} {PASSWORD}")}
+        ctx, _ = context(FakeRunner(handlers))
+        with self.assertRaises(SigningError) as raised:
+            notarize.notarize(ctx, [self.root / "a.zip"], None)
+        self.assertNotIn(PASSWORD, str(raised.exception))
+        self.assertNotIn(APPLE_ID, str(raised.exception))
+
     def test_submit_all_then_wait(self) -> None:
         handlers, _ = notary_handlers([])
         runner = FakeRunner(handlers)
@@ -208,12 +232,23 @@ class NotarizeTests(TempCase):
         result = notarize.notarize(ctx, [self.root / "a.zip", self.root / "b.zip"], None)
         self.assertEqual([s.status for s in result], ["Accepted", "Accepted"])
         kinds = [c[2] for c in runner.calls]
-        self.assertEqual(kinds, ["submit", "submit", "wait", "wait"])
-        submit = runner.calls[0]
-        for flag, value in (("--apple-id", APPLE_ID), ("--team-id", TEAM), ("--password", PASSWORD)):
-            self.assertEqual(submit[submit.index(flag) + 1], value)
+        self.assertEqual(kinds, ["store-credentials", "submit", "submit", "wait", "wait"])
+        store = runner.calls[0]
+        self.assertEqual(store[3], notarize.PROFILE)
+        for flag, value in (("--apple-id", APPLE_ID), ("--team-id", TEAM), ("--keychain", "/tmp/k.keychain-db")):
+            self.assertEqual(store[store.index(flag) + 1], value)
+        self.assertNotIn("--password", store)
+        # The password is the answer to the prompt, on stdin, with no terminal.
+        self.assertEqual(len(runner.inputs), 1)
+        self.assertEqual(runner.inputs[0][1]["input"], PASSWORD + "\n")
+        self.assertTrue(runner.inputs[0][1]["start_new_session"])
+        for call in runner.calls[1:]:
+            self.assertEqual(call[call.index("--keychain-profile") + 1], notarize.PROFILE)
+            self.assertEqual(call[call.index("--keychain") + 1], "/tmp/k.keychain-db")
+            self.assertNotIn("--password", call)
+        submit = runner.calls[1]
         self.assertIn("--no-wait", submit)
-        wait = runner.calls[2]
+        wait = runner.calls[3]
         self.assertEqual(wait[wait.index("--timeout") + 1], "40m")
 
     def test_network_errors_are_retried_three_times(self) -> None:
@@ -271,6 +306,11 @@ class DmgTests(TempCase):
         self.assertEqual(dmg.volume_name(app), "OrcaSlicer")
         (app / "Contents" / "Info.plist").write_text("broken", encoding="utf-8")
         self.assertEqual(dmg.volume_name(app), "OrcaSlicer")
+        for damaged in ("<?xml version=\"1.0\"?><plist><dict><key>a</key>",
+                        "<plist><date>x</date></plist>", "<plist><integer>zz</integer></plist>",
+                        "<plist><dict><key>CFBundleName</key><integer>5</integer></dict></plist>"):
+            (app / "Contents" / "Info.plist").write_text(damaged, encoding="utf-8")
+            self.assertEqual(dmg.volume_name(app), "OrcaSlicer", damaged)
 
     def test_build_reuses_upstream_helpers(self) -> None:
         app = make_app(self.root, "OrcaSlicer_profile_validator")
@@ -393,10 +433,13 @@ class CliTests(TempCase):
             self.assertEqual(cli.cmd_run(args, env=self.ENV, run=runner), 0)
         order = [c[2] if c[0] == "xcrun" else c[0] for c in runner.calls
                  if c[0] in ("xcrun", "ditto", "bash") and (c[0] != "xcrun" or c[1] != "stapler" or c[2] == "staple")]
-        # apps: zip x2, submit x2, wait x2, staple x2; dmgs: (ditto + bash) x2, submit x2, wait x2, staple x2
-        self.assertEqual(order[:8], ["ditto", "ditto", "submit", "submit", "wait", "wait", "staple", "staple"])
-        self.assertEqual(order[8:12], ["ditto", "bash", "ditto", "bash"])
-        self.assertEqual(order[12:18], ["submit", "submit", "wait", "wait", "staple", "staple"])
+        # apps: zip x2, notary profile stored once, submit x2, wait x2, staple x2;
+        # dmgs: (ditto + bash) x2, submit x2, wait x2, staple x2 (same profile)
+        self.assertEqual(order[:9], ["ditto", "ditto", "store-credentials", "submit", "submit", "wait", "wait",
+                                     "staple", "staple"])
+        self.assertEqual(order[9:13], ["ditto", "bash", "ditto", "bash"])
+        self.assertEqual(order[13:19], ["submit", "submit", "wait", "wait", "staple", "staple"])
+        self.assertEqual(len(runner.of("xcrun notarytool store-credentials")), 1)
         submitted = [Path(c[3]).name for c in runner.of("xcrun notarytool submit")]
         self.assertEqual(submitted[2:], ["OrcaSlicer_Mac_universal_9.9.dmg",
                                          "OrcaSlicer_profile_validator_Mac_universal_9.9.dmg"])
@@ -417,6 +460,78 @@ class CliTests(TempCase):
             self.assertEqual(cli.cmd_run(args, env=self.ENV, run=runner), 1)
         self.assertIn("**Result: failed**", summary.read_text(encoding="utf-8"))
         self.assertFalse(runner.of("bash"))
+
+
+class PerArchTests(TempCase):
+    """A development build signs the staged app of one arch and ships
+    <app>_Mac_<arch>_<ver>.dmg (decision 0150): --arch and --apps-dir."""
+
+    def stage(self) -> Path:
+        stage = self.root / "stage"
+        app = make_app(self.root, "CosmoSlice", executable="OrcaSlicer")
+        stage.mkdir()
+        app.rename(stage / app.name)
+        os.symlink("/Applications", stage / "Applications")
+        return stage
+
+    def test_apps_dir_and_arch_names(self) -> None:
+        stage = self.stage()
+        with self.assertRaises(SigningError):
+            discover.find_apps(self.root)
+        apps = discover.find_apps(self.root, stage)
+        self.assertEqual([a.name for a in apps], ["CosmoSlice.app"])
+        self.assertEqual(discover.find_apps(self.root, Path("stage")), apps)
+        self.assertEqual(dmg.dmg_name(apps[0], "9.9", "arm64"), "CosmoSlice_Mac_arm64_9.9.dmg")
+
+    def test_full_run_ships_the_arch_dmg(self) -> None:
+        stage = self.stage()
+        handlers, _ = notary_handlers([])
+        handlers.update(VerifyFlowTests.handlers(None))
+        runner = FakeRunner(handlers)
+        args = cli.parser().parse_args(["run", "--root", str(self.root), "--version", "9.9", "--arch", "arm64",
+                                        "--apps-dir", str(stage), "--work", str(self.root / "work")])
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(cli.cmd_run(args, env=CliTests.ENV, run=runner), 0)
+        submitted = [Path(c[3]).name for c in runner.of("xcrun notarytool submit")]
+        self.assertEqual(submitted, ["CosmoSlice.zip", "CosmoSlice_Mac_arm64_9.9.dmg"])
+        self.assertTrue((self.root / "CosmoSlice_Mac_arm64_9.9.dmg").exists())
+        self.assertFalse(list(self.root.glob("*_universal_*.dmg")))
+
+    def test_unknown_arch_is_refused(self) -> None:
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            cli.parser().parse_args(["run", "--root", ".", "--version", "1", "--arch", "../x"])
+
+
+class CosmoSliceAppTests(TempCase):
+    """The renamed app (CosmoSlice.app, executable still OrcaSlicer) is signed,
+    notarised and shipped under its own name: nothing in the signing code is
+    tied to OrcaSlicer.app (package names plan, decision 0154)."""
+
+    def test_discovered_planned_and_named_after_the_app(self) -> None:
+        app = make_app(self.root, "CosmoSlice", executable="OrcaSlicer")
+        self.assertEqual(discover.find_apps(self.root), [app])
+        items, _ = discover.plan(app)
+        rel = [i.path.relative_to(app.parent).as_posix() for i in items]
+        self.assertEqual(rel[-1], "CosmoSlice.app")
+        self.assertIn("CosmoSlice.app/Contents/MacOS/OrcaSlicer", rel)
+        self.assertEqual(dmg.dmg_name(app, "2.4.0-dev_abc"), "CosmoSlice_Mac_universal_2.4.0-dev_abc.dmg")
+        self.assertEqual(dmg.volume_name(app), "CosmoSlice")
+
+    def test_full_run_ships_the_cosmoslice_dmg(self) -> None:
+        make_app(self.root, "CosmoSlice", executable="OrcaSlicer")
+        handlers, _ = notary_handlers([])
+        handlers.update(VerifyFlowTests.handlers(None))
+        runner = FakeRunner(handlers)
+        args = cli.parser().parse_args(["run", "--root", str(self.root), "--version", "9.9",
+                                        "--work", str(self.root / "work")])
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(cli.cmd_run(args, env=CliTests.ENV, run=runner), 0)
+        submitted = [Path(c[3]).name for c in runner.of("xcrun notarytool submit")]
+        self.assertEqual(submitted, ["CosmoSlice.zip", "CosmoSlice_Mac_universal_9.9.dmg"])
+        command = runner.of("bash")[0][2]
+        self.assertIn("create_dmg CosmoSlice ", command)
+        self.assertTrue((self.root / "CosmoSlice_Mac_universal_9.9.dmg").exists())
+        self.assertFalse(list(self.root.glob("OrcaSlicer_*.dmg")))
 
 
 REAL_TOOLS = sys.platform == "darwin" and all(shutil.which(t) for t in ("cc", "codesign"))

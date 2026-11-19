@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. The gate is widened by 0233 (MIXED and same-repository pull
+requests signed too).
 
 ## Context
 
@@ -23,11 +24,24 @@ the region around it changed five times in 2026.
   "Delete intermediate per-arch artifacts" (14 tagged lines and one blank
   line). Upstream's steps stay as they are and keep skipping on our
   repository.
-- The step runs on the combine leg only (`inputs.macos-combine-only`) and
-  uses the signing predicate of decision 0098 with `runner.os == 'macOS'`:
-  not the upstream repository, not a pull request, not MIXED, DEV or
-  `release/*` (or every ref when `COSMYX_SIGN_ALL_REFS` is `true`). It has a
-  90-minute timeout (two notarisation rounds).
+- Every build of ours is signed and notarised, development builds included
+  (user decision of 2026-12-01: a build used once is still worth signing).
+  The step runs on the combine leg only (`inputs.macos-combine-only`) when
+  `runner.os == 'macOS'`, not on the upstream repository, not on a pull
+  request (the combine leg never runs on one) and not on MIXED, on any
+  branch: no branch list and no opt-in variable. It has a 90-minute timeout
+  (two notarisation rounds).
+- A development build (`cosmyx-dev-build.yml`, a pull request into a
+  `cosmyx-ci/**` branch or a manual run, often arm64 only) has no combine
+  leg: its per-arch DMG job calls the same action with `apps-dir` (the staged
+  app) and `arch`, which sign that app and rebuild its
+  `<app>_Mac_<arch>_<ver>.dmg`. That call lives in the Cosmyx workflow, so
+  no second upstream hook is needed. It is skipped on the upstream
+  repository, on MIXED and for a pull request from a fork
+  (`github.event.pull_request.head.repo.full_name == github.repository`),
+  since a fork's run gets no secrets.
+- Without the signing secrets the action ends with a notice and leaves the
+  ad-hoc DMG; only a partial set of secrets fails the step (decision 0151).
 - The signed DMGs replace the unsigned ones under the same names, so the
   upstream upload steps need no change, and the per-arch bundles are deleted
   only after signing succeeded.
@@ -36,4 +50,8 @@ the region around it changed five times in 2026.
 
 - An upstream change around "Create DMG without notary" can move the hook; the
   wiring test (`test_macos_signing_wiring.py`) pins its neighbours.
-- Removing it: delete the step, the action and `scripts/cosmyx/macos_signing/`.
+- Every development build now spends one more notarisation round per arch
+  (minutes of runner time); that is the accepted price of a DMG Gatekeeper
+  opens.
+- Removing it: delete the step, the development build's call, the action and
+  `scripts/cosmyx/macos_signing/`.

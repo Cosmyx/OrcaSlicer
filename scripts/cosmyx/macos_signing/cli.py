@@ -1,6 +1,7 @@
 """Cosmyx macOS signing, command line (wiki/cosmyx/macos-signing.md).
 
-    cli.py run    --root DIR --version VER [--summary FILE] [--log-dir DIR] [--work DIR]
+    cli.py run    --root DIR --version VER [--arch ARCH] [--apps-dir DIR]
+                  [--summary FILE] [--log-dir DIR] [--work DIR]
     cli.py dryrun APP [--keep DIR]
     cli.py status [--repo OWNER/NAME] [--branch DEV] [--limit 5]
 
@@ -9,7 +10,8 @@ the environment, never from the command line, so no secret reaches a process
 listing of this script:
 
     COSMYX_MAC_SIGN_IDENTITY   codesign identity ("-" for an ad-hoc dry run)
-    COSMYX_MAC_KEYCHAIN        keychain holding the identity (optional)
+    COSMYX_MAC_KEYCHAIN        keychain holding the identity (needed to notarise:
+                               it holds the notary profile, decision 0159)
     COSMYX_MAC_TEAM_ID         Apple team (notarisation and verification)
     COSMYX_MAC_APPLE_ID        Apple ID of the notarisation account
     COSMYX_MAC_APP_PASSWORD    its app-specific password
@@ -59,10 +61,11 @@ def settings_from_env(env) -> Settings:
     return settings
 
 
-def run_all(ctx: Context, root: Path, version: str, log_dir: Path | None, work: Path) -> None:
+def run_all(ctx: Context, root: Path, version: str, log_dir: Path | None, work: Path,
+            arch: str = dmg.UNIVERSAL, apps_dir: Path | None = None) -> None:
     """Sign, notarise and staple every app, rebuild, sign, notarise and staple
     its DMG, then verify everything."""
-    apps = discover.find_apps(root)
+    apps = discover.find_apps(root, apps_dir)
     ctx.note(f"Signing {len(apps)} app(s) with "
              + ("an ad-hoc signature (dry run, no notarisation)." if ctx.settings.adhoc else "the Developer ID identity."))
     for app in apps:
@@ -75,7 +78,7 @@ def run_all(ctx: Context, root: Path, version: str, log_dir: Path | None, work: 
             notarize.staple(ctx, app)
     dmgs = []
     for app in apps:
-        image = dmg.build(ctx, app, root, version)
+        image = dmg.build(ctx, app, root, version, arch)
         sign.sign_file(ctx, image)
         dmgs.append(image)
     if not ctx.settings.adhoc:
@@ -103,7 +106,8 @@ def cmd_run(args, env=os.environ, run=subprocess.run) -> int:
     work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="cosmyx-notary-"))
     ok = False
     try:
-        run_all(ctx, Path(args.root), args.version, Path(args.log_dir) if args.log_dir else None, work)
+        run_all(ctx, Path(args.root), args.version, Path(args.log_dir) if args.log_dir else None, work,
+                args.arch, Path(args.apps_dir) if args.apps_dir else None)
         ok = True
     except SigningError as error:
         print(f"::error::{ctx.redact(str(error))}")
@@ -168,6 +172,10 @@ def parser() -> argparse.ArgumentParser:
     p = sub.add_parser("run", help="sign, notarise and staple the universal build (CI)")
     p.add_argument("--root", required=True, help="the workspace (repository root)")
     p.add_argument("--version", required=True, help="the build version in the DMG names")
+    p.add_argument("--arch", default=dmg.UNIVERSAL, choices=(dmg.UNIVERSAL, "arm64", "x86_64"),
+                   help="the architecture in the DMG names (default: universal)")
+    p.add_argument("--apps-dir", default="",
+                   help="folder holding the apps, relative to --root or absolute (default: build/universal/OrcaSlicer)")
     p.add_argument("--summary", default="", help="Markdown file to append the summary to")
     p.add_argument("--log-dir", default="", help="folder for the notary logs")
     p.add_argument("--work", default="", help="folder for the notarisation zips")

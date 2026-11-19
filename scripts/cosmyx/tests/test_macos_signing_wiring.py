@@ -32,6 +32,35 @@ def step_names(text: str) -> list[str]:
     return [m.group(1).split("#", 1)[0].strip() for m in re.finditer(r"^      - name: (.+)$", text, re.MULTILINE)]
 
 
+def steps(text: str) -> list[tuple[str, list[str]]]:
+    """Every step of the workflow as (name, lines), in file order."""
+    found: list[tuple[str, list[str]]] = []
+    for line in text.splitlines():
+        match = re.match(r"^      - name: (.+)$", line)
+        if match:
+            found.append((match.group(1).split("#", 1)[0].strip(), [line]))
+        elif found and (line.startswith("        ") or not line.strip()):
+            found[-1][1].append(line)
+        elif found and not line.startswith("      - "):
+            found.append(("", []))  # a non-step line ends the current step
+    return [step for step in found if step[0]]
+
+
+def is_cosmyx_step(name: str, lines: list[str]) -> bool:
+    """A step another Cosmyx task added: Cosmyx name, every line tagged."""
+    return name.startswith("Cosmyx") and all(line.rstrip().endswith("# Cosmyx") for line in lines if line.strip())
+
+
+def nearest_upstream_step_before(text: str, name: str) -> str:
+    """The closest step before name that is not a Cosmyx-tagged step."""
+    found = steps(text)
+    position = [step[0] for step in found].index(name)
+    for previous, lines in reversed(found[:position]):
+        if not is_cosmyx_step(previous, lines):
+            return previous
+    return ""
+
+
 def cosmyx_step(text: str, name: str) -> list[str]:
     """The lines of the "# Cosmyx" step called name (other tasks add their own)."""
     lines = text.splitlines()
@@ -59,7 +88,8 @@ class WorkflowHookTests(unittest.TestCase):
     def test_step_sits_after_the_unsigned_dmg_and_before_the_uploads(self) -> None:
         names = step_names(self.text)
         position = names.index(STEP)
-        self.assertEqual(names[position - 1], "Create DMG without notary")
+        # Other Cosmyx steps (the package renaming) may sit in between.
+        self.assertEqual(nearest_upstream_step_before(self.text, STEP), "Create DMG without notary")
         self.assertEqual(names[position + 1], "Delete intermediate per-arch artifacts")
         self.assertLess(position, names.index("Upload artifacts mac"))
 
@@ -69,20 +99,31 @@ class WorkflowHookTests(unittest.TestCase):
         self.assertEqual(lines[end + 1], "")
 
     def test_gate(self) -> None:
+        """Decision 0233: the universal build on every ref and event, MIXED
+        included, and the per-arch DMG of a same-repository pull request; never
+        a fork pull request (no secrets) or the upstream repository."""
         conditions = [line for line in self.step if line.strip().startswith("if:")]
         self.assertEqual(len(conditions), 1)
-        for part in (
-            "runner.os == 'macOS'",
-            "inputs.macos-combine-only",
-            "github.repository != 'OrcaSlicer/OrcaSlicer'",
-            "github.event_name != 'pull_request'",
-            "github.ref_name != 'MIXED'",
-            "github.ref_name == 'DEV'",
-            "startsWith(github.ref_name, 'release/')",
-            "vars.COSMYX_SIGN_ALL_REFS == 'true'",
-        ):
-            self.assertIn(part, conditions[0])
-        self.assertNotIn("secrets.", conditions[0])
+        self.assertEqual(
+            conditions[0].strip(),
+            "if: runner.os == 'macOS' && (inputs.macos-combine-only || github.event_name == 'pull_request')"
+            " && github.repository != 'OrcaSlicer/OrcaSlicer'"
+            " && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)"
+            " # Cosmyx",
+        )
+        self.assertNotIn("MIXED", conditions[0])
+
+    def test_arch_and_apps_dir_follow_the_leg(self) -> None:
+        self.assertIn("arch: ${{ inputs.macos-combine-only && 'universal' || inputs.arch }} # Cosmyx", self.body)
+        self.assertIn("apps-dir: ${{ !inputs.macos-combine-only && format('build/{0}/OrcaSlicer', inputs.arch) || '' }}"
+                      " # Cosmyx", self.body)
+
+    def test_every_branch_is_signed(self) -> None:
+        # Decision 0150: every build of ours is signed, development builds included,
+        # so the gate names no branch and no opt-in variable.
+        condition = [line for line in self.step if line.strip().startswith("if:")][0]
+        for part in ("github.ref_name == 'DEV'", "release/", "COSMYX_SIGN_ALL_REFS", "vars."):
+            self.assertNotIn(part, condition)
 
     def test_step_passes_the_seven_secrets(self) -> None:
         self.assertIn("uses: ./.github/actions/cosmyx-sign-macos # Cosmyx", self.body)
@@ -93,12 +134,59 @@ class WorkflowHookTests(unittest.TestCase):
             self.assertRegex(self.body, rf"\n\s+{re.escape(name)}: \$\{{\{{ secrets\.{secret} \}}\}} # Cosmyx")
 
     def test_every_line_is_tagged(self) -> None:
-        self.assertEqual(len(self.step), 4 + 1 + 2 + len(SECRETS))
+        self.assertEqual(len(self.step), 4 + 1 + 4 + len(SECRETS))
 
     def test_upstream_signing_stays_upstream_only(self) -> None:
         upstream = re.search(r"- name: Sign app and notary\n\s+if: (.+)", self.text)
         self.assertIsNotNone(upstream)
         self.assertIn("github.repository == 'OrcaSlicer/OrcaSlicer'", upstream.group(1))
+
+
+class StepOrderRuleTests(unittest.TestCase):
+    """Pins the order rule itself on synthetic workflows."""
+
+    @staticmethod
+    def workflow(between: str) -> str:
+        return (
+            "jobs:\n"
+            "  build:\n"
+            "    steps:\n"
+            "      - name: Create DMG without notary\n"
+            "        run: |\n"
+            "          hdiutil create x.dmg\n"
+            "\n"
+            f"{between}"
+            f"      - name: {STEP} # Cosmyx\n"
+            "        uses: ./.github/actions/cosmyx-sign-macos # Cosmyx\n"
+            "\n"
+            "      - name: Delete intermediate per-arch artifacts\n"
+            "        run: rm -rf x\n"
+        )
+
+    def test_direct_order_passes(self) -> None:
+        self.assertEqual(nearest_upstream_step_before(self.workflow(""), STEP), "Create DMG without notary")
+
+    def test_cosmyx_step_in_between_passes(self) -> None:
+        between = (
+            "      - name: Cosmyx package names mac-app # Cosmyx\n"
+            "        uses: ./.github/actions/cosmyx-package-names # Cosmyx\n"
+            "        with: # Cosmyx\n"
+            "          stage: mac-app # Cosmyx\n"
+            "\n"
+        )
+        self.assertEqual(nearest_upstream_step_before(self.workflow(between), STEP), "Create DMG without notary")
+
+    def test_upstream_step_in_between_fails(self) -> None:
+        between = "      - name: Upload artifacts mac\n        uses: actions/upload-artifact@v4\n\n"
+        self.assertEqual(nearest_upstream_step_before(self.workflow(between), STEP), "Upload artifacts mac")
+
+    def test_partly_tagged_cosmyx_step_in_between_fails(self) -> None:
+        between = (
+            "      - name: Cosmyx package names mac-app # Cosmyx\n"
+            "        run: mv a b\n"
+            "\n"
+        )
+        self.assertEqual(nearest_upstream_step_before(self.workflow(between), STEP), "Cosmyx package names mac-app")
 
 
 class ActionTests(unittest.TestCase):
@@ -152,7 +240,19 @@ class ActionTests(unittest.TestCase):
 
     def test_notary_log_artifact_on_failure(self) -> None:
         self.assertIn("if: failure() && steps.settings.outputs.enabled == 'true'", self.text)
-        self.assertIn("name: cosmyx-notary-log-${{ inputs.version }}", self.text)
+        self.assertIn("name: cosmyx-notary-log-${{ inputs.arch }}-${{ inputs.version }}", self.text)
+
+    def test_arch_and_apps_dir_reach_the_script(self) -> None:
+        self.assertRegex(self.text, r"\n  arch:\n(?:    .+\n)*?    default: universal\n")
+        self.assertRegex(self.text, r"\n  apps-dir:\n(?:    .+\n)*?    default: ''\n")
+        self.assertIn("ARCH: ${{ inputs.arch }}", self.text)
+        self.assertIn("APPS_DIR: ${{ inputs.apps-dir }}", self.text)
+        self.assertIn('--arch "$ARCH" ${APPS_DIR:+--apps-dir "$APPS_DIR"}', self.text)
+        # Inputs reach the shell through env only, never spliced into the script.
+        uses = [line.strip() for line in self.text.splitlines()
+                if "${{ inputs.arch }}" in line or "${{ inputs.apps-dir }}" in line]
+        self.assertEqual(uses, ["ARCH: ${{ inputs.arch }}", "APPS_DIR: ${{ inputs.apps-dir }}",
+                                "name: cosmyx-notary-log-${{ inputs.arch }}-${{ inputs.version }}"])
 
     def test_no_secret_is_echoed(self) -> None:
         for secret in SECRETS.values():

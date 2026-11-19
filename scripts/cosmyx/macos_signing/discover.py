@@ -1,4 +1,5 @@
-"""Find what to sign: the apps of the universal build and, inside each one,
+"""Find what to sign: the apps of the universal build (or of another folder,
+such as the staged app of a development build) and, inside each one,
 every Mach-O file and nested bundle, in inside-out order (decision 0152).
 
 Mach-O files are found by their magic bytes (artifact_checks/binfmt.py), not by
@@ -32,13 +33,15 @@ class Item:
         return len(self.path.parts)
 
 
-def find_apps(root: Path) -> list[Path]:
-    """Every .app of build/universal/OrcaSlicer under root; none is an error."""
-    folder = root / APPS_DIR
+def find_apps(root: Path, apps_dir: Path | None = None) -> list[Path]:
+    """Every .app of apps_dir (default build/universal/OrcaSlicer) under root;
+    none is an error. An absolute apps_dir is used as it is."""
+    relative = apps_dir if apps_dir is not None else APPS_DIR
+    folder = root / relative
     apps = sorted(p for p in folder.iterdir() if p.suffix == ".app" and p.is_dir() and not p.is_symlink()) \
         if folder.is_dir() else []
     if not apps:
-        raise SigningError(f"no .app in {APPS_DIR.as_posix()}: the universal build did not run")
+        raise SigningError(f"no .app in {relative.as_posix()}: the build did not produce it")
     return apps
 
 
