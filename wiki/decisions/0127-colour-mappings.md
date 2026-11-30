@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted; its colour targets are superseded by 0230 (the validation rules stay).
 
 ## Context
 
