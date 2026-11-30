@@ -7,13 +7,13 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#. TRN Title of the message shown instead of the cloud login. "Cosmyx Cloud" is a product name: keep it in English.
 # AI Translated
+#. TRN Title of the message shown instead of the cloud login. "Cosmyx Cloud" is a product name: keep it in English.
 msgid "Cosmyx Cloud"
 msgstr "Cosmyx Cloud"
 
-#. TRN Message shown instead of the cloud login, which is not available yet.
 # AI Translated
+#. TRN Message shown instead of the cloud login, which is not available yet.
 msgid ""
 "This feature is in development. It will be available in a future version."
 msgstr "ฟีเจอร์นี้อยู่ระหว่างการพัฒนา และจะพร้อมใช้งานในเวอร์ชันถัดไป"
