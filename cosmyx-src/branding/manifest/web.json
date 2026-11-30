@@ -10,7 +10,7 @@
       "kind": "recolour",
       "source": "candidate",
       "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
-      "status": "to-validate",
+      "status": "validated",
       "upstream_sha256": "1c485c0407313e7a777a1660818abb671b78cd8a9d3864d7debb9cb17fe3d32e",
       "override_sha256": "8cb0a398e191daed5ec2ce92c90a3f49bc2f77f5130d1e83a16dba341b914ee5"
     },
@@ -22,7 +22,7 @@
       "kind": "recolour",
       "source": "candidate",
       "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
-      "status": "to-validate",
+      "status": "validated",
       "upstream_sha256": "c5f2abfc807328cecc50a865c4c05ff85a9b8c200a391320bd0d7bc4e3c95ea2",
       "override_sha256": "20248a33dfe92336b3e85f0a004044447729772f87b2ec2bda8559a5306baf35"
     },

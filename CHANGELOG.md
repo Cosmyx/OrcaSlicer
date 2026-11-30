@@ -83,7 +83,8 @@ here; see the upstream release notes.
   shows them before and after on the light and dark backgrounds, and `just
   brand-accept` moves the approved ones into the overlay as rows to
   validate. All 524 teal SVG icons are in the overlay in the charter
-  colours, to be validated by the user. On an older upstream base (tolerant
+  colours; the 107 blue, green, violet and yellow ones are validated by the
+  user, the others wait for review. On an older upstream base (tolerant
   mode, decision 0122) the icons that tree lacks are left out. Pull request:
   https://github.com/Cosmyx/OrcaSlicer/pull/110. Decisions: 0131, 0230.
 
