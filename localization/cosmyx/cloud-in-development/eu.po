@@ -8,10 +8,12 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. TRN Title of the message shown instead of the cloud login. "Cosmyx Cloud" is a product name: keep it in English.
+# AI Translated
 msgid "Cosmyx Cloud"
-msgstr ""
+msgstr "Cosmyx Cloud"
 
 #. TRN Message shown instead of the cloud login, which is not available yet.
+# AI Translated
 msgid ""
 "This feature is in development. It will be available in a future version."
-msgstr ""
+msgstr "Eginbide hau garapenean dago. Etorkizuneko bertsio batean egongo da erabilgarri."
