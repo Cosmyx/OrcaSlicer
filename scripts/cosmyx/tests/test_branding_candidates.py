@@ -390,7 +390,7 @@ class RealTreeCandidatesTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_every_teal_svg_is_accepted(self) -> None:
-        # The user approved every candidate: the committed tables have none left to propose.
+        # Every teal SVG has its candidate in the overlay: none is left to propose.
         self.assertEqual(candidates.candidate_rows(self.root), [])
         self.assertEqual(candidates.unlisted_teal(self.root, branding.load_json(REPO_ROOT / branding.COLOURS_FILE)), [])
 

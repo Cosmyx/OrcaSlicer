@@ -16,7 +16,10 @@ reviewed, and the user approves every image that ships (decision 0121).
 
 - `scripts/cosmyx/branding/candidates.py` proposes one recoloured SVG per
   `recolour` manifest row of `icons-a-m`, `icons-n-z` and `web` that has no
-  overlay yet. It uses only the `validated` mappings of `colours.json`, and
+  overlay yet. It uses only the `validated` mappings of `colours.json`,
+  resolved per icon like the build resolves them (decision 0230): a row
+  scoped to the icon's path wins over the global row for the same colour,
+  so one teal becomes blue, green, grey or violet by the icon's role. It
   rewrites them with the hex rule of decisions 0123 and 0128 (shared
   `hex_is_skipped`, uppercase output, alpha kept) only in attribute values,
   `style` attributes and the declaration blocks of `<style>` elements.
@@ -31,7 +34,7 @@ reviewed, and the user approves every image that ships (decision 0121).
   `build/cosmyx/review/`: before and after on `#FFFFFF` with the light map
   of `BitmapCache.cpp`, and on `#1C1C1F` with its dark map, both read from
   the tree and branded as the build brands them (snippets, then the hex
-  rewrite). Images are `<img>` tags with data URIs only.
+  rewrite with the rows scoped to `BitmapCache.cpp`). Images are `<img>` tags with data URIs only.
 - `just brand-accept <group or glob>` copies the reviewed candidates into
   the overlay and records each row as source `candidate`, status
   `to-validate`, with the `colours.json` hash in `source_ref`. It is all or
@@ -44,17 +47,19 @@ reviewed, and the user approves every image that ships (decision 0121).
 
 ## Consequences
 
-- An icon turns violet in the product only once its candidate is accepted;
+- An icon takes its charter colour in the product only once its candidate
+  is accepted;
   until then it keeps its teal, and release builds fail on its `missing`
   row.
 - A teal shade without a mapping produces no candidate: it needs a mapping
   in `colours.json`, validated by the user, first. `#33ABA1`, the hover
-  teal of the four `one_layer_*_hover` icons, was the only one; the user
-  mapped it to `#A472F5` (decision 0127), so every recolour icon now gets a
+  teal of the four `one_layer_*_hover` icons, was the only one; it now maps
+  to the blue hover `#6AA5FF` (decision 0230), so every recolour icon gets a
   candidate.
-- The user reviewed the `icons-a-m`, `icons-n-z` and `web` review sheets
-  and approved every candidate on 2026-11-19. All 524 candidates were
-  accepted, one commit per group, as `to-validate` rows. The user validated
-  all 524 on 2026-11-24, and they are recorded as `validated`.
+- The first candidates, all violet, were approved by the user on
+  2026-11-19 and validated on 2026-11-24. The charter table (decision 0230)
+  made them obsolete: the 524 candidates were generated again from it on
+  2026-11-30 and accepted as `to-validate` rows, so the user reviews the new
+  sheets and validates them again before a release build.
 - Removing it: delete `candidates.py` and its recipe file; overlay files
   are then written by hand and recorded with `just brand-sync`.

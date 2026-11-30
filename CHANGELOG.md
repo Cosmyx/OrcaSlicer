@@ -75,14 +75,17 @@ here; see the upstream release notes.
   0129, 0130, 0230.
 
 <!-- cosmyx-slot: T11d -->
-- Propose violet versions of the teal SVG icons for review: `just
-  brand-candidates` recolours them with the validated colour mappings into
-  `build/cosmyx/`, `just brand-review` shows them before and after on the
-  light and dark backgrounds, and `just brand-accept` moves the approved ones
-  into the overlay as rows to validate. All 524 teal SVG icons are now
-  violet in the overlay, validated. On an older upstream base (tolerant
+- Propose charter-coloured versions of the teal SVG icons for review: `just
+  brand-candidates` recolours them with the validated colour mappings,
+  resolved per icon so each takes its role's colour (decorative grey, blue
+  for selected, active and hover states, green for checks and success,
+  violet for loading and steps), into `build/cosmyx/`, `just brand-review`
+  shows them before and after on the light and dark backgrounds, and `just
+  brand-accept` moves the approved ones into the overlay as rows to
+  validate. All 524 teal SVG icons are in the overlay in the charter
+  colours, to be validated by the user. On an older upstream base (tolerant
   mode, decision 0122) the icons that tree lacks are left out. Pull request:
-  pending. Decision: 0131.
+  https://github.com/Cosmyx/OrcaSlicer/pull/110. Decisions: 0131, 0230.
 
 <!-- cosmyx-slot: T11e -->
 
