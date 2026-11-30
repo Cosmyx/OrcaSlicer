@@ -66,6 +66,11 @@ here; see the upstream release notes.
 
 <!-- cosmyx-slot: T11f -->
 
+<!-- cosmyx-slot: T34 -->
+- The cloud login is not offered yet: the Login buttons and every feature
+  that asks for a cloud login now show a "feature in development" message
+  instead of the login dialog. Pull request: TBD. Decisions: 0229.
+
 ### i18n
 
 <!-- cosmyx-slot: T8 -->
