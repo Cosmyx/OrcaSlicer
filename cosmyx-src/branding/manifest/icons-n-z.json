@@ -1498,7 +1498,7 @@
       "kind": "recolour",
       "source": "candidate",
       "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
-      "status": "to-validate",
+      "status": "validated",
       "upstream_sha256": "87dfbb28091ab79845d4430911699f37f77a14c597cd2c5ef67d9175fd1ce843",
       "override_sha256": "00d8008709c26207d9bb84ee968aa0d32eeb29b5286c50c9d1f9be35b9078742"
     },
@@ -1510,7 +1510,7 @@
       "kind": "recolour",
       "source": "candidate",
       "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
-      "status": "to-validate",
+      "status": "validated",
       "upstream_sha256": "501c128350fb432c55b214808a1a8102da89db688b1d8dad66ca1c9195add906",
       "override_sha256": "7c21c0f43339f405a4525a955cecda5ac745a2d467367d8eaa3e4f31f5bacab9"
     },
@@ -2206,7 +2206,7 @@
       "kind": "recolour",
       "source": "candidate",
       "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
-      "status": "to-validate",
+      "status": "validated",
       "upstream_sha256": "fefd35ebf781cc1013a8c517fa165218a94ed0a97a4945759978c345d311e9fd",
       "override_sha256": "0a7a9b1ad228a98f2ee400add5b9874a8a2a4627378aff760ed9336593fb444f"
     },
@@ -2254,7 +2254,7 @@
       "kind": "recolour",
       "source": "candidate",
       "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
-      "status": "to-validate",
+      "status": "validated",
       "upstream_sha256": "16411b9e40f3c883c4242a6f1265f05ffd4dceef1f7cc50e503c02c907097252",
       "override_sha256": "b0ae643cbe725e31b35ce14a4550fc9074d8280b15098e1a2a6991ed1206e1c2"
     },

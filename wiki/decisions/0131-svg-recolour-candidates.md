@@ -72,6 +72,7 @@ reviewed, and the user approves every image that ships (decision 0121).
   chose the charter blue: 394 were generated again in blue (`#1567D8`, dark
   variants and web images `#3D8BFF`) and validated on the user's choice;
   `outlined_rect.svg`, the filament-colour placeholder, keeps its grey. The
-  22 logos and illustrations and the placeholder are still to validate.
+  22 logos and illustrations in the brand violet were validated the same
+  day; only the placeholder is still to validate.
 - Removing it: delete `candidates.py` and its recipe file; overlay files
   are then written by hand and recorded with `just brand-sync`.

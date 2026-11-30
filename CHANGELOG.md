@@ -87,8 +87,8 @@ here; see the upstream release notes.
   chose over grey (too faint); they and the other 107 blue, green, violet
   and yellow icons are validated. The 22 logos and illustrations (printer,
   AMS, nozzle and spool pictures, the Orca whale pictures) are in the brand
-  violet and wait for review, like the filament-colour placeholder, which
-  stays grey. On an older upstream base (tolerant
+  violet and validated too; only the filament-colour placeholder, which
+  stays grey, waits for review. On an older upstream base (tolerant
   mode, decision 0122) the icons that tree lacks are left out. Pull request:
   https://github.com/Cosmyx/OrcaSlicer/pull/110. Decisions: 0131, 0230.
 
