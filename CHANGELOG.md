@@ -342,3 +342,10 @@ here; see the upstream release notes.
   arch, sealed and verified so macOS does not report the app as damaged.
   `build_all.yml` stays the release validation build. Pull request:
   https://github.com/Cosmyx/OrcaSlicer/pull/119. Decisions: 0218.
+
+<!-- cosmyx-slot: T32 -->
+- The large caches that "Build all" saves on MIXED (compiler and
+  flatpak-builder caches, and anything of 256 MB or more) are now deleted
+  while and after it runs, so they no longer evict the deps caches that the
+  builds of DEV and of the pull requests need. MIXED builds compile cold.
+  Pull request: https://github.com/Cosmyx/OrcaSlicer/pull/132. Decisions: 0227.
