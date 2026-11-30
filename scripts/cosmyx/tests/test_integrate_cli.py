@@ -1042,6 +1042,7 @@ class BranchListTests(unittest.TestCase):
         names = list(entries)
         for child, parents in (("feat/cosmyx-machine-hook", ["chore/cosmyx-foundation"]),
                                ("feat/cosmyx-models-cosmyx-only", ["feat/cosmyx-machine-hook"]),
+                               ("feat/cosmyx-connection-gif", ["feat/cosmyx-machine-hook"]),
                                ("feat/cosmyx-printer-connection", ["feat/cosmyx-machine-hook"]),
                                ("feat/cosmyx-logos-extra", ["feat/cosmyx-logos"]),
                                ("feat/cosmyx-profiles", ["feat/cht-nozzle"])):
@@ -1092,8 +1093,8 @@ class BranchListTests(unittest.TestCase):
             "fix/toolchange-fan-order", "feat/cosmyx-version", "feat/cosmyx-stealth-mode",
             "feat/cosmyx-translations", "feat/cosmyx-translations-fill", "feat/cosmyx-windows-signing",
             "feat/cosmyx-update-check", "feat/cosmyx-profiles", "feat/cosmyx-machine-hook",
-            "feat/cosmyx-models-cosmyx-only", "ci/cosmyx-branding-engine", "feat/cosmyx-logos",
-            "feat/cosmyx-product-name", "feat/cosmyx-install-paths",
+            "feat/cosmyx-models-cosmyx-only", "feat/cosmyx-connection-gif", "ci/cosmyx-branding-engine",
+            "feat/cosmyx-logos", "feat/cosmyx-product-name", "feat/cosmyx-install-paths",
             "ci/cosmyx-artifact-checks", "ci/cosmyx-macos-signing", "ci/cosmyx-exec-smoke", "ci/cosmyx-flatpak-off",
             "ci/cosmyx-integrate", "ci/cosmyx-mac-retry", "ci/cosmyx-dev-build", "ci/cosmyx-cache-trim",
             "docs/cosmyx-changelogs",
