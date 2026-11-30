@@ -242,5 +242,69 @@ class ScopedStageTest(TreeCase):
         self.assertIn("dc.SetPen", errors[0])
 
 
+# Colours the charter forbids in a UI, and greys too ambiguous to map globally.
+FORBIDDEN_TARGETS = {"#B4B9DD", "#382D43", "#DFBFFF", "#F2E6FF", "#393444"}
+NEVER_GLOBAL = {"#FFFFFF", "#000000", "#909090", "#808080"}
+CHARTER = {
+    "violet": ("#A472F5", "#8000FF", "#834FCF"),
+    "blue": ("#3D8BFF", "#2463C9", "#3E76CF", "#1F54AB", "#8AB8FF", "#1567D8"),
+    "green": ("#3CCB7F", "#1F9D5C", "#007D37", "#009D55"),
+    "yellow": ("#F5A623", "#D98500", "#A35900", "#C37700"),
+    "red": ("#F0524F", "#C42B2B", "#CC2D31", "#EF514E"),
+    "dark ramp": ("#111113", "#1C1C1F", "#2A2A2E", "#38383D", "#4A4A50", "#6B6B73", "#8E8E96", "#B4B4BB", "#DCDCE0", "#F2F2F4"),
+    "light ramp": ("#DADADF", "#EDEDF0", "#F7F7F9", "#E2E2E6", "#ACACB3", "#82838B", "#626169", "#44444A", "#29282C", "#18171A"),
+}
+
+
+class CommittedCharterTableTest(unittest.TestCase):
+    """The committed colours.json follows the charter (decision 0230)."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.table = branding.load_json(REPO_ROOT / branding.COLOURS_FILE)
+
+    def test_no_forbidden_colour(self) -> None:
+        palette = set(self.table["palette"].values())
+        self.assertFalse(palette & FORBIDDEN_TARGETS)
+        self.assertFalse({row["to"] for row in self.table["mappings"]} & FORBIDDEN_TARGETS)
+        replaced = " ".join(row["replace"].upper() for row in self.table["literals"] + [dict(replace=s["insert"]) for s in self.table["snippets"]])
+        for colour in FORBIDDEN_TARGETS:
+            self.assertNotIn(colour, replaced)
+
+    def test_every_charter_colour_is_in_the_palette(self) -> None:
+        palette = set(self.table["palette"].values())
+        for role, values in CHARTER.items():
+            self.assertEqual([value for value in values if value not in palette], [], role)
+
+    def test_ambiguous_greys_are_never_mapped_globally(self) -> None:
+        self.assertFalse(set(colours.mapping_table(self.table)) & NEVER_GLOBAL)
+
+    def test_default_teal_is_blue_and_progress_is_violet(self) -> None:
+        resolver = colours.Resolver(self.table)
+        self.assertEqual(resolver.for_file("src/slic3r/GUI/Tab.cpp").get("#009688", "x"), "#1567D8")
+        self.assertEqual(resolver.for_file("src/slic3r/GUI/Widgets/ProgressBar.hpp").get("#009688", "x"), "#A472F5")
+        self.assertEqual(resolver.for_file("src/slic3r/GUI/Widgets/StepCtrl.cpp").get("#009688", "x"), "#8000FF")
+
+    def test_svg_roles(self) -> None:
+        resolver = colours.Resolver(self.table)
+
+        def icon(name: str) -> str:
+            return resolver.for_file(f"resources/images/{name}").get("#009688")
+
+        self.assertEqual(icon("cut.svg"), "#44444A")
+        self.assertEqual(icon("cut_dark.svg"), "#B4B4BB")
+        self.assertEqual(icon("check_on.svg"), "#007D37")
+        self.assertEqual(icon("toggle_on.svg"), "#1567D8")
+        self.assertEqual(icon("radio_on.svg"), "#1567D8")
+        self.assertEqual(icon("one_layer_on_hover_dark.svg"), "#3D8BFF")
+        self.assertEqual(icon("step_1.svg"), "#8000FF")
+        self.assertEqual(icon("completed.svg"), "#007D37")
+
+    def test_dark_map_snippets_add_distinct_keys(self) -> None:
+        inserts = "\n".join(row["insert"] for row in self.table["snippets"] if row["file"] == DARK_MAP)
+        keys = colours.dark_map_keys("gDarkColors{\n" + inserts + "\n};")
+        self.assertEqual(sorted(keys), ["#007D37", "#8000FF", "#82838B"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -40,6 +40,8 @@ def present_in(root: Path, row: dict) -> bool:
     """True when the file of a literal row exists and holds its text."""
     path = root / row["file"]
     return path.is_file() and row["find"] in path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+# The context of the row for wx colours drawn without the dark map.
+DIRECT_WX_CONTEXT = r"(?:SetTextForeground|SetForegroundColour|SetBackgroundColour|wxPen|wxBrush)\((?!.*darkModeColorFor)"
 # The default filament colour fallbacks (decision 0128).
 PRESET_BUNDLE = "src/libslic3r/PresetBundle.cpp"
 FILAMENT_GREY = "#242323"
@@ -405,21 +407,37 @@ class CommittedTableTest(unittest.TestCase):
         self.assertTrue(branding.same_text(REPO_ROOT / branding.COLOURS_FILE, branding.dump_json(self.table)))
 
     def test_user_colours_and_sources(self) -> None:
-        by_source = {row["from"]: row for row in self.table["mappings"]}
+        # The charter roles validated by the user on 2026-11-30 (decision 0230):
+        # Orca's teal is the selection blue by default, light key and dark value.
+        by_source = colours.mapping_table(self.table)
         for source, target in (
-            ("#009688", "#8000FF"),
-            ("#00675B", "#A472F5"),
-            ("#223C3C", "#382D43"),
-            # Hover teal of the one-layer icons, chosen by the user (decision 0127).
-            ("#33ABA1", "#A472F5"),
+            ("#009688", "#1567D8"),
+            ("#00675B", "#3D8BFF"),
+            ("#223C3C", "#38383D"),
+            ("#52C7B8", "#6AA5FF"),
+            ("#4DB6AC", "#6AA5FF"),
         ):
-            self.assertEqual((by_source[source]["to"], by_source[source]["source"]), (target, "user"))
-        self.assertEqual({by_source[c]["to"] for c in ("#52C7B8", "#4DB6AC")}, {"#B4B9DD"})
+            self.assertEqual(by_source[source], target)
         self.assertTrue(all(row["status"] in colours.STATUSES for row in self.table["mappings"]))
 
-    def test_every_mapping_is_validated(self) -> None:
-        # The user approved the whole colour table on 2026-11-19 (decision 0127).
-        self.assertEqual([row["from"] for row in self.table["mappings"] if row["status"] != "validated"], [])
+    def test_rows_left_to_validate(self) -> None:
+        # Every row built from the validated decisions is validated; the rows
+        # that read a site's role beyond them wait for the user.
+        pending = [(row["from"], row["to"], row.get("context", "")) for row in self.table["mappings"] if row["status"] != "validated"]
+        self.assertEqual(
+            pending,
+            [
+                ("#009688", "#3D8BFF", DIRECT_WX_CONTEXT),
+                ("#009688", "#2A2A2E", "cancel_bg"),
+                ("#26A69A", "#3CCB7F", "m_test_right_msg"),
+                ("#009688", "#3CCB7F", "accent green"),
+                ("#26A69A", "#3CCB7F", r"wxColour\(170, 0, 0\)"),
+                ("#73DC67", "#3CCB7F", ""),
+                ("#1A8439", "#007D37", ""),
+                ("#009688", "#1567D8", ""),
+                ("#009688", "#3D8BFF", ""),
+            ],
+        )
 
     def test_literal_rows_are_current(self) -> None:
         expected = self.table["literals"]
@@ -430,6 +448,7 @@ class CommittedTableTest(unittest.TestCase):
         self.assertEqual(colours.literal_rows(REPO_ROOT, self.table), expected)
 
     def test_scopes_follow_the_plan(self) -> None:
+        self.assertEqual(self.table["schema"], colours.SCHEMA)
         scopes = self.table["scopes"]
         self.assertIn("!src/slic3r/GUI/Cosmyx/*", scopes)
         libslic3r = [scope for scope in scopes if scope.startswith("src/libslic3r")]
@@ -441,8 +460,8 @@ class CommittedTableTest(unittest.TestCase):
         rows = [row for row in self.table["literals"] if row["file"] == PRESET_BUNDLE]
         self.assertEqual([(row["find"], row["replace"], row["count"]) for row in rows], [(FILAMENT_FIND, FILAMENT_REPLACE, 2)])
         self.assertFalse(rows[0]["reason"].startswith(colours.TUPLE_REASON))
-        # The grey is never an accent target: the teal accent still maps to violet.
-        self.assertEqual(colours.mapping_table(self.table)["#26A69A"], "#A472F5")
+        # The grey is never an accent target: the teal hover maps to the blue hover.
+        self.assertEqual(colours.mapping_table(self.table)["#26A69A"], "#3E76CF")
         self.assertNotIn(FILAMENT_GREY, colours.mapping_table(self.table).values())
 
     def test_wiki_table_is_current(self) -> None:
@@ -450,16 +469,23 @@ class CommittedTableTest(unittest.TestCase):
         self.assertIn(colours.wiki_table(self.table), wiki)
 
     def test_bitmap_cache_dark_snippet(self) -> None:
-        snippet = self.table["snippets"][0]
-        self.assertEqual(snippet["file"], "src/slic3r/GUI/BitmapCache.cpp")
-        self.assertEqual(snippet["anchor"], '        replaces["#262E30"] = "#EFEFF0"; // ORCA')
-        self.assertEqual(snippet["insert"], '        replaces["#8000FF"] = "#A472F5"; // Cosmyx: CSS-form brand violet on dark')
+        snippets = [row for row in self.table["snippets"] if row["file"] == "src/slic3r/GUI/BitmapCache.cpp"]
+        self.assertEqual({row["anchor"] for row in snippets}, {'        replaces["#262E30"] = "#EFEFF0"; // ORCA'})
+        self.assertEqual(
+            sorted(row["insert"].split(";")[0].strip() for row in snippets),
+            [
+                'replaces["#007D37"] = "#3CCB7F"',
+                'replaces["#1567D8"] = "#3D8BFF"',
+                'replaces["#44444A"] = "#B4B4BB"',
+                'replaces["#8000FF"] = "#A472F5"',
+            ],
+        )
         # std::map applies quoted keys ('"' sorts before '#') first: the bare
         # key only reaches the CSS-form fills the quoted dark key misses.
         self.assertLess('"#8000FF"', "#8000FF")
 
 
-# Accent usages of #26A69A, which stay violet (not filament grey).
+# Accent usages of #26A69A, which take the blue hover (not filament grey).
 ACCENT_FILES = (
     "src/slic3r/GUI/Widgets/HyperLink.cpp",
     "src/slic3r/GUI/Widgets/StateColor.cpp",
@@ -478,11 +504,14 @@ class RealTreeColoursTest(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def test_release_build_accepts_the_colour_table(self) -> None:
+    def test_release_build_waits_only_for_the_rows_to_validate(self) -> None:
         ctx = apply_module.Context(self.root, RELEASE)
         findings = colours.guards(ctx, "pre")
-        self.assertEqual([f for f in findings if f.level == "error"], [])
-        self.assertFalse([f for f in findings if "colour mapping" in f.message])
+        pending = sum(1 for row in ctx.colours["mappings"] if row["status"] != "validated")
+        errors = [f.message for f in findings if f.level == "error"]
+        self.assertEqual(errors, [f"{pending} colour mapping(s) to-validate; release builds need all validated"] if pending else [])
+        # No scoped row is dead on this tree.
+        self.assertFalse([f for f in findings if "matches nothing" in f.message])
 
     def test_apply_leaves_no_teal_and_reverts(self) -> None:
         before = snapshot(self.root)
@@ -502,11 +531,18 @@ class RealTreeColoursTest(unittest.TestCase):
                     self.assertIn((relative, colour), permits)
         bitmap = colours.read_scope_text(self.root, "src/slic3r/GUI/BitmapCache.cpp")
         self.assertIn('replaces["#8000FF"] = "#A472F5"; // Cosmyx', bitmap)
-        self.assertIn("0xFFFF0080", bitmap)
+        self.assertIn('replaces["\\"#44444A\\""] = "\\"" + new_color + "\\"";', bitmap)
+        self.assertIn("0xFF4A4444", bitmap)
+        dark_map = colours.read_scope_text(self.root, colours.DARK_MAP_FILE)
+        self.assertEqual(colours.duplicate_dark_keys(dark_map), [])
+        for pair in ('{"#1567D8", "#3D8BFF"}', '{"#8000FF", "#A472F5"}', '{"#007D37", "#3CCB7F"}', '{"#82838B", "#8E8E96"}'):
+            self.assertIn(pair, dark_map)
+        button = colours.read_scope_text(self.root, "src/slic3r/GUI/Widgets/Button.cpp")
+        self.assertIn('"#1F54AB", "#3E76CF", "#2463C9", "#2463C9"', button)
         apply_module.revert(self.root)
         self.assertEqual(snapshot(self.root), before)
 
-    def test_default_filament_colour_is_grey_and_accents_stay_violet(self) -> None:
+    def test_default_filament_colour_is_grey_and_accents_stay_blue(self) -> None:
         before = {relative: colours.read_scope_text(self.root, relative).count(FILAMENT_GREY) for relative in (PRESET_BUNDLE, *ACCENT_FILES)}
         lines = []
         self.assertEqual(apply_module.apply(self.root, env=REAL_TREE_ENV, out=lines.append), 0, "\n".join(lines))
@@ -517,7 +553,7 @@ class RealTreeColoursTest(unittest.TestCase):
             text = colours.read_scope_text(self.root, relative)
             self.assertEqual(text.count(FILAMENT_GREY), before[relative], relative)
             self.assertNotIn("#26A69A", text.upper(), relative)
-            self.assertIn("#A472F5", text, relative)
+            self.assertNotIn("#A472F5", text.replace('"#8000FF", "#A472F5"', ""), relative)
         apply_module.revert(self.root)
         self.assertEqual(colours.read_scope_text(self.root, PRESET_BUNDLE).count(FILAMENT_FIND), 2)
 
