@@ -79,12 +79,14 @@ here; see the upstream release notes.
   brand-candidates` recolours them with the validated colour mappings,
   resolved per icon so each takes its role's colour (decorative grey, blue
   for selected, active and hover states, green for checks and success,
-  violet for loading and steps), into `build/cosmyx/`, `just brand-review`
+  violet for loading, steps, logos and illustrations), into `build/cosmyx/`, `just brand-review`
   shows them before and after on the light and dark backgrounds, and `just
   brand-accept` moves the approved ones into the overlay as rows to
   validate. All 524 teal SVG icons are in the overlay in the charter
   colours; the 107 blue, green, violet and yellow ones are validated by the
-  user, the others wait for review. On an older upstream base (tolerant
+  user, the 22 logos and illustrations (printer, AMS, nozzle and spool
+  pictures, the Orca whale pictures) are in the brand violet instead of
+  grey, and these and the 395 grey glyphs wait for review. On an older upstream base (tolerant
   mode, decision 0122) the icons that tree lacks are left out. Pull request:
   https://github.com/Cosmyx/OrcaSlicer/pull/110. Decisions: 0131, 0230.
 

@@ -55,6 +55,13 @@ could carry only one role.
   never reach the code scopes and are resolved per icon by the SVG candidates.
   The `#009688` filament-colour placeholder of `BitmapCache` follows the
   decorative grey `#44444A`.
+- **Logos and illustrations are brand marks.** Decorative grey is for small
+  UI glyphs. An SVG whose drawing relies on the teal (printer and extruder
+  pictures, AMS, nozzle, spool and pipe illustrations, guide pictures, the
+  Orca whale pictures) reads badly in grey, as the user found on 2026-11-30;
+  it takes the brand violet of D01 (`#8000FF`, dark map `#A472F5`) through
+  a row scoped to those files by name. The list is a judgement on each file,
+  so a new illustration is added to the row by name.
 - **Light greys in C++ stay Orca's.** Several Orca light greys would collapse
   onto one ramp step and so duplicate dark-map keys; light mode is off. The
   light ramp is applied to the web light CSS (`global.css`), where light and
@@ -66,8 +73,8 @@ could carry only one role.
 
 - Rows built from the validated decisions are `validated`. Rows that read a
   site's role beyond them were `to-validate` until the user approved them on
-  2026-11-30; every mapping is now `validated`, and a new row starts
-  `to-validate` again, failing release builds until it is approved.
+  2026-11-30. A new row starts `to-validate` again, failing release builds
+  until it is approved; the logo and illustration row is one.
 - `toolbar_background_dark.png` must follow `COL_TOOLBAR_BG_DARK`: the
   toolbar grey keeps Orca's value until that image is provided.
 - Every teal role changed colour: a build of this table no longer looks like

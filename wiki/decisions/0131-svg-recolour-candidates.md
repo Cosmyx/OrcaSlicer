@@ -19,7 +19,11 @@ reviewed, and the user approves every image that ships (decision 0121).
   overlay yet. It uses only the `validated` mappings of `colours.json`,
   resolved per icon like the build resolves them (decision 0230): a row
   scoped to the icon's path wins over the global row for the same colour,
-  so one teal becomes blue, green, grey or violet by the icon's role. It
+  so one teal becomes blue, green, grey or violet by the icon's role. With
+  `--pending` it also uses the rows that only name SVG images and are
+  still `to-validate`: they never reach the build, so a proposed icon role
+  is shown to the user as candidates, which land as `to-validate` overlay
+  rows, before the row itself is validated. It
   rewrites them with the hex rule of decisions 0123 and 0128 (shared
   `hex_is_skipped`, uppercase output, alpha kept) only in attribute values,
   `style` attributes and the declaration blocks of `<style>` elements.
@@ -60,6 +64,10 @@ reviewed, and the user approves every image that ships (decision 0121).
   2026-11-19 and validated on 2026-11-24. The charter table (decision 0230)
   made them obsolete: the 524 candidates were generated again from it on
   2026-11-30 and accepted as `to-validate` rows, so the user reviews the new
-  sheets and validates them again before a release build.
+  sheets and validates them again before a release build. On 2026-11-30
+  the user validated the 107 blue, green, violet and yellow ones and asked
+  to rework the grey ones: 22 logos and illustrations were generated again
+  in the brand violet (`--pending`, decision 0230), the 395 small glyphs
+  stay grey, all to validate.
 - Removing it: delete `candidates.py` and its recipe file; overlay files
   are then written by hand and recorded with `just brand-sync`.

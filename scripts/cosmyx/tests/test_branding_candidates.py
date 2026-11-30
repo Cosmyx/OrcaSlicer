@@ -214,6 +214,12 @@ class ScopedTableTest(unittest.TestCase):
         # loading*.svg falls back to the validated decorative grey, never to the pending violet.
         self.assertEqual(recolour_at("resources/images/loading.svg", svg("#009688")), svg("#44444A"))
 
+    def test_pending_uses_the_svg_only_rows_to_validate(self) -> None:
+        table = candidates.validated_table(SCOPED_TABLE, "resources/images/loading.svg", pending=True)
+        self.assertEqual(candidates.recolour_svg(svg("#009688"), table)[0], svg("#8000FF"))
+        # A pending row that is not SVG-only (here a global one) is still never used.
+        self.assertIsNone(candidates.validated_table(TABLE, APPLE, pending=True).get("#26A69A"))
+
     def test_placeholder_icons_keep_the_grey_the_branded_bitmap_cache_replaces(self) -> None:
         # BitmapCache swaps the quoted placeholder for the filament colour: the
         # icon and the branded code must agree on #44444A.
@@ -334,6 +340,26 @@ class CandidatesTreeTest(TreeCase):
         errors = [finding for finding in self.findings() if finding.level == "error"]
         self.assertEqual(errors, [])
         self.assertEqual(manifest.validate(self.root), [])
+
+    def test_pending_candidates_carry_the_flag_into_the_overlay_row(self) -> None:
+        self.table["mappings"].append(
+            {"from": "#26A69A", "to": "#8000FF", "role": "zebra logo", "source": "derived", "status": "to-validate", "files": [ZEBRA]}
+        )
+        self.table["schema"] = 2
+        self.write_json(branding.COLOURS_FILE, self.table)
+        self.assertEqual([entry["path"] for entry in self.generate()["candidates"]], [APPLE, CHECK])
+        out = []
+        self.assertEqual(candidates.main(["generate", "--pending"], root=self.root, out=out.append), 0)
+        index = candidates.load_index(self.root)
+        self.assertTrue(index["pending"])
+        self.assertEqual([entry["path"] for entry in index["candidates"]], [APPLE, ZEBRA, CHECK])
+        self.assertIn(b'fill:#8000FF', self.candidate(ZEBRA))
+        # The global #26A69A row is not SVG-only: still reported as unused.
+        self.assertEqual(index["unvalidated_mappings"], ["#26A69A"])
+        self.assertEqual(candidates.accept(self.root, ZEBRA), [ZEBRA])
+        _, row = manifest.load(self.root).by_path()[ZEBRA]
+        self.assertEqual(row["status"], "to-validate")
+        self.assertTrue(row["source_ref"].startswith("just brand-candidates --pending,"))
 
     def test_accept_glob_and_no_match(self) -> None:
         self.generate()

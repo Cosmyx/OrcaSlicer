@@ -1,8 +1,8 @@
 # SVG recolour candidates (T11d). Imported by branding.just. Tool: scripts/cosmyx/branding/candidates.py.
 
-# Write recoloured SVG candidates (validated colour mappings only) under build/cosmyx/candidates; commits nothing.
-brand-candidates:
-    {{python}} scripts/cosmyx/branding/candidates.py generate
+# Write recoloured SVG candidates (validated colour mappings; --pending adds the SVG-only rows to validate) under build/cosmyx/candidates.
+brand-candidates *FLAGS:
+    {{python}} scripts/cosmyx/branding/candidates.py generate {{FLAGS}}
 
 # Write the HTML review sheets of the candidates (before/after, light and simulated dark) under build/cosmyx/review.
 brand-review:

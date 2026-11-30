@@ -20,7 +20,10 @@ overlay files, and never commits anything by itself:
    fragment, a numeric character reference or base64 data (the T11a hex rule,
    `hex_is_skipped`). Teal left after the rewrite (a colour with no validated
    mapping) is reported per file, and teal SVGs that have no manifest row yet
-   (guard G4) are reported and skipped until `just brand-sync`.
+   (guard G4) are reported and skipped until `just brand-sync`. With
+   `--pending`, the SVG-only rows still to-validate are used too, so a new
+   icon role can be shown to the user as candidates before its row is
+   validated; those candidates still land as to-validate overlay rows.
 2. `review` writes a self-contained HTML sheet per group under
    build/cosmyx/review/ (and an index): each icon before and after, on
    #FFFFFF with the light colour map of BitmapCache.cpp and on #1C1C1F with
@@ -35,7 +38,7 @@ overlay files, and never commits anything by itself:
 Command line (the `just brand-candidates`, `brand-review` and `brand-accept`
 recipes):
 
-    python scripts/cosmyx/branding/candidates.py generate
+    python scripts/cosmyx/branding/candidates.py generate [--pending]
     python scripts/cosmyx/branding/candidates.py review
     python scripts/cosmyx/branding/candidates.py accept PATTERN
 
@@ -159,11 +162,21 @@ def load_colours(root: Path) -> dict:
     return colours_module.load_colours(root)
 
 
-def validated_table(colours: dict, path: str) -> "colours_module.FileTable":
+def validated_table(colours: dict, path: str, pending: bool = False) -> "colours_module.FileTable":
     """The validated mapping rows that apply to the icon at `path`, most
     specific first: candidates never use a colour the user has not approved,
-    and a scoped row is never applied to an icon outside its `files`."""
-    return colours_module.Resolver(colours, statuses=("validated",)).for_file(path)
+    and a scoped row is never applied to an icon outside its `files`.
+
+    With `pending`, the SVG-only rows still to-validate are kept too: they
+    only ever feed candidates, which the user reviews as overlay rows."""
+    if not pending:
+        return colours_module.Resolver(colours, statuses=("validated",)).for_file(path)
+    rows = [
+        row
+        for row in colours.get("mappings", [])
+        if row.get("status") == "validated" or (row.get("status") == "to-validate" and colours_module.svg_only(row))
+    ]
+    return colours_module.Resolver({**colours, "mappings": rows}).for_file(path)
 
 
 def family_of(colours: dict) -> tuple:
@@ -226,8 +239,9 @@ def empty_in_place(directory: Path) -> None:
 # ---------------------------------------------------------------- generate
 
 
-def generate(root: Path) -> dict:
-    """Write the candidates and their index. Returns the index."""
+def generate(root: Path, pending: bool = False) -> dict:
+    """Write the candidates and their index. Returns the index. `pending`
+    also uses the SVG-only rows still to-validate (see `validated_table`)."""
     refuse_when_branded(root)
     colours = load_colours(root)
     family, ignore = family_of(colours)
@@ -241,7 +255,7 @@ def generate(root: Path) -> dict:
             continue
         data = upstream.read_bytes()
         text = data.decode("utf-8", "surrogateescape")
-        new_text, counts = recolour_svg(text, validated_table(colours, path))
+        new_text, counts = recolour_svg(text, validated_table(colours, path, pending))
         if not counts:
             unchanged.append({"path": path, "teal_left": teal_left(text, family, ignore)})
             continue
@@ -263,11 +277,14 @@ def generate(root: Path) -> dict:
     index = {
         "schema": SCHEMA,
         "colours_sha256": colours_sha(root),
+        "pending": pending,
         "candidates": entries,
         "unchanged": unchanged,
         "unlisted": unlisted_teal(root, colours),
         "unvalidated_mappings": sorted(
-            row["from"] for row in colours.get("mappings", []) if row.get("status") != "validated"
+            row["from"]
+            for row in colours.get("mappings", [])
+            if row.get("status") != "validated" and not (pending and colours_module.svg_only(row))
         ),
     }
     write_text(index_path(root), dump_json(index))
@@ -488,7 +505,8 @@ def accept(root: Path, pattern: str) -> list:
             problems.append(f"{path}: the candidate file is missing or was edited; run `just brand-candidates`")
     if problems:
         raise BrandingError("; ".join(problems))
-    source_ref = f"just brand-candidates, colours.json sha256 {current_colours[:12]}"
+    flag = " --pending" if index.get("pending") else ""
+    source_ref = f"just brand-candidates{flag}, colours.json sha256 {current_colours[:12]}"
     accepted = []
     for entry in chosen:
         path = entry["path"]
@@ -511,14 +529,17 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 def main(argv=None, root: Path = REPO_ROOT, out=print) -> int:
     parser = argparse.ArgumentParser(prog="candidates.py", description="Cosmyx SVG recolour candidates")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("generate", help=f"write the candidates under {CANDIDATES_DIR}/")
+    generator = commands.add_parser("generate", help=f"write the candidates under {CANDIDATES_DIR}/")
+    generator.add_argument(
+        "--pending", action="store_true", help="also use the SVG-only colour rows still to-validate"
+    )
     commands.add_parser("review", help=f"write the HTML review sheets under {REVIEW_DIR}/")
     acceptor = commands.add_parser("accept", help="copy candidates into the overlay as to-validate rows")
     acceptor.add_argument("pattern", help="a group name (icons-a-m, icons-n-z, web) or a glob on the path")
     args = parser.parse_args(argv)
     try:
         if args.command == "generate":
-            for line in generate_report(generate(root)):
+            for line in generate_report(generate(root, args.pending)):
                 out(line)
         elif args.command == "review":
             written = review(root)

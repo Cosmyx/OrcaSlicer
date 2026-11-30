@@ -131,6 +131,11 @@ colour per role (decision 0230). Everything is in
 | Error, delete | `#F0524F`, fill `#C42B2B` | text `#CC2D31`, border `#EF514E` |
 | Not an action: decorative icon accent, hover border, grid | grey ramp | grey ramp |
 
+A logo, a brand mark or an illustration whose drawing relies on the teal (a
+printer picture, a guide image, the Orca whale picture) is a brand mark, not
+a decorative accent: it takes the brand violet, since grey makes it hard to
+read.
+
 Grey ramp, dark: `#111113` deep background, `#1C1C1F` background, `#2A2A2E`
 surface, `#38383D` raised surface, `#4A4A50` border, `#6B6B73` disabled,
 `#8E8E96` text 2, `#B4B4BB` text 3, `#DCDCE0` text, `#F2F2F4` title. Light:
@@ -201,7 +206,7 @@ and light mode is off. The light ramp is applied to the light block of the web
 
 Rows whose `files` only name SVG images give the role of each teal icon
 (decorative grey, blue for selected, active, on and hover, green for checked
-and success, violet for loading and steps). They never reach the code scopes:
+and success, violet for loading, steps, logos and illustrations). They never reach the code scopes:
 the SVG candidates resolve them per icon. The filament-colour placeholder of
 `BitmapCache` follows the decorative grey `#44444A`.
 
@@ -344,6 +349,7 @@ for body text.
 | `#009688` | `#3D8BFF` | `resources/images/*_hover*_dark*.svg`, `resources/images/*_hover_dark*.svg` | icons, dark variants: hover state -> blue | derived | 3.67 / 4.63 | 3.31 / 5.13 |
 | `#009688` | `#007D37` | `resources/images/check_on*.svg`, `resources/images/check_half*.svg` | icons: checkbox checked -> green (dark map -> #3CCB7F) | derived | 3.67 / 4.63 | 5.26 / 3.23 |
 | `#009688` | `#8000FF` | `resources/images/loading*.svg`, `resources/images/step_1*.svg`, `resources/images/step_2*.svg`, `resources/images/design_step*.svg`, `resources/images/ip_address_step*.svg` | icons: loading / step -> violet (dark map -> #A472F5) | derived | 3.67 / 4.63 | 6.25 / 2.72 |
+| `#009688` | `#8000FF` | `resources/images/ams_1_tray.svg`, `resources/images/ams_4_tray.svg`, `resources/images/ams_humidity_tips.svg`, `resources/images/backup_tips_img.svg`, `resources/images/block_notification_error.svg`, `resources/images/disable_ams_demo_icon.svg`, `resources/images/ext_image_default.svg`, `resources/images/ext_image_n1.svg`, `resources/images/ext_image_n2s.svg`, `resources/images/ext_image_n7.svg`, `resources/images/ext_image_o1s.svg`, `resources/images/ext_image_o_left.svg`, `resources/images/ext_image_o_right.svg`, `resources/images/ext_image_xp.svg`, `resources/images/fan_dash_bk.svg`, `resources/images/filament_green.svg`, `resources/images/info.svg`, `resources/images/left_nozzle.svg`, `resources/images/pipe_of_empty.svg`, `resources/images/pipe_of_filled.svg`, `resources/images/right_nozzle.svg`, `resources/images/single_nozzle_n.svg` | icons: logos, brand marks and illustrations -> brand violet (dark map -> #A472F5) | derived | 3.67 / 4.63 | 6.25 / 2.72 |
 | `#009688` | `#007D37` | `resources/images/completed*.svg`, `resources/images/create_success*.svg`, `resources/images/notification_slicing_complete*.svg`, `resources/images/printer_sync_ok*.svg`, `resources/images/step_is_ok*.svg` | icons: success / completed / synced -> green | derived | 3.67 / 4.63 | 5.26 / 3.23 |
 | `#009688` | `#B4B4BB` | `resources/web/*.svg` | web images: decorative accent -> grey (drawn as is on dark) | derived | 3.67 / 4.63 | 2.06 / 8.25 |
 | `#009688` | `#A472F5` | `resources/web/guide/0/loading.svg` | web images: loading -> violet (drawn as is on dark) | derived | 3.67 / 4.63 | 3.33 / 5.10 |
@@ -375,7 +381,9 @@ colour through an overlay file, proposed by a tool and approved by you
    `validated` mappings, resolved per file like the build does (a scoped row
    wins over the global one for the files it names). It lists the icons that
    still hold teal without a mapping, and the teal icons that have no row yet
-   (run `just brand-sync`).
+   (run `just brand-sync`). `just brand-candidates --pending` also uses the
+   SVG-only rows still `to-validate`, to show you a proposed icon role
+   before you validate its row.
 2. `just brand-review` writes the review sheets to `build/cosmyx/review/`
    (open `index.html`): each icon before and after, on white with the light
    colour map and on `#1C1C1F` with the dark map the app applies.
