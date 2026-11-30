@@ -71,6 +71,12 @@
       "bundle": 8
     },
     {
+      "name": "feat/cosmyx-cloud-in-development",
+      "pr": 134,
+      "parent": "feat/cosmyx-stealth-mode",
+      "bundle": 8
+    },
+    {
       "name": "feat/cosmyx-translations",
       "pr": 95,
       "parent": "DEV",

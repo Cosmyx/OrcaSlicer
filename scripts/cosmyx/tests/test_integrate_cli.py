@@ -1043,6 +1043,7 @@ class BranchListTests(unittest.TestCase):
         for child, parents in (("feat/cosmyx-machine-hook", ["chore/cosmyx-foundation"]),
                                ("feat/cosmyx-models-cosmyx-only", ["feat/cosmyx-machine-hook"]),
                                ("feat/cosmyx-connection-gif", ["feat/cosmyx-machine-hook"]),
+                               ("feat/cosmyx-cloud-in-development", ["feat/cosmyx-stealth-mode"]),
                                ("feat/cosmyx-printer-connection", ["feat/cosmyx-machine-hook"]),
                                ("feat/cosmyx-logos-extra", ["feat/cosmyx-logos"]),
                                ("feat/cosmyx-profiles", ["feat/cht-nozzle"])):
@@ -1091,6 +1092,7 @@ class BranchListTests(unittest.TestCase):
         self.assertEqual(names, {
             "chore/cosmyx-foundation", "ci/cosmyx-upstream-sync", "feat/cht-nozzle", "feat/ironing-temperature",
             "fix/toolchange-fan-order", "feat/cosmyx-version", "feat/cosmyx-stealth-mode",
+            "feat/cosmyx-cloud-in-development",
             "feat/cosmyx-translations", "feat/cosmyx-translations-fill", "feat/cosmyx-windows-signing",
             "feat/cosmyx-update-check", "feat/cosmyx-profiles", "feat/cosmyx-machine-hook",
             "feat/cosmyx-models-cosmyx-only", "feat/cosmyx-connection-gif", "ci/cosmyx-branding-engine",
