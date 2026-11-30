@@ -159,32 +159,32 @@ dark screen background (`#1C1C1F`). Dark mode is forced, so the dark column is
 the one that matters most: 3 is the minimum for large text and UI parts, 4.5
 for body text.
 
-| From | To | Role | Source | From on white / dark | To on white / dark |
-|------|----|------|--------|----------------------|--------------------|
-| `#009688` | `#8000FF` | light base (brand) | user | 3.67 / 4.63 | 6.25 / 2.72 |
-| `#00675B` | `#A472F5` | dark base (brand on dark screens) | user | 6.79 / 2.50 | 3.33 / 5.10 |
-| `#00897B` | `#8000FF` | pressed | derived | 4.32 / 3.94 | 6.25 / 2.72 |
-| `#26A69A` | `#A472F5` | light hover | derived | 3.00 / 5.67 | 3.33 / 5.10 |
-| `#33ABA1` | `#A472F5` | light hover (one-layer icons) | user | 2.81 / 6.06 | 3.33 / 5.10 |
-| `#008172` | `#8000FF` | dark hover | derived | 4.79 / 3.55 | 6.25 / 2.72 |
-| `#BFE1DE` | `#DFBFFF` | light tint 25% (checked item) | derived | 1.40 / 12.18 | 1.61 / 10.55 |
-| `#E5F0EE` | `#F2E6FF` | light tint 10% (focused item) | derived | 1.16 / 14.60 | 1.20 / 14.20 |
-| `#223C3C` | `#382D43` | dark tint 25% (checked item) | user | 11.80 / 1.44 | 12.93 / 1.32 |
-| `#283232` | `#393444` | dark tint 10% (focused item) | derived | 13.19 / 1.29 | 12.01 / 1.42 |
-| `#52C7B8` | `#B4B9DD` | accent (hovered checked, SVG green) | user | 2.05 / 8.27 | 1.92 / 8.84 |
-| `#4DB6AC` | `#B4B9DD` | accent (images) | user | 2.44 / 6.96 | 1.92 / 8.84 |
-| `#009687` | `#8000FF` | brand, off by one (links, chips) | derived | 3.68 / 4.62 | 6.25 / 2.72 |
-| `#009789` | `#8000FF` | brand, off by one (About link) | derived | 3.63 / 4.69 | 6.25 / 2.72 |
-| `#009C88` | `#8000FF` | text selection background (ImGui) | derived | 3.44 / 4.95 | 6.25 / 2.72 |
-| `#00BFBF` | `#8000FF` | text selection background (notifications) | derived | 2.28 / 7.45 | 6.25 / 2.72 |
-| `#007A74` | `#8000FF` | sketch banner (CAD panel) | derived | 5.20 / 3.27 | 6.25 / 2.72 |
-| `#22BFB0` | `#A472F5` | confirm button focus border, dark | derived | 2.30 / 7.41 | 3.33 / 5.10 |
-| `#00FFD4` | `#B4B9DD` | confirm button focus border, light | derived | 1.29 / 13.16 | 1.92 / 8.84 |
-| `#244945` | `#382D43` | web dark theme selected row | derived | 9.93 / 1.71 | 12.93 / 1.32 |
-| `#5EEAD4` | `#A472F5` | web dark theme link text | derived | 1.48 / 11.49 | 3.33 / 5.10 |
-| `#8DE5D6` | `#B4B9DD` | web dark theme own-source text | derived | 1.47 / 11.59 | 1.92 / 8.84 |
-| `#00FFEA` | `#A472F5` | homepage link button | derived | 1.27 / 13.35 | 3.33 / 5.10 |
-| `#00C8B4` | `#A472F5` | texture projector frame border | derived | 2.12 / 8.03 | 3.33 / 5.10 |
+| From | To | Scope | Role | Source | From on white / dark | To on white / dark |
+|------|----|-------|------|--------|----------------------|--------------------|
+| `#009688` | `#8000FF` | all | light base (brand) | user | 3.67 / 4.63 | 6.25 / 2.72 |
+| `#00675B` | `#A472F5` | all | dark base (brand on dark screens) | user | 6.79 / 2.50 | 3.33 / 5.10 |
+| `#00897B` | `#8000FF` | all | pressed | derived | 4.32 / 3.94 | 6.25 / 2.72 |
+| `#26A69A` | `#A472F5` | all | light hover | derived | 3.00 / 5.67 | 3.33 / 5.10 |
+| `#33ABA1` | `#A472F5` | all | light hover (one-layer icons) | user | 2.81 / 6.06 | 3.33 / 5.10 |
+| `#008172` | `#8000FF` | all | dark hover | derived | 4.79 / 3.55 | 6.25 / 2.72 |
+| `#BFE1DE` | `#DFBFFF` | all | light tint 25% (checked item) | derived | 1.40 / 12.18 | 1.61 / 10.55 |
+| `#E5F0EE` | `#F2E6FF` | all | light tint 10% (focused item) | derived | 1.16 / 14.60 | 1.20 / 14.20 |
+| `#223C3C` | `#382D43` | all | dark tint 25% (checked item) | user | 11.80 / 1.44 | 12.93 / 1.32 |
+| `#283232` | `#393444` | all | dark tint 10% (focused item) | derived | 13.19 / 1.29 | 12.01 / 1.42 |
+| `#52C7B8` | `#B4B9DD` | all | accent (hovered checked, SVG green) | user | 2.05 / 8.27 | 1.92 / 8.84 |
+| `#4DB6AC` | `#B4B9DD` | all | accent (images) | user | 2.44 / 6.96 | 1.92 / 8.84 |
+| `#009687` | `#8000FF` | all | brand, off by one (links, chips) | derived | 3.68 / 4.62 | 6.25 / 2.72 |
+| `#009789` | `#8000FF` | all | brand, off by one (About link) | derived | 3.63 / 4.69 | 6.25 / 2.72 |
+| `#009C88` | `#8000FF` | all | text selection background (ImGui) | derived | 3.44 / 4.95 | 6.25 / 2.72 |
+| `#00BFBF` | `#8000FF` | all | text selection background (notifications) | derived | 2.28 / 7.45 | 6.25 / 2.72 |
+| `#007A74` | `#8000FF` | all | sketch banner (CAD panel) | derived | 5.20 / 3.27 | 6.25 / 2.72 |
+| `#22BFB0` | `#A472F5` | all | confirm button focus border, dark | derived | 2.30 / 7.41 | 3.33 / 5.10 |
+| `#00FFD4` | `#B4B9DD` | all | confirm button focus border, light | derived | 1.29 / 13.16 | 1.92 / 8.84 |
+| `#244945` | `#382D43` | all | web dark theme selected row | derived | 9.93 / 1.71 | 12.93 / 1.32 |
+| `#5EEAD4` | `#A472F5` | all | web dark theme link text | derived | 1.48 / 11.49 | 3.33 / 5.10 |
+| `#8DE5D6` | `#B4B9DD` | all | web dark theme own-source text | derived | 1.47 / 11.59 | 1.92 / 8.84 |
+| `#00FFEA` | `#A472F5` | all | homepage link button | derived | 1.27 / 13.35 | 3.33 / 5.10 |
+| `#00C8B4` | `#A472F5` | all | texture projector frame border | derived | 2.12 / 8.03 | 3.33 / 5.10 |
 
 To see the table again, with the blends the derived colours come from and the
 contrast of text on each fill, run `just brand-colour-candidates` (it writes
