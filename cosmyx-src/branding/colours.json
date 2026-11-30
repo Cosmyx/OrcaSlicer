@@ -1,0 +1,3032 @@
+{
+  "schema": 2,
+  "palette": {
+    "brand": "#8000FF",
+    "violet": "#A472F5",
+    "violet_light_text": "#834FCF",
+    "violet_light_border": "#A06EF0",
+    "blue": "#3D8BFF",
+    "blue_strong": "#2463C9",
+    "blue_hover": "#3E76CF",
+    "blue_pressed": "#1F54AB",
+    "blue_soft": "#6AA5FF",
+    "blue_ring": "#8AB8FF",
+    "blue_light_text": "#1567D8",
+    "blue_light_border": "#3886FA",
+    "blue_tint14": "#2D384B",
+    "blue_tint14_light": "#D1DAEB",
+    "green": "#3CCB7F",
+    "green_strong": "#1F9D5C",
+    "green_light_text": "#007D37",
+    "green_light_border": "#009D55",
+    "yellow": "#F5A623",
+    "yellow_strong": "#D98500",
+    "yellow_light_text": "#A35900",
+    "yellow_light_border": "#C37700",
+    "red": "#F0524F",
+    "red_strong": "#C42B2B",
+    "red_light_text": "#CC2D31",
+    "red_light_border": "#EF514E",
+    "grey_deep": "#111113",
+    "grey_bg": "#1C1C1F",
+    "grey_surface": "#2A2A2E",
+    "grey_raised": "#38383D",
+    "grey_border": "#4A4A50",
+    "grey_disabled": "#6B6B73",
+    "grey_text2": "#8E8E96",
+    "grey_text3": "#B4B4BB",
+    "grey_text": "#DCDCE0",
+    "grey_title": "#F2F2F4",
+    "light_deep": "#DADADF",
+    "light_bg": "#EDEDF0",
+    "light_surface": "#F7F7F9",
+    "light_raised": "#E2E2E6",
+    "light_border": "#ACACB3",
+    "light_disabled": "#82838B",
+    "light_text2": "#626169",
+    "light_text3": "#44444A",
+    "light_text": "#29282C",
+    "light_title": "#18171A"
+  },
+  "mappings": [
+    {
+      "from": "#009688",
+      "to": "#1567D8",
+      "role": "light base: selection, focus, tab, toggle, link, info (blue)",
+      "source": "user",
+      "status": "validated"
+    },
+    {
+      "from": "#00675B",
+      "to": "#3D8BFF",
+      "role": "dark base: selection, focus, tab, toggle, link, info (blue)",
+      "source": "user",
+      "status": "validated"
+    },
+    {
+      "from": "#26A69A",
+      "to": "#3E76CF",
+      "role": "light hover (button hover fill)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#008172",
+      "to": "#3E76CF",
+      "role": "dark hover (button hover fill)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#00897B",
+      "to": "#1F54AB",
+      "role": "pressed (button pressed fill)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#33ABA1",
+      "to": "#6AA5FF",
+      "role": "hover in one-layer icons",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#BFE1DE",
+      "to": "#E2E2E6",
+      "role": "light checked item / selected row (raised surface)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#223C3C",
+      "to": "#38383D",
+      "role": "dark checked item / selected row (raised surface)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#E5F0EE",
+      "to": "#D1DAEB",
+      "role": "light focused item (blue 14%)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#283232",
+      "to": "#2D384B",
+      "role": "dark focused item (blue 14%)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#52C7B8",
+      "to": "#6AA5FF",
+      "role": "hover on checked item, SVG green replace (was lavender)",
+      "source": "user",
+      "status": "validated"
+    },
+    {
+      "from": "#4DB6AC",
+      "to": "#6AA5FF",
+      "role": "accent in images (was lavender)",
+      "source": "user",
+      "status": "validated"
+    },
+    {
+      "from": "#009687",
+      "to": "#3D8BFF",
+      "role": "link (drawn without the dark map), chips",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#009789",
+      "to": "#3D8BFF",
+      "role": "link (About, HTML)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#009C88",
+      "to": "#3D8BFF",
+      "role": "text selection background (ImGui, alpha kept)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#00BFBF",
+      "to": "#3D8BFF",
+      "role": "text selection background (notifications)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#007A74",
+      "to": "#2463C9",
+      "role": "info banner fill (CAD sketch)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#22BFB0",
+      "to": "#8AB8FF",
+      "role": "focus ring on a blue fill, dark",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#00FFD4",
+      "to": "#1567D8",
+      "role": "focus ring, light (was lavender)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#244945",
+      "to": "#38383D",
+      "role": "web dark selected row (was #382D43)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#5EEAD4",
+      "to": "#3D8BFF",
+      "role": "web dark link text",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#8DE5D6",
+      "to": "#6AA5FF",
+      "role": "web dark own-plugin chip text (info, was lavender)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#00FFEA",
+      "to": "#3D8BFF",
+      "role": "homepage link button",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#00C8B4",
+      "to": "#3D8BFF",
+      "role": "texture projector selection frame",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#009688",
+      "to": "#3D8BFF",
+      "role": "ImGui and 3D-scene UI colour (no dark map): selection blue",
+      "source": "derived",
+      "status": "validated",
+      "context": "\\b(?:ImVec4|IM_COL32|ImColor|ImU32|ColorRGBA?|ImGui|to_ImVec4)\\b"
+    },
+    {
+      "from": "#009688",
+      "to": "#3D8BFF",
+      "role": "wx colour drawn directly (no dark map): selection blue",
+      "source": "derived",
+      "status": "validated",
+      "context": "(?:SetTextForeground|SetForegroundColour|SetBackgroundColour|wxPen|wxBrush)\\((?!.*darkModeColorFor)"
+    },
+    {
+      "from": "#009688",
+      "to": "#2463C9",
+      "role": "primary button fill (StateColor Normal)",
+      "source": "derived",
+      "status": "validated",
+      "context": "(?:wxColour\\(0, 150, 136\\)|0x009688),\\s*(?:\\(int\\)\\s*)?StateColor::Normal"
+    },
+    {
+      "from": "#009688",
+      "to": "#3E76CF",
+      "role": "primary button hover (ImGui)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/ImGuiWrapper.cpp"
+      ],
+      "context": "ImGuiCol_ButtonHovered"
+    },
+    {
+      "from": "#009688",
+      "to": "#1F54AB",
+      "role": "primary button pressed (ImGui)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/ImGuiWrapper.cpp"
+      ],
+      "context": "ImGuiCol_ButtonActive"
+    },
+    {
+      "from": "#009688",
+      "to": "#2A2A2E",
+      "role": "cancel button of the send dialog: neutral N0 surface, not a blue fill",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/SelectMachine.cpp"
+      ],
+      "context": "cancel_bg"
+    },
+    {
+      "from": "#009688",
+      "to": "#1567D8",
+      "role": "toggle on (switch), blue",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/SwitchButton.cpp"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#A472F5",
+      "role": "progress bar (drawn directly)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/ProgressBar.hpp"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#8000FF",
+      "role": "progress dialog gauge (dark map -> #A472F5)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/ProgressDialog.cpp"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#A472F5",
+      "role": "progress dialog gauge (drawn directly)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/ProgressDialog.cpp"
+      ],
+      "context": "SetForegroundColour"
+    },
+    {
+      "from": "#009688",
+      "to": "#8000FF",
+      "role": "splash progress (dark map -> #A472F5)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/GUI_App.cpp"
+      ],
+      "context": "m_progress_fg_color"
+    },
+    {
+      "from": "#009688",
+      "to": "#8000FF",
+      "role": "step control: reached / current step (dark map -> #A472F5)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StepCtrl.cpp"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#A472F5",
+      "role": "step control: step number drawn directly",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StepCtrl.cpp"
+      ],
+      "context": "SetTextForeground"
+    },
+    {
+      "from": "#009688",
+      "to": "#8000FF",
+      "role": "\"Connecting...\" loading chip (dark map -> #A472F5)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/SideTools.cpp"
+      ],
+      "context": "m_connection_info"
+    },
+    {
+      "from": "#009688",
+      "to": "#A472F5",
+      "role": "print progress text and stage (drawn directly)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/StatusPanel.cpp"
+      ],
+      "context": "m_staticText_progress_percent|STAGE_TEXT_COL"
+    },
+    {
+      "from": "#009688",
+      "to": "#A472F5",
+      "role": "slicing progress bar (ImGui)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/SlicingProgressNotification.cpp"
+      ],
+      "context": "progress_color"
+    },
+    {
+      "from": "#009688",
+      "to": "#A472F5",
+      "role": "ImGui progress (PlotHistogram)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/ImGuiWrapper.cpp"
+      ],
+      "context": "PlotHistogram"
+    },
+    {
+      "from": "#009688",
+      "to": "#A472F5",
+      "role": "canvas progress bar (ImGui)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/GLCanvas3D.cpp"
+      ],
+      "context": "BAR PROGRESS"
+    },
+    {
+      "from": "#009688",
+      "to": "#A472F5",
+      "role": "print progress bars of the multi-device pages (drawn directly)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/MultiTaskManagerPage.cpp",
+        "src/slic3r/GUI/MultiMachineManagerPage.cpp",
+        "src/slic3r/GUI/SendMultiMachinePage.cpp"
+      ],
+      "context": "SetPen|SetBrush"
+    },
+    {
+      "from": "#009688",
+      "to": "#A472F5",
+      "role": "web loading spinner and loading tip",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/dialog/PluginsDialog/styles.css",
+        "resources/web/guide/0/load.css"
+      ],
+      "context": "border-top-color|^\\s*color\\s*:"
+    },
+    {
+      "from": "#009687",
+      "to": "#8000FF",
+      "role": "brand mark line (dark map -> #A472F5)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/TroubleshootDialog.cpp"
+      ],
+      "context": "logo_line"
+    },
+    {
+      "from": "#009688",
+      "to": "#3CCB7F",
+      "role": "success: send / print finished text (drawn directly)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/SelectMachine.cpp",
+        "src/slic3r/GUI/SendToPrinter.cpp"
+      ],
+      "context": "m_statictext_finish"
+    },
+    {
+      "from": "#26A69A",
+      "to": "#3CCB7F",
+      "role": "success: firmware test passed message (drawn directly)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/ReleaseNote.cpp"
+      ],
+      "context": "m_test_right_msg"
+    },
+    {
+      "from": "#009688",
+      "to": "#3CCB7F",
+      "role": "success: nozzle status OK (\"accent green\", drawn directly)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/DeviceTab/wgtDeviceNozzleRack.cpp",
+        "src/slic3r/GUI/DeviceTab/wgtDeviceNozzleSelect.cpp",
+        "src/slic3r/GUI/DeviceTab/wgtDeviceNozzleRackUpdate.cpp"
+      ],
+      "context": "accent green"
+    },
+    {
+      "from": "#26A69A",
+      "to": "#3CCB7F",
+      "role": "success: camera connected state (drawn directly)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/CameraPopup.cpp"
+      ],
+      "context": "wxColour\\(170, 0, 0\\)"
+    },
+    {
+      "from": "#009688",
+      "to": "#82838B",
+      "role": "input hover border grey (dark map -> #8E8E96)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/TextInput.cpp",
+        "src/slic3r/GUI/Widgets/SpinInput.cpp",
+        "src/slic3r/GUI/Widgets/TempInput.cpp",
+        "src/slic3r/GUI/Widgets/ComboBox.cpp",
+        "src/slic3r/GUI/Widgets/DropDown.cpp"
+      ],
+      "context": "StateColor::Hovered"
+    },
+    {
+      "from": "#009688",
+      "to": "#82838B",
+      "role": "panel hover border grey",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Plater.cpp"
+      ],
+      "context": "bd_hover"
+    },
+    {
+      "from": "#009688",
+      "to": "#4A4A50",
+      "role": "G-code viewer secondary grid (non-action)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/GCodeViewer.cpp"
+      ],
+      "context": "grid_secondary_color"
+    },
+    {
+      "from": "#009688",
+      "to": "#44444A",
+      "role": "SVG filament-colour placeholder = decorative icon grey",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/BitmapCache.cpp"
+      ],
+      "context": "new_color"
+    },
+    {
+      "from": "#F1754E",
+      "to": "#F5A623",
+      "role": "modified value / warning text (attention yellow)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#F1754F",
+      "to": "#F5A623",
+      "role": "modified switch border (attention yellow)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#FD6F28",
+      "to": "#F5A623",
+      "role": "modified value label, dark (attention yellow)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/GUI_App.cpp",
+        "src/slic3r/GUI/ImGuiWrapper.cpp"
+      ]
+    },
+    {
+      "from": "#FC4D01",
+      "to": "#A35900",
+      "role": "modified value label, light (attention yellow text)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/GUI_App.cpp"
+      ]
+    },
+    {
+      "from": "#F07E4A",
+      "to": "#F5A623",
+      "role": "web warning colour (attention yellow)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#FF6F00",
+      "to": "#F5A623",
+      "role": "warning / secondary colour, dark map key and direct draws (attention yellow)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#D15B00",
+      "to": "#F5A623",
+      "role": "warning / secondary colour, dark value (attention yellow)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#F59B16",
+      "to": "#F5A623",
+      "role": "notification warning (attention yellow)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#E14747",
+      "to": "#F0524F",
+      "role": "error text / alert colour (drawn directly)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#D01B1B",
+      "to": "#F0524F",
+      "role": "error, dark map key and direct draws (error red)",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#BB2A3A",
+      "to": "#F0524F",
+      "role": "error, dark value",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#2778D2",
+      "to": "#3D8BFF",
+      "role": "info blue, dark value of #1F8EEA",
+      "source": "derived",
+      "status": "validated"
+    },
+    {
+      "from": "#73DC67",
+      "to": "#3CCB7F",
+      "role": "system value label, dark (success green)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/GUI_App.cpp"
+      ]
+    },
+    {
+      "from": "#1A8439",
+      "to": "#007D37",
+      "role": "system value label, light (success green text)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/GUI_App.cpp"
+      ]
+    },
+    {
+      "from": "#242428",
+      "to": "#111113",
+      "role": "dark grey: side tab bar / web sidebar background -> deep background",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#2D2D30",
+      "to": "#111113",
+      "role": "dark grey: top bar / main tab bar -> deep background",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#2D2D31",
+      "to": "#1C1C1F",
+      "role": "dark grey: window background -> background",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#36363C",
+      "to": "#2A2A2E",
+      "role": "dark grey: title gradient top -> surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#36363B",
+      "to": "#2A2A2E",
+      "role": "dark grey: title gradient bottom, row highlight -> surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#36363D",
+      "to": "#2A2A2E",
+      "role": "dark grey: secondary background -> surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#333337",
+      "to": "#2A2A2E",
+      "role": "dark grey: disabled element background -> surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#3E3E45",
+      "to": "#2A2A2E",
+      "role": "dark grey: button background -> surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#4D4D54",
+      "to": "#38383D",
+      "role": "dark grey: button hover background -> raised surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#4A4A51",
+      "to": "#4A4A50",
+      "role": "dark grey: input / combo border -> border",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#4C4C55",
+      "to": "#4A4A50",
+      "role": "dark grey: separator / title line -> border",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#54545B",
+      "to": "#38383D",
+      "role": "dark grey: sidebar panel, selected button -> raised surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#53545A",
+      "to": "#38383D",
+      "role": "dark grey: dimmed element -> raised surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#27272A",
+      "to": "#4A4A50",
+      "role": "dark grey: toggle off track -> border",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#65656A",
+      "to": "#6B6B73",
+      "role": "dark grey: disabled text on boxes -> disabled",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#818183",
+      "to": "#6B6B73",
+      "role": "dark grey: disabled text -> disabled",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#818182",
+      "to": "#6B6B73",
+      "role": "dark grey: disabled icon line -> disabled",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#B3B3B5",
+      "to": "#B4B4BB",
+      "role": "dark grey: input side text, icon text -> text 3",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#B3B3B4",
+      "to": "#B4B4BB",
+      "role": "dark grey: label text -> text 3",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#B2B3B5",
+      "to": "#B4B4BB",
+      "role": "dark grey: sidebar label -> text 3",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#E5E5E4",
+      "to": "#DCDCE0",
+      "role": "dark grey: softer text -> text",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#E5E5E5",
+      "to": "#DCDCE0",
+      "role": "dark grey: column header text -> text",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#E5E5E6",
+      "to": "#DCDCE0",
+      "role": "dark grey: search list text -> text",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#EFEFF0",
+      "to": "#DCDCE0",
+      "role": "dark grey: button / input text -> text",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#FFFFFE",
+      "to": "#DCDCE0",
+      "role": "dark grey: main text -> text",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#D8D9D9",
+      "to": "#DCDCE0",
+      "role": "dark grey: toggle thumb -> text",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp",
+        "src/slic3r/GUI/BitmapCache.cpp",
+        "resources/web/*",
+        "!resources/web/dialog/ColorPickerDialog/*"
+      ]
+    },
+    {
+      "from": "#818183",
+      "to": "#B4B4BB",
+      "role": "dark grey: SVG icon line colour -> text 3",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/BitmapCache.cpp"
+      ],
+      "context": "#808080"
+    },
+    {
+      "from": "#909090",
+      "to": "#8E8E96",
+      "role": "dark grey: dimmed button text (dark map value) -> text 2",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/Widgets/StateColor.cpp"
+      ],
+      "context": "\"#6B6A6A\""
+    },
+    {
+      "from": "#2D2D31",
+      "to": "#2A2A2E",
+      "role": "dark grey: ImGui windows and notifications -> surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/ImGuiWrapper.cpp",
+        "src/slic3r/GUI/NotificationManager.cpp"
+      ],
+      "context": "COL_WINDOW_BG_DARK|dark|Dark"
+    },
+    {
+      "from": "#3D3D45",
+      "to": "#4A4A50",
+      "role": "dark grey: ImGui separator -> border",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/ImGuiWrapper.cpp"
+      ],
+      "context": "COL_SEPARATOR_DARK"
+    },
+    {
+      "from": "#2B2B2B",
+      "to": "#1C1C1F",
+      "role": "dark grey: default window colour -> background",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/GUI_App.cpp"
+      ],
+      "context": "m_color_window_default"
+    },
+    {
+      "from": "#54545B",
+      "to": "#38383D",
+      "role": "dark grey: selected button background -> raised surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "src/slic3r/GUI/GUI_App.cpp"
+      ],
+      "context": "m_color_selected_btn_bg"
+    },
+    {
+      "from": "#FFFFFF",
+      "to": "#EDEDF0",
+      "role": "light grey: web light background -> background",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--bg-color\\s*:"
+    },
+    {
+      "from": "#F4F4F4",
+      "to": "#F7F7F9",
+      "role": "light grey: web light secondary background -> surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--bg-color-secondary"
+    },
+    {
+      "from": "#F0F0F0",
+      "to": "#DADADF",
+      "role": "light grey: web light alternate background -> deep background",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--bg-color-alt"
+    },
+    {
+      "from": "#262E30",
+      "to": "#29282C",
+      "role": "light grey: web light text -> text",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--(?:fg-color|button-fg)-text"
+    },
+    {
+      "from": "#363636",
+      "to": "#44444A",
+      "role": "light grey: web light label -> text 3",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--fg-color-label"
+    },
+    {
+      "from": "#ACACAC",
+      "to": "#82838B",
+      "role": "light grey: web light disabled text -> disabled",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--fg-color-disabled"
+    },
+    {
+      "from": "#DBDBDB",
+      "to": "#ACACB3",
+      "role": "light grey: web light border -> border",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--border-color"
+    },
+    {
+      "from": "#7C8282",
+      "to": "#626169",
+      "role": "light grey: web light icon -> text 2",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--icon-color"
+    },
+    {
+      "from": "#6B6B6B",
+      "to": "#82838B",
+      "role": "light grey: web light disabled button text -> disabled",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--button-fg-disabled"
+    },
+    {
+      "from": "#DFDFDF",
+      "to": "#E2E2E6",
+      "role": "light grey: web light button background -> raised surface",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--button-bg-normal"
+    },
+    {
+      "from": "#D4D4D4",
+      "to": "#DADADF",
+      "role": "light grey: web light button hover -> deep background",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--button-bg-hover"
+    },
+    {
+      "from": "#949494",
+      "to": "#B4B4BB",
+      "role": "web dark icon -> text 3",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--icon-color"
+    },
+    {
+      "from": "#E14747",
+      "to": "#C42B2B",
+      "role": "web alert button fill -> red fill",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/include/global.css"
+      ],
+      "context": "--button-bg-alert"
+    },
+    {
+      "from": "#009688",
+      "to": "#44444A",
+      "role": "icons: decorative accent -> grey (dark map -> #B4B4BB)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/*.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#B4B4BB",
+      "role": "icons, dark variants: decorative accent -> grey",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/*_dark*.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#1567D8",
+      "role": "icons: selected / active / on state -> blue",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/*select*.svg",
+        "resources/images/*active*.svg",
+        "resources/images/*_on*.svg",
+        "resources/images/radio_*.svg",
+        "resources/images/toggle_on*.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#3D8BFF",
+      "role": "icons, dark variants: selected / active / on state -> blue",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/*select*_dark*.svg",
+        "resources/images/*active*_dark*.svg",
+        "resources/images/*_on*_dark*.svg",
+        "resources/images/*active_dark*.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#1567D8",
+      "role": "icons: hover state -> blue",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/*_hover*.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#3D8BFF",
+      "role": "icons, dark variants: hover state -> blue",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/*_hover*_dark*.svg",
+        "resources/images/*_hover_dark*.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#007D37",
+      "role": "icons: checkbox checked -> green (dark map -> #3CCB7F)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/check_on*.svg",
+        "resources/images/check_half*.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#8000FF",
+      "role": "icons: loading / step -> violet (dark map -> #A472F5)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/loading*.svg",
+        "resources/images/step_1*.svg",
+        "resources/images/step_2*.svg",
+        "resources/images/design_step*.svg",
+        "resources/images/ip_address_step*.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#007D37",
+      "role": "icons: success / completed / synced -> green",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/completed*.svg",
+        "resources/images/create_success*.svg",
+        "resources/images/notification_slicing_complete*.svg",
+        "resources/images/printer_sync_ok*.svg",
+        "resources/images/step_is_ok*.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#B4B4BB",
+      "role": "web images: decorative accent -> grey (drawn as is on dark)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/*.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#A472F5",
+      "role": "web images: loading -> violet (drawn as is on dark)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/guide/0/loading.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#3CCB7F",
+      "role": "web images: success check -> green (drawn as is on dark)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/web/*greencheck.svg"
+      ]
+    }
+  ],
+  "family": {
+    "hue": [
+      160,
+      190
+    ],
+    "min_saturation": 0.25,
+    "min_lightness": 0.15
+  },
+  "ignore": [
+    "#00AE42",
+    "#1F8EEA",
+    "#FEFFFF"
+  ],
+  "scopes": [
+    "src/slic3r/*.cpp",
+    "src/slic3r/*.hpp",
+    "src/slic3r/*.h",
+    "src/slic3r/*.mm",
+    "!src/slic3r/GUI/Cosmyx/*",
+    "!resources/web/elegoolink/*",
+    "!resources/web/include/xterm/*",
+    "resources/web/*.css",
+    "resources/web/*.html",
+    "resources/web/*.htm",
+    "resources/web/*.js",
+    "src/libslic3r/Color.hpp"
+  ],
+  "literals": [
+    {
+      "file": "src/slic3r/GUI/BitmapCache.cpp",
+      "find": "0xFF889600",
+      "replace": "0xFF4A4444",
+      "count": 1,
+      "reason": "SVG placeholder #009688 -> decorative grey #44444A as an ABGR integer (ImGui texture recolour)"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/Button.cpp",
+      "find": "wxString btn_confirm[10]  = {\"#DFDFDF\", \"#009688\", \"#26A69A\", \"#009688\", \"#009688\", \"#6B6A6A\", \"#FEFEFE\", \"#FEFEFE\", \"#22bfb0\", \"#00FFD4\"};",
+      "replace": "wxString btn_confirm[10]  = {\"#DFDFDF\", \"#1F54AB\", \"#3E76CF\", \"#2463C9\", \"#2463C9\", \"#6B6A6A\", \"#FEFEFE\", \"#FEFEFE\", \"#8AB8FF\", \"#1567D8\"};",
+      "count": 1,
+      "reason": "primary (confirm) button: blue fill #2463C9, hover #3E76CF, pressed #1F54AB, focus ring #8AB8FF / #1567D8 (A)"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/Button.cpp",
+      "find": "wxString btn_alert[10]    = {\"#DFDFDF\", \"#DFDFDF\", \"#E14747\",",
+      "replace": "wxString btn_alert[10]    = {\"#DFDFDF\", \"#DFDFDF\", \"#C42B2B\",",
+      "count": 1,
+      "reason": "alert button hover fill: red fill #C42B2B (white text 5.63)"
+    },
+    {
+      "file": "src/libslic3r/PresetBundle.cpp",
+      "find": "filament_colors.resize(filament_presets.size(), \"#26A69A\");",
+      "replace": "filament_colors.resize(filament_presets.size(), \"#242323\");",
+      "count": 2,
+      "reason": "default filament colour #26A69A -> #242323 (user's dark grey; a filament colour, not the accent)"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/colorpicker.browser.test.js",
+      "find": "rgb(0, 103, 91",
+      "replace": "rgb(61, 139, 255",
+      "count": 1,
+      "reason": "tuple #00675B -> #3D8BFF"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/colorpicker.browser.test.js",
+      "find": "rgb(0, 150, 136",
+      "replace": "rgb(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "resources/web/dialog/PluginsDialog/plugin-search.css",
+      "find": "rgba(0, 150, 136",
+      "replace": "rgba(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "resources/web/dialog/PluginsDialog/styles.css",
+      "find": "rgba(0, 150, 136",
+      "replace": "rgba(21, 103, 216",
+      "count": 3,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "resources/web/dialog/SpeedDial/style.css",
+      "find": "rgba(0, 150, 136",
+      "replace": "rgba(21, 103, 216",
+      "count": 2,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "resources/web/dialog/css/theme.css",
+      "find": "rgba(0, 137, 123",
+      "replace": "rgba(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "resources/web/dialog/css/theme.css",
+      "find": "rgba(0, 150, 136",
+      "replace": "rgba(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "resources/web/homepage/css/dark.css",
+      "find": "rgba(129, 129, 131",
+      "replace": "rgba(107, 107, 115",
+      "count": 2,
+      "reason": "tuple #818183 -> #6B6B73"
+    },
+    {
+      "file": "resources/web/homepage/css/dark.css",
+      "find": "rgba(225, 71, 71",
+      "replace": "rgba(240, 82, 79",
+      "count": 1,
+      "reason": "tuple #E14747 -> #F0524F"
+    },
+    {
+      "file": "resources/web/homepage/css/dark.css",
+      "find": "rgba(240, 126, 74",
+      "replace": "rgba(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #F07E4A -> #F5A623"
+    },
+    {
+      "file": "resources/web/homepage/css/dark.css",
+      "find": "rgba(54, 54, 60",
+      "replace": "rgba(42, 42, 46",
+      "count": 2,
+      "reason": "tuple #36363C -> #2A2A2E"
+    },
+    {
+      "file": "src/libslic3r/Color.hpp",
+      "find": "return {0.0f, 150.f / 255.0f, 136.0f / 255",
+      "replace": "return {0.239f, 139.f / 255.0f, 255.0f / 255",
+      "count": 2,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/libslic3r/Color.hpp",
+      "find": "return {241.0f / 255, 117.f / 255.0f, 78.0f / 255",
+      "replace": "return {245.0f / 255, 166.f / 255.0f, 35.0f / 255",
+      "count": 1,
+      "reason": "tuple #F1754E -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/AMSMaterialsSetting.cpp",
+      "find": "0x009688",
+      "replace": "0x1567D8",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/AMSMaterialsSetting.cpp",
+      "find": "wxColour(255, 111, 0",
+      "replace": "wxColour(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/AmsMappingPopup.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/AmsMappingPopup.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(36, 99, 201",
+      "count": 1,
+      "reason": "tuple #009688 -> #2463C9"
+    },
+    {
+      "file": "src/slic3r/GUI/AmsMappingPopup.cpp",
+      "find": "wxColour(0xFF, 0x6F, 0x00",
+      "replace": "wxColour(0xF5, 0xA6, 0x23",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/Auxiliary.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/Auxiliary.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(36, 99, 201",
+      "count": 1,
+      "reason": "tuple #009688 -> #2463C9"
+    },
+    {
+      "file": "src/slic3r/GUI/Auxiliary.cpp",
+      "find": "wxColour(38, 166, 154",
+      "replace": "wxColour(62, 118, 207",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/Auxiliary.hpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/CAD/DesignPanel.cpp",
+      "find": "wxColour(0, 122, 116",
+      "replace": "wxColour(36, 99, 201",
+      "count": 1,
+      "reason": "tuple #007A74 -> #2463C9"
+    },
+    {
+      "file": "src/slic3r/GUI/CAD/DesignPanel.cpp",
+      "find": "wxColour(0x00, 0x96, 0x88",
+      "replace": "wxColour(0x3D, 0x8B, 0xFF",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/CAD/DesignPanel.cpp",
+      "find": "wxColour(0x52, 0xC7, 0xB8",
+      "replace": "wxColour(0x6A, 0xA5, 0xFF",
+      "count": 1,
+      "reason": "tuple #52C7B8 -> #6AA5FF"
+    },
+    {
+      "file": "src/slic3r/GUI/CAD/DesignTextDialog.cpp",
+      "find": "wxColour(0x00, 0x96, 0x88",
+      "replace": "wxColour(0x3D, 0x8B, 0xFF",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/CaliHistoryDialog.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(61, 139, 255",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/CalibrationWizardPage.cpp",
+      "find": "        std::pair<wxColour, int>(wxColour(0, 150, 136), StateColor::Enabled));",
+      "replace": "        std::pair<wxColour, int>(wxColour(21, 103, 216), StateColor::Enabled));",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/CalibrationWizardPage.cpp",
+      "find": "        std::pair<wxColour, int>(wxColour(0, 150, 136), StateColor::Normal));",
+      "replace": "        std::pair<wxColour, int>(wxColour(36, 99, 201), StateColor::Normal));",
+      "count": 1,
+      "reason": "tuple #009688 -> #2463C9 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/CalibrationWizardPage.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/CalibrationWizardPage.cpp",
+      "find": "wxColour(38, 166, 154",
+      "replace": "wxColour(62, 118, 207",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/CalibrationWizardPresetPage.cpp",
+      "find": "wxColour(0xFF, 0x6F, 0x00",
+      "replace": "wxColour(0xF5, 0xA6, 0x23",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/CameraPopup.cpp",
+      "find": "wxColour(38, 166, 154",
+      "replace": "wxColour(60, 203, 127",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3CCB7F"
+    },
+    {
+      "file": "src/slic3r/GUI/DailyTips.cpp",
+      "find": "ImColor(0, 150, 136",
+      "replace": "ImColor(61, 139, 255",
+      "count": 3,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/ExtrusionCalibration.cpp",
+      "find": "wxColour(208, 27, 27",
+      "replace": "wxColour(240, 82, 79",
+      "count": 1,
+      "reason": "tuple #D01B1B -> #F0524F"
+    },
+    {
+      "file": "src/slic3r/GUI/GCodeViewer.cpp",
+      "find": "                        const ImU32 row_bg_color = ImGui::GetColorU32(item.internal ? ImVec4(0.0f, 150.f / 255.0f, 136.0f / 255.f, 0.15f) : ImVec4(0.2f, 0.2f, 0.2f, 0.25f)); // ORCA",
+      "replace": "                        const ImU32 row_bg_color = ImGui::GetColorU32(item.internal ? ImVec4(0.239f, 139.f / 255.0f, 255.0f / 255.f, 0.15f) : ImVec4(0.2f, 0.2f, 0.2f, 0.25f)); // ORCA",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/GCodeViewer.cpp",
+      "find": "        const ImU32 col_hovered = ImGui::GetColorU32(ImVec4(0.0f, 150.f / 255.0f, 136.0f / 255.f, 1.0f)); // ORCA color",
+      "replace": "        const ImU32 col_hovered = ImGui::GetColorU32(ImVec4(0.239f, 139.f / 255.0f, 255.0f / 255.f, 1.0f)); // ORCA color",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/GCodeViewer.cpp",
+      "find": "        const ImU32 grid_secondary_color = ImGui::GetColorU32(ImVec4(0.0f, 150.f / 255.0f, 136.0f / 255.f, 0.5f)); // ORCA color with opacity",
+      "replace": "        const ImU32 grid_secondary_color = ImGui::GetColorU32(ImVec4(0.290f, 74.f / 255.0f, 80.0f / 255.f, 0.5f)); // ORCA color with opacity",
+      "count": 1,
+      "reason": "tuple #009688 -> #4A4A50 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/GCodeViewer.cpp",
+      "find": "ImColor(0, 150, 136",
+      "replace": "ImColor(61, 139, 255",
+      "count": 2,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/GCodeViewer.cpp",
+      "find": "ImVec4(0.00f, 0.59f, 0.53f",
+      "replace": "ImVec4(0.24f, 0.55f, 1.00f",
+      "count": 6,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/GLCanvas3D.cpp",
+      "find": "IM_COL32(0, 150, 136",
+      "replace": "IM_COL32(164, 114, 245",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5"
+    },
+    {
+      "file": "src/slic3r/GUI/GLCanvas3D.cpp",
+      "find": "ImVec4(0.00f, 0.59f, 0.53f",
+      "replace": "ImVec4(0.24f, 0.55f, 1.00f",
+      "count": 4,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/GUI_App.cpp",
+      "find": "wxColour(115, 220, 103",
+      "replace": "wxColour(60, 203, 127",
+      "count": 1,
+      "reason": "tuple #73DC67 -> #3CCB7F"
+    },
+    {
+      "file": "src/slic3r/GUI/GUI_App.cpp",
+      "find": "wxColour(252, 77, 1",
+      "replace": "wxColour(163, 89, 0",
+      "count": 1,
+      "reason": "tuple #FC4D01 -> #A35900"
+    },
+    {
+      "file": "src/slic3r/GUI/GUI_App.cpp",
+      "find": "wxColour(253, 111, 40",
+      "replace": "wxColour(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FD6F28 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/GUI_App.cpp",
+      "find": "wxColour(26, 132, 57",
+      "replace": "wxColour(0, 125, 55",
+      "count": 1,
+      "reason": "tuple #1A8439 -> #007D37"
+    },
+    {
+      "file": "src/slic3r/GUI/GUI_App.cpp",
+      "find": "wxColour(43, 43, 43",
+      "replace": "wxColour(28, 28, 31",
+      "count": 1,
+      "reason": "tuple #2B2B2B -> #1C1C1F"
+    },
+    {
+      "file": "src/slic3r/GUI/GUI_App.cpp",
+      "find": "wxColour(84, 84, 91",
+      "replace": "wxColour(56, 56, 61",
+      "count": 1,
+      "reason": "tuple #54545B -> #38383D"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoFdmSupports.cpp",
+      "find": "ImVec4(0.f, .59f, .53f",
+      "replace": "ImVec4(0.239f, 0.55f, 1.00f",
+      "count": 3,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoFuzzySkin.cpp",
+      "find": "ImVec4(0.f, .59f, .53f",
+      "replace": "ImVec4(0.239f, 0.55f, 1.00f",
+      "count": 3,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoMeasure.cpp",
+      "find": "ImVec4(0 / 255.0, 150 / 255.0, 136 / 255.0",
+      "replace": "ImVec4(61 / 255.0, 139 / 255.0, 255 / 255.0",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoMeasure.cpp",
+      "find": "ImVec4(0 / 255.0f, 137 / 255.0f, 123 / 255.0f",
+      "replace": "ImVec4(31 / 255.0f, 84 / 255.0f, 171 / 255.0f",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoMeasure.cpp",
+      "find": "ImVec4(38 / 255.0f, 166 / 255.0f, 154 / 255.0f",
+      "replace": "ImVec4(62 / 255.0f, 118 / 255.0f, 207 / 255.0f",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoMeshBoolean.cpp",
+      "find": "= {0.0f, 150.0f / 255.0f, 136.0f / 255.0f",
+      "replace": "= {0.239f, 139.0f / 255.0f, 255.0f / 255.0f",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoMmuSegmentation.cpp",
+      "find": "ImVec4(0.f, .59f, .53f",
+      "replace": "ImVec4(0.239f, 0.55f, 1.00f",
+      "count": 3,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoPaintedModifier.cpp",
+      "find": "ImVec4(0.f, .59f, .53f",
+      "replace": "ImVec4(0.239f, 0.55f, 1.00f",
+      "count": 3,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoSeam.cpp",
+      "find": "ImVec4(0.f, .59f, .53f",
+      "replace": "ImVec4(0.239f, 0.55f, 1.00f",
+      "count": 3,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/HintNotification.cpp",
+      "find": "ImVec4(0, .75f, .75f",
+      "replace": "ImVec4(0.239, 0.55f, 1.00f",
+      "count": 4,
+      "reason": "tuple #00BFBF -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/IMSlider.cpp",
+      "find": "IM_COL32(0, 150, 136",
+      "replace": "IM_COL32(61, 139, 255",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/IMSlider.cpp",
+      "find": "IM_COL32(255, 111, 0",
+      "replace": "IM_COL32(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.00f, 0.59f, 0.53f, 1.00f));                        // 8",
+      "replace": "        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.12f, 0.33f, 0.67f, 1.00f));                        // 8",
+      "count": 2,
+      "reason": "tuple #009688 -> #1F54AB (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.00f, 0.59f, 0.53f, 1.00f));                       // 7",
+      "replace": "        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.24f, 0.46f, 0.81f, 1.00f));                       // 7",
+      "count": 2,
+      "reason": "tuple #009688 -> #3E76CF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "        ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.00f, 0.59f, 0.53f, 1.00f));",
+      "replace": "        ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.24f, 0.55f, 1.00f, 1.00f));",
+      "count": 2,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "        ImGui::PushStyleColor(ImGuiCol_FrameBgActive, ImVec4(0.00f, 0.59f, 0.53f, 1.00f));",
+      "replace": "        ImGui::PushStyleColor(ImGuiCol_FrameBgActive, ImVec4(0.24f, 0.55f, 1.00f, 1.00f));",
+      "count": 2,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "        ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImVec4(0.00f, 0.59f, 0.53f, 1.00f));",
+      "replace": "        ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImVec4(0.24f, 0.55f, 1.00f, 1.00f));",
+      "count": 2,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "        ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.00f, 0.59f, 0.53f, 1.0f));",
+      "replace": "        ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.24f, 0.55f, 1.00f, 1.0f));",
+      "count": 2,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "        ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.00f, 0.59f, 0.53f, 1.0f));",
+      "replace": "        ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.24f, 0.55f, 1.00f, 1.0f));",
+      "count": 2,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.00f, 0.59f, 0.53f, 1.0f));",
+      "replace": "        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.24f, 0.55f, 1.00f, 1.0f));",
+      "count": 2,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.00f, 0.59f, 0.53f, 1.00f));                       // 14",
+      "replace": "        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.64f, 0.45f, 0.96f, 1.00f));                       // 14",
+      "count": 2,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "    ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, ImVec4(0.00f, 0.59f, 0.53f, 1.00f));",
+      "replace": "    ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, ImVec4(0.24f, 0.55f, 1.00f, 1.00f));",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "= { 0.24f, 0.24f, 0.27f",
+      "replace": "= { 0.29f, 0.29f, 0.31f",
+      "count": 1,
+      "reason": "tuple #3D3D45 -> #4A4A50"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "= { 0.f       , 103 / 255.f, 91  / 255.f",
+      "replace": "= { 0.239f       , 139 / 255.f, 255  / 255.f",
+      "count": 1,
+      "reason": "tuple #00675B -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "= { 0.f       , 129 / 255.f, 114  / 255.f",
+      "replace": "= { 0.243f       , 118 / 255.f, 207  / 255.f",
+      "count": 1,
+      "reason": "tuple #008172 -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "= { 0.f, 156 / 255.f, 136 / 255.f",
+      "replace": "= { 0.239f, 139 / 255.f, 255 / 255.f",
+      "count": 1,
+      "reason": "tuple #009C88 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "= { 253.f / 255.f, 111.f / 255.f, 40.f / 255.f",
+      "replace": "= { 245.f / 255.f, 166.f / 255.f, 35.f / 255.f",
+      "count": 1,
+      "reason": "tuple #FD6F28 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "= { 38 / 255.f, 166 / 255.f, 154 / 255.f",
+      "replace": "= { 62 / 255.f, 118 / 255.f, 207 / 255.f",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "= { 45 / 255.f, 45 / 255.f, 49 / 255.f",
+      "replace": "= { 42 / 255.f, 42 / 255.f, 46 / 255.f",
+      "count": 1,
+      "reason": "tuple #2D2D31 -> #2A2A2E"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "ImVec4(0.f / 255.f, 150.f / 255.f, 136.f / 255.f",
+      "replace": "ImVec4(61.f / 255.f, 139.f / 255.f, 255.f / 255.f",
+      "count": 2,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/ImGuiWrapper.cpp",
+      "find": "ImVec4(0.f, 150.f / 255.f, 136.f / 255.f",
+      "replace": "ImVec4(0.239f, 139.f / 255.f, 255.f / 255.f",
+      "count": 4,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/MainFrame.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/MainFrame.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(36, 99, 201",
+      "count": 1,
+      "reason": "tuple #009688 -> #2463C9"
+    },
+    {
+      "file": "src/slic3r/GUI/MsgDialog.cpp",
+      "find": "rgb(0, 150, 136",
+      "replace": "rgb(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiMachineManagerPage.cpp",
+      "find": "                dc.SetBrush(wxBrush(wxColour(0, 150, 136)));",
+      "replace": "                dc.SetBrush(wxBrush(wxColour(164, 114, 245)));",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiMachineManagerPage.cpp",
+      "find": "                dc.SetPen(wxPen(wxColour(0, 150, 136)));",
+      "replace": "                dc.SetPen(wxPen(wxColour(164, 114, 245)));",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiMachineManagerPage.cpp",
+      "find": "            dc.SetTextForeground(wxColour(0, 150, 136));",
+      "replace": "            dc.SetTextForeground(wxColour(61, 139, 255));",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiMachineManagerPage.cpp",
+      "find": "        dc.SetPen(wxPen(wxColour(0, 150, 136)));",
+      "replace": "        dc.SetPen(wxPen(wxColour(164, 114, 245)));",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiMachineManagerPage.cpp",
+      "find": "wxColour(208,27,27",
+      "replace": "wxColour(240,82,79",
+      "count": 1,
+      "reason": "tuple #D01B1B -> #F0524F"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiTaskManagerPage.cpp",
+      "find": "                        dc.SetBrush(wxBrush(wxColour(0, 150, 136)));",
+      "replace": "                        dc.SetBrush(wxBrush(wxColour(164, 114, 245)));",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiTaskManagerPage.cpp",
+      "find": "                        dc.SetPen(wxPen(wxColour(0, 150, 136)));",
+      "replace": "                        dc.SetPen(wxPen(wxColour(164, 114, 245)));",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiTaskManagerPage.cpp",
+      "find": "                    dc.SetTextForeground(wxColour(0, 150, 136));",
+      "replace": "                    dc.SetTextForeground(wxColour(61, 139, 255));",
+      "count": 2,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiTaskManagerPage.cpp",
+      "find": "            dc.SetBrush(wxBrush(wxColour(0, 150, 136)));",
+      "replace": "            dc.SetBrush(wxBrush(wxColour(164, 114, 245)));",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiTaskManagerPage.cpp",
+      "find": "            dc.SetPen(wxPen(wxColour(0, 150, 136)));",
+      "replace": "            dc.SetPen(wxPen(wxColour(164, 114, 245)));",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiTaskManagerPage.cpp",
+      "find": "        dc.SetPen(wxPen(wxColour(0, 150, 136)));",
+      "replace": "        dc.SetPen(wxPen(wxColour(164, 114, 245)));",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiTaskManagerPage.cpp",
+      "find": "        std::pair<wxColour, int>(wxColour(0, 150, 136), StateColor::Normal)",
+      "replace": "        std::pair<wxColour, int>(wxColour(36, 99, 201), StateColor::Normal)",
+      "count": 1,
+      "reason": "tuple #009688 -> #2463C9 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiTaskManagerPage.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiTaskManagerPage.cpp",
+      "find": "wxColour(208, 27, 27",
+      "replace": "wxColour(240, 82, 79",
+      "count": 1,
+      "reason": "tuple #D01B1B -> #F0524F"
+    },
+    {
+      "file": "src/slic3r/GUI/MultiTaskManagerPage.cpp",
+      "find": "wxColour(38, 166, 154",
+      "replace": "wxColour(62, 118, 207",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/Notebook.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/Notebook.cpp",
+      "find": "wxColour(0,150, 136",
+      "replace": "wxColour(21,103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/NotificationManager.cpp",
+      "find": "ImVec4(0, .75f, .75f",
+      "replace": "ImVec4(0.239, 0.55f, 1.00f",
+      "count": 11,
+      "reason": "tuple #00BFBF -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/NotificationManager.cpp",
+      "find": "ImVec4(0, 0.588, 0.533",
+      "replace": "ImVec4(0.239, 0.545, 1.000",
+      "count": 4,
+      "reason": "tuple #009688 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/NotificationManager.cpp",
+      "find": "ImVec4(0.f, 129.f / 255.f, 114.f / 255.f",
+      "replace": "ImVec4(0.243f, 118.f / 255.f, 207.f / 255.f",
+      "count": 1,
+      "reason": "tuple #008172 -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/NotificationManager.cpp",
+      "find": "ImVec4(38.f / 255.f, 166.f / 255.f, 154.f / 255.f",
+      "replace": "ImVec4(62.f / 255.f, 118.f / 255.f, 207.f / 255.f",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/NotificationManager.cpp",
+      "find": "ImVec4(45 / 255.f, 45 / 255.f, 49 / 255.f",
+      "replace": "ImVec4(42 / 255.f, 42 / 255.f, 46 / 255.f",
+      "count": 1,
+      "reason": "tuple #2D2D31 -> #2A2A2E"
+    },
+    {
+      "file": "src/slic3r/GUI/PartSkipDialog.cpp",
+      "find": "        m_switch_drag_btn->SetBackgroundColor(wxColour(0, 150, 136));",
+      "replace": "        m_switch_drag_btn->SetBackgroundColor(wxColour(21, 103, 216));",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/PartSkipDialog.cpp",
+      "find": "    m_cnt_label->SetForegroundColour(wxColour(0, 150, 136));",
+      "replace": "    m_cnt_label->SetForegroundColour(wxColour(61, 139, 255));",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/PhysicalPrinterDialog.cpp",
+      "find": "wxColor(255, 111, 0",
+      "replace": "wxColor(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/PrePrintChecker.cpp",
+      "find": "wxColour(0xFF, 0x6F, 0x00",
+      "replace": "wxColour(0xF5, 0xA6, 0x23",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/PrintOptionsDialog.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/PrintOptionsDialog.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(36, 99, 201",
+      "count": 1,
+      "reason": "tuple #009688 -> #2463C9"
+    },
+    {
+      "file": "src/slic3r/GUI/PrintOptionsDialog.cpp",
+      "find": "wxColour(38, 166, 154",
+      "replace": "wxColour(62, 118, 207",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/Project.hpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/ReleaseNote.cpp",
+      "find": "                                std::pair<wxColour, int>(wxColour(38, 166, 154), StateColor::Hovered),",
+      "replace": "                                std::pair<wxColour, int>(wxColour(62, 118, 207), StateColor::Hovered),",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3E76CF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ReleaseNote.cpp",
+      "find": "    m_test_right_msg->SetForegroundColour(wxColour(38, 166, 154));",
+      "replace": "    m_test_right_msg->SetForegroundColour(wxColour(60, 203, 127));",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3CCB7F (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/ReleaseNote.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/ReleaseNote.cpp",
+      "find": "wxColour(0xFF, 0x6F, 0x00",
+      "replace": "wxColour(0xF5, 0xA6, 0x23",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/ReleaseNote.cpp",
+      "find": "wxColour(208, 27, 27",
+      "replace": "wxColour(240, 82, 79",
+      "count": 1,
+      "reason": "tuple #D01B1B -> #F0524F"
+    },
+    {
+      "file": "src/slic3r/GUI/SavePresetDialog.cpp",
+      "find": "wxColor(255, 111, 0",
+      "replace": "wxColor(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/SelectMachine.cpp",
+      "find": "        StateColor cancel_bg(std::pair<wxColour, int>(wxColour(0, 150, 136), StateColor::Normal));",
+      "replace": "        StateColor cancel_bg(std::pair<wxColour, int>(wxColour(42, 42, 46), StateColor::Normal));",
+      "count": 1,
+      "reason": "tuple #009688 -> #2A2A2E (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/SelectMachine.cpp",
+      "find": "        StateColor confirm_bg(std::pair<wxColour, int>(wxColour(0, 150, 136), StateColor::Normal));",
+      "replace": "        StateColor confirm_bg(std::pair<wxColour, int>(wxColour(36, 99, 201), StateColor::Normal));",
+      "count": 1,
+      "reason": "tuple #009688 -> #2463C9 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/SelectMachine.cpp",
+      "find": "    m_statictext_finish->SetForegroundColour(wxColour(0, 150, 136));",
+      "replace": "    m_statictext_finish->SetForegroundColour(wxColour(60, 203, 127));",
+      "count": 1,
+      "reason": "tuple #009688 -> #3CCB7F (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/SelectMachine.cpp",
+      "find": "wxColour(0xFF, 0x6F, 0x00",
+      "replace": "wxColour(0xF5, 0xA6, 0x23",
+      "count": 2,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/SelectMachinePop.cpp",
+      "find": "    StateColor btn_bg_green(std::pair<wxColour, int>(wxColour(0, 137, 123), StateColor::Pressed), std::pair<wxColour, int>(wxColour(0, 150, 136), StateColor::Normal));",
+      "replace": "    StateColor btn_bg_green(std::pair<wxColour, int>(wxColour(0, 137, 123), StateColor::Pressed), std::pair<wxColour, int>(wxColour(36, 99, 201), StateColor::Normal));",
+      "count": 1,
+      "reason": "tuple #009688 -> #2463C9 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/SelectMachinePop.cpp",
+      "find": "    m_button_confirm->SetBorderColor(wxColour(0, 150, 136));",
+      "replace": "    m_button_confirm->SetBorderColor(wxColour(21, 103, 216));",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/SelectMachinePop.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/SelectMachinePop.cpp",
+      "find": "wxColour(255, 111, 0",
+      "replace": "wxColour(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/SelectMachinePop.hpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/SelectMachinePop.hpp",
+      "find": "wxColour(255, 111, 0",
+      "replace": "wxColour(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/SendMultiMachinePage.cpp",
+      "find": "        dc.SetPen(wxPen(wxColour(0, 150, 136)));",
+      "replace": "        dc.SetPen(wxPen(wxColour(164, 114, 245)));",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/SendMultiMachinePage.cpp",
+      "find": "        dc.SetTextForeground(wxColour(0, 150, 136));",
+      "replace": "        dc.SetTextForeground(wxColour(61, 139, 255));",
+      "count": 1,
+      "reason": "tuple #009688 -> #3D8BFF (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/SendMultiMachinePage.cpp",
+      "find": "wxColour(208, 27, 27",
+      "replace": "wxColour(240, 82, 79",
+      "count": 1,
+      "reason": "tuple #D01B1B -> #F0524F"
+    },
+    {
+      "file": "src/slic3r/GUI/SendToPrinter.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(60, 203, 127",
+      "count": 1,
+      "reason": "tuple #009688 -> #3CCB7F"
+    },
+    {
+      "file": "src/slic3r/GUI/SendToPrinter.cpp",
+      "find": "wxColour(0xFF, 0x6F, 0x00",
+      "replace": "wxColour(0xF5, 0xA6, 0x23",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/SlicingProgressNotification.cpp",
+      "find": "ImColor(0, 150, 136",
+      "replace": "ImColor(164, 114, 245",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5"
+    },
+    {
+      "file": "src/slic3r/GUI/SlicingProgressNotification.cpp",
+      "find": "ImVec4(0, .75f, .75f",
+      "replace": "ImVec4(0.239, 0.55f, 1.00f",
+      "count": 3,
+      "reason": "tuple #00BFBF -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/StatusPanel.cpp",
+      "find": "        m_fan_panel->SetBackgroundColor(wxColour(0, 150, 136));",
+      "replace": "        m_fan_panel->SetBackgroundColor(wxColour(21, 103, 216));",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/StatusPanel.cpp",
+      "find": "    m_staticText_progress_percent->SetForegroundColour(wxColour(0, 150, 136));",
+      "replace": "    m_staticText_progress_percent->SetForegroundColour(wxColour(164, 114, 245));",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/StatusPanel.cpp",
+      "find": "    m_staticText_progress_percent_icon->SetForegroundColour(wxColour(0, 150, 136));",
+      "replace": "    m_staticText_progress_percent_icon->SetForegroundColour(wxColour(164, 114, 245));",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/StatusPanel.cpp",
+      "find": "static const wxColour BUTTON_HOVER_COL   = wxColour(0, 150, 136);",
+      "replace": "static const wxColour BUTTON_HOVER_COL   = wxColour(21, 103, 216);",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/StatusPanel.cpp",
+      "find": "static const wxColour STAGE_TEXT_COL      = wxColour(0, 150, 136);",
+      "replace": "static const wxColour STAGE_TEXT_COL      = wxColour(164, 114, 245);",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/StatusPanel.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/StatusPanel.cpp",
+      "find": "wxColour(255, 111, 0",
+      "replace": "wxColour(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/SyncAmsInfoDialog.cpp",
+      "find": "wxColour(0xFF, 0x6F, 0x00",
+      "replace": "wxColour(0xF5, 0xA6, 0x23",
+      "count": 2,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/TabButton.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/TextureProjectorFrame.cpp",
+      "find": "wxColour(0, 200, 180",
+      "replace": "wxColour(61, 139, 255",
+      "count": 1,
+      "reason": "tuple #00C8B4 -> #3D8BFF"
+    },
+    {
+      "file": "src/slic3r/GUI/UVEditorCanvas.cpp",
+      "find": "wxColour(0x26, 0xa6, 0x9a",
+      "replace": "wxColour(0x3e, 0x76, 0xcf",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/UnsavedChangesDialog.cpp",
+      "find": "wxColour(255, 111, 0",
+      "replace": "wxColour(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/UpgradePanel.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/UpgradePanel.cpp",
+      "find": "wxColour(255, 111, 0",
+      "replace": "wxColour(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/AMSItem.hpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/AxisCtrlButton.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/Button.cpp",
+      "find": "0x009688",
+      "replace": "0x1567D8",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/Button.cpp",
+      "find": "0x52c7b8",
+      "replace": "0x6aa5ff",
+      "count": 1,
+      "reason": "tuple #52C7B8 -> #6AA5FF"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/ComboBox.cpp",
+      "find": "0x009688",
+      "replace": "0x82838B",
+      "count": 1,
+      "reason": "tuple #009688 -> #82838B"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/ComboBox.cpp",
+      "find": "0xE5F0EE",
+      "replace": "0xD1DAEB",
+      "count": 1,
+      "reason": "tuple #E5F0EE -> #D1DAEB"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/DropDown.cpp",
+      "find": "0x009688",
+      "replace": "0x82838B",
+      "count": 1,
+      "reason": "tuple #009688 -> #82838B"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/DropDown.cpp",
+      "find": "0xBFE1DE",
+      "replace": "0xE2E2E6",
+      "count": 1,
+      "reason": "tuple #BFE1DE -> #E2E2E6"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/ImageSwitchButton.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/MultiNozzleSync.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/MultiNozzleSync.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(36, 99, 201",
+      "count": 1,
+      "reason": "tuple #009688 -> #2463C9"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/MultiNozzleSync.cpp",
+      "find": "wxColour(38, 166, 154",
+      "replace": "wxColour(62, 118, 207",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/ProgressBar.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 1,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/ProgressBar.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(36, 99, 201",
+      "count": 1,
+      "reason": "tuple #009688 -> #2463C9"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/ProgressBar.cpp",
+      "find": "wxColour(38, 166, 154",
+      "replace": "wxColour(62, 118, 207",
+      "count": 1,
+      "reason": "tuple #26A69A -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/ProgressBar.hpp",
+      "find": "= {0, 150, 136",
+      "replace": "= {164, 114, 245",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/ProgressBar.hpp",
+      "find": "= {255, 111, 0",
+      "replace": "= {245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/ProgressDialog.cpp",
+      "find": "wxColor(0, 150, 136",
+      "replace": "wxColor(128, 0, 255",
+      "count": 1,
+      "reason": "tuple #009688 -> #8000FF"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SideButton.cpp",
+      "find": "0x009688",
+      "replace": "0x2463C9",
+      "count": 2,
+      "reason": "tuple #009688 -> #2463C9"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SideButton.cpp",
+      "find": "wxColour(0, 137, 123",
+      "replace": "wxColour(31, 84, 171",
+      "count": 2,
+      "reason": "tuple #00897B -> #1F54AB"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SideButton.cpp",
+      "find": "wxColour(38, 166, 154",
+      "replace": "wxColour(62, 118, 207",
+      "count": 2,
+      "reason": "tuple #26A69A -> #3E76CF"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SideTools.cpp",
+      "find": "0x009688",
+      "replace": "0x8000FF",
+      "count": 2,
+      "reason": "tuple #009688 -> #8000FF"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SideTools.cpp",
+      "find": "0xFF6F00",
+      "replace": "0xF5A623",
+      "count": 2,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SideTools.cpp",
+      "find": "wxColour(255, 111, 0",
+      "replace": "wxColour(245, 166, 35",
+      "count": 2,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SideTools.hpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(21, 103, 216",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SpinInput.cpp",
+      "find": "0x009688",
+      "replace": "0x82838B",
+      "count": 1,
+      "reason": "tuple #009688 -> #82838B"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/StateColor.cpp",
+      "find": "rgb(0, 150, 136",
+      "replace": "rgb(21, 103, 216",
+      "count": 2,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/StateColor.cpp",
+      "find": "rgb(191, 225, 222",
+      "replace": "rgb(226, 226, 230",
+      "count": 1,
+      "reason": "tuple #BFE1DE -> #E2E2E6"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/StateColor.cpp",
+      "find": "rgb(208, 27, 27",
+      "replace": "rgb(240, 82, 79",
+      "count": 1,
+      "reason": "tuple #D01B1B -> #F0524F"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/StateColor.cpp",
+      "find": "rgb(229, 240, 238",
+      "replace": "rgb(209, 218, 235",
+      "count": 2,
+      "reason": "tuple #E5F0EE -> #D1DAEB"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/StateColor.cpp",
+      "find": "rgb(255, 111, 0",
+      "replace": "rgb(245, 166, 35",
+      "count": 1,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/StepCtrl.cpp",
+      "find": "0x009688",
+      "replace": "0x8000FF",
+      "count": 3,
+      "reason": "tuple #009688 -> #8000FF"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/StepCtrl.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(164, 114, 245",
+      "count": 1,
+      "reason": "tuple #009688 -> #A472F5"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SwitchButton.cpp",
+      "find": "0x009688",
+      "replace": "0x1567D8",
+      "count": 2,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SwitchButton.cpp",
+      "find": "0xF1754E",
+      "replace": "0xF5A623",
+      "count": 1,
+      "reason": "tuple #F1754E -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SwitchButton.cpp",
+      "find": "0xF1754F",
+      "replace": "0xF5A623",
+      "count": 1,
+      "reason": "tuple #F1754F -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/SwitchButton.cpp",
+      "find": "wxColour(0, 150, 136",
+      "replace": "wxColour(21, 103, 216",
+      "count": 2,
+      "reason": "tuple #009688 -> #1567D8"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/TempInput.cpp",
+      "find": "                                  std::make_pair(0x009688, (int) StateColor::Hovered), std::make_pair(*wxWHITE, (int) StateColor::Normal));",
+      "replace": "                                  std::make_pair(0x82838B, (int) StateColor::Hovered), std::make_pair(*wxWHITE, (int) StateColor::Normal));",
+      "count": 1,
+      "reason": "tuple #009688 -> #82838B (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/TempInput.cpp",
+      "find": "        border_color = StateColor(std::make_pair(*wxWHITE, (int) StateColor::Disabled), std::make_pair(0x009688, (int) StateColor::Focused),",
+      "replace": "        border_color = StateColor(std::make_pair(*wxWHITE, (int) StateColor::Disabled), std::make_pair(0x1567D8, (int) StateColor::Focused),",
+      "count": 1,
+      "reason": "tuple #009688 -> #1567D8 (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/TempInput.cpp",
+      "find": "    border_color = StateColor(std::make_pair(*wxWHITE, (int) StateColor::Disabled), std::make_pair(0x009688, (int) StateColor::Focused), std::make_pair(0x009688, (int) StateColor::Hovered),",
+      "replace": "    border_color = StateColor(std::make_pair(*wxWHITE, (int) StateColor::Disabled), std::make_pair(0x82838B, (int) StateColor::Focused), std::make_pair(0x82838B, (int) StateColor::Hovered),",
+      "count": 1,
+      "reason": "tuple #009688 -> #82838B (on this line)"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/TempInput.cpp",
+      "find": "wxColour(255, 111, 0",
+      "replace": "wxColour(245, 166, 35",
+      "count": 2,
+      "reason": "tuple #FF6F00 -> #F5A623"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/TextInput.cpp",
+      "find": "0x009688",
+      "replace": "0x82838B",
+      "count": 1,
+      "reason": "tuple #009688 -> #82838B"
+    }
+  ],
+  "snippets": [
+    {
+      "file": "src/slic3r/GUI/Widgets/StateColor.cpp",
+      "anchor": "static std::map<wxColour, wxColour> gDarkColors{",
+      "insert": "    {\"#8000FF\", \"#A472F5\"}, // Cosmyx: progress violet (decision 0230)",
+      "count": 1,
+      "reason": "dark map key of the progress / loading / current-step violet (D01)"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/StateColor.cpp",
+      "anchor": "static std::map<wxColour, wxColour> gDarkColors{",
+      "insert": "    {\"#007D37\", \"#3CCB7F\"}, // Cosmyx: success green (decision 0230)",
+      "count": 1,
+      "reason": "dark map key of the success / checked green"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/StateColor.cpp",
+      "anchor": "static std::map<wxColour, wxColour> gDarkColors{",
+      "insert": "    {\"#82838B\", \"#8E8E96\"}, // Cosmyx: hover border grey (decision 0230)",
+      "count": 1,
+      "reason": "dark map key of the grey hover border (E)"
+    },
+    {
+      "file": "src/slic3r/GUI/BitmapCache.cpp",
+      "anchor": "        replaces[\"#262E30\"] = \"#EFEFF0\"; // ORCA",
+      "insert": "        replaces[\"#8000FF\"] = \"#A472F5\"; // Cosmyx: CSS-form brand violet on dark",
+      "count": 1,
+      "reason": "dark mode: the quoted-only dark map misses the CSS-form SVG fills (fill:#...); std::map order applies it after the quoted keys"
+    },
+    {
+      "file": "src/slic3r/GUI/BitmapCache.cpp",
+      "anchor": "        replaces[\"#262E30\"] = \"#EFEFF0\"; // ORCA",
+      "insert": "        replaces[\"#1567D8\"] = \"#3D8BFF\"; // Cosmyx: selection blue on dark",
+      "count": 1,
+      "reason": "dark mode: blue icons (selected, active, on) in both the quoted and the CSS form"
+    },
+    {
+      "file": "src/slic3r/GUI/BitmapCache.cpp",
+      "anchor": "        replaces[\"#262E30\"] = \"#EFEFF0\"; // ORCA",
+      "insert": "        replaces[\"#44444A\"] = \"#B4B4BB\"; // Cosmyx: decorative icon grey on dark",
+      "count": 1,
+      "reason": "dark mode: decorative icon grey (D) in both the quoted and the CSS form"
+    },
+    {
+      "file": "src/slic3r/GUI/BitmapCache.cpp",
+      "anchor": "        replaces[\"#262E30\"] = \"#EFEFF0\"; // ORCA",
+      "insert": "        replaces[\"#007D37\"] = \"#3CCB7F\"; // Cosmyx: success green on dark",
+      "count": 1,
+      "reason": "dark mode: checked / success icon green in both the quoted and the CSS form"
+    }
+  ],
+  "allow_residue": [
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/colorpicker.test.js",
+      "match": "#00FFFF",
+      "count": 1,
+      "reason": "colour picker test data, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#007D6E",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#008080",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#008B8B",
+      "count": 2,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#009AAA",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#00C1AE",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#00CED1",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#00FFFF",
+      "count": 5,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#1E4D4B",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#20B2AA",
+      "count": 2,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#2B4E52",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#2F4F4F",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#40E0D0",
+      "count": 2,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#48D1CC",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#5F9EA0",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#8000FF",
+      "count": 1,
+      "reason": "upstream swatch equal to the Cosmyx brand violet (G7)"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#AFEEEE",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#B0E0E6",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/ColorPickerDialog/palettes.js",
+      "match": "#E0FFFF",
+      "count": 1,
+      "reason": "colour picker swatches the user picks filament colours from, not branding"
+    },
+    {
+      "file": "resources/web/dialog/css/test.css",
+      "match": "#77EFF9",
+      "count": 1,
+      "reason": "unused test stylesheet, not branding"
+    },
+    {
+      "file": "resources/web/flush/WipingDialog.html",
+      "match": "#33FFFF",
+      "count": 1,
+      "reason": "commented-out sample palette"
+    },
+    {
+      "file": "resources/web/guide/css/test.css",
+      "match": "#77EFF9",
+      "count": 1,
+      "reason": "unused test stylesheet, not branding"
+    },
+    {
+      "file": "src/libslic3r/Color.hpp",
+      "match": "rgb(0, 255, 255)",
+      "count": 2,
+      "reason": "named colour ColorRGB(A)::CYAN(), not branding"
+    },
+    {
+      "file": "src/slic3r/GUI/AMSMaterialsSetting.cpp",
+      "match": "#0EE2A0",
+      "count": 1,
+      "reason": "default filament colour swatches, not branding"
+    },
+    {
+      "file": "src/slic3r/GUI/CAD/DesignSketchTool.cpp",
+      "match": "rgb(26, 217, 204)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/CAD/DesignSketchTool.cpp",
+      "match": "rgb(89, 230, 191)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoBase.cpp",
+      "match": "rgb(0, 178, 178)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoBase.cpp",
+      "match": "rgb(0, 255, 255)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoBrimEars.cpp",
+      "match": "rgb(0, 128, 128)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoBrimEars.cpp",
+      "match": "rgb(0, 255, 255)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoCut.cpp",
+      "match": "rgb(0, 128, 128)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoMeasure.hpp",
+      "match": "rgb(64, 191, 191)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/Gizmos/GLGizmoTextureDisplacement.cpp",
+      "match": "rgb(51, 230, 255)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/Plater.cpp",
+      "match": "#00C1AE",
+      "count": 1,
+      "reason": "default filament colour swatches, not branding"
+    },
+    {
+      "file": "src/slic3r/GUI/TextureImportDialog.cpp",
+      "match": "rgb(128, 255, 255)",
+      "count": 1,
+      "reason": "texture preview highlight on the 3D scene, functional"
+    },
+    {
+      "file": "src/slic3r/GUI/UVEditorCanvas.cpp",
+      "match": "rgb(140, 255, 235)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/UVEditorCanvas.cpp",
+      "match": "rgb(184, 250, 237)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/UVEditorCanvas.cpp",
+      "match": "rgb(38, 217, 191)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/UVEditorCanvas.cpp",
+      "match": "rgb(41, 230, 199)",
+      "count": 1,
+      "reason": "3D canvas or editor highlight drawn over the model, functional, not a UI brand surface"
+    },
+    {
+      "file": "src/slic3r/GUI/Widgets/AMSControl.cpp",
+      "match": "rgb(0, 255, 255)",
+      "count": 1,
+      "reason": "virtual AMS slot filament colour, not branding"
+    },
+    {
+      "file": "tests/fff_print/test_helpers.cpp",
+      "match": "#8000FF",
+      "count": 1,
+      "reason": "upstream test colour equal to the Cosmyx brand violet (G7)"
+    },
+    {
+      "file": "tests/compare_analyzer/show_temp_plot.py",
+      "match": "#111113",
+      "count": 1,
+      "reason": "upstream test plot colour equal to the Cosmyx deep background (G7)"
+    }
+  ]
+}
