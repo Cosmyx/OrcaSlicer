@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "group": "web",
+  "rows": [
+    {
+      "path": "resources/web/guide/0/loading.svg",
+      "format": "svg",
+      "size": "24x24",
+      "usage": "web UI image",
+      "kind": "recolour",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
+      "upstream_sha256": "1c485c0407313e7a777a1660818abb671b78cd8a9d3864d7debb9cb17fe3d32e",
+      "override_sha256": "8cb0a398e191daed5ec2ce92c90a3f49bc2f77f5130d1e83a16dba341b914ee5"
+    },
+    {
+      "path": "resources/web/guide/img/greencheck.svg",
+      "format": "svg",
+      "size": "18x18",
+      "usage": "web UI image",
+      "kind": "recolour",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
+      "upstream_sha256": "c5f2abfc807328cecc50a865c4c05ff85a9b8c200a391320bd0d7bc4e3c95ea2",
+      "override_sha256": "20248a33dfe92336b3e85f0a004044447729772f87b2ec2bda8559a5306baf35"
+    },
+    {
+      "path": "resources/web/model/img/file_g.svg",
+      "format": "svg",
+      "size": "20x20",
+      "usage": "web UI image",
+      "kind": "recolour",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
+      "upstream_sha256": "3b2f37c7d52d89708b65223f07a89f253e4f3f089c2352f365e4e76b9d43d9d4",
+      "override_sha256": "78f1a40f93148190d743b6ae6d0f66e4bf15f7920c6f842ed9c349700fb80475"
+    },
+    {
+      "path": "resources/web/model/img/info_g.svg",
+      "format": "svg",
+      "size": "20x20",
+      "usage": "web UI image",
+      "kind": "recolour",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
+      "upstream_sha256": "bb393f98e83a2934eed9cd9e02b98e363670596cefa9310f99ca1bf44dc9de3f",
+      "override_sha256": "75d53334a98b1968d16985887e78863003a793ef5eb83204dcf74e3a51ac8b63"
+    },
+    {
+      "path": "resources/web/model/img/profile_g.svg",
+      "format": "svg",
+      "size": "20x20",
+      "usage": "web UI image",
+      "kind": "recolour",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
+      "upstream_sha256": "673d51343e274e63a8d8ccdd1eb3b8f0d612ebce9bbfeb331f159409c34578c5",
+      "override_sha256": "a34b15a30ffedfedfa1c95027ba4502d0b3a2d375268ff2280fdca3878e253cb"
+    }
+  ]
+}
