@@ -9,10 +9,12 @@ msgstr ""
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
 #. TRN Title of the message shown instead of the cloud login. "Cosmyx Cloud" is a product name: keep it in English.
+# AI Translated
 msgid "Cosmyx Cloud"
-msgstr ""
+msgstr "Cosmyx Cloud"
 
 #. TRN Message shown instead of the cloud login, which is not available yet.
+# AI Translated
 msgid ""
 "This feature is in development. It will be available in a future version."
-msgstr ""
+msgstr "Эта функция находится в разработке. Она будет доступна в одной из следующих версий."
