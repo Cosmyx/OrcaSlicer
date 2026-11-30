@@ -28,6 +28,19 @@ from branding import cli  # noqa: E402
 DEV = {}
 RELEASE = {"COSMYX_BRAND_REF": "refs/heads/release/2.6"}
 
+# The branding mode of this run, detected once with the same rule as
+# `just brand-check` and the cosmyx-prepare action (brand_mode): tolerant only
+# when the checkout's upstream base is not DEV (COSMYX_BRAND_MODE, a build pull
+# request into cosmyx-ci/<tag>, or an integration/<tag> branch, pushed or
+# checked out locally). The real-tree tests copy the tree out of git, so the
+# mode is resolved here against the checkout and handed to apply explicitly.
+REAL_TREE_ENV = {branding.MODE_ENV: branding.brand_mode(os.environ, REPO_ROOT)}
+
+
+def real_tree_tolerant() -> bool:
+    """True when this run brands in tolerant mode (see REAL_TREE_ENV)."""
+    return branding.brand_mode(REAL_TREE_ENV) == "tolerant"
+
 # The cosmyx-prepare action runs the branding tests on every build leg with this
 # variable set to "prepare": only fast, hermetic tests belong there. A test that
 # needs Docker, the network or a long build carries @skip_in_prepare, and still

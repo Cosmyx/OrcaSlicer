@@ -52,15 +52,27 @@ here; see the upstream release notes.
 <!-- cosmyx-slot: T11b -->
 
 <!-- cosmyx-slot: T11c -->
-- Turn the Orca teal into the Cosmyx violets at build time: 24 colour
-  mappings (all validated by the user on 2026-11-19, with their WCAG contrast
-  on white and on the dark screen), 115 exact literal rows for numeric colours, one dark-mode snippet
-  for the CSS-form SVG icons, and a guard that fails on any teal left unless
-  allow-listed. URL fragments and numeric character references are never
-  taken for colours, and palette values must be uppercase `#RRGGBB`.
-  Recipes `just brand-colour-candidates` and
-  `brand-colour-literals`. Pull request: pending. Decisions: 0127, 0128,
-  0129, 0130.
+- **Breaking:** every Orca teal role changes colour. CosmoSlice now follows
+  the Cosmyx charter, one colour per role, validated by the user on
+  2026-11-30: selection, focus, tabs, toggles, links and OK buttons are blue;
+  violet only marks progress, loading, the current step and the brand mark;
+  checked boxes and finished flows are green; modified values are the
+  attention yellow; errors are the charter red; decorative icon accents and
+  hover borders are grey; the dark greys follow the charter ramp. The lavender
+  and `#382D43` targets are gone. Colour mappings may now be scoped to files
+  and to a line pattern (colours.json schema 2; schema 1 tables are still
+  read), the tuple rows are counted after the hand-written rows, and the build
+  fails if a dark-map key appears twice. Every mapping is validated, including
+  the rows that read a site's role beyond the charter decisions.
+  The default filament colour is the dark grey `#242323` instead of the teal,
+  any teal left fails the build unless allow-listed, URL fragments and
+  numeric character references are never taken for colours, and on an older
+  upstream base (tolerant mode, decision 0122) literal rows whose file or text
+  that tree lacks are skipped with a warning. Everything is applied at build
+  time, with no upstream edit. Recipes
+  `just brand-colour-candidates` and `brand-colour-literals`. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/102. Decisions: 0127, 0128,
+  0129, 0130, 0230.
 
 <!-- cosmyx-slot: T11d -->
 - Propose violet versions of the teal SVG icons for review: `just
@@ -104,7 +116,11 @@ here; see the upstream release notes.
   and a clean git tree. Unvalidated rows warn on development builds and fail
   release builds. Malformed tables, symlinks, case-only path differences and
   failing stages are refused and reverted with a report, and an interrupted
-  revert can be resumed. Recipes `just brand-check`, `brand-apply`, `brand-revert`,
+  revert can be resumed. Builds of a tree whose upstream base is not DEV
+  (integrations onto older upstream tags) brand in tolerant mode: a row whose
+  target file or text that tree lacks is skipped with a warning; DEV and
+  release builds stay strict (`just brand-mode`, `brand-apply tolerant`); a
+  local `integration/<tag>` checkout and its real-tree tests are tolerant too. Recipes `just brand-check`, `brand-apply`, `brand-revert`,
   `brand-sync`, `brand-refresh`, `brand-validate` (user only), `brand-table`;
   workflow in `wiki/cosmyx/branding.md`. Pull request: pending. Decisions:
   0120, 0121, 0122, 0123.
