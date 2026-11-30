@@ -74,7 +74,7 @@ here; see the upstream release notes.
 - On a Cosmyx printer with no connection set up, the Device tab shows the
   Cosmyx setup animation instead of Orca's. The page keeps Orca's text and
   translations; every other printer keeps Orca's page unchanged. Pull request:
-  https://github.com/Cosmyx/OrcaSlicer/pull/PRNUM. Decision: 0228.
+  https://github.com/Cosmyx/OrcaSlicer/pull/133. Decision: 0228.
 
 ### i18n
 
