@@ -53,6 +53,12 @@
       "bundle": 8
     },
     {
+      "name": "feat/cosmyx-connection-gif",
+      "pr": 133,
+      "parent": "feat/cosmyx-machine-hook",
+      "bundle": 8
+    },
+    {
       "name": "feat/cosmyx-version",
       "pr": 93,
       "parent": "DEV",
