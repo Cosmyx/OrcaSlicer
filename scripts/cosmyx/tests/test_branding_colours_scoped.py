@@ -85,6 +85,20 @@ class PrecedenceTest(unittest.TestCase):
         with self.assertRaises(branding.BrandingError):
             resolved.get("#009688", "a and b")
 
+    def test_tie_with_the_same_target_is_not_ambiguous(self) -> None:
+        # radio_off_hover.svg matches both `radio_*` and `*_hover*`, two
+        # globs of the same length that both say blue.
+        table = dict(
+            TABLE,
+            mappings=[
+                row("#009688", "#1567D8", files=["resources/images/radio_*.svg"]),
+                row("#009688", "#1567D8", files=["resources/images/*_hover*.svg"]),
+            ],
+        )
+        resolved = colours.Resolver(table).for_file("resources/images/radio_off_hover.svg")
+        self.assertEqual(resolved.get("#009688"), "#1567D8")
+        self.assertEqual(resolved.hits, {0: 1})
+
     def test_hex_rewrite_uses_the_line(self) -> None:
         data = b'auto a = "#009688";\r\nc.append(wxColour("#009688"), StateColor::Normal);\n'
         new, counts = colours.rewrite_hex(data, self.table(WIDGET))

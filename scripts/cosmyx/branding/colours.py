@@ -220,12 +220,15 @@ class FileTable:
 
     def rule(self, colour: str, line: str = ""):
         """The winning rule for `colour` on `line`, or None. Raises when two
-        rules of the same rank both match."""
+        rules of the same rank both match with different targets; with the
+        same target the first one wins, since the result does not change."""
         best = None
         for rank, rule in self.by_source.get(colour, ()):
             if best is not None and rank < best[0]:
                 break
             if rule.context is not None and not rule.context.search(line):
+                continue
+            if best is not None and rule.target == best[1].target:
                 continue
             if best is not None:
                 raise BrandingError(
