@@ -62,8 +62,8 @@ here; see the upstream release notes.
   and `#382D43` targets are gone. Colour mappings may now be scoped to files
   and to a line pattern (colours.json schema 2; schema 1 tables are still
   read), the tuple rows are counted after the hand-written rows, and the build
-  fails if a dark-map key appears twice. Rows that read a site's role beyond
-  the validated decisions stay to-validate, so release builds wait for them.
+  fails if a dark-map key appears twice. Every mapping is validated, including
+  the rows that read a site's role beyond the charter decisions.
   The default filament colour is the dark grey `#242323` instead of the teal,
   any teal left fails the build unless allow-listed, URL fragments and
   numeric character references are never taken for colours, and on an older

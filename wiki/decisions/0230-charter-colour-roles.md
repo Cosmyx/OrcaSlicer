@@ -65,8 +65,9 @@ could carry only one role.
 ## Consequences
 
 - Rows built from the validated decisions are `validated`. Rows that read a
-  site's role beyond them stay `to-validate` until the user approves them, and
-  release builds fail until then.
+  site's role beyond them were `to-validate` until the user approved them on
+  2026-11-30; every mapping is now `validated`, and a new row starts
+  `to-validate` again, failing release builds until it is approved.
 - `toolbar_background_dark.png` must follow `COL_TOOLBAR_BG_DARK`: the
   toolbar grey keeps Orca's value until that image is provided.
 - Every teal role changed colour: a build of this table no longer looks like

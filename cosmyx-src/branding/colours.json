@@ -230,7 +230,7 @@
       "to": "#3D8BFF",
       "role": "wx colour drawn directly (no dark map): selection blue",
       "source": "derived",
-      "status": "to-validate",
+      "status": "validated",
       "context": "(?:SetTextForeground|SetForegroundColour|SetBackgroundColour|wxPen|wxBrush)\\((?!.*darkModeColorFor)"
     },
     {
@@ -268,7 +268,7 @@
       "to": "#2A2A2E",
       "role": "cancel button of the send dialog: neutral N0 surface, not a blue fill",
       "source": "derived",
-      "status": "to-validate",
+      "status": "validated",
       "files": [
         "src/slic3r/GUI/SelectMachine.cpp"
       ],
@@ -455,7 +455,7 @@
       "to": "#3CCB7F",
       "role": "success: firmware test passed message (drawn directly)",
       "source": "derived",
-      "status": "to-validate",
+      "status": "validated",
       "files": [
         "src/slic3r/GUI/ReleaseNote.cpp"
       ],
@@ -466,7 +466,7 @@
       "to": "#3CCB7F",
       "role": "success: nozzle status OK (\"accent green\", drawn directly)",
       "source": "derived",
-      "status": "to-validate",
+      "status": "validated",
       "files": [
         "src/slic3r/GUI/DeviceTab/wgtDeviceNozzleRack.cpp",
         "src/slic3r/GUI/DeviceTab/wgtDeviceNozzleSelect.cpp",
@@ -479,7 +479,7 @@
       "to": "#3CCB7F",
       "role": "success: camera connected state (drawn directly)",
       "source": "derived",
-      "status": "to-validate",
+      "status": "validated",
       "files": [
         "src/slic3r/GUI/CameraPopup.cpp"
       ],
@@ -629,7 +629,7 @@
       "to": "#3CCB7F",
       "role": "system value label, dark (success green)",
       "source": "derived",
-      "status": "to-validate",
+      "status": "validated",
       "files": [
         "src/slic3r/GUI/GUI_App.cpp"
       ]
@@ -639,7 +639,7 @@
       "to": "#007D37",
       "role": "system value label, light (success green text)",
       "source": "derived",
-      "status": "to-validate",
+      "status": "validated",
       "files": [
         "src/slic3r/GUI/GUI_App.cpp"
       ]
@@ -1244,7 +1244,7 @@
       "to": "#1567D8",
       "role": "icons: hover state -> blue",
       "source": "derived",
-      "status": "to-validate",
+      "status": "validated",
       "files": [
         "resources/images/*_hover*.svg"
       ]
@@ -1254,7 +1254,7 @@
       "to": "#3D8BFF",
       "role": "icons, dark variants: hover state -> blue",
       "source": "derived",
-      "status": "to-validate",
+      "status": "validated",
       "files": [
         "resources/images/*_hover*_dark*.svg",
         "resources/images/*_hover_dark*.svg"

@@ -212,9 +212,10 @@ colour is yours (`user`) or derived from yours (`derived`), and `status` is
 `to-validate` until you change it to `validated` in `colours.json` yourself.
 Development builds warn while a mapping is `to-validate`; release builds fail.
 You validated the charter roles on 2026-11-30: every row built from them is
-`validated`. The rows that read the role of one site beyond those decisions
-(direct wx draws in blue, a few success sites, the send dialog's cancel
-button, the system-value green, hover icons) are `to-validate`.
+`validated`. You validated the same day the rows that read the role of one
+site beyond those decisions (direct wx draws in blue, a few success sites, the
+send dialog's cancel button, the system-value green, hover icons), so every
+mapping is now `validated`.
 
 Contrast is the WCAG 2 ratio of the colour on white (`#FFFFFF`) and on the
 dark screen background (`#1C1C1F`). Dark mode is forced, so the dark column is

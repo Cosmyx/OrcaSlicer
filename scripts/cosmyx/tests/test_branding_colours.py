@@ -40,8 +40,6 @@ def present_in(root: Path, row: dict) -> bool:
     """True when the file of a literal row exists and holds its text."""
     path = root / row["file"]
     return path.is_file() and row["find"] in path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
-# The context of the row for wx colours drawn without the dark map.
-DIRECT_WX_CONTEXT = r"(?:SetTextForeground|SetForegroundColour|SetBackgroundColour|wxPen|wxBrush)\((?!.*darkModeColorFor)"
 # The default filament colour fallbacks (decision 0128).
 PRESET_BUNDLE = "src/libslic3r/PresetBundle.cpp"
 FILAMENT_GREY = "#242323"
@@ -420,24 +418,11 @@ class CommittedTableTest(unittest.TestCase):
             self.assertEqual(by_source[source], target)
         self.assertTrue(all(row["status"] in colours.STATUSES for row in self.table["mappings"]))
 
-    def test_rows_left_to_validate(self) -> None:
-        # Every row built from the validated decisions is validated; the rows
-        # that read a site's role beyond them wait for the user.
+    def test_every_row_is_validated(self) -> None:
+        # The user validated the charter roles and, the same day (2026-11-30),
+        # the rows that read a site's role beyond them: none is left pending.
         pending = [(row["from"], row["to"], row.get("context", "")) for row in self.table["mappings"] if row["status"] != "validated"]
-        self.assertEqual(
-            pending,
-            [
-                ("#009688", "#3D8BFF", DIRECT_WX_CONTEXT),
-                ("#009688", "#2A2A2E", "cancel_bg"),
-                ("#26A69A", "#3CCB7F", "m_test_right_msg"),
-                ("#009688", "#3CCB7F", "accent green"),
-                ("#26A69A", "#3CCB7F", r"wxColour\(170, 0, 0\)"),
-                ("#73DC67", "#3CCB7F", ""),
-                ("#1A8439", "#007D37", ""),
-                ("#009688", "#1567D8", ""),
-                ("#009688", "#3D8BFF", ""),
-            ],
-        )
+        self.assertEqual(pending, [])
 
     def test_literal_rows_are_current(self) -> None:
         expected = self.table["literals"]
