@@ -137,7 +137,90 @@ class RecolourSvgTest(unittest.TestCase):
         self.assertEqual(left, ["#33ABA1"])
 
     def test_only_validated_mappings_are_used(self) -> None:
-        self.assertEqual(candidates.validated_table(TABLE), {"#009688": "#8000FF", "#00675B": "#A472F5"})
+        table = candidates.validated_table(TABLE, APPLE)
+        self.assertEqual(sorted(table.sources), ["#00675B", "#009688"])
+        self.assertIsNone(table.get("#26A69A"))
+
+
+# The charter roles of decision 0230, cut down: a global row, the decorative
+# grey of every icon, its dark variant, the state rows, and a scoped row the
+# user has not validated yet.
+SCOPED_TABLE = {
+    "schema": 2,
+    "mappings": [
+        {"from": "#009688", "to": "#1567D8", "role": "selection blue", "status": "validated"},
+        {
+            "from": "#009688",
+            "to": "#44444A",
+            "files": ["resources/images/*.svg"],
+            "role": "icons: decorative accent",
+            "status": "validated",
+        },
+        {
+            "from": "#009688",
+            "to": "#B4B4BB",
+            "files": ["resources/images/*_dark*.svg"],
+            "role": "icons, dark variants: decorative accent",
+            "status": "validated",
+        },
+        {
+            "from": "#009688",
+            "to": "#007D37",
+            "files": ["resources/images/check_on*.svg"],
+            "role": "icons: checkbox checked",
+            "status": "validated",
+        },
+        {
+            "from": "#009688",
+            "to": "#8000FF",
+            "files": ["resources/images/loading*.svg"],
+            "role": "icons: loading",
+            "status": "to-validate",
+        },
+        {
+            "from": "#009688",
+            "to": "#44444A",
+            "files": ["src/slic3r/GUI/BitmapCache.cpp"],
+            "context": "new_color",
+            "role": "SVG filament-colour placeholder",
+            "status": "validated",
+        },
+    ],
+}
+
+PLACEHOLDER_SOURCE = """    std::map<std::string, std::string> replaces;
+    if (!new_color.empty())
+        replaces["\\"#009688\\""] = "\\"" + new_color + "\\"";
+"""
+
+
+def recolour_at(path: str, text: str) -> str:
+    return candidates.recolour_svg(text, candidates.validated_table(SCOPED_TABLE, path))[0]
+
+
+class ScopedTableTest(unittest.TestCase):
+    """Rows are resolved per icon: the most specific validated row wins."""
+
+    def test_a_scoped_row_wins_over_the_global_one_for_its_file(self) -> None:
+        self.assertEqual(recolour_at("resources/images/check_on.svg", svg("#009688")), svg("#007D37"))
+        # Outside every icon scope the global row applies.
+        self.assertEqual(recolour_at("resources/web/img/badge.svg", svg("#009688")), svg("#1567D8"))
+
+    def test_decorative_icons_resolve_to_grey(self) -> None:
+        self.assertEqual(recolour_at("resources/images/cut.svg", svg("#009688")), svg("#44444A"))
+        self.assertEqual(recolour_at("resources/images/cut_dark.svg", svg("#009688")), svg("#B4B4BB"))
+
+    def test_an_unvalidated_scoped_row_is_not_used(self) -> None:
+        # loading*.svg falls back to the validated decorative grey, never to the pending violet.
+        self.assertEqual(recolour_at("resources/images/loading.svg", svg("#009688")), svg("#44444A"))
+
+    def test_placeholder_icons_keep_the_grey_the_branded_bitmap_cache_replaces(self) -> None:
+        # BitmapCache swaps the quoted placeholder for the filament colour: the
+        # icon and the branded code must agree on #44444A.
+        quoted = '<svg><path fill="#009688" d="M0 0h1"/></svg>'
+        self.assertEqual(recolour_at("resources/images/filament.svg", quoted), quoted.replace("#009688", "#44444A"))
+        branded = candidates.branded_source(PLACEHOLDER_SOURCE, SCOPED_TABLE)
+        self.assertIn('replaces["\\"#44444A\\""] = "\\"" + new_color', branded)
 
 
 class ColourMapTest(unittest.TestCase):
@@ -331,15 +414,16 @@ class RealTreeCandidatesTest(unittest.TestCase):
         self.assertEqual(index["unlisted"], [])
         table = branding.load_json(REPO_ROOT / branding.COLOURS_FILE)
         family, ignore = candidates.family_of(table)
-        mapped_targets = set(candidates.validated_table(table).values())
         for entry in index["candidates"]:
             text = read(self.root, f"{candidates.CANDIDATES_DIR}/{entry['path']}").decode("utf-8", "replace")
+            file_table = candidates.validated_table(table, entry["path"])
+            mapped_targets = {rule.target for rules in file_table.by_source.values() for _, rule in rules}
             with self.subTest(path=entry["path"]):
                 self.assertTrue(set(branding.find_hexes(text)) & mapped_targets)
                 # Teal left only where no validated mapping exists for it.
                 for colour in entry["teal_left"]:
                     self.assertTrue(in_family(colour, family, ignore))
-                    self.assertNotIn(colour, candidates.validated_table(table))
+                    self.assertIsNone(file_table.rule(colour))
         written = candidates.review(self.root)
         self.assertTrue((self.root / written[0]).is_file())
         self.assertEqual(len(written), 4)

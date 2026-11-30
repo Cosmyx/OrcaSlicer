@@ -9,7 +9,12 @@ overlay files, and never commits anything by itself:
    overlay yet (`missing`) into build/cosmyx/candidates/<repository path>,
    plus `candidates.json` (the index the other commands read). Each candidate
    is the upstream file with every `#RRGGBB` of a *validated* colours.json
-   mapping replaced by its target, in uppercase, only inside attribute values,
+   mapping replaced by its target, in uppercase. The rows are resolved per
+   file the way the build resolves them (decision 0230): a row scoped to the
+   icon's path wins over a global row for the same colour, so one teal turns
+   blue, green, grey or violet by the icon's role. A `context` pattern is
+   matched against the attribute value or declaration block that holds the
+   colour. Colours are rewritten only inside attribute values,
    `style="..."` attributes and the declaration blocks of `<style>` elements;
    never in an `id` or `href` attribute, a `url(...)` reference, a URL
    fragment, a numeric character reference or base64 data (the T11a hex rule,
@@ -108,10 +113,11 @@ def attribute_skipped(name: str) -> bool:
     return lowered == "id" or lowered == "href" or lowered.endswith(":href")
 
 
-def recolour_svg(text: str, table: dict) -> tuple:
+def recolour_svg(text: str, table) -> tuple:
     """Rewrite the mapped colours of an SVG text. Returns (text, {from: count}).
 
-    `table` maps uppercase `#RRGGBB` to uppercase `#RRGGBB`.
+    `table` maps uppercase `#RRGGBB` to uppercase `#RRGGBB`, or is the
+    `colours.FileTable` of the icon (see `validated_table`).
     """
     counts: dict = {}
 
@@ -153,10 +159,11 @@ def load_colours(root: Path) -> dict:
     return colours_module.load_colours(root)
 
 
-def validated_table(colours: dict) -> dict:
-    """{from: to} of the validated mappings only: candidates never use a
-    colour the user has not approved."""
-    return {row["from"]: row["to"] for row in colours.get("mappings", []) if row.get("status") == "validated"}
+def validated_table(colours: dict, path: str) -> "colours_module.FileTable":
+    """The validated mapping rows that apply to the icon at `path`, most
+    specific first: candidates never use a colour the user has not approved,
+    and a scoped row is never applied to an icon outside its `files`."""
+    return colours_module.Resolver(colours, statuses=("validated",)).for_file(path)
 
 
 def family_of(colours: dict) -> tuple:
@@ -223,7 +230,6 @@ def generate(root: Path) -> dict:
     """Write the candidates and their index. Returns the index."""
     refuse_when_branded(root)
     colours = load_colours(root)
-    table = validated_table(colours)
     family, ignore = family_of(colours)
     out_dir = repo_path(root, CANDIDATES_DIR)
     empty_in_place(out_dir)
@@ -235,7 +241,7 @@ def generate(root: Path) -> dict:
             continue
         data = upstream.read_bytes()
         text = data.decode("utf-8", "surrogateescape")
-        new_text, counts = recolour_svg(text, table)
+        new_text, counts = recolour_svg(text, validated_table(colours, path))
         if not counts:
             unchanged.append({"path": path, "teal_left": teal_left(text, family, ignore)})
             continue
@@ -341,7 +347,8 @@ def branded_source(text: str, colours: dict) -> str:
             if line == row["anchor"]:
                 result.append(row["insert"])
         lines = result
-    data, _ = colours_module.rewrite_hex("\n".join(lines).encode("utf-8"), colours_module.mapping_table(colours))
+    table = colours_module.Resolver(colours).for_file(BITMAP_CACHE)
+    data, _ = colours_module.rewrite_hex("\n".join(lines).encode("utf-8"), table)
     return data.decode("utf-8")
 
 
