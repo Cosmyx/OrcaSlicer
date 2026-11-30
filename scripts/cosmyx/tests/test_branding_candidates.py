@@ -142,25 +142,32 @@ class RecolourSvgTest(unittest.TestCase):
         self.assertIsNone(table.get("#26A69A"))
 
 
-# The charter roles of decision 0230, cut down: a global row, the decorative
-# grey of every icon, its dark variant, the state rows, and a scoped row the
-# user has not validated yet.
+# The charter roles of decision 0230, cut down: a global row, the pictogram
+# blue of every icon, its dark variant, the placeholder grey, the state rows,
+# and a scoped row the user has not validated yet.
 SCOPED_TABLE = {
     "schema": 2,
     "mappings": [
         {"from": "#009688", "to": "#1567D8", "role": "selection blue", "status": "validated"},
         {
             "from": "#009688",
-            "to": "#44444A",
+            "to": "#1567D8",
             "files": ["resources/images/*.svg"],
-            "role": "icons: decorative accent",
+            "role": "icons: pictogram accent",
             "status": "validated",
         },
         {
             "from": "#009688",
-            "to": "#B4B4BB",
+            "to": "#3D8BFF",
             "files": ["resources/images/*_dark*.svg"],
-            "role": "icons, dark variants: decorative accent",
+            "role": "icons, dark variants: pictogram accent",
+            "status": "validated",
+        },
+        {
+            "from": "#009688",
+            "to": "#44444A",
+            "files": ["resources/images/outlined_rect.svg"],
+            "role": "icons: filament-colour placeholder",
             "status": "validated",
         },
         {
@@ -206,13 +213,13 @@ class ScopedTableTest(unittest.TestCase):
         # Outside every icon scope the global row applies.
         self.assertEqual(recolour_at("resources/web/img/badge.svg", svg("#009688")), svg("#1567D8"))
 
-    def test_decorative_icons_resolve_to_grey(self) -> None:
-        self.assertEqual(recolour_at("resources/images/cut.svg", svg("#009688")), svg("#44444A"))
-        self.assertEqual(recolour_at("resources/images/cut_dark.svg", svg("#009688")), svg("#B4B4BB"))
+    def test_pictograms_resolve_to_blue(self) -> None:
+        self.assertEqual(recolour_at("resources/images/cut.svg", svg("#009688")), svg("#1567D8"))
+        self.assertEqual(recolour_at("resources/images/cut_dark.svg", svg("#009688")), svg("#3D8BFF"))
 
     def test_an_unvalidated_scoped_row_is_not_used(self) -> None:
-        # loading*.svg falls back to the validated decorative grey, never to the pending violet.
-        self.assertEqual(recolour_at("resources/images/loading.svg", svg("#009688")), svg("#44444A"))
+        # loading*.svg falls back to the validated pictogram blue, never to the pending violet.
+        self.assertEqual(recolour_at("resources/images/loading.svg", svg("#009688")), svg("#1567D8"))
 
     def test_pending_uses_the_svg_only_rows_to_validate(self) -> None:
         table = candidates.validated_table(SCOPED_TABLE, "resources/images/loading.svg", pending=True)
@@ -224,7 +231,7 @@ class ScopedTableTest(unittest.TestCase):
         # BitmapCache swaps the quoted placeholder for the filament colour: the
         # icon and the branded code must agree on #44444A.
         quoted = '<svg><path fill="#009688" d="M0 0h1"/></svg>'
-        self.assertEqual(recolour_at("resources/images/filament.svg", quoted), quoted.replace("#009688", "#44444A"))
+        self.assertEqual(recolour_at("resources/images/outlined_rect.svg", quoted), quoted.replace("#009688", "#44444A"))
         branded = candidates.branded_source(PLACEHOLDER_SOURCE, SCOPED_TABLE)
         self.assertIn('replaces["\\"#44444A\\""] = "\\"" + new_color', branded)
 

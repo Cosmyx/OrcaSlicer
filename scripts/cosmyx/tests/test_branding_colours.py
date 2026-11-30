@@ -422,7 +422,7 @@ class CommittedTableTest(unittest.TestCase):
         # The user validated the charter roles and, the same day (2026-11-30),
         # the rows that read a site's role beyond them. The one row left
         # pending gives logos and illustrations the brand violet instead of the
-        # decorative grey (decision 0230); it only names SVG images, so it
+        # pictogram blue (decision 0230); it only names SVG images, so it
         # feeds the candidates and never the build.
         pending = [row for row in self.table["mappings"] if row["status"] != "validated"]
         self.assertEqual([(row["from"], row["to"]) for row in pending], [("#009688", "#8000FF")])

@@ -124,17 +124,19 @@ colour per role (decision 0230). Everything is in
 
 | Role | Dark (what ships) | Light |
 |------|-------------------|-------|
-| Selection, focus, current tab, toggle and radio on, link, information, safe action | `#3D8BFF`; fill `#2463C9`, hover `#3E76CF`, pressed `#1F54AB`, focus ring `#8AB8FF` | text `#1567D8`, border `#3886FA` |
+| Selection, focus, current tab, toggle and radio on, link, information, safe action, icon pictogram accent | `#3D8BFF`; fill `#2463C9`, hover `#3E76CF`, pressed `#1F54AB`, focus ring `#8AB8FF` | text `#1567D8`, border `#3886FA` |
 | Progress, loading, current step, brand mark (one per screen) | `#A472F5` | `#8000FF`, text `#834FCF` |
 | Success, checked box, end of a flow | `#3CCB7F`, fill `#1F9D5C` | text `#007D37`, border `#009D55` |
 | Attention, modified value | `#F5A623`, fill `#D98500` | text `#A35900`, border `#C37700` |
 | Error, delete | `#F0524F`, fill `#C42B2B` | text `#CC2D31`, border `#EF514E` |
-| Not an action: decorative icon accent, hover border, grid | grey ramp | grey ramp |
+| Not an action: hover border, grid | grey ramp | grey ramp |
 
-A logo, a brand mark or an illustration whose drawing relies on the teal (a
-printer picture, a guide image, the Orca whale picture) is a brand mark, not
-a decorative accent: it takes the brand violet, since grey makes it hard to
-read.
+The teal accent of a small icon pictogram is drawn in the charter blue
+(`#1567D8`, dark variants and web images `#3D8BFF`): grey made the
+pictograms too faint, as the user found on 2026-11-30. A logo, a brand mark
+or an illustration whose drawing relies on the teal (a printer picture, a
+guide image, the Orca whale picture) is a brand mark instead: it takes the
+brand violet.
 
 Grey ramp, dark: `#111113` deep background, `#1C1C1F` background, `#2A2A2E`
 surface, `#38383D` raised surface, `#4A4A50` border, `#6B6B73` disabled,
@@ -205,10 +207,13 @@ and light mode is off. The light ramp is applied to the light block of the web
 `global.css`.
 
 Rows whose `files` only name SVG images give the role of each teal icon
-(decorative grey, blue for selected, active, on and hover, green for checked
-and success, violet for loading, steps, logos and illustrations). They never reach the code scopes:
-the SVG candidates resolve them per icon. The filament-colour placeholder of
-`BitmapCache` follows the decorative grey `#44444A`.
+(blue for pictograms and for selected, active, on and hover, green for
+checked and success, violet for loading, steps, logos and illustrations).
+They never reach the code scopes: the SVG candidates resolve them per icon.
+The filament-colour placeholder of `BitmapCache` is the grey `#44444A`, and
+the icon that carries it (`outlined_rect.svg`) keeps that grey through its own
+row, since the branded code looks for that exact colour to swap in the
+filament colour.
 
 ### Mappings
 
@@ -341,8 +346,9 @@ for body text.
 | `#D4D4D4` | `#DADADF` | `resources/web/include/global.css`, line `--button-bg-hover` | light grey: web light button hover -> deep background | derived | 1.48 / 11.47 | 1.39 / 12.20 |
 | `#949494` | `#B4B4BB` | `resources/web/include/global.css`, line `--icon-color` | web dark icon -> text 3 | derived | 3.03 / 5.60 | 2.06 / 8.25 |
 | `#E14747` | `#C42B2B` | `resources/web/include/global.css`, line `--button-bg-alert` | web alert button fill -> red fill | derived | 4.04 / 4.20 | 5.63 / 3.02 |
-| `#009688` | `#44444A` | `resources/images/*.svg` | icons: decorative accent -> grey (dark map -> #B4B4BB) | derived | 3.67 / 4.63 | 9.67 / 1.76 |
-| `#009688` | `#B4B4BB` | `resources/images/*_dark*.svg` | icons, dark variants: decorative accent -> grey | derived | 3.67 / 4.63 | 2.06 / 8.25 |
+| `#009688` | `#1567D8` | `resources/images/*.svg` | icons: pictogram accent -> charter blue (dark map -> #3D8BFF) | derived | 3.67 / 4.63 | 5.30 / 3.21 |
+| `#009688` | `#44444A` | `resources/images/outlined_rect.svg` | icons: filament-colour placeholder -> grey the branded BitmapCache replaces (new_color) | derived | 3.67 / 4.63 | 9.67 / 1.76 |
+| `#009688` | `#3D8BFF` | `resources/images/*_dark*.svg` | icons, dark variants: pictogram accent -> charter blue | derived | 3.67 / 4.63 | 3.31 / 5.13 |
 | `#009688` | `#1567D8` | `resources/images/*select*.svg`, `resources/images/*active*.svg`, `resources/images/*_on*.svg`, `resources/images/radio_*.svg`, `resources/images/toggle_on*.svg` | icons: selected / active / on state -> blue | derived | 3.67 / 4.63 | 5.30 / 3.21 |
 | `#009688` | `#3D8BFF` | `resources/images/*select*_dark*.svg`, `resources/images/*active*_dark*.svg`, `resources/images/*_on*_dark*.svg`, `resources/images/*active_dark*.svg` | icons, dark variants: selected / active / on state -> blue | derived | 3.67 / 4.63 | 3.31 / 5.13 |
 | `#009688` | `#1567D8` | `resources/images/*_hover*.svg` | icons: hover state -> blue | derived | 3.67 / 4.63 | 5.30 / 3.21 |
@@ -351,7 +357,7 @@ for body text.
 | `#009688` | `#8000FF` | `resources/images/loading*.svg`, `resources/images/step_1*.svg`, `resources/images/step_2*.svg`, `resources/images/design_step*.svg`, `resources/images/ip_address_step*.svg` | icons: loading / step -> violet (dark map -> #A472F5) | derived | 3.67 / 4.63 | 6.25 / 2.72 |
 | `#009688` | `#8000FF` | `resources/images/ams_1_tray.svg`, `resources/images/ams_4_tray.svg`, `resources/images/ams_humidity_tips.svg`, `resources/images/backup_tips_img.svg`, `resources/images/block_notification_error.svg`, `resources/images/disable_ams_demo_icon.svg`, `resources/images/ext_image_default.svg`, `resources/images/ext_image_n1.svg`, `resources/images/ext_image_n2s.svg`, `resources/images/ext_image_n7.svg`, `resources/images/ext_image_o1s.svg`, `resources/images/ext_image_o_left.svg`, `resources/images/ext_image_o_right.svg`, `resources/images/ext_image_xp.svg`, `resources/images/fan_dash_bk.svg`, `resources/images/filament_green.svg`, `resources/images/info.svg`, `resources/images/left_nozzle.svg`, `resources/images/pipe_of_empty.svg`, `resources/images/pipe_of_filled.svg`, `resources/images/right_nozzle.svg`, `resources/images/single_nozzle_n.svg` | icons: logos, brand marks and illustrations -> brand violet (dark map -> #A472F5) | derived | 3.67 / 4.63 | 6.25 / 2.72 |
 | `#009688` | `#007D37` | `resources/images/completed*.svg`, `resources/images/create_success*.svg`, `resources/images/notification_slicing_complete*.svg`, `resources/images/printer_sync_ok*.svg`, `resources/images/step_is_ok*.svg` | icons: success / completed / synced -> green | derived | 3.67 / 4.63 | 5.26 / 3.23 |
-| `#009688` | `#B4B4BB` | `resources/web/*.svg` | web images: decorative accent -> grey (drawn as is on dark) | derived | 3.67 / 4.63 | 2.06 / 8.25 |
+| `#009688` | `#3D8BFF` | `resources/web/*.svg` | web images: pictogram accent -> charter blue (drawn as is on dark) | derived | 3.67 / 4.63 | 3.31 / 5.13 |
 | `#009688` | `#A472F5` | `resources/web/guide/0/loading.svg` | web images: loading -> violet (drawn as is on dark) | derived | 3.67 / 4.63 | 3.33 / 5.10 |
 | `#009688` | `#3CCB7F` | `resources/web/*greencheck.svg` | web images: success check -> green (drawn as is on dark) | derived | 3.67 / 4.63 | 2.09 / 8.13 |
 

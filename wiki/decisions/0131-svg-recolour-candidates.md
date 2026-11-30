@@ -67,7 +67,11 @@ reviewed, and the user approves every image that ships (decision 0121).
   sheets and validates them again before a release build. On 2026-11-30
   the user validated the 107 blue, green, violet and yellow ones and asked
   to rework the grey ones: 22 logos and illustrations were generated again
-  in the brand violet (`--pending`, decision 0230), the 395 small glyphs
-  stay grey, all to validate.
+  in the brand violet (`--pending`, decision 0230). After comparing them
+  side by side, the user found grey too faint for the 395 small glyphs and
+  chose the charter blue: 394 were generated again in blue (`#1567D8`, dark
+  variants and web images `#3D8BFF`) and validated on the user's choice;
+  `outlined_rect.svg`, the filament-colour placeholder, keeps its grey. The
+  22 logos and illustrations and the placeholder are still to validate.
 - Removing it: delete `candidates.py` and its recipe file; overlay files
   are then written by hand and recorded with `just brand-sync`.

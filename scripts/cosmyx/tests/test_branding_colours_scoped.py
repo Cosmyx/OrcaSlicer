@@ -49,7 +49,6 @@ class PrecedenceTest(unittest.TestCase):
     def test_global_row_applies_everywhere(self) -> None:
         self.assertEqual(self.table(WIDGET).get("#009688", 'auto h = "#009688";'), "#1567D8")
         self.assertEqual(self.table(WIDGET).get("#00675B"), "#3D8BFF")
-
     def test_files_beat_global_and_context(self) -> None:
         table = self.table(BAR)
         self.assertEqual(table.get("#009688", "x"), "#8000FF")
@@ -305,14 +304,28 @@ class CommittedCharterTableTest(unittest.TestCase):
         def icon(name: str) -> str:
             return resolver.for_file(f"resources/images/{name}").get("#009688")
 
-        self.assertEqual(icon("cut.svg"), "#44444A")
-        self.assertEqual(icon("cut_dark.svg"), "#B4B4BB")
+        # Pictograms take the charter blue (the user found grey too faint);
+        # the filament-colour placeholder keeps the grey BitmapCache swaps.
+        self.assertEqual(icon("cut.svg"), "#1567D8")
+        self.assertEqual(icon("cut_dark.svg"), "#3D8BFF")
+        self.assertEqual(icon("outlined_rect.svg"), "#44444A")
+        self.assertEqual(resolver.for_file("resources/web/model/img/info_g.svg").get("#009688"), "#3D8BFF")
         self.assertEqual(icon("check_on.svg"), "#007D37")
         self.assertEqual(icon("toggle_on.svg"), "#1567D8")
         self.assertEqual(icon("radio_on.svg"), "#1567D8")
         self.assertEqual(icon("one_layer_on_hover_dark.svg"), "#3D8BFF")
         self.assertEqual(icon("step_1.svg"), "#8000FF")
         self.assertEqual(icon("completed.svg"), "#007D37")
+
+    def test_placeholder_overlay_keeps_the_grey_the_code_swaps(self) -> None:
+        # BitmapCache and the ImGui texture replace exactly #44444A with the
+        # filament colour once branded; a blue placeholder would never change.
+        overlay = REPO_ROOT / "cosmyx-src/branding/overlay/resources/images/outlined_rect.svg"
+        if not overlay.is_file():
+            self.skipTest("outlined_rect.svg has no overlay on this branch")
+        text = overlay.read_text(encoding="utf-8").upper()
+        self.assertIn('FILL="#44444A"', text)
+        self.assertNotIn("#1567D8", text)
 
     def test_dark_map_snippets_add_distinct_keys(self) -> None:
         inserts = "\n".join(row["insert"] for row in self.table["snippets"] if row["file"] == DARK_MAP)

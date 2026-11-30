@@ -27,7 +27,10 @@ could carry only one role.
   pressed `#1F54AB`, focus ring `#8AB8FF`); OK and Confirm buttons are blue,
   green only marks a successful end; checked boxes are green, toggles and
   radio buttons blue; Orca's modified-value orange becomes the attention
-  yellow `#F5A623`; decorative teal in icons becomes grey; hover borders are
+  yellow `#F5A623`; the teal accent of icon pictograms becomes the selection
+  blue (the user first chose grey, then on 2026-11-30, after a side-by-side
+  comparison, found grey too faint: light `#1567D8`, dark variants and web
+  images `#3D8BFF`); hover borders are
   grey, blue only marks keyboard focus; errors are `#F0524F`; the dark grey
   ramp is the charter's, the light ramp the derived one on the page. The
   lavender and `#382D43` targets are gone from the table and the palette.
@@ -53,12 +56,14 @@ could carry only one role.
   dark base everywhere, since dark mode is forced (decision 0139).
 - **Icons.** The SVG roles are rows whose `files` only name SVG images: they
   never reach the code scopes and are resolved per icon by the SVG candidates.
-  The `#009688` filament-colour placeholder of `BitmapCache` follows the
-  decorative grey `#44444A`.
-- **Logos and illustrations are brand marks.** Decorative grey is for small
-  UI glyphs. An SVG whose drawing relies on the teal (printer and extruder
+  The `#009688` filament-colour placeholder of `BitmapCache` becomes the
+  grey `#44444A`; its icon, `outlined_rect.svg`, keeps that grey through a
+  row scoped to it by name, because the branded code swaps that exact
+  colour for the filament colour (in the wx bitmap and the ImGui texture).
+- **Logos and illustrations are brand marks.** The pictogram blue is for
+  small UI glyphs. An SVG whose drawing relies on the teal (printer and extruder
   pictures, AMS, nozzle, spool and pipe illustrations, guide pictures, the
-  Orca whale pictures) reads badly in grey, as the user found on 2026-11-30;
+  Orca whale pictures) is a brand mark, as the user found on 2026-11-30;
   it takes the brand violet of D01 (`#8000FF`, dark map `#A472F5`) through
   a row scoped to those files by name. The list is a judgement on each file,
   so a new illustration is added to the row by name.

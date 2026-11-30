@@ -1194,8 +1194,8 @@
     },
     {
       "from": "#009688",
-      "to": "#44444A",
-      "role": "icons: decorative accent -> grey (dark map -> #B4B4BB)",
+      "to": "#1567D8",
+      "role": "icons: pictogram accent -> charter blue (dark map -> #3D8BFF)",
       "source": "derived",
       "status": "validated",
       "files": [
@@ -1204,8 +1204,18 @@
     },
     {
       "from": "#009688",
-      "to": "#B4B4BB",
-      "role": "icons, dark variants: decorative accent -> grey",
+      "to": "#44444A",
+      "role": "icons: filament-colour placeholder -> grey the branded BitmapCache replaces (new_color)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/outlined_rect.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#3D8BFF",
+      "role": "icons, dark variants: pictogram accent -> charter blue",
       "source": "derived",
       "status": "validated",
       "files": [
@@ -1332,8 +1342,8 @@
     },
     {
       "from": "#009688",
-      "to": "#B4B4BB",
-      "role": "web images: decorative accent -> grey (drawn as is on dark)",
+      "to": "#3D8BFF",
+      "role": "web images: pictogram accent -> charter blue (drawn as is on dark)",
       "source": "derived",
       "status": "validated",
       "files": [
