@@ -1022,15 +1022,17 @@ class BranchListTests(unittest.TestCase):
         # feat/cosmyx-languages merges feat/cosmyx-translations-fill, so its own
         # commits are only those after the fill tip; a foundation parent would
         # replay the whole fill a second time. It also merges
-        # feat/cosmyx-update-check, whose Cosmyx-language catalogues it carries.
+        # feat/cosmyx-update-check and feat/cosmyx-cloud-in-development, whose
+        # Cosmyx-language catalogues it carries.
         entries = {entry.name: entry for entry in cli.load_branches()[1]}
         names = list(entries)
         self.assertEqual(
             entries["feat/cosmyx-languages"].parents,
-            ["feat/cosmyx-translations-fill", "feat/cosmyx-update-check"],
+            ["feat/cosmyx-translations-fill", "feat/cosmyx-update-check", "feat/cosmyx-cloud-in-development"],
         )
         self.assertLess(names.index("feat/cosmyx-translations-fill"), names.index("feat/cosmyx-languages"))
         self.assertLess(names.index("feat/cosmyx-update-check"), names.index("feat/cosmyx-languages"))
+        self.assertLess(names.index("feat/cosmyx-cloud-in-development"), names.index("feat/cosmyx-languages"))
         self.assertEqual(entries["docs/cosmyx-changelogs"].parents, ["chore/cosmyx-foundation"])
 
     def test_shipped_list_stacks_the_machine_hook_chain_and_the_profiles(self) -> None:
