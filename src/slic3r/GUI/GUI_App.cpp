@@ -1,4 +1,5 @@
 #include "CloudProvider.hpp"
+#include "Cosmyx/logic/CosmyxVersion.hpp" // Cosmyx
 #include "ExportPresetBundleDialog.hpp"
 #include "ICloudServiceAgent.hpp"
 #include "IPrinterAgent.hpp"
@@ -14,14 +15,17 @@
 #include "HMS.hpp"
 #include "PresetBundleDialog.hpp"
 #include "WebUserLoginDialog.hpp"
+#include "Cosmyx/CloudInDevelopment.hpp" // Cosmyx
 #include "WebViewDialog.hpp"
 #include "slic3r/Utils/BBLCloudServiceAgent.hpp"
 #include "slic3r/Utils/CloudDeleteQueue.hpp"
 #include "slic3r/Utils/NetworkAgent.hpp"
 #include "GUI_Init.hpp"
+#include "Cosmyx/Languages.hpp" // Cosmyx
 #include "GUI_ObjectList.hpp"
 #include "slic3r/GUI/UserManager.hpp"
 #include "slic3r/GUI/TaskManager.hpp"
+#include "Cosmyx/UpdateCheckRequest.hpp" // Cosmyx
 #include "format.hpp"
 #include "libslic3r_version.h"
 #include "BuildCommit.hpp"
@@ -5139,6 +5143,7 @@ void GUI_App::ShowUserLogin(bool show, const std::string& provider)
 {
     // Show user Login Dialog for specified cloud
     if (show) {
+        if (Cosmyx::show_cloud_in_development()) return; // Cosmyx: cloud login in development (decision 0229)
         try {
             delete login_dlg;
             auto cloud_agent = m_agent->get_cloud_agent(provider);
@@ -5553,6 +5558,7 @@ std::string GUI_App::handle_web_request(std::string cmd)
                 });
                 return "";
             }
+            if (stealth_blocked_login_commands.count(command_str) && Cosmyx::show_cloud_in_development(true)) return ""; // Cosmyx: cloud login in development (decision 0229)
             if (app_config->get_stealth_mode() && stealth_blocked_login_commands.count(command_str)) {
                 CallAfter([this, command_str] {
                     MessageDialog dlg(mainframe,
@@ -6614,6 +6620,7 @@ void maybe_attach_updater_signature(Http& http, const std::string& canonical_que
 
 void GUI_App::check_new_version_sf(bool show_tips, int by_user)
 {
+    Cosmyx::check_for_update(*app_config, by_user, version_info); return; // Cosmyx: Cosmyx releases only (decision 0221)
     AppConfig* app_config = wxGetApp().app_config;
     bool       check_stable_only = app_config->get_bool("check_stable_update_only");
     auto version_check_url = app_config->version_check_url();
@@ -7024,7 +7031,7 @@ std::string GUI_App::format_display_version()
 {
     if (!version_display.empty()) return version_display;
 
-    version_display = SoftFever_VERSION;
+    version_display = Cosmyx::display_version(); // Cosmyx
     return version_display;
 }
 
@@ -8635,6 +8642,7 @@ bool GUI_App::load_language(wxString language, bool initial)
 			language_info = wxLocale::GetLanguageInfo(wxLANGUAGE_ENGLISH_US);
     }
 
+    language_info = Cosmyx::ui_language_info(language_info); // Cosmyx: offered languages only (decision 0220)
     const wxLanguageInfo *translation_language_info = language_info;
     const wxString requested_language_code = translation_language_info->CanonicalName;
     const wxLanguageInfo *locale_language_info = translation_language_info;
