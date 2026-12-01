@@ -56,6 +56,10 @@ here; see the upstream release notes.
   Decisions: 0060, 0061, 0062, 0063, 0064.
 
 <!-- cosmyx-slot: T7 -->
+- Stealth mode is always on: no cloud login, profile sync or online vendor
+  update, whatever the Preferences or the login dialog say, and the setup
+  guide finishes without the stealth mode and network plugin pages. Pull
+  request: pending. Decisions: 0070, 0071, 0072, 0073.
 
 <!-- cosmyx-slot: T11b -->
 
@@ -66,6 +70,12 @@ here; see the upstream release notes.
 <!-- cosmyx-slot: T11e -->
 
 <!-- cosmyx-slot: T11f -->
+
+<!-- cosmyx-slot: T34 -->
+- The cloud login is not offered yet: the Login buttons and every feature
+  that asks for a cloud login now show a "feature in development" message
+  instead of the login dialog. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/134. Decisions: 0229.
 
 <!-- cosmyx-slot: T25 -->
 - Offer exactly 22 UI languages: the Preferences selector lists only da_DK,

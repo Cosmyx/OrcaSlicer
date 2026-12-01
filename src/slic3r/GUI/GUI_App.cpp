@@ -15,6 +15,7 @@
 #include "HMS.hpp"
 #include "PresetBundleDialog.hpp"
 #include "WebUserLoginDialog.hpp"
+#include "Cosmyx/CloudInDevelopment.hpp" // Cosmyx
 #include "WebViewDialog.hpp"
 #include "slic3r/Utils/BBLCloudServiceAgent.hpp"
 #include "slic3r/Utils/CloudDeleteQueue.hpp"
@@ -5142,6 +5143,7 @@ void GUI_App::ShowUserLogin(bool show, const std::string& provider)
 {
     // Show user Login Dialog for specified cloud
     if (show) {
+        if (Cosmyx::show_cloud_in_development()) return; // Cosmyx: cloud login in development (decision 0229)
         try {
             delete login_dlg;
             auto cloud_agent = m_agent->get_cloud_agent(provider);
@@ -5556,6 +5558,7 @@ std::string GUI_App::handle_web_request(std::string cmd)
                 });
                 return "";
             }
+            if (stealth_blocked_login_commands.count(command_str) && Cosmyx::show_cloud_in_development(true)) return ""; // Cosmyx: cloud login in development (decision 0229)
             if (app_config->get_stealth_mode() && stealth_blocked_login_commands.count(command_str)) {
                 CallAfter([this, command_str] {
                     MessageDialog dlg(mainframe,
