@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -460,6 +460,46 @@ class CliTests(TempCase):
             self.assertEqual(cli.cmd_run(args, env=self.ENV, run=runner), 1)
         self.assertIn("**Result: failed**", summary.read_text(encoding="utf-8"))
         self.assertFalse(runner.of("bash"))
+
+
+class PerArchTests(TempCase):
+    """A development build signs the staged app of one arch and ships
+    <app>_Mac_<arch>_<ver>.dmg (decision 0150): --arch and --apps-dir."""
+
+    def stage(self) -> Path:
+        stage = self.root / "stage"
+        app = make_app(self.root, "CosmoSlice", executable="OrcaSlicer")
+        stage.mkdir()
+        app.rename(stage / app.name)
+        os.symlink("/Applications", stage / "Applications")
+        return stage
+
+    def test_apps_dir_and_arch_names(self) -> None:
+        stage = self.stage()
+        with self.assertRaises(SigningError):
+            discover.find_apps(self.root)
+        apps = discover.find_apps(self.root, stage)
+        self.assertEqual([a.name for a in apps], ["CosmoSlice.app"])
+        self.assertEqual(discover.find_apps(self.root, Path("stage")), apps)
+        self.assertEqual(dmg.dmg_name(apps[0], "9.9", "arm64"), "CosmoSlice_Mac_arm64_9.9.dmg")
+
+    def test_full_run_ships_the_arch_dmg(self) -> None:
+        stage = self.stage()
+        handlers, _ = notary_handlers([])
+        handlers.update(VerifyFlowTests.handlers(None))
+        runner = FakeRunner(handlers)
+        args = cli.parser().parse_args(["run", "--root", str(self.root), "--version", "9.9", "--arch", "arm64",
+                                        "--apps-dir", str(stage), "--work", str(self.root / "work")])
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(cli.cmd_run(args, env=CliTests.ENV, run=runner), 0)
+        submitted = [Path(c[3]).name for c in runner.of("xcrun notarytool submit")]
+        self.assertEqual(submitted, ["CosmoSlice.zip", "CosmoSlice_Mac_arm64_9.9.dmg"])
+        self.assertTrue((self.root / "CosmoSlice_Mac_arm64_9.9.dmg").exists())
+        self.assertFalse(list(self.root.glob("*_universal_*.dmg")))
+
+    def test_unknown_arch_is_refused(self) -> None:
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            cli.parser().parse_args(["run", "--root", ".", "--version", "1", "--arch", "../x"])
 
 
 class CosmoSliceAppTests(TempCase):

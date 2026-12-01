@@ -35,13 +35,17 @@ right after "Create DMG without notary" on the macOS combine leg. It calls
      `build/universal/OrcaSlicer/` when the step runs is what gets signed, so
      a rename of the app has to happen before this step;
    - verifies everything (below) and writes a step summary;
-5. on failure, uploads the notary logs as `cosmyx-notary-log-<ver>`;
+5. on failure, uploads the notary logs as `cosmyx-notary-log-<arch>-<ver>`;
 6. always deletes the keychain, restores the keychain list and releases pf.
 
-The step runs when the signing predicate of decision 0098 holds: not the
-upstream repository, not a pull request, not MIXED, on DEV or `release/*`, or
-on every ref when the variable `COSMYX_SIGN_ALL_REFS` is `true`. Pull
-requests and other refs keep the ad-hoc DMG.
+Every build of ours is signed (decision 0150). The step runs on any branch
+except MIXED, never on the upstream repository; it is the combine leg, which
+pull requests do not have. A development build (`cosmyx-dev-build.yml`, a
+pull request from a branch of this repository or a manual run, arm64 only or
+not) calls the same action from its per-arch DMG job, with `apps-dir` set to
+the staged app and `arch` to the DMG's arch, so it ships a signed, notarised
+and stapled `<app>_Mac_<arch>_<ver>.dmg`. A pull request from a fork gets no
+secrets and keeps the ad-hoc DMG, as does any run without the secrets.
 
 ## Settings
 

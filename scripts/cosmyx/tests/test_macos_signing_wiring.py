@@ -107,12 +107,16 @@ class WorkflowHookTests(unittest.TestCase):
             "github.repository != 'OrcaSlicer/OrcaSlicer'",
             "github.event_name != 'pull_request'",
             "github.ref_name != 'MIXED'",
-            "github.ref_name == 'DEV'",
-            "startsWith(github.ref_name, 'release/')",
-            "vars.COSMYX_SIGN_ALL_REFS == 'true'",
         ):
             self.assertIn(part, conditions[0])
         self.assertNotIn("secrets.", conditions[0])
+
+    def test_every_branch_is_signed(self) -> None:
+        # Decision 0150: every build of ours is signed, development builds included,
+        # so the gate names no branch and no opt-in variable.
+        condition = [line for line in self.step if line.strip().startswith("if:")][0]
+        for part in ("github.ref_name == 'DEV'", "release/", "COSMYX_SIGN_ALL_REFS", "vars."):
+            self.assertNotIn(part, condition)
 
     def test_step_passes_the_seven_secrets(self) -> None:
         self.assertIn("uses: ./.github/actions/cosmyx-sign-macos # Cosmyx", self.body)
@@ -229,7 +233,19 @@ class ActionTests(unittest.TestCase):
 
     def test_notary_log_artifact_on_failure(self) -> None:
         self.assertIn("if: failure() && steps.settings.outputs.enabled == 'true'", self.text)
-        self.assertIn("name: cosmyx-notary-log-${{ inputs.version }}", self.text)
+        self.assertIn("name: cosmyx-notary-log-${{ inputs.arch }}-${{ inputs.version }}", self.text)
+
+    def test_arch_and_apps_dir_reach_the_script(self) -> None:
+        self.assertRegex(self.text, r"\n  arch:\n(?:    .+\n)*?    default: universal\n")
+        self.assertRegex(self.text, r"\n  apps-dir:\n(?:    .+\n)*?    default: ''\n")
+        self.assertIn("ARCH: ${{ inputs.arch }}", self.text)
+        self.assertIn("APPS_DIR: ${{ inputs.apps-dir }}", self.text)
+        self.assertIn('--arch "$ARCH" ${APPS_DIR:+--apps-dir "$APPS_DIR"}', self.text)
+        # Inputs reach the shell through env only, never spliced into the script.
+        uses = [line.strip() for line in self.text.splitlines()
+                if "${{ inputs.arch }}" in line or "${{ inputs.apps-dir }}" in line]
+        self.assertEqual(uses, ["ARCH: ${{ inputs.arch }}", "APPS_DIR: ${{ inputs.apps-dir }}",
+                                "name: cosmyx-notary-log-${{ inputs.arch }}-${{ inputs.version }}"])
 
     def test_no_secret_is_echoed(self) -> None:
         for secret in SECRETS.values():
