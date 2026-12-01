@@ -190,6 +190,27 @@ jobs:
           source scripts/retry.sh
           source scripts/create_dmg.sh
           create_dmg "$PRODUCT" "$stage" "$ARTIFACT.dmg"
+      # Every build of ours is signed, dev builds included (decision 0150): the
+      # staged app gets the Developer ID signature, notarisation and stapling,
+      # and its DMG is rebuilt under the same name. Skipped on the upstream
+      # repository, on MIXED, for a pull request from a fork (no secrets), and
+      # on a tree without the signing action; without the secrets the action
+      # only leaves a notice and the ad-hoc DMG.
+      - name: Cosmyx sign and notarize macOS
+        if: ${{ steps.plan.outputs.action != 'skip' && github.repository != 'OrcaSlicer/OrcaSlicer' && github.ref_name != 'MIXED' && github.head_ref != 'MIXED' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && hashFiles('.github/actions/cosmyx-sign-macos/action.yml') != '' }}
+        timeout-minutes: 90
+        uses: ./.github/actions/cosmyx-sign-macos
+        with:
+          version: ${{ steps.version.outputs.ver }}
+          arch: ${{ matrix.arch }}
+          apps-dir: ${{ runner.temp }}/stage
+          certificate-base64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          p12-password: ${{ secrets.P12_PASSWORD }}
+          keychain-password: ${{ secrets.KEYCHAIN_PASSWORD }}
+          certificate-id: ${{ secrets.MACOS_CERTIFICATE_ID }}
+          apple-id: ${{ secrets.APPLE_DEV_ACCOUNT }}
+          app-password: ${{ secrets.APP_PWD }}
+          team-id: ${{ secrets.TEAM_ID }}
       - name: Upload the ${{ needs.select.outputs.product }} DMG
         if: ${{ steps.plan.outputs.action != 'skip' }}
         uses: actions/upload-artifact@v7
