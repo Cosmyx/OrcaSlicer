@@ -379,7 +379,7 @@ jobs:
           fi
 
       - name: Cosmyx sign and notarize macOS # Cosmyx
-        if: runner.os == 'macOS' && inputs.macos-combine-only && github.repository != 'OrcaSlicer/OrcaSlicer' && github.event_name != 'pull_request' && github.ref_name != 'MIXED' && (github.ref_name == 'DEV' || startsWith(github.ref_name, 'release/') || vars.COSMYX_SIGN_ALL_REFS == 'true') # Cosmyx
+        if: runner.os == 'macOS' && inputs.macos-combine-only && github.repository != 'OrcaSlicer/OrcaSlicer' && github.event_name != 'pull_request' && github.ref_name != 'MIXED' # Cosmyx
         timeout-minutes: 90 # Cosmyx
         uses: ./.github/actions/cosmyx-sign-macos # Cosmyx
         with: # Cosmyx
