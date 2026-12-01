@@ -414,6 +414,35 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(seal, body.index("create_dmg \"$PRODUCT\""))
         self.assertIn("name: ${{ steps.plan.outputs.artifact }}", body)
 
+    def test_dmg_is_signed_before_upload(self) -> None:
+        # Every build of ours is signed, dev builds included (decision 0150).
+        body = self.jobs["macos_dmg"]
+        step = body.index("- name: Cosmyx sign and notarize macOS\n")
+        self.assertLess(body.index("create_dmg \"$PRODUCT\""), step)
+        self.assertLess(step, body.index("- name: Upload the"))
+        block = body[step:body.index("- name: Upload the")]
+        condition = re.search(r"\n\s+if: (.+)\n", block).group(1)
+        for part in ("steps.plan.outputs.action != 'skip'",
+                     "github.repository != 'OrcaSlicer/OrcaSlicer'",
+                     "github.ref_name != 'MIXED'",
+                     "github.head_ref != 'MIXED'",
+                     "github.event_name != 'pull_request' || "
+                     "github.event.pull_request.head.repo.full_name == github.repository",
+                     "hashFiles('.github/actions/cosmyx-sign-macos/action.yml') != ''"):
+            self.assertIn(part, condition)
+        self.assertNotIn("secrets.", condition)
+        self.assertIn("uses: ./.github/actions/cosmyx-sign-macos\n", block)
+        self.assertIn("timeout-minutes: 90\n", block)
+        self.assertIn("version: ${{ steps.version.outputs.ver }}\n", block)
+        self.assertIn("arch: ${{ matrix.arch }}\n", block)
+        self.assertIn("apps-dir: ${{ runner.temp }}/stage\n", block)
+        for name, secret in (("certificate-base64", "BUILD_CERTIFICATE_BASE64"), ("p12-password", "P12_PASSWORD"),
+                             ("keychain-password", "KEYCHAIN_PASSWORD"), ("certificate-id", "MACOS_CERTIFICATE_ID"),
+                             ("apple-id", "APPLE_DEV_ACCOUNT"), ("app-password", "APP_PWD"), ("team-id", "TEAM_ID")):
+            self.assertIn(f"{name}: ${{{{ secrets.{secret} }}}}\n", block)
+        # The signed DMG keeps the name the upload step uploads.
+        self.assertIn('stage="$RUNNER_TEMP/stage"', body)
+
     def test_build_all_is_not_referenced(self) -> None:
         self.assertNotIn("build_all.yml\n", "\n".join(line for line in self.text.splitlines() if "uses:" in line))
 

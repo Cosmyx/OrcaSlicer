@@ -79,6 +79,16 @@ upload for macOS:
   then verifies strictly and fails the job if the bundle still does not
   verify. A DMG the build already uploaded is kept as is: its producer (the
   product-name stage, decision 0210) seals it the same way.
+- Every build of ours is signed, dev builds included (decision 0150). After
+  the DMG is made, the `macos_dmg` job calls the Cosmyx macOS signing action
+  (`.github/actions/cosmyx-sign-macos`) with the staged app and the arch: it
+  signs, notarises and staples the app with the Developer ID certificate and
+  rebuilds `<product>_Mac_<arch>_<ver>.dmg` signed, notarised and stapled
+  under the same name. It is skipped on the upstream repository, on MIXED,
+  for a pull request from a fork (a fork's run gets no secrets:
+  `github.event.pull_request.head.repo.full_name == github.repository`), for
+  a DMG the build already uploaded, and on a tree without the action; without
+  the signing secrets the action leaves a notice and the ad-hoc DMG.
 - Left out: the Windows build script tests, the Linux slice check (its
   profile validator is not exported by Cosmyx builds, decision 0211), the
   universal macOS app and the Flatpak. Release validation covers them.
@@ -94,5 +104,6 @@ upload for macOS:
   builds the deps itself. On DEV it waits on `build_all.yml` as before.
 - Workflows that watch `build_all.yml` runs (the macOS retry, decision 0217)
   must also watch "Cosmyx dev build".
+- Signing adds two notarisation rounds per macOS arch to a dev build.
 - Removing this decision means deleting the workflow, `dev_build.py` and its
   test; integration builds then need another trigger.
