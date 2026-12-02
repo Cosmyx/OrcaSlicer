@@ -116,6 +116,12 @@ here; see the upstream release notes.
   translations; every other printer keeps Orca's page unchanged. Pull request:
   https://github.com/Cosmyx/OrcaSlicer/pull/133. Decision: 0228.
 
+<!-- cosmyx-slot: T34 -->
+- The cloud login is not offered yet: the Login buttons and every feature
+  that asks for a cloud login now show a "feature in development" message
+  instead of the login dialog. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/134. Decisions: 0229.
+
 ### i18n
 
 <!-- cosmyx-slot: T8 -->
