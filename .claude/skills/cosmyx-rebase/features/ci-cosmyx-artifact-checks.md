@@ -8,7 +8,7 @@ A green "Build all" only says the steps ran. This feature inspects what a finish
 - macOS: every DMG mounted read-only; exact `lipo -archs` per family; valid arm64 signature; app signature class reported.
 - Linux: AppImage unpacked, ELF machine check, `AppRun --help` under xvfb, a slice of the shipped `cosmyx_cube.3mf` whose G-code must have the header, config block, feature types and at least 100 `G1` moves.
 - Every OS: artifact names carry `<display version>_<short hash>`, shipped translations match the Cosmyx catalogues, shipped models equal `resources/cosmyx/`, required artifacts exist on DEV and `release/*` builds.
-- Modes `enforce` / `not-configured` / `report` follow the signing predicate (decision 0098: Azure secrets set, DEV or `release/*`, not PR, not MIXED). Untrusted-input rules (decision 0141): scripts always come from the workflow's own commit, fork builds are never executed, artifact names and tool output are escaped.
+- Windows modes `enforce` / `not-configured` / `unsigned-by-design` / `report` follow the signing predicate (decisions 0232, 0234): `enforce` only for a "Build all" run on a release ref (`head_branch` `release/*` or a `v<digit>` tag), not a PR, with the Azure secrets set; every other build of this repository is `unsigned-by-design`, an explicit skip "Windows unsigned by design (not a release build, decision 0232)"; `report` only for the upstream repository. macOS is enforced on every build (0233). Untrusted-input rules (decision 0141): scripts always come from the workflow's own commit, fork builds are never executed, artifact names and tool output are escaped.
 
 ## Parent and dependencies
 
@@ -17,7 +17,7 @@ Parent: `DEV` (carries the foundation commits; own commits `06277d6620`, `ef2e11
 It reads, but does not own, the following from other branches or from upstream:
 - Upstream workflow name `Build all` (`workflow_run` trigger `workflows: ["Build all"]`) and the artifact names its `build_orca.yml` uploads: `OrcaSlicer_Windows_<ver>[_arm64][_msvc][_portable]`, `OrcaSlicer_Windows_MSIX_...`, `OrcaSlicer_profile_validator_Windows_<ver>`, `OrcaSlicer_Mac_bundle_<arch>_<sha>`, `OrcaSlicer_Mac_universal_<ver>`, `OrcaSlicer_Mac_<arch>_<ver>`, `OrcaSlicer_profile_validator_Mac_universal_DMG_<ver>`, `OrcaSlicer_Linux_ubuntu_<ver>[_aarch64]_<ver>`, `OrcaSlicer_profile_validator_Linux_ubuntu_<ver>_<ver>`, test assets `<sha>-tests-*`. The regexes live in `scripts/cosmyx/artifact_checks/data/expectations.json`.
 - Data files of the built commit supplied by other Cosmyx tasks: `version.inc`, `CosmyxVersion.hpp` (T5/T6), `localization/cosmyx/` (T8), `resources/cosmyx/` including `models/cosmyx_cube.3mf`. A check whose source is not merged is skipped with a message.
-- Repository secrets (Azure: six `AZURE_*`; presence only) and variables `COSMYX_SIGN_ALL_REFS`, optional `COSMYX_SIGN_EKU`, `COSMYX_SIGN_SUBJECT`.
+- Repository secrets (Azure: six `AZURE_*`; presence only) and optional variables `COSMYX_SIGN_EKU`, `COSMYX_SIGN_SUBJECT` (`COSMYX_SIGN_ALL_REFS` is retired, decision 0235).
 - Runner tools: 7-Zip, `signtool`, `lipo`, `codesign`, `unsquashfs`, `xvfb-run`.
 
 ## Changes
