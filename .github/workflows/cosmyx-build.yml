@@ -1,0 +1,138 @@
+# Cosmyx build: one entry point for the two kinds of full build (decision 0236).
+#
+# Run it from the Actions tab ("Cosmyx build", Run workflow) or with
+# `just cosmyx-build <branch> <DEV|RELEASE>`. The branch picked in "Use
+# workflow from" is the base, as for "Build all".
+#
+# - DEV: starts "Build all" on that branch. macOS is signed (every build,
+#   decision 0233); Windows is unsigned by design (decision 0232).
+# - RELEASE: reads the version already in the code, refuses a development
+#   base or a version already released, checks the branding as the release
+#   build will (strict: every row validated), writes the release notes from
+#   CHANGELOG.md, commits them on a new branch release/<version>_<YYYYMMDD>,
+#   pushes that branch with the annotated tag v<version> in one atomic push,
+#   then starts "Build all" on the release branch, which signs Windows and
+#   macOS. A push made with GITHUB_TOKEN starts no workflow, hence the
+#   explicit dispatch. Publishing stays a separate, manual step ("Publish to
+#   draft release" with the run id and the tag), once the build is checked.
+name: Cosmyx build
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'DEV: build the branch (Windows unsigned). RELEASE: tag the version in the code, then build and sign everything.'
+        required: true
+        type: choice
+        options:
+          - DEV
+          - RELEASE
+        default: DEV
+      intro:
+        description: 'RELEASE only: text placed at the top of the release notes (optional)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write   # RELEASE: push the release branch and its tag
+  actions: write    # dispatch "Build all"
+
+concurrency:
+  group: cosmyx-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dev:
+    name: DEV build
+    if: inputs.mode == 'DEV'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF_NAME: ${{ github.ref_name }}
+    steps:
+      - name: Start Build all
+        run: |
+          gh workflow run build_all.yml --repo "$GITHUB_REPOSITORY" --ref "$REF_NAME"
+          {
+            echo "### DEV build of \`$REF_NAME\`"
+            echo
+            echo "- \"Build all\" started: https://github.com/$GITHUB_REPOSITORY/actions/workflows/build_all.yml?query=branch%3A${REF_NAME//\//%2F}"
+            echo "- macOS signed and notarised (decision 0233); Windows unsigned by design: not a release build (decision 0232)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: RELEASE
+    if: inputs.mode == 'RELEASE'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INTRO: ${{ inputs.intro }}
+    steps:
+      - name: Restrict to the release publishers
+        env:
+          PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [ -z "$PUBLISHERS" ]; then
+            echo "::error::RELEASE_PUBLISHER repo variable is not set."
+            exit 1
+          fi
+          if [[ " ${PUBLISHERS//,/ } " != *" $ACTOR "* ]]; then
+            echo "::error::Only $PUBLISHERS may make a release (you are @$ACTOR)."
+            exit 1
+          fi
+
+      - name: Check out the base
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Plan the release and write the notes
+        id: plan
+        run: |
+          {
+            echo "### RELEASE from \`$GITHUB_REF_NAME\`"
+            echo
+            echo "A release build brands in strict mode: every branding row must be validated, or the build fails."
+            echo "This run checks that first and creates no branch or tag when it would fail."
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/cosmyx/release/cli.py plan --ref "$GITHUB_REF" --intro "$INTRO" --write \
+            --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the branding as the release build will
+        env:
+          BRANCH: ${{ steps.plan.outputs.branch }}
+        run: python3 scripts/cosmyx/release/cli.py branding --branch "$BRANCH" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit the notes, push the release branch and the tag
+        env:
+          BRANCH: ${{ steps.plan.outputs.branch }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          NOTES: ${{ steps.plan.outputs.notes }}
+          DISPLAY: ${{ steps.plan.outputs.display }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add -- "$NOTES"
+          git commit -m "docs(release): add the release notes of CosmoSlice $DISPLAY" \
+            -m "Written by the RELEASE mode of Cosmyx build from CHANGELOG.md, base $GITHUB_REF_NAME at $GITHUB_SHA (decision 0236)."
+          git tag -a "$TAG" -m "CosmoSlice $DISPLAY"
+          # One atomic push: either both the branch and the tag exist, or neither does.
+          git push --atomic origin "refs/heads/$BRANCH:refs/heads/$BRANCH" "refs/tags/$TAG:refs/tags/$TAG"
+
+      - name: Start Build all on the release branch
+        env:
+          BRANCH: ${{ steps.plan.outputs.branch }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          gh workflow run build_all.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          {
+            echo
+            echo "- Branch: https://github.com/$GITHUB_REPOSITORY/tree/$BRANCH"
+            echo "- Tag: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG (no release yet)"
+            echo "- \"Build all\" started, Windows and macOS signed: https://github.com/$GITHUB_REPOSITORY/actions/workflows/build_all.yml?query=branch%3A${BRANCH//\//%2F}"
+            echo "- Next: once the build and its artifact checks are green, run \"Publish to draft release\" with that run's id and the tag \`$TAG\`; the draft gets these notes."
+          } >> "$GITHUB_STEP_SUMMARY"
