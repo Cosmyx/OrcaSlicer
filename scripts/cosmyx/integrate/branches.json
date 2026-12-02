@@ -239,6 +239,12 @@
       "bundle": 8
     },
     {
+      "name": "ci/cosmyx-release",
+      "pr": 136,
+      "parent": "feat/cosmyx-update-check",
+      "bundle": 8
+    },
+    {
       "name": "feat/cosmyx-languages",
       "pr": 123,
       "parents": ["feat/cosmyx-translations-fill", "feat/cosmyx-update-check", "feat/cosmyx-cloud-in-development"],
