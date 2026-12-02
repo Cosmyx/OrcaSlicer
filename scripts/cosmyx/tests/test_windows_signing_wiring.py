@@ -89,18 +89,23 @@ class WorkflowHookTests(unittest.TestCase):
                 if line.strip().startswith("if:"):
                     self.assertNotIn("secrets.", line)
 
-    def test_setup_condition_keeps_the_signed_refs(self) -> None:
+    def test_setup_condition_signs_build_all_only(self) -> None:
+        """Decision 0232: Windows signs every "Build all" run that is not a pull
+        request and not MIXED, on any branch; the dev build never signs (Azure
+        quota), and COSMYX_SIGN_ALL_REFS is retired (0235)."""
         conditions = [line for line in self.by_name[SETUP].splitlines() if line.strip().startswith("if:")]
         self.assertEqual(len(conditions), 1)
-        for part in (
-            "runner.os == 'Windows'",
-            "github.repository != 'OrcaSlicer/OrcaSlicer'",
-            "github.event_name != 'pull_request'",
-            "github.ref_name != 'MIXED'",
-            "github.ref_name == 'DEV'",
-            "startsWith(github.ref_name, 'release/')",
-        ):
-            self.assertIn(part, conditions[0])
+        self.assertEqual(
+            conditions[0].strip(),
+            "if: runner.os == 'Windows' && github.repository != 'OrcaSlicer/OrcaSlicer'"
+            " && github.workflow == 'Build all' && github.event_name != 'pull_request'"
+            " && github.ref_name != 'MIXED' # Cosmyx",
+        )
+
+    def test_no_branch_list_and_no_sign_all_refs(self) -> None:
+        self.assertNotIn("COSMYX_SIGN_ALL_REFS", self.text)
+        self.assertNotIn("COSMYX_SIGN_ALL_REFS", ACTION.read_text(encoding="utf-8"))
+        self.assertNotIn("github.ref_name == 'DEV'", self.by_name[SETUP])
 
     def test_verify_requires_the_installer_where_one_is_built(self) -> None:
         # "Start installer Win" skips self-hosted runners, so only they may verify without one.
@@ -111,7 +116,7 @@ class WorkflowHookTests(unittest.TestCase):
             self.assertIn("if: steps.cosmyx_sign.outputs.enabled == 'true' # Cosmyx", self.by_name[name])
 
     def test_no_job_environment(self) -> None:
-        # Decision 0098: the OIDC subject is the ref, not an environment.
+        # Decision 0098: the OIDC subject is the workflow, not an environment.
         self.assertIsNone(re.search(r"^    environment:", self.text, flags=re.MULTILINE))
 
     def test_no_repository_variables_for_the_settings(self) -> None:

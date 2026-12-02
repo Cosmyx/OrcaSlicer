@@ -542,7 +542,7 @@ jobs:
 
       - name: Cosmyx code signing setup # Cosmyx
         id: cosmyx_sign # Cosmyx
-        if: runner.os == 'Windows' && github.repository != 'OrcaSlicer/OrcaSlicer' && github.event_name != 'pull_request' && github.ref_name != 'MIXED' && (github.ref_name == 'DEV' || startsWith(github.ref_name, 'release/') || vars.COSMYX_SIGN_ALL_REFS == 'true') # Cosmyx
+        if: runner.os == 'Windows' && github.repository != 'OrcaSlicer/OrcaSlicer' && github.workflow == 'Build all' && github.event_name != 'pull_request' && github.ref_name != 'MIXED' # Cosmyx
         uses: ./.github/actions/cosmyx-sign # Cosmyx
         with: # Cosmyx
           mode: setup # Cosmyx

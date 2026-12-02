@@ -1,8 +1,8 @@
-# 0098. Signing settings from the existing secrets, OIDC subject by ref
+# 0098. Signing settings from the existing secrets, OIDC subject by workflow
 
 ## Status
 
-Accepted. Supersedes 0091 and 0093.
+Accepted. Supersedes 0091 and 0093. Which builds sign is set by 0232.
 
 ## Context
 
@@ -15,44 +15,52 @@ context. The previous pipeline ran its build job in the GitHub environment
 `azure-signing`, so its Entra federated credential names the subject
 `repo:Cosmyx/OrcaSlicer:environment:azure-signing`.
 
-Two ways to get an OIDC subject Azure accepts:
+Ways to get an OIDC subject Azure accepts:
 
 - (a) Add `environment: azure-signing` to the `build_orca` job. That is an edit
   to an upstream job header, next to `runs-on` and the `env:` block upstream
   edits on every Jsign or NSIS bump. The job is reusable and runs every leg
   (Linux, macOS, both Windows arches, pull requests included), so each leg would
   create a deployment record, wait on any protection rule of the environment
-  (required reviewers, branch policies) and see its environment secrets. A
-  branch policy on `azure-signing` would block the Linux and macOS builds of
-  every other ref.
-- (b) Keep the job without an environment: the subject is
-  `repo:Cosmyx/OrcaSlicer:ref:refs/heads/<branch>`, and the Entra application
-  gets one federated credential per signed ref. No upstream line changes; the
-  cost is a one-off Azure setting per signed branch.
+  and see its environment secrets.
+- (b) Keep the default subject `repo:Cosmyx/OrcaSlicer:ref:refs/heads/<branch>`
+  with one federated credential per signed branch. Every new branch to sign
+  (integration, release, a dispatched feature branch) needs an Azure change
+  first, and an application holds at most 20 credentials.
+- (c) Set the repository's OIDC subject template to the claims
+  `repository_owner_id`, `repository_id` and `workflow`. The subject becomes
+  `repository_owner_id:94719957:repository_id:677761253:workflow:<name>`,
+  where `<name>` is the calling workflow ("Build all" for `build_orca.yml`).
+  One credential per signing workflow covers every branch; no upstream line
+  changes. The template is a repository setting, not a file.
 
 ## Decision
 
-- Option (b): no job environment. The federated credentials to add are listed
-  in `wiki/cosmyx/windows-signing.md`.
+- Option (c): one Entra federated credential per workflow that signs. Only
+  "Build all" signs Windows (0232), so one credential is needed:
+  `repository_owner_id:94719957:repository_id:677761253:workflow:Build all`.
+  The setup steps are in `wiki/cosmyx/windows-signing.md`.
 - The setup step of `build_orca.yml` passes the six secrets to the
   `cosmyx-sign` action as inputs. The action's first step checks them: none set,
   signing is off (a notice, the `enabled` output is `false`); some set, the
   step fails and names the missing ones; all set, `enabled` is `true`. The sign
   and verify steps run on `steps.cosmyx_sign.outputs.enabled == 'true'`. No
   job-level `env` line is added to expose a secret.
-- The setup step still runs only on Windows, outside the upstream repository,
-  not for pull requests, not on MIXED, and on DEV or `release/*` (or every ref
-  when the variable `COSMYX_SIGN_ALL_REFS` is `true`, which also needs a
-  federated credential for that ref).
 - Upstream's own signing steps stay skipped on our repository: their condition
   requires `github.repository == 'OrcaSlicer/OrcaSlicer'`.
 
 ## Consequences
 
 - Without the secrets (forks) the build is unchanged and unsigned.
-- A signed ref without its federated credential fails at "Log in to Azure"
-  with an `AADSTS70021` "no matching federated identity record" error.
-- Choosing (a) later takes one `environment:` line in the job header and an
-  evaluation of that environment's protection rules.
-- Removing it: delete the three `# Cosmyx` steps in `build_orca.yml` and the
-  federated credentials.
+- Security: anyone with write access can push a branch and run "Build all"
+  on it, including a modified copy of that workflow, and get a signing token.
+  Signing is as trusted as write access to the repository. Pull requests from
+  forks get no OIDC token and no secrets. The numeric IDs keep a renamed or
+  re-created repository from matching.
+- A workflow other than "Build all" (the Cosmyx dev build) gets a subject no
+  credential matches; it never reaches "Log in to Azure" because its runs do
+  not sign (0232).
+- Changing the subject template breaks the login (`AADSTS70021`) until the
+  credential is updated to match.
+- Removing it: delete the three `# Cosmyx` steps in `build_orca.yml`, the
+  federated credential, and reset the subject template if nothing else uses it.

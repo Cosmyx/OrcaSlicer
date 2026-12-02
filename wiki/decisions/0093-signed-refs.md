@@ -2,7 +2,7 @@
 
 ## Status
 
-Superseded by 0098.
+Superseded by 0098 (OIDC by workflow) and 0232 (which builds sign).
 
 ## Context
 

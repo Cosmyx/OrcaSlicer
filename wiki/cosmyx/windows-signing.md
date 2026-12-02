@@ -28,10 +28,39 @@ The build steps, in order:
    prefix (`OrcaSlicer_` or `CosmoSlice_Windows_Installer_*.exe`); a signed
    build without one fails, except on self-hosted runners, which build none.
 
-Builds that are signed: DEV and `release/*`, never pull requests or MIXED,
-and only when the `AZURE_*` signing secrets are set (decision 0098).
-`build_all` does not run on DEV pushes; start it by hand with
-`just build-all DEV`.
+Builds that are signed: every "Build all" run of this repository that is
+not a pull request and not MIXED, on any branch (DEV, `release/*`,
+`integration/*`, any dispatched or pushed branch), when the `AZURE_*` signing
+secrets are set (decisions 0098, 0232). Not signed, on purpose, to stay
+within the signing quota: the Cosmyx dev build (`cosmyx-dev-build.yml`), pull
+requests and MIXED. The artifact checks show those as an explicit skip,
+"Windows unsigned by design (dev build / pull request / MIXED, decision
+0232)", and still run every other Windows check. `build_all` does not run on
+DEV pushes; start it by hand with `just build-all DEV`.
+
+## Signing quota
+
+Azure Artifact Signing bills and caps signatures per month (5000 on the
+current plan). Every file signed is one signature; files already signed by
+their publisher are left alone. One Windows leg signs:
+
+| What | Signatures | Where the count comes from |
+|------|-----------:|----------------------------|
+| Portable app (`.exe`, `.dll`, `.pyd` without a signature) | about 60 | A MIXED x64 portable artifact of 2026-11: 75 PE files, 60 unsigned (the app, OCCT `TK*.dll`, FFmpeg, GMP/MPFR, the bundled Python runtime and its `.pyd`). The Microsoft runtime, WebView2 loader, OpenSSL and `uv.exe` are already signed. |
+| Profile validator | 1 | `OrcaSlicer_profile_validator.exe`, when the leg builds it. |
+| NSIS plugins | 32 | NSIS 3.13 ships 16 `x86-ansi` and 16 `x86-unicode` plugin DLLs, all unsigned; the signed-plugin cache of upstream is keyed on its own certificate and is not used here, so they are signed on every leg. |
+| Uninstaller and installer | 2 | Signed by the installer build. |
+| **One leg** | **about 95** | |
+
+A "Build all" run builds Windows x64 and arm64, so **one signed run costs
+about 190 signatures**. In the 30 days to 2026-12-02 there were 31 "Build all"
+runs that would now be signed (dispatches outside MIXED; the scheduled DEV
+runs build no Windows package), which is **about 5,900 signatures, above the
+5000 quota**. Runs that fail before the signing step cost nothing. To stay
+under it: dispatch fewer full builds (the dev build is unsigned and usually
+enough to test a branch), or cut the per-run count, for example by caching
+the signed NSIS plugins (-64 per run). The count printed by "Cosmyx sign
+Windows binaries" (`N of M files to sign`) is the exact figure of a run.
 
 ## What to set in GitHub
 
@@ -55,7 +84,6 @@ Optional repository variables (Variables tab), none needed to sign:
 |----------|-------|
 | `COSMYX_SIGN_EKU` | Pin: the EKU of our identity validation, `1.3.6.1.4.1.311.97.<...>` (not `.97.1.0`). Stable across certificate renewals; preferred. |
 | `COSMYX_SIGN_SUBJECT` | Pin: the certificate subject as Windows prints it, for example `CN=Cosmyx, O=Cosmyx, L=City, C=FR`. |
-| `COSMYX_SIGN_ALL_REFS` | `true` signs every non-PR, non-MIXED ref (for tests; each ref needs its federated credential). |
 
 Without pins, the verify step accepts any Artifact Signing certificate
 (decision 0099). Each run prints `Signer of the files named directly: Subject
@@ -66,32 +94,39 @@ subject into `COSMYX_SIGN_SUBJECT`.
 ## What to set up in Azure
 
 The account, the certificate profile, the Entra application and its role come
-from the previous pipeline. What changes is the OIDC subject: the build job has
-no GitHub environment any more (decision 0098), so the federated credential
-for `environment:azure-signing` no longer matches.
+from the previous pipeline. What changes is the OIDC subject. The repository's
+OIDC subject template is set to the claims `repository_owner_id`,
+`repository_id` and `workflow`, so the token of a job names the workflow that
+runs it, not the branch (decision 0098). For a reusable workflow such as
+`build_orca.yml`, `workflow` is the name of the calling workflow: "Build all".
+Only "Build all" signs Windows (decision 0232), so one credential covers every
+signed branch, and none is needed per branch.
 
 1. In Entra ID, open the application whose client ID is `AZURE_CLIENT_ID`,
-   then Certificates & secrets, Federated credentials, Add credential, scenario
-   "GitHub Actions deploying Azure resources":
-   - Organization `Cosmyx`, repository `OrcaSlicer`, entity type Branch,
-     branch `DEV`. That gives:
-     - Issuer `https://token.actions.githubusercontent.com`
-     - Subject `repo:Cosmyx/OrcaSlicer:ref:refs/heads/DEV`
-     - Audience `api://AzureADTokenExchange`
-   - The same for each release branch, for example branch `release/2.4`
-     (subject `repo:Cosmyx/OrcaSlicer:ref:refs/heads/release/2.4`). Entra
-     does not match wildcards in a plain federated credential; a flexible
-     federated credential matching `repo:Cosmyx/OrcaSlicer:ref:refs/heads/release/*`
-     can replace them where the tenant offers it. An application holds at most
-     20 federated credentials.
-   - Any branch tested with `COSMYX_SIGN_ALL_REFS` needs its own credential.
-   - The `environment:azure-signing` credential can stay; nothing uses it.
-2. Check that the application still has the role "Artifact Signing
+   then Certificates & secrets, Federated credentials, Add credential,
+   scenario "Other issuer":
+   - Issuer `https://token.actions.githubusercontent.com`
+   - Subject identifier
+     `repository_owner_id:94719957:repository_id:677761253:workflow:Build all`
+     (exactly, with the space in the workflow name)
+   - Audience `api://AzureADTokenExchange`
+2. No credential for "Cosmyx dev build": the dev build never signs Windows.
+   Older credentials (per branch, `environment:azure-signing`) no longer match
+   any token and can be deleted.
+3. Check that the application still has the role "Artifact Signing
    Certificate Profile Signer" (formerly "Trusted Signing Certificate Profile
    Signer") on the certificate profile or the signing account.
-3. If the repository customised its OIDC subject template
-   (`gh api repos/Cosmyx/OrcaSlicer/actions/oidc/customization/sub` shows
-   `use_default: false`), the subject follows that template instead.
+4. Check the template with
+   `gh api repos/Cosmyx/OrcaSlicer/actions/oidc/customization/sub`: it must
+   show `use_default: false` and the three claims above. A token whose subject
+   does not match fails "Log in to Azure" with `AADSTS70021`.
+
+Security: the subject names the repository by its numeric IDs (a renamed or
+re-created repository does not match) and the workflow by its name. Anyone
+with write access can push a branch whose "Build all" runs and signs, and can
+change that workflow on their branch; signing is therefore as trusted as
+write access to the repository. Pull requests from forks get no OIDC token and
+no secrets, and pull requests are never signed anyway.
 
 ## Checking locally
 
@@ -104,5 +139,6 @@ for `environment:azure-signing` no longer matches.
 ## Decisions
 
 0090 Jsign backend, 0092 token resource, 0094 token lifetime, 0095 upstream
-hooks, 0097 tests, 0098 settings from secrets and OIDC by ref (supersedes 0091
-and 0093), 0099 verify by Artifact Signing EKU (supersedes 0096).
+hooks, 0097 tests, 0098 settings from secrets and OIDC by workflow (supersedes
+0091 and 0093), 0099 verify by Artifact Signing EKU (supersedes 0096), 0232
+which builds sign Windows (the signing quota).

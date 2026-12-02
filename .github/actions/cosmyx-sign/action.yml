@@ -40,7 +40,7 @@ inputs:
     required: false
     default: ''
   client-id:
-    description: Entra application (client) ID with a federated credential for this ref, secret AZURE_CLIENT_ID (setup).
+    description: Entra application (client) ID with a federated credential for the "Build all" workflow, secret AZURE_CLIENT_ID (setup).
     required: false
     default: ''
   tenant-id:
