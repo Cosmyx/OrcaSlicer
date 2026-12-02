@@ -22,6 +22,15 @@ One repository variable switches them. Decision 0231.
   signing action never touches pf. The signing keychain is temporary and is
   deleted at the end of the job; a job hook removes whatever a cancelled job
   left behind.
+- The same hook empties the job's repository workspace before and after every
+  job, so each job starts from an empty folder as on a fresh hosted VM. The
+  runner reuses `/Volumes/CosmyxRunner/work/OrcaSlicer/OrcaSlicer` between
+  jobs, and a job that checked out with `sparse-checkout` left an index that
+  the next job's `actions/checkout` did not repopulate: `git status` clean,
+  files missing. The hook only empties a folder that resolves (symlinks
+  followed) strictly inside the work folder, never the work folder itself nor
+  the runner's own `_*` folders: the `_tool` cache of `setup-python` and the
+  `_actions` cache stay.
 
 ## Security model
 
@@ -192,12 +201,20 @@ on a command line. It gets the default labels `self-hosted`, `macOS` and
 
 ### 6. Job environment and cleanup hook
 
-Copy the job hook from a checkout of this repository (it removes leftover
-signing keychains and mounted disk images before and after every job; see
-`scripts/cosmyx/mac_runner/job_cleanup.sh`):
+Copy the job hook from a checkout of this repository (before and after every
+job it removes leftover signing keychains and mounted disk images, and empties
+the job's workspace; see `scripts/cosmyx/mac_runner/job_cleanup.sh`):
 
 ```sh
 sudo mkdir -p /Volumes/CosmyxRunner/runner/hooks
+sudo install -o root -g wheel -m 755 scripts/cosmyx/mac_runner/job_cleanup.sh /Volumes/CosmyxRunner/runner/hooks/job_cleanup.sh
+```
+
+The runner runs the installed copy, not the one in the repository: after any
+change to the hook, install it again with the same command, from an up-to-date
+checkout:
+
+```sh
 sudo install -o root -g wheel -m 755 scripts/cosmyx/mac_runner/job_cleanup.sh /Volumes/CosmyxRunner/runner/hooks/job_cleanup.sh
 ```
 
@@ -308,6 +325,38 @@ gh variable delete COSMYX_MACOS_RUNNER --repo Cosmyx/OrcaSlicer
 Runs started afterwards use `macos-15` again. Do this before switching the Mac
 off for a long time: while the variable is set and the runner is offline,
 macOS jobs wait in the queue (up to 24 hours) instead of falling back.
+
+## Switch on/off
+
+These zsh functions, added to the administrator's `~/.zshrc`, switch the Mac
+on or off on both sides at once: the repository variable that sends the macOS
+jobs to it, and the LaunchDaemon. `cosmyx-runner-off` asks first when the
+runner is busy, since stopping it cancels the running job.
+
+```zsh
+# Cosmyx self-hosted macOS runner: switch it on or off, both on GitHub and on this Mac.
+cosmyx-runner-off() {
+  if gh api repos/Cosmyx/OrcaSlicer/actions/runners --jq '.runners[]|select(.name=="cosmyx-macos-arm64-1")|.busy' | grep -q true; then
+    echo "The runner is busy with a job; switching off now cancels it." >&2
+    read -q "?Switch off anyway? [y/N] " || { echo; return 1; }; echo
+  fi
+  gh variable delete COSMYX_MACOS_RUNNER --repo Cosmyx/OrcaSlicer   # new macOS jobs go back to GitHub
+  sudo launchctl bootout system/com.cosmyx.mac-runner               # stop the service now
+  sudo launchctl disable system/com.cosmyx.mac-runner               # and keep it off after a reboot
+}
+cosmyx-runner-on() {
+  sudo launchctl enable system/com.cosmyx.mac-runner
+  sudo launchctl bootstrap system /Library/LaunchDaemons/com.cosmyx.mac-runner.plist
+  gh variable set COSMYX_MACOS_RUNNER --repo Cosmyx/OrcaSlicer --body cosmyx-macos-arm64
+}
+cosmyx-runner-status() {
+  gh variable list --repo Cosmyx/OrcaSlicer | grep COSMYX_MACOS_RUNNER || echo "variable: off (GitHub-hosted)"
+  gh api repos/Cosmyx/OrcaSlicer/actions/runners --jq '.runners[]|"runner: \(.name) \(.status) busy=\(.busy)"'
+}
+```
+
+`cosmyx-runner-status` shows whether the variable is set and the runner's
+state on GitHub.
 
 ## Uninstall
 

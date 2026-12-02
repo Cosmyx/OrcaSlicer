@@ -127,7 +127,9 @@ here; see the upstream release notes.
   `cosmyx-macos-arm64` to use it, delete it to go back to GitHub-hosted
   runners. Pull requests from forks always stay on hosted runners. On the Mac,
   `brew install` and the signing action's pf rule are skipped, and a job hook
-  removes the signing keychains and disk images a cancelled job leaves. The
+  removes the signing keychains and disk images a cancelled job leaves and
+  empties the job's workspace, so a sparse checkout cannot break the next job
+  on the same Mac. The
   runner is installed by hand, isolated in its own account and volume, as
   `wiki/cosmyx/mac-runner.md` describes. Pull request:
   https://github.com/Cosmyx/OrcaSlicer/pull/135. Decisions: 0231.

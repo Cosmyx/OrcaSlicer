@@ -10,9 +10,17 @@
 #   action) and search list entries whose keychain file is gone;
 # - a default keychain pointing to one of them (reset to the login keychain
 #   when the account has one);
-# - disk images still mounted under the runner's work folder.
-# The runner already empties its _temp folder; actions/checkout cleans the
-# workspace. Everything here is best effort: the hook never fails a job.
+# - disk images still mounted under the runner's work folder;
+# - the job's repository workspace (GITHUB_WORKSPACE, one of the runner's
+#   default variables, which job hooks receive), emptied so that every job
+#   starts from an empty folder like on a fresh hosted VM. A job that checked
+#   out with sparse-checkout leaves an index that actions/checkout does not
+#   repopulate in the next job (git status clean, files missing), so its
+#   own clean is not enough. The workspace is only emptied when it resolves,
+#   symlinks followed, to a folder strictly inside the work folder that is
+#   not one of the runner's own _* folders (_temp, _tool, _actions...).
+# The runner already empties its _temp folder. Everything here is best
+# effort: the hook never fails a job.
 
 set -u
 
@@ -22,6 +30,30 @@ work_root="${COSMYX_RUNNER_WORK:-}"
 if [ -z "$work_root" ] && [ -n "${RUNNER_TEMP:-}" ]; then
   work_root=$(dirname "$RUNNER_TEMP")
 fi
+
+# Physical path of an existing folder (symlinks resolved), or nothing.
+resolve_dir() {
+  (cd -P -- "$1" 2> /dev/null && pwd -P)
+}
+
+# Print the resolved workspace when it is safe to empty, else nothing.
+safe_workspace() {
+  local workspace="$1" root rel
+  case "$workspace" in /*) ;; *) return 1 ;; esac
+  case "$work_root" in /*) ;; *) return 1 ;; esac
+  root=$(resolve_dir "$work_root") || return 1
+  workspace=$(resolve_dir "$workspace") || return 1
+  [ -n "$root" ] && [ "$root" != / ] && [ -n "$workspace" ] || return 1
+  case "$workspace" in
+    "$root"/?*) ;;
+    *) return 1 ;;
+  esac
+  rel=${workspace#"$root"/}
+  case "$rel" in
+    _*) return 1 ;;
+  esac
+  printf '%s\n' "$workspace"
+}
 
 unquote() {
   sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//'
@@ -75,6 +107,16 @@ if [ -n "$work_root" ]; then
         ;;
     esac
   done
+fi
+
+if [ -n "${GITHUB_WORKSPACE:-}" ] && [ -n "$work_root" ]; then
+  if workspace=$(safe_workspace "$GITHUB_WORKSPACE"); then
+    # rm -rf does not follow symlinks found inside the workspace.
+    find "$workspace" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2> /dev/null || true
+    echo "cosmyx job cleanup: emptied workspace $workspace"
+  else
+    echo "cosmyx job cleanup: workspace $GITHUB_WORKSPACE left as is (not inside $work_root)"
+  fi
 fi
 
 exit 0

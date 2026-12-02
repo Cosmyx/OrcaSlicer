@@ -152,6 +152,98 @@ class JobCleanupHook(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse([c for c in self.lines("calls") if c.startswith("hdiutil")])
 
+    def workspace(self, *parts: str) -> Path:
+        folder = self.work.joinpath(*parts)
+        (folder / "src").mkdir(parents=True, exist_ok=True)
+        (folder / "src" / "file.txt").write_text("x", encoding="utf-8")
+        (folder / ".git").mkdir(exist_ok=True)
+        return folder
+
+    def test_empties_the_job_workspace(self) -> None:
+        workspace = self.workspace("OrcaSlicer", "OrcaSlicer")
+        result = self.run_hook(COSMYX_RUNNER_WORK=str(self.work), GITHUB_WORKSPACE=str(workspace))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(workspace.is_dir())
+        self.assertEqual(list(workspace.iterdir()), [])
+
+    def test_workspace_is_found_from_runner_temp_alone(self) -> None:
+        workspace = self.workspace("OrcaSlicer", "OrcaSlicer")
+        result = self.run_hook(GITHUB_WORKSPACE=str(workspace))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(list(workspace.iterdir()), [])
+
+    def assert_kept(self, folder: Path, workspace: str, **env: str) -> None:
+        marker = folder / "keep.txt"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("keep", encoding="utf-8")
+        environment = {"COSMYX_RUNNER_WORK": str(self.work), "GITHUB_WORKSPACE": workspace}
+        environment.update(env)
+        result = self.run_hook(**environment)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(marker.exists(), f"{marker} was deleted for GITHUB_WORKSPACE={workspace!r}")
+
+    def test_workspace_outside_the_work_folder_is_kept(self) -> None:
+        outside = self.tmp / "elsewhere"
+        self.assert_kept(outside, str(outside))
+
+    def test_workspace_escaping_with_dot_dot_is_kept(self) -> None:
+        outside = self.tmp / "elsewhere"
+        self.assert_kept(outside, str(self.work / ".." / "elsewhere"))
+
+    def test_work_folder_itself_is_kept(self) -> None:
+        self.assert_kept(self.work, str(self.work))
+
+    def test_symlink_pointing_outside_is_kept(self) -> None:
+        outside = self.tmp / "elsewhere"
+        outside.mkdir()
+        link = self.work / "OrcaSlicer"
+        link.symlink_to(outside, target_is_directory=True)
+        self.assert_kept(outside, str(link))
+        self.assertTrue(link.is_symlink())
+
+    def test_empty_or_unset_workspace_deletes_nothing(self) -> None:
+        workspace = self.workspace("OrcaSlicer", "OrcaSlicer")
+        for value in ("", None):
+            environment = {"COSMYX_RUNNER_WORK": str(self.work)}
+            if value is not None:
+                environment["GITHUB_WORKSPACE"] = value
+            result = self.run_hook(**environment)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((workspace / "src" / "file.txt").exists())
+            self.assertTrue((self.work / "_temp").is_dir())
+
+    def test_relative_workspace_is_kept(self) -> None:
+        workspace = self.workspace("OrcaSlicer", "OrcaSlicer")
+        result = subprocess.run(
+            [BASH, str(HOOK)],
+            env={
+                "PATH": f"{self.bin}{os.pathsep}{os.environ.get('PATH', '')}",
+                "HOME": str(self.home),
+                "FAKE": str(self.fake),
+                "COSMYX_RUNNER_WORK": str(self.work),
+                "GITHUB_WORKSPACE": "OrcaSlicer/OrcaSlicer",
+            },
+            cwd=self.work,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((workspace / "src" / "file.txt").exists())
+
+    def test_runner_folders_are_kept(self) -> None:
+        for name in ("_tool", "_actions", "_temp", "_diag", "_PipelineMapping"):
+            with self.subTest(folder=name):
+                folder = self.work / name
+                self.assert_kept(folder, str(folder))
+                self.assert_kept(folder / "python" / "3.12", str(folder / "python"))
+
+    def test_no_work_folder_means_no_workspace_deletion(self) -> None:
+        workspace = self.workspace("OrcaSlicer", "OrcaSlicer")
+        result = self.run_hook(RUNNER_TEMP="", GITHUB_WORKSPACE=str(workspace))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((workspace / "src" / "file.txt").exists())
+
     def test_hook_is_lf_only(self) -> None:
         self.assertNotIn(b"\r\n", HOOK.read_bytes())
 
