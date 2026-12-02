@@ -100,6 +100,12 @@ here; see the upstream release notes.
   changes by itself. Pull request: https://github.com/Cosmyx/OrcaSlicer/pull/125.
   Decision: 0222.
 
+<!-- cosmyx-slot: T33 -->
+- On a Cosmyx printer with no connection set up, the Device tab shows the
+  Cosmyx setup animation instead of Orca's. The page keeps Orca's text and
+  translations; every other printer keeps Orca's page unchanged. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/133. Decision: 0228.
+
 ### i18n
 
 <!-- cosmyx-slot: T8 -->
