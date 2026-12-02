@@ -55,7 +55,15 @@ Constraints:
   job-completed hook: it removes leftover `cosmyx-signing` keychains and
   search list entries, resets a default keychain that pointed to one, and
   detaches disk images left mounted under the runner's work folder, for jobs
-  that were cancelled before their own cleanup.
+  that were cancelled before their own cleanup. It also empties the job's
+  repository workspace (`GITHUB_WORKSPACE`), because the workspace is reused
+  between jobs: a job that checked out with `sparse-checkout` (the cache
+  check, admission and wait-for-deps jobs) left an index that
+  `actions/checkout` did not repopulate in the next job, so the files were
+  missing while `git status` was clean. Hosted runners never see this, as
+  each job gets a fresh VM. The hook only empties a folder that resolves,
+  symlinks followed, strictly inside the work folder and outside the
+  runner's own `_*` folders (`_tool`, `_actions`, `_temp`...).
 - The runner is installed by hand, following `wiki/cosmyx/mac-runner.md`: a
   hidden standard account with no sudo, its own APFS volume with a quota
   (owners enabled, mode 700), the owner's world-readable volumes and home set
