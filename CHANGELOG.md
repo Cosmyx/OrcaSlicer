@@ -129,4 +129,5 @@ here; see the upstream release notes.
   `brew install` and the signing action's pf rule are skipped, and a job hook
   removes the signing keychains and disk images a cancelled job leaves. The
   runner is installed by hand, isolated in its own account and volume, as
-  `wiki/cosmyx/mac-runner.md` describes. Pull request: pending. Decisions: 0231.
+  `wiki/cosmyx/mac-runner.md` describes. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/135. Decisions: 0231.
