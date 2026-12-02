@@ -89,18 +89,27 @@ class WorkflowHookTests(unittest.TestCase):
                 if line.strip().startswith("if:"):
                     self.assertNotIn("secrets.", line)
 
-    def test_setup_condition_signs_build_all_only(self) -> None:
-        """Decision 0232: Windows signs every "Build all" run that is not a pull
-        request and not MIXED, on any branch; the dev build never signs (Azure
-        quota), and COSMYX_SIGN_ALL_REFS is retired (0235)."""
+    def test_setup_condition_signs_release_builds_only(self) -> None:
+        """Decisions 0232 and 0236: Windows signs only a "Build all" run on a
+        release/* branch or a v* tag (what "Cosmyx build" in RELEASE mode
+        starts), never a pull request; every other build (DEV, MIXED, feature
+        branches, the dev build) is unsigned by design (Azure quota), and
+        COSMYX_SIGN_ALL_REFS is retired (0235)."""
         conditions = [line for line in self.by_name[SETUP].splitlines() if line.strip().startswith("if:")]
         self.assertEqual(len(conditions), 1)
         self.assertEqual(
             conditions[0].strip(),
             "if: runner.os == 'Windows' && github.repository != 'OrcaSlicer/OrcaSlicer'"
             " && github.workflow == 'Build all' && github.event_name != 'pull_request'"
-            " && github.ref_name != 'MIXED' # Cosmyx",
+            " && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/tags/v')) # Cosmyx",
         )
+
+    def test_mixed_and_dev_are_not_release_refs(self) -> None:
+        # The ref test is a prefix on the full ref: a branch merely named like a release elsewhere
+        # in its path (feat/release/x) or MIXED never matches.
+        setup = self.by_name[SETUP]
+        self.assertNotIn("github.ref_name", setup)
+        self.assertNotIn("contains(github.ref", setup)
 
     def test_no_branch_list_and_no_sign_all_refs(self) -> None:
         self.assertNotIn("COSMYX_SIGN_ALL_REFS", self.text)

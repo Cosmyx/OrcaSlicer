@@ -54,7 +54,8 @@ Ways to get an OIDC subject Azure accepts:
 - Without the secrets (forks) the build is unchanged and unsigned.
 - Security: anyone with write access can push a branch and run "Build all"
   on it, including a modified copy of that workflow, and get a signing token.
-  Signing is as trusted as write access to the repository. Pull requests from
+  Signing is as trusted as write access to the repository; the release-ref
+  test of 0232 limits cost, it is not a security boundary. Pull requests from
   forks get no OIDC token and no secrets. The numeric IDs keep a renamed or
   re-created repository from matching.
 - A workflow other than "Build all" (the Cosmyx dev build) gets a subject no
