@@ -8,8 +8,8 @@ Accepted.
 
 The repository variable `COSMYX_SIGN_ALL_REFS` (`true`) widened Windows
 signing and the `enforce` mode from DEV and `release/*` to every branch. With
-decisions 0232 and 0233, every "Build all" run that is not a pull request and
-not MIXED signs Windows on any branch, and macOS signs every build: the
+decisions 0232 and 0233, Windows signs release builds only (a "Build all"
+run on a `release/*` branch or a `v*` tag), and macOS signs every build: the
 variable no longer changes anything.
 
 ## Decision

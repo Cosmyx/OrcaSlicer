@@ -17,27 +17,33 @@ BUILD_ALL = sp.BUILD_ALL
 
 
 class ModeTests(unittest.TestCase):
-    """Decision 0232: Windows signs every "Build all" run that is not a pull
-    request and not MIXED, on any branch; the rest is unsigned by design."""
+    """Decisions 0232 and 0236: Windows signs only a "Build all" run on a
+    release/* branch or a v* tag, never a pull request; every other build is
+    unsigned by design."""
 
     def test_truth_table(self) -> None:
         dev = sp.DEV_BUILD
+        release = "release/2.5.2.8_20261202"
         cases = [
             # repository, workflow, event, branch, secrets, expected
-            (OURS, BUILD_ALL, "workflow_dispatch", "DEV", ALL, sp.ENFORCE),
+            (OURS, BUILD_ALL, "workflow_dispatch", release, ALL, sp.ENFORCE),
             (OURS, BUILD_ALL, "push", "release/2.6", ALL, sp.ENFORCE),
-            (OURS, BUILD_ALL, "schedule", "DEV", ALL, sp.ENFORCE),
-            (OURS, BUILD_ALL, "workflow_dispatch", "integration/v2.5.2", ALL, sp.ENFORCE),
-            (OURS, BUILD_ALL, "workflow_dispatch", "feature/x", ALL, sp.ENFORCE),
-            (OURS, BUILD_ALL, "push", "DEV", NONE, sp.NOT_CONFIGURED),
-            (OURS, BUILD_ALL, "push", "feature/x", NONE, sp.NOT_CONFIGURED),
-            (OURS, BUILD_ALL, "push", "DEV", {**ALL, "AZURE_CERT_PROFILE_NAME": False}, sp.NOT_CONFIGURED),
-            (OURS, BUILD_ALL, "pull_request", "DEV", ALL, sp.UNSIGNED_BY_DESIGN),
+            (OURS, BUILD_ALL, "push", "v2.5.2.8", ALL, sp.ENFORCE),
+            (OURS, BUILD_ALL, "workflow_dispatch", release, NONE, sp.NOT_CONFIGURED),
+            (OURS, BUILD_ALL, "push", "v2.5.2.8", {**ALL, "AZURE_CERT_PROFILE_NAME": False}, sp.NOT_CONFIGURED),
+            (OURS, BUILD_ALL, "workflow_dispatch", "DEV", ALL, sp.UNSIGNED_BY_DESIGN),
+            (OURS, BUILD_ALL, "schedule", "DEV", ALL, sp.UNSIGNED_BY_DESIGN),
+            (OURS, BUILD_ALL, "workflow_dispatch", "integration/v2.5.2", ALL, sp.UNSIGNED_BY_DESIGN),
+            (OURS, BUILD_ALL, "workflow_dispatch", "feature/x", ALL, sp.UNSIGNED_BY_DESIGN),
+            (OURS, BUILD_ALL, "workflow_dispatch", "feat/release/x", ALL, sp.UNSIGNED_BY_DESIGN),
+            (OURS, BUILD_ALL, "workflow_dispatch", "version", ALL, sp.UNSIGNED_BY_DESIGN),
+            (OURS, BUILD_ALL, "push", "DEV", NONE, sp.UNSIGNED_BY_DESIGN),
+            (OURS, BUILD_ALL, "pull_request", release, ALL, sp.UNSIGNED_BY_DESIGN),
             (OURS, BUILD_ALL, "workflow_dispatch", "MIXED", ALL, sp.UNSIGNED_BY_DESIGN),
             (OURS, BUILD_ALL, "schedule", "MIXED", NONE, sp.UNSIGNED_BY_DESIGN),
-            (OURS, dev, "workflow_dispatch", "DEV", ALL, sp.UNSIGNED_BY_DESIGN),
+            (OURS, dev, "workflow_dispatch", release, ALL, sp.UNSIGNED_BY_DESIGN),
             (OURS, dev, "pull_request", "integration/v2.5.2", ALL, sp.UNSIGNED_BY_DESIGN),
-            (OURS, "", "push", "DEV", ALL, sp.UNSIGNED_BY_DESIGN),
+            (OURS, "", "push", release, ALL, sp.UNSIGNED_BY_DESIGN),
             ("OrcaSlicer/OrcaSlicer", BUILD_ALL, "push", "release/2.6", ALL, sp.REPORT),
             ("OrcaSlicer/OrcaSlicer", dev, "pull_request", "MIXED", NONE, sp.REPORT),
         ]
@@ -59,16 +65,19 @@ class ModeTests(unittest.TestCase):
         self.assertEqual(sp.missing_secrets(sp.secrets_from_env({})), list(sp.SIGNING_SECRETS))
 
     def test_mode_for_run(self) -> None:
-        run = {"repository": {"full_name": OURS}, "event": "push", "head_branch": "DEV", "name": BUILD_ALL}
+        run = {"repository": {"full_name": OURS}, "event": "workflow_dispatch",
+               "head_branch": "release/2.5.2.8_20261202", "name": BUILD_ALL}
         self.assertEqual(sp.mode_for_run(run, ALL), sp.ENFORCE)
+        self.assertEqual(sp.mode_for_run({**run, "head_branch": "DEV"}, ALL), sp.UNSIGNED_BY_DESIGN)
         self.assertEqual(sp.mode_for_run({**run, "head_branch": "MIXED"}, ALL), sp.UNSIGNED_BY_DESIGN)
         self.assertEqual(sp.mode_for_run({**run, "name": sp.DEV_BUILD}, ALL), sp.UNSIGNED_BY_DESIGN)
         run["head_branch"] = None
-        self.assertEqual(sp.mode_for_run(run, ALL), sp.ENFORCE)
+        self.assertEqual(sp.mode_for_run(run, ALL), sp.UNSIGNED_BY_DESIGN)
 
     def test_by_design_notice_names_the_decision(self) -> None:
         self.assertIn("0232", sp.BY_DESIGN_NOTICE)
         self.assertIn("unsigned by design", sp.BY_DESIGN_NOTICE)
+        self.assertIn("not a release build", sp.BY_DESIGN_NOTICE)
 
 
 class ExecTests(unittest.TestCase):
