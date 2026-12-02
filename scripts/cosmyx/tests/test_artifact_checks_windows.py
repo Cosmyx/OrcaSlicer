@@ -17,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from artifact_checks import allowlist, inventory, policy_windows as pw  # noqa: E402
 from undecodable_output import UNDECODABLE, run_printing  # noqa: E402
-from artifact_checks.signing_policy import ENFORCE, NOT_CONFIGURED, REPORT  # noqa: E402
+from artifact_checks import report  # noqa: E402
+from artifact_checks.signing_policy import ENFORCE, NOT_CONFIGURED, REPORT, UNSIGNED_BY_DESIGN  # noqa: E402
 
 OUR_SUBJECT = "CN=Cosmyx, O=Cosmyx, C=FR"
 OUR_EKU = "1.3.6.1.4.1.311.97.123456.1"
@@ -178,6 +179,47 @@ class ReportModeTests(unittest.TestCase):
         summary = next(r for r in evaluate([(a, fact(str(a.file)))], mode=NOT_CONFIGURED, strict=True)
                        if r.artifact == "summary")
         self.assertEqual(summary.status, "fail")
+
+
+class UnsignedByDesignTests(unittest.TestCase):
+    """Decision 0232: a dev build, a pull request or MIXED is never signed; every
+    signature record is an explicit by-design skip, never a pass, and the other
+    Windows checks still run."""
+
+    def test_signatures_are_explicit_skips(self) -> None:
+        a, b = item("a.dll"), item("b.dll")
+        records = evaluate([(a, fact(str(a.file), signer=None)), (b, fact(str(b.file)))], mode=UNSIGNED_BY_DESIGN)
+        for name in ("a.dll", "b.dll"):
+            record = signature(records, name)
+            self.assertEqual(record.status, "skip")
+            self.assertTrue(record.by_design)
+            self.assertIn("unsigned by design", record.reason)
+            self.assertIn("0232", record.reason)
+        summary = next(r for r in records if r.artifact == "summary")
+        self.assertEqual((summary.status, summary.details["unchecked"]), ("skip", 2))
+        self.assertTrue(summary.by_design)
+        self.assertFalse([r for r in records if r.check == "signature" and r.status == "pass"])
+
+    def test_strict_does_not_fail_and_no_identity_checks(self) -> None:
+        a = item("a.dll")
+        records = evaluate([(a, fact(str(a.file), signer=None))], mode=UNSIGNED_BY_DESIGN, strict=True)
+        self.assertFalse([r for r in records if r.check == "signature" and report.failing(r, True)])
+        self.assertEqual(pw.identity_records(pw.Identity(), UNSIGNED_BY_DESIGN), [])
+
+    def test_missing_facts_and_payload_still_fail(self) -> None:
+        records = pw.evaluate([item("a.dll")], {}, UNSIGNED_BY_DESIGN, pw.Identity(), allowlist.Allowlist(), OWN, False)
+        self.assertEqual(signature(records, "a.dll").status, "fail")
+        portable = item("bin/a.dll", "portable", "portable-x64")
+        payload = pw.Item("installer-x64", "payload/$INSTDIR/bin/a.dll", "bin/a.dll", "payload", "x64", False,
+                          Path("/w/payload/a.dll"))
+        facts = [(portable, fact(str(portable.file), sha="AA")), (payload, fact(str(payload.file), sha="BB"))]
+        payload_records = [r for r in evaluate(facts, mode=UNSIGNED_BY_DESIGN) if r.check == "payload"]
+        self.assertEqual([r.status for r in payload_records], ["fail"])
+
+    def test_report_names_the_skip(self) -> None:
+        text = report.markdown([], UNSIGNED_BY_DESIGN, False)
+        self.assertIn("Windows unsigned by design (dev build / pull request / MIXED, decision 0232)", text)
+        self.assertNotIn("unsigned by design", report.markdown([], ENFORCE, False))
 
 
 class PayloadTests(unittest.TestCase):

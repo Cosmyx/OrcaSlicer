@@ -23,7 +23,7 @@ from . import PACKAGE_DIR, binfmt
 from .allowlist import Allowlist, is_own_name
 from .inventory import Artifact
 from .records import Record, posix_relative
-from .signing_policy import ENFORCE, NOT_CONFIGURED, NOTICE
+from .signing_policy import BY_DESIGN_NOTICE, ENFORCE, NOT_CONFIGURED, NOTICE, UNSIGNED_BY_DESIGN
 
 CODE_SIGNING_EKU = "1.3.6.1.5.5.7.3.3"
 ARTIFACT_SIGNING_EKU = "1.3.6.1.4.1.311.97.1.0"
@@ -201,12 +201,22 @@ def evaluate(items: list[Item], facts: dict[str, dict], mode: str, identity: Ide
             continue
         if mode == ENFORCE:
             records.append(enforce_record(item, fact, identity, allow, own_names))
+        elif mode == UNSIGNED_BY_DESIGN:
+            # Decision 0232: an explicit skip, never a pass, so the report shows
+            # that the signature was not checked and why.
+            records.append(Record("windows", item.artifact, item.path, "signature", "skip", BY_DESIGN_NOTICE,
+                                  {"by_design": True}))
+            unsigned += 1
         else:
             record = report_record(item, fact)
             unsigned += 0 if record.details["signed"] else 1
             records.append(record)
     if mode == ENFORCE:
         records += allow.stale_records("windows", enforce=True)
+    elif mode == UNSIGNED_BY_DESIGN:
+        records.append(Record("windows", "summary", "", "signature", "skip",
+                              f"{BY_DESIGN_NOTICE}; {unsigned} PE files not checked",
+                              {"by_design": True, "unchecked": unsigned, "mode": mode}))
     else:
         status = "fail" if strict and mode == NOT_CONFIGURED else "warn"
         reason = NOTICE if mode == NOT_CONFIGURED else f"signatures reported, not enforced ({mode} mode)"
