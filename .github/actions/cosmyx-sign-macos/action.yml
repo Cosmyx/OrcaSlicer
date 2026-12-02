@@ -93,6 +93,7 @@ runs:
 
     # A temporary keychain holds the certificate; the user's search list and default keychain
     # are saved first and restored by the cleanup step, which matters on self-hosted runners.
+    # A runner account that never logged in has no default keychain: an empty one is saved.
     - name: Prepare the signing keychain
       if: steps.settings.outputs.enabled == 'true'
       shell: bash
@@ -106,7 +107,7 @@ runs:
         keychain="$RUNNER_TEMP/cosmyx-signing.keychain-db"
         certificate="$RUNNER_TEMP/cosmyx-signing.p12"
         security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"$//' > "$RUNNER_TEMP/cosmyx-keychains.txt"
-        security default-keychain -d user | sed -e 's/^[[:space:]]*"//' -e 's/"$//' > "$RUNNER_TEMP/cosmyx-default-keychain.txt"
+        { security default-keychain -d user 2> /dev/null || true; } | sed -e 's/^[[:space:]]*"//' -e 's/"$//' > "$RUNNER_TEMP/cosmyx-default-keychain.txt"
         printf '%s' "$BUILD_CERTIFICATE_BASE64" | base64 --decode > "$certificate"
         security create-keychain -p "$KEYCHAIN_PASSWORD" "$keychain"
         security set-keychain-settings -lut 21600 "$keychain"
@@ -135,9 +136,10 @@ runs:
     # xcrun stapler fetches the ticket over HTTP/3 (UDP 443), which GitHub-hosted macOS
     # runners drop (Error 68); blocking UDP 443 makes it fall back to TCP, like upstream's
     # "Force stapler onto TCP". pfctl -E returns a token, released by the cleanup step so
-    # pf goes back to its previous state.
+    # pf goes back to its previous state. Never on a self-hosted machine (SELF_HOSTED or the
+    # COSMYX_MACOS_RUNNER runner, decision 0231): pf is machine-wide and the account has no sudo.
     - name: Force stapler onto TCP
-      if: steps.settings.outputs.enabled == 'true' && inputs.self-hosted == ''
+      if: steps.settings.outputs.enabled == 'true' && inputs.self-hosted == '' && runner.environment != 'self-hosted'
       shell: bash
       run: |
         set -euo pipefail

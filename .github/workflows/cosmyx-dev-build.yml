@@ -104,6 +104,9 @@ jobs:
       force-build: false
     secrets: inherit
 
+  # The macOS jobs run on the self-hosted runner named by the repository
+  # variable COSMYX_MACOS_RUNNER when it is set, except for a pull request from
+  # a fork, which always stays on a GitHub-hosted runner (decision 0231).
   build_macos_arch:
     needs: select
     if: ${{ !cancelled() && needs.select.outputs.macos == 'true' }}
@@ -113,7 +116,7 @@ jobs:
         arch: ${{ fromJSON(needs.select.outputs.macos-archs) }}
     uses: ./.github/workflows/build_check_cache.yml
     with:
-      os: macos-15
+      os: ${{ vars.COSMYX_MACOS_RUNNER && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.COSMYX_MACOS_RUNNER || 'macos-15' }}
       arch: ${{ matrix.arch }}
       build-deps-only: false
       force-build: false
@@ -130,7 +133,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: ${{ fromJSON(needs.select.outputs.macos-archs) }}
-    runs-on: macos-15
+    runs-on: ${{ vars.COSMYX_MACOS_RUNNER && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.COSMYX_MACOS_RUNNER || 'macos-15' }}
     permissions:
       actions: read
       contents: read
@@ -251,7 +254,7 @@ jobs:
     if: ${{ !cancelled() && needs.build_macos_arch.result == 'success' && contains(fromJSON(needs.select.outputs.macos-archs), 'arm64') }}
     uses: ./.github/workflows/unit_tests.yml
     with:
-      os: macos-15
+      os: ${{ vars.COSMYX_MACOS_RUNNER && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.COSMYX_MACOS_RUNNER || 'macos-15' }}
       artifact: ${{ github.sha }}-tests-macos-arm64
       test-dir: build/arm64/tests
 
