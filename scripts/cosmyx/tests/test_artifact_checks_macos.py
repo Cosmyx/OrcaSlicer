@@ -244,14 +244,25 @@ class EnforceTests(unittest.TestCase):
         return macos.check(artifacts, [artifact(name)], Path(self.tmp.name) / "work", allowlist.Allowlist(),
                            SignedTools(self.archs), mode=mode, team=team, strict=strict)
 
-    def test_check_enforce_adds_dmg_records_for_signed_families_only(self) -> None:
+    def test_check_enforce_adds_dmg_records_for_every_dmg(self) -> None:
         enforce = macos.signing_policy.ENFORCE
         checks = self.by_check(self.check(enforce))
         self.assertIn("dmg_sig", checks)
         self.assertIn("notarization", checks)
-        per_arch = self.by_check(self.check(enforce, name=f"OrcaSlicer_Mac_arm64_{TAG}"))
-        self.assertNotIn("dmg_sig", per_arch)
-        self.assertNotIn("macho_identity", per_arch)
+        # Decision 0233: the per-arch DMGs are Developer ID signed and enforced too.
+        for name in (f"CosmoSlice_Mac_arm64_{TAG}", f"OrcaSlicer_Mac_x86_64_{TAG}"):
+            per_arch = self.by_check(self.check(enforce, name=name))
+            self.assertIn("dmg_sig", per_arch)
+            self.assertIn("notarization", per_arch)
+
+    def test_report_mode_names_its_reason(self) -> None:
+        reason = macos.signing_policy.MAC_REPORT_REASONS["fork"]
+        records = macos.check(Path(self.tmp.name) / "none", [], Path(self.tmp.name) / "work", allowlist.Allowlist(),
+                              SignedTools(self.archs), mode=macos.signing_policy.REPORT, reason=reason)
+        skip = [r for r in records if r.status == "skip"]
+        self.assertEqual(len(skip), 1)
+        self.assertTrue(skip[0].by_design)
+        self.assertIn("fork", skip[0].reason)
 
     def test_check_enforce_without_team_fails(self) -> None:
         records = self.check(macos.signing_policy.ENFORCE, team="")

@@ -98,7 +98,7 @@ class CliTests(unittest.TestCase):
     def test_resolve(self) -> None:
         run = {"conclusion": "success", "event": "workflow_dispatch", "head_branch": "DEV", "head_sha": SHA,
                "html_url": "https://example.invalid/run", "repository": {"full_name": "Cosmyx/OrcaSlicer"},
-               "head_repository": {"full_name": "Cosmyx/OrcaSlicer"}}
+               "head_repository": {"full_name": "Cosmyx/OrcaSlicer"}, "name": "Build all"}
         names = [f"OrcaSlicer_Windows_{TAG}_x64_portable", f"OrcaSlicer_Mac_bundle_arm64_{SHA}",
                  f"OrcaSlicer_Linux_ubuntu_2404_{TAG}", f"{SHA}-tests-linux-x86_64"]
         (self.root / "run.json").write_text(json.dumps(run), encoding="utf-8")
@@ -119,9 +119,37 @@ class CliTests(unittest.TestCase):
         self.assertEqual(values["checked_oses"], "windows linux")
         self.assertIn(values["mode"], ("enforce", "not-configured"))
         self.assertIn(values["mac_mode"], ("enforce", "not-configured"))
+        self.assertEqual(values["workflow"], "Build all")
         records = {r.artifact: r.status for r in read_jsonl(self.root / "out" / "report-resolve.jsonl")}
         self.assertEqual(records["windows-installer x64"], "fail")
         self.assertEqual(records["mac-universal"], "fail")
+
+    def test_resolve_dev_build(self) -> None:
+        """Decision 0234: a Cosmyx dev build run is checked like "Build all": its
+        artifact names are found, and Windows is unsigned by design (0232)."""
+        run = {"conclusion": "success", "event": "pull_request", "head_branch": "integration/v2.5.2", "head_sha": SHA,
+               "html_url": "https://example.invalid/run", "repository": {"full_name": "Cosmyx/OrcaSlicer"},
+               "head_repository": {"full_name": "Cosmyx/OrcaSlicer"}, "name": "Cosmyx dev build"}
+        names = [f"CosmoSlice_Windows_{TAG}_x64_portable", f"CosmoSlice_Windows_{TAG}_x64",
+                 f"CosmoSlice_Mac_arm64_{TAG}", f"CosmoSlice_Mac_x86_64_{TAG}", f"OrcaSlicer_Mac_bundle_arm64_{SHA}",
+                 f"CosmoSlice_Linux_ubuntu_2404_{TAG}", f"CosmoSlice_Linux_ubuntu_2404_aarch64_{TAG}",
+                 f"{SHA}-tests-macos-arm64", "test-results-linux"]
+        (self.root / "run.json").write_text(json.dumps(run), encoding="utf-8")
+        lines = [json.dumps({"id": i, "name": n, "expired": False}) for i, n in enumerate(names)]
+        (self.root / "list.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        output = self.root / "github_output"
+        code, _ = self.run_cli("resolve", "--run", str(self.root / "run.json"), "--artifacts-list",
+                               str(self.root / "list.jsonl"), "--out", str(self.root / "out"),
+                               "--github-output", str(output))
+        self.assertEqual(code, 0)
+        values = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
+        self.assertEqual(values["mode"], "unsigned-by-design")
+        self.assertEqual(values["workflow"], "Cosmyx dev build")
+        matrix = {m["os"]: m["names"] for m in json.loads(values["matrix"])}
+        self.assertEqual(sorted(matrix), ["linux", "macos", "windows"])
+        self.assertEqual(matrix["macos"], [f"CosmoSlice_Mac_arm64_{TAG}", f"CosmoSlice_Mac_x86_64_{TAG}"])
+        self.assertEqual(len(matrix["windows"]), 2)
+        self.assertEqual(len(matrix["linux"]), 2)
 
     def test_resolve_skips_cancelled_runs(self) -> None:
         run = {"conclusion": "cancelled", "event": "push", "head_branch": "DEV", "head_sha": SHA,
@@ -165,7 +193,8 @@ class WorkflowTests(unittest.TestCase):
         self.text = (REPO_ROOT / ".github" / "workflows" / "cosmyx-artifact-checks.yml").read_text(encoding="utf-8")
 
     def test_triggers_and_permissions(self) -> None:
-        self.assertIn('workflows: ["Build all"]', self.text)
+        self.assertIn('workflows: ["Build all", "Cosmyx dev build"]', self.text)
+        self.assertNotIn("COSMYX_SIGN_ALL_REFS", self.text)
         self.assertIn("types: [completed]", self.text)
         self.assertIn("run_id:", self.text)
         self.assertIn("if: github.repository != 'OrcaSlicer/OrcaSlicer'", self.text)

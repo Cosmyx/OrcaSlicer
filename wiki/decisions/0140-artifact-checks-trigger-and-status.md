@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted. Extended by 0234 (the checks also run after "Cosmyx dev build").
 
 ## Context
 

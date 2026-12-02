@@ -1,7 +1,8 @@
-# Cosmyx artifact checks: inspects what a finished "Build all" run produced
-# (signatures, payload, architectures, ELF files, smoke run, slice, names,
-# translations, models) and posts the commit status cosmyx/artifact-checks.
-# See wiki/cosmyx/artifact-checks.md and decisions 0140-0149 and 0156.
+# Cosmyx artifact checks: inspects what a finished "Build all" or "Cosmyx dev
+# build" run produced (signatures, payload, architectures, ELF files, smoke
+# run, slice, names, translations, models) and posts the commit status
+# cosmyx/artifact-checks. See wiki/cosmyx/artifact-checks.md and decisions
+# 0140-0149, 0156, 0233 and 0234.
 #
 # The scripts and the allowlist always come from this workflow's own commit
 # (the default branch for workflow_run); the built commit only provides data
@@ -11,12 +12,12 @@ name: Cosmyx artifact checks
 
 on:
   workflow_run:
-    workflows: ["Build all"]
+    workflows: ["Build all", "Cosmyx dev build"]
     types: [completed]
   workflow_dispatch:
     inputs:
       run_id:
-        description: 'ID of the finished "Build all" run to check'
+        description: 'ID of the finished "Build all" or "Cosmyx dev build" run to check'
         required: true
         type: string
       strict:
@@ -53,6 +54,7 @@ jobs:
       head_repo: ${{ steps.resolve.outputs.head_repo }}
       mode: ${{ steps.resolve.outputs.mode }}
       mac_mode: ${{ steps.resolve.outputs.mac_mode }}
+      mac_reason: ${{ steps.resolve.outputs.mac_reason }}
       exec_ok: ${{ steps.resolve.outputs.exec_ok }}
       strict: ${{ steps.resolve.outputs.strict }}
       tag: ${{ steps.resolve.outputs.tag }}
@@ -84,7 +86,6 @@ jobs:
         # its value (decision 0098: Windows signs when all six Azure secrets
         # are set; decision 0156: macOS when all seven Apple secrets are).
         env:
-          COSMYX_SIGN_ALL_REFS: ${{ vars.COSMYX_SIGN_ALL_REFS }}
           COSMYX_HAS_AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID != '' }}
           COSMYX_HAS_AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID != '' }}
           COSMYX_HAS_AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID != '' }}
@@ -178,6 +179,8 @@ jobs:
           # The Apple team the macOS signatures must carry; a secret, so GitHub
           # masks it in the log. Only the macOS leg receives it.
           COSMYX_MAC_TEAM_ID: ${{ matrix.os == 'macos' && secrets.TEAM_ID || '' }}
+          # Why macOS signatures are only reported (fork pull request), if so.
+          COSMYX_MAC_REPORT_REASON: ${{ needs.resolve.outputs.mac_reason }}
           OS_NAME: ${{ matrix.os }}
           MODE: ${{ matrix.os == 'macos' && needs.resolve.outputs.mac_mode || needs.resolve.outputs.mode }}
           STRICT_RUN: ${{ needs.resolve.outputs.strict }}

@@ -10,7 +10,9 @@ Enforced in every mode:
 
 bundle_sig, `codesign --verify --deep --strict` of each .app and its signature
 class, is reported only, unless the build was Developer ID signed (enforce
-mode, decision 0156: the 0098 predicate and the seven Apple secrets set). In
+mode, decisions 0156 and 0233: every build of this repository but a fork pull
+request, with the seven Apple secrets set; the universal, per-arch and
+profile validator DMGs alike). In
 enforce mode it must be Developer ID of the COSMYX_MAC_TEAM_ID team, and these
 are checked too:
 - macho_identity: every Mach-O file has a Developer ID authority, the team,
@@ -197,9 +199,13 @@ def scan_tree(artifact: Artifact, mount: Path, allow: Allowlist, run: Runner, mo
 def check(artifacts_dir: Path, artifacts: list[Artifact], work: Path, allow: Allowlist, run: Runner = subprocess.run,
           tree_hook: TreeHook | None = None, manifests: dict | None = None,
           enforce_stale: bool = False, mode: str = signing_policy.REPORT, team: str = "",
-          strict: bool = False) -> list[Record]:
+          strict: bool = False, reason: str = "") -> list[Record]:
     records = []
     enforce = mode == signing_policy.ENFORCE
+    if mode == signing_policy.REPORT and reason:
+        # Decision 0233: a build that cannot sign says why, as an explicit skip.
+        records.append(Record("macos", "signing", "", "bundle_sig", "skip",
+                              f"macOS signatures reported, not enforced: {reason}", {"by_design": True}))
     if enforce and not team:
         records.append(Record("macos", "signing", "", "macho_identity", "fail",
                               "COSMYX_MAC_TEAM_ID is empty: the check job needs the TEAM_ID secret (0156)"))
@@ -219,8 +225,8 @@ def check(artifacts_dir: Path, artifacts: list[Artifact], work: Path, allow: All
             records.append(Record("macos", artifact.name, dmgs[0].name, "arch", "fail",
                                   f"hdiutil attach failed: {_last_line(attach)}"))
             continue
-        # Only the universal app and the profile validator are Developer ID
-        # signed (T15); the per-arch DMGs stay ad-hoc and are reported only.
+        # Every family with developer_id (all the DMGs, decision 0233) gets the
+        # run's mode; any other family is reported only.
         own_mode = mode if artifact.spec.get("developer_id") else signing_policy.REPORT
         try:
             records += scan_tree(artifact, mount, allow, run, own_mode, team)

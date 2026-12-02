@@ -1,12 +1,13 @@
 # Artifact checks
 
-After every "Build all" run, the workflow `cosmyx-artifact-checks.yml` downloads
+After every "Build all" and every "Cosmyx dev build" run, the workflow
+`cosmyx-artifact-checks.yml` downloads
 what the build produced and checks it on the OS it is meant for: signatures,
 installer payload, architectures, ELF files, a smoke run and a slice on Linux,
 the build tag in the names, the shipped translations and models. The result is
 a JUnit report, a Markdown summary on the run page, and the commit status
-`cosmyx/artifact-checks` on the built commit. Decisions 0140 to 0149, and
-0156 for the macOS Developer ID rules.
+`cosmyx/artifact-checks` on the built commit. Decisions 0140 to 0149, 0156
+for the macOS Developer ID rules, 0233, 0234 and 0235.
 
 ## How it runs
 
@@ -52,13 +53,13 @@ patterns and limits are in `data/expectations.json`.
   enough).
 - Each `.app`: `codesign --verify --deep --strict` and its signature class,
   reported only: "not Developer-ID signed (expected, 0146)", unless the build
-  was Developer ID signed (macOS `enforce` mode, decision 0156). Then, for the
-  universal app and the profile validator DMGs: the app is Developer ID signed
+  was Developer ID signed (macOS `enforce` mode, decisions 0156 and 0233).
+  Then, for every DMG (universal, per-arch, profile validator): the app is Developer ID signed
   by the `TEAM_ID` team; every Mach-O file has a Developer ID authority, the
   team, the hardened runtime, a secure timestamp and no `get-task-allow`
   (`macho_identity`); the DMG is Developer ID signed by the team (`dmg_sig`);
   the DMG and its apps are stapled and Gatekeeper accepts them as notarised
-  (`notarization`). The per-arch DMGs stay ad-hoc and are reported only.
+  (`notarization`).
 
 ### Linux
 
@@ -91,15 +92,40 @@ A check whose sources are not merged yet (T5, T6, T8) is skipped and says so.
 
 ## Modes
 
-The signature rules follow the signing predicate of the build (decisions
-0098, 0144, 0156). Windows and macOS have one mode each: Windows reads the six
-Azure secrets, macOS the seven Apple secrets of `wiki/cosmyx/macos-signing.md`.
+Windows and macOS have one mode each: Windows reads the six Azure secrets,
+macOS the seven Apple secrets of `wiki/cosmyx/macos-signing.md`.
+
+The Windows signature rules follow the signing predicate of the build
+(decisions 0144, 0232, 0234). Azure Artifact Signing counts every signature
+against a monthly quota, so only "Build all" runs that are not pull requests
+and not MIXED are signed, on any branch:
 
 | Mode | When | Signatures |
 |------|------|------------|
-| `enforce` | DEV or `release/*` (or `COSMYX_SIGN_ALL_REFS`), not a pull request, not MIXED, and that OS's signing secrets all set | Every rule is a failure when broken. |
-| `not-configured` | Same refs, but the secrets are not all set | Reported with a notice; a failure in strict mode. |
-| `report` | Pull requests, MIXED, other refs | Reported with the count of unsigned files. |
+| `enforce` | A "Build all" run, not a pull request, not MIXED, any branch, and the six Azure secrets set | Every rule is a failure when broken. |
+| `not-configured` | Same runs, but the secrets are not all set | Reported with a notice; a failure in strict mode. |
+| `unsigned-by-design` | A "Cosmyx dev build" run, a pull request, MIXED | Every signature record is an explicit skip, "Windows unsigned by design (dev build / pull request / MIXED, decision 0232)", also printed at the top of the summary. Never a pass, never a failure in strict mode. |
+| `report` | A run of the upstream repository (the workflow never runs there) | Reported with the count of unsigned files. |
+
+macOS has no signing quota: every build of this repository is signed and
+checked (decision 0233), "Build all" (universal and pull-request per-arch
+DMGs) and the dev build (per-arch DMGs), any branch, MIXED included:
+
+| macOS mode | When | Signatures |
+|------------|------|------------|
+| `enforce` | Every build of this repository but a pull request from a fork, the seven Apple secrets set | Developer ID of the `TEAM_ID` team, hardened runtime, timestamp, notarised and stapled, Gatekeeper accepted, on every DMG; a failure when broken. |
+| `not-configured` | Same builds, but the secrets are not all set | Reported with a notice; a failure in strict mode. |
+| `report` | A pull request from a fork (no secrets, cannot sign), the upstream repository | Reported, with an explicit by-design skip naming the reason. |
+
+The mode is read from the build run itself (its workflow name, event and
+branch), so a dev build and a "Build all" run of the same commit get their own
+mode.
+
+A "Cosmyx dev build" run is found by the same artifact names: the Windows and
+Linux packages come from the same reusable build, and its macOS DMGs are the
+per-arch `<product>_Mac_<arch>_<ver>` the dev build uploads. The required set
+does not apply to it (it is a pull request or a dispatched build of an
+integration branch), so that check is skipped by design.
 
 Everything else is enforced in every mode. Strict mode (`strict` input of the
 dispatch) also fails every skipped check, except skips by design (a binary
@@ -129,9 +155,8 @@ Repository settings the checks read (Settings, Secrets and variables, Actions):
 
 | Setting | Kind | Effect |
 |---------|------|--------|
-| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_TRUSTED_SIGNING_ENDPOINT`, `AZURE_CODE_SIGNING_NAME`, `AZURE_CERT_PROFILE_NAME` | secrets (T9) | All set: signed refs are checked in `enforce` mode. Only their presence is read. |
-| `BUILD_CERTIFICATE_BASE64`, `P12_PASSWORD`, `KEYCHAIN_PASSWORD`, `MACOS_CERTIFICATE_ID`, `APPLE_DEV_ACCOUNT`, `APP_PWD`, `TEAM_ID` | secrets (T15) | All set: signed refs get the macOS `enforce` mode. Only their presence is read, except `TEAM_ID`, which the macOS leg compares with the signatures (`COSMYX_MAC_TEAM_ID`, masked). |
-| `COSMYX_SIGN_ALL_REFS` | variable (T9) | `true`: every non-PR, non-MIXED ref counts as signed. |
+| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_TRUSTED_SIGNING_ENDPOINT`, `AZURE_CODE_SIGNING_NAME`, `AZURE_CERT_PROFILE_NAME` | secrets (T9) | All set: signed runs are checked in `enforce` mode. Only their presence is read. |
+| `BUILD_CERTIFICATE_BASE64`, `P12_PASSWORD`, `KEYCHAIN_PASSWORD`, `MACOS_CERTIFICATE_ID`, `APPLE_DEV_ACCOUNT`, `APP_PWD`, `TEAM_ID` | secrets (T15) | All set: every build but a fork pull request gets the macOS `enforce` mode. Only their presence is read, except `TEAM_ID`, which the macOS leg compares with the signatures (`COSMYX_MAC_TEAM_ID`, masked). |
 | `COSMYX_SIGN_EKU` | variable, optional | Pins our identity to the certificate profile's own EKU (`1.3.6.1.4.1.311.97.<n>...`), stable across renewals. Recommended. |
 | `COSMYX_SIGN_SUBJECT` | variable, optional | Pins the exact certificate subject. |
 

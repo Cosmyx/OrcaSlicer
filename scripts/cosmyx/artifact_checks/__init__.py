@@ -1,4 +1,4 @@
-"""Cosmyx artifact checks: inspect what a "Build all" run produced.
+"""Cosmyx artifact checks: inspect what a "Build all" or "Cosmyx dev build" run produced.
 
 The package reads the artifacts of a finished build (Windows, macOS and Linux),
 collects facts about every binary they ship and turns those facts into check

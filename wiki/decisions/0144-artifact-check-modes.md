@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. The Windows signing predicate and the `report` mode are revised by 0234
+(mode `unsigned-by-design`); `COSMYX_SIGN_ALL_REFS` is retired by 0235.
 
 ## Context
 

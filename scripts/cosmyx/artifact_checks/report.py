@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from .records import Record, read_jsonl
+from .signing_policy import BY_DESIGN_NOTICE, UNSIGNED_BY_DESIGN
 
 MAX_LISTED = 200
 
@@ -118,6 +119,8 @@ def markdown(records: list[Record], mode: str, strict: bool, run_url: str = "", 
     mac = f"; macOS signing mode: **{mac_mode}**" if mac_mode else ""
     lines.append(f"Windows signing mode: **{mode}**{mac}; strict: **{'yes' if strict else 'no'}**."
                  + (f" Build run: {run_url}" if run_url else ""))
+    if mode == UNSIGNED_BY_DESIGN:
+        lines += ["", f"**Skipped:** {BY_DESIGN_NOTICE}. The other Windows checks still apply."]
     lines += ["", "| OS | Check | Pass | Fail | Warn | Skip |", "|----|-------|------|------|------|------|"]
     counts: dict[tuple[str, str], Counter] = defaultdict(Counter)
     for record in records:
