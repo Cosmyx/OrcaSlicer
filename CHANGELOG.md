@@ -111,5 +111,5 @@ here; see the upstream release notes.
   `v<version>`, then builds that branch, which signs Windows and macOS.
   "Publish to draft release" puts those notes in the draft and accepts the
   annotated tag. `just release-plan` is a local dry run. Only the logins in
-  `RELEASE_PUBLISHER` may make a release. Pull request: pending. Decision:
-  0236.
+  `RELEASE_PUBLISHER` may make a release. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/136. Decision: 0236.
