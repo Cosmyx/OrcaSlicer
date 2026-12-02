@@ -1,11 +1,13 @@
 # Artifact checks
 
-After every "Build all" run, the workflow `cosmyx-artifact-checks.yml` downloads
+After every "Build all" and every "Cosmyx dev build" run, the workflow
+`cosmyx-artifact-checks.yml` downloads
 what the build produced and checks it on the OS it is meant for: signatures,
 installer payload, architectures, ELF files, a smoke run and a slice on Linux,
 the build tag in the names, the shipped translations and models. The result is
 a JUnit report, a Markdown summary on the run page, and the commit status
-`cosmyx/artifact-checks` on the built commit. Decisions 0140 to 0149.
+`cosmyx/artifact-checks` on the built commit. Decisions 0140 to 0149, 0234
+and 0235.
 
 ## How it runs
 
@@ -84,13 +86,26 @@ A check whose sources are not merged yet (T5, T6, T8) is skipped and says so.
 ## Modes
 
 The Windows signature rules follow the signing predicate of the build
-(decisions 0098, 0144):
+(decisions 0144, 0232, 0234). Azure Artifact Signing counts every signature
+against a monthly quota, so only "Build all" runs that are not pull requests
+and not MIXED are signed, on any branch:
 
 | Mode | When | Signatures |
 |------|------|------------|
-| `enforce` | DEV or `release/*` (or `COSMYX_SIGN_ALL_REFS`), not a pull request, not MIXED, and the six Azure secrets set | Every rule is a failure when broken. |
-| `not-configured` | Same refs, but the secrets are not all set | Reported with a notice; a failure in strict mode. |
-| `report` | Pull requests, MIXED, other refs | Reported with the count of unsigned files. |
+| `enforce` | A "Build all" run, not a pull request, not MIXED, any branch, and the six Azure secrets set | Every rule is a failure when broken. |
+| `not-configured` | Same runs, but the secrets are not all set | Reported with a notice; a failure in strict mode. |
+| `unsigned-by-design` | A "Cosmyx dev build" run, a pull request, MIXED | Every signature record is an explicit skip, "Windows unsigned by design (dev build / pull request / MIXED, decision 0232)", also printed at the top of the summary. Never a pass, never a failure in strict mode. |
+| `report` | A run of the upstream repository (the workflow never runs there) | Reported with the count of unsigned files. |
+
+The mode is read from the build run itself (its workflow name, event and
+branch), so a dev build and a "Build all" run of the same commit get their own
+mode.
+
+A "Cosmyx dev build" run is found by the same artifact names: the Windows and
+Linux packages come from the same reusable build, and its macOS DMGs are the
+per-arch `<product>_Mac_<arch>_<ver>` the dev build uploads. The required set
+does not apply to it (it is a pull request or a dispatched build of an
+integration branch), so that check is skipped by design.
 
 Everything else is enforced in every mode. Strict mode (`strict` input of the
 dispatch) also fails every skipped check, except skips by design (a binary
@@ -120,8 +135,7 @@ Repository settings the checks read (Settings, Secrets and variables, Actions):
 
 | Setting | Kind | Effect |
 |---------|------|--------|
-| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_TRUSTED_SIGNING_ENDPOINT`, `AZURE_CODE_SIGNING_NAME`, `AZURE_CERT_PROFILE_NAME` | secrets (T9) | All set: signed refs are checked in `enforce` mode. Only their presence is read. |
-| `COSMYX_SIGN_ALL_REFS` | variable (T9) | `true`: every non-PR, non-MIXED ref counts as signed. |
+| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_TRUSTED_SIGNING_ENDPOINT`, `AZURE_CODE_SIGNING_NAME`, `AZURE_CERT_PROFILE_NAME` | secrets (T9) | All set: signed runs are checked in `enforce` mode. Only their presence is read. |
 | `COSMYX_SIGN_EKU` | variable, optional | Pins our identity to the certificate profile's own EKU (`1.3.6.1.4.1.311.97.<n>...`), stable across renewals. Recommended. |
 | `COSMYX_SIGN_SUBJECT` | variable, optional | Pins the exact certificate subject. |
 

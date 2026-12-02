@@ -30,7 +30,7 @@ from artifact_checks import content, inventory, linux, macos, policy_windows, re
 from artifact_checks.records import Record, build_manifest, sha256sums, write_jsonl  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SIGN_VARIABLES = ("COSMYX_SIGN_ALL_REFS", "COSMYX_SIGN_SUBJECT", "COSMYX_SIGN_EKU")
+SIGN_VARIABLES = ("COSMYX_SIGN_SUBJECT", "COSMYX_SIGN_EKU")
 RUNNERS = {"windows": "windows-latest", "macos": "macos-15", "linux": "ubuntu-24.04"}
 SUBJECT_PATHS = ("version.inc", "src/slic3r/GUI/Cosmyx/logic/CosmyxVersion.hpp", "localization/cosmyx",
                  "resources/cosmyx")
@@ -68,7 +68,8 @@ def resolve(run: dict, artifacts: list[dict], variables: dict, secrets: dict, st
         "head_repo": (run.get("head_repository") or {}).get("full_name", ""),
         "event": run.get("event", ""),
         "conclusion": conclusion or "",
-        "mode": signing_policy.mode_for_run(run, variables, secrets),
+        "mode": signing_policy.mode_for_run(run, secrets),
+        "workflow": signing_policy.workflow_of(run),
         "exec_ok": "true" if signing_policy.exec_ok(run) else "false",
         "strict": "true" if strict else "false",
         "run_url": run.get("html_url", ""),
@@ -158,6 +159,8 @@ def cmd_windows(args, run=subprocess.run) -> int:
     allow, records = load_allowlist("windows")
     if args.mode == signing_policy.NOT_CONFIGURED and os.environ.get("GITHUB_ACTIONS") == "true":
         print(f"::notice::{signing_policy.NOTICE}")
+    if args.mode == signing_policy.UNSIGNED_BY_DESIGN and os.environ.get("GITHUB_ACTIONS") == "true":
+        print(f"::notice::{signing_policy.BY_DESIGN_NOTICE}")
     collected = policy_windows.collect(artifacts_dir, artifacts, work, expectations, dict(os.environ), run,
                                        install=not args.no_install)
     records += collected.records
@@ -332,7 +335,7 @@ def parser() -> argparse.ArgumentParser:
         for option in ("--tools", "--subject", "--artifacts", "--out"):
             p.add_argument(option, required=True)
         p.add_argument("--mode", default=signing_policy.REPORT,
-                       choices=(signing_policy.ENFORCE, signing_policy.NOT_CONFIGURED, signing_policy.REPORT))
+                       choices=signing_policy.MODES)
         p.add_argument("--strict", default="false")
         p.add_argument("--exec-ok", default="false")
         p.add_argument("--work", default="")
