@@ -87,14 +87,15 @@ A check whose sources are not merged yet (T5, T6, T8) is skipped and says so.
 
 The Windows signature rules follow the signing predicate of the build
 (decisions 0144, 0232, 0234). Azure Artifact Signing counts every signature
-against a monthly quota, so only "Build all" runs that are not pull requests
-and not MIXED are signed, on any branch:
+against a monthly quota, so only release builds are signed: "Build all" runs
+on a `release/*` branch or a `v*` tag (what "Cosmyx build" in RELEASE mode
+starts, decision 0236), never a pull request:
 
 | Mode | When | Signatures |
 |------|------|------------|
-| `enforce` | A "Build all" run, not a pull request, not MIXED, any branch, and the six Azure secrets set | Every rule is a failure when broken. |
+| `enforce` | A "Build all" run on a `release/*` branch or a `v*` tag, not a pull request, and the six Azure secrets set | Every rule is a failure when broken. |
 | `not-configured` | Same runs, but the secrets are not all set | Reported with a notice; a failure in strict mode. |
-| `unsigned-by-design` | A "Cosmyx dev build" run, a pull request, MIXED | Every signature record is an explicit skip, "Windows unsigned by design (dev build / pull request / MIXED, decision 0232)", also printed at the top of the summary. Never a pass, never a failure in strict mode. |
+| `unsigned-by-design` | Any other build: "Build all" on DEV, `integration/*`, MIXED or a feature branch, a "Cosmyx dev build" run, a pull request | Every signature record is an explicit skip, "Windows unsigned by design (not a release build, decision 0232)", also printed at the top of the summary. Never a pass, never a failure in strict mode. |
 | `report` | A run of the upstream repository (the workflow never runs there) | Reported with the count of unsigned files. |
 
 The mode is read from the build run itself (its workflow name, event and

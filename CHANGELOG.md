@@ -77,9 +77,11 @@ here; see the upstream release notes.
   and installer payload, macOS architectures and arm64 signatures, Linux ELF
   files with a smoke run and a slice, plus the build tag in the names and the
   shipped translations and models. Posts the commit status
-  `cosmyx/artifact-checks`; Windows signatures are enforced on every signed
-  "Build all" run, and shown as an explicit "unsigned by design" skip on dev
-  builds, pull requests and MIXED (see `wiki/cosmyx/artifact-checks.md`).
+  `cosmyx/artifact-checks`; Windows signatures are enforced on release builds
+  ("Build all" on a `release/*` branch or a `v*` tag), and shown as an
+  explicit "unsigned by design" skip on every other build (see
+  `wiki/cosmyx/artifact-checks.md`). macOS signatures are checked on every
+  build.
   **Removed:** the `COSMYX_SIGN_ALL_REFS` variable is no longer read. File names and tool output from a build
   cannot forge the summary or break junit.xml, and a damaged package or
   undecodable output is a failed check, not a crashed job. Artifacts named

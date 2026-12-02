@@ -94,7 +94,7 @@ class CliTests(unittest.TestCase):
         return code, out.getvalue()
 
     def test_resolve(self) -> None:
-        run = {"conclusion": "success", "event": "workflow_dispatch", "head_branch": "DEV", "head_sha": SHA,
+        run = {"conclusion": "success", "event": "workflow_dispatch", "head_branch": "release/2.5.2.8_20261202", "head_sha": SHA,
                "html_url": "https://example.invalid/run", "repository": {"full_name": "Cosmyx/OrcaSlicer"},
                "head_repository": {"full_name": "Cosmyx/OrcaSlicer"}, "name": "Build all"}
         names = [f"OrcaSlicer_Windows_{TAG}_x64_portable", f"OrcaSlicer_Mac_bundle_arm64_{SHA}",
