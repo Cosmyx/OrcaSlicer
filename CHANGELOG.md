@@ -113,6 +113,27 @@ here; see the upstream release notes.
   Decisions: 0124, 0125.
 
 <!-- cosmyx-slot: T11c -->
+- **Breaking:** every Orca teal role changes colour. CosmoSlice now follows
+  the Cosmyx charter, one colour per role, validated by the user on
+  2026-11-30: selection, focus, tabs, toggles, links and OK buttons are blue;
+  violet only marks progress, loading, the current step and the brand mark;
+  checked boxes and finished flows are green; modified values are the
+  attention yellow; errors are the charter red; decorative icon accents and
+  hover borders are grey; the dark greys follow the charter ramp. The lavender
+  and `#382D43` targets are gone. Colour mappings may now be scoped to files
+  and to a line pattern (colours.json schema 2; schema 1 tables are still
+  read), the tuple rows are counted after the hand-written rows, and the build
+  fails if a dark-map key appears twice. Every mapping is validated, including
+  the rows that read a site's role beyond the charter decisions.
+  The default filament colour is the dark grey `#242323` instead of the teal,
+  any teal left fails the build unless allow-listed, URL fragments and
+  numeric character references are never taken for colours, and on an older
+  upstream base (tolerant mode, decision 0122) literal rows whose file or text
+  that tree lacks are skipped with a warning. Everything is applied at build
+  time, with no upstream edit. Recipes
+  `just brand-colour-candidates` and `brand-colour-literals`. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/102. Decisions: 0127, 0128,
+  0129, 0130, 0230.
 
 <!-- cosmyx-slot: T11d -->
 

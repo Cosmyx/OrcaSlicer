@@ -157,8 +157,13 @@ class G6TablesTest(TreeCase):
         self.assertTrue(any("canonical" in f.message for f in self.findings(guard="G6")))
 
     def test_colours_schema(self) -> None:
-        self.write_json(branding.COLOURS_FILE, dict(COLOURS, schema=2))
-        self.assertTrue(any("schema" in f.message for f in self.findings(guard="G6")))
+        # Schema 2 adds scoped mapping rows (decision 0230); 1 is still read.
+        for schema in (1, 2):
+            self.write_json(branding.COLOURS_FILE, dict(COLOURS, schema=schema))
+            self.assertFalse(any("schema" in f.message for f in self.findings(guard="G6")), schema)
+        for schema in (3, "2", None):
+            self.write_json(branding.COLOURS_FILE, dict(COLOURS, schema=schema))
+            self.assertTrue(any("schema" in f.message for f in self.findings(guard="G6")), schema)
 
     def test_unreadable_tables(self) -> None:
         write(self.root, branding.COLOURS_FILE, "{not json")

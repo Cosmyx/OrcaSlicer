@@ -266,8 +266,10 @@ def g6_tables(ctx, phase: str) -> list[Finding]:
     ]
     unreadable = {name for name, _ in ctx.table_problems}
     if ctx.colours is not None and COLOURS_FILE not in unreadable:
-        if ctx.colours.get("schema") != 1:
-            findings.append(Finding("G6", "error", COLOURS_FILE, "schema must be 1"))
+        # Schema 2 (decision 0230) adds scoped mapping rows; a schema 1 table
+        # is still read as it is.
+        if ctx.colours.get("schema") not in (1, 2):
+            findings.append(Finding("G6", "error", COLOURS_FILE, "schema must be 1 or 2"))
         findings += [Finding("G6", "error", COLOURS_FILE, problem) for problem in allow_residue_problems(ctx)]
     for name, problem in ctx.table_problems:
         findings.append(Finding("G6", "error", name, problem))
