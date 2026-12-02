@@ -69,15 +69,16 @@ here; see the upstream release notes.
 ### CI-release
 
 <!-- cosmyx-slot: T9 -->
-- Sign the Windows build of every "Build all" run that is not a pull request
-  and not MIXED, on any branch, with Azure Artifact Signing: the app, the
-  installer's payload, the uninstaller and the installer are signed and
-  timestamped, then checked; a signed build that wrote no installer
-  (`OrcaSlicer_` or `CosmoSlice_` prefix) fails. The Cosmyx dev build, pull
-  requests and MIXED stay unsigned to fit the monthly signing quota (about 80
-  signatures per run). Uses the repository's existing `AZURE_*` signing
-  secrets and is off without them. **Migration:** the OIDC subject is now
-  per workflow: add the Entra federated credential
+- Sign the Windows build of release builds ("Build all" on a `release/*`
+  branch or a `v*` tag, as "Cosmyx build" in RELEASE mode starts it) with
+  Azure Artifact Signing: the app, the installer's payload, the uninstaller
+  and the installer are signed and timestamped, then checked; a signed build
+  that wrote no installer (`OrcaSlicer_` or `CosmoSlice_` prefix) fails. Every
+  other build (DEV, MIXED, feature branches, the Cosmyx dev build, pull
+  requests) stays unsigned by design to fit the monthly signing quota (about
+  190 signatures per release build). Uses the repository's existing `AZURE_*`
+  signing secrets and is off without them. **Migration:** the OIDC subject is
+  now per workflow: add the Entra federated credential
   `repository_owner_id:94719957:repository_id:677761253:workflow:Build all`,
   see `wiki/cosmyx/windows-signing.md`. **Removed:** `COSMYX_SIGN_ALL_REFS`.
   Pull request: https://github.com/Cosmyx/OrcaSlicer/pull/96. Decisions: 0090,

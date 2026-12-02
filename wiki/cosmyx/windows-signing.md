@@ -28,15 +28,17 @@ The build steps, in order:
    prefix (`OrcaSlicer_` or `CosmoSlice_Windows_Installer_*.exe`); a signed
    build without one fails, except on self-hosted runners, which build none.
 
-Builds that are signed: every "Build all" run of this repository that is
-not a pull request and not MIXED, on any branch (DEV, `release/*`,
-`integration/*`, any dispatched or pushed branch), when the `AZURE_*` signing
-secrets are set (decisions 0098, 0232). Not signed, on purpose, to stay
-within the signing quota: the Cosmyx dev build (`cosmyx-dev-build.yml`), pull
-requests and MIXED. The artifact checks show those as an explicit skip,
-"Windows unsigned by design (dev build / pull request / MIXED, decision
-0232)", and still run every other Windows check. `build_all` does not run on
-DEV pushes; start it by hand with `just build-all DEV`.
+Builds that are signed: only release builds, that is a "Build all" run of
+this repository on a `release/*` branch or a `v*` tag, never a pull request,
+when the `AZURE_*` signing secrets are set (decisions 0098, 0232). Those are
+the runs "Cosmyx build" starts in RELEASE mode (decision 0236, see
+`wiki/cosmyx/release.md`). Every other build is unsigned by design, to stay
+within the signing quota: "Build all" on DEV, `integration/*`, MIXED or any
+feature branch (what "Cosmyx build" starts in DEV mode), the Cosmyx dev build
+(`cosmyx-dev-build.yml`) and pull requests. The artifact checks show those as
+an explicit skip, "Windows unsigned by design (not a release build, decision
+0232)", and still run every other Windows check. macOS is signed on every
+build (decision 0233).
 
 ## Signing quota
 
@@ -52,14 +54,12 @@ their publisher are left alone. One Windows leg signs:
 | Uninstaller and installer | 2 | Signed by the installer build. |
 | **One leg** | **about 95** | |
 
-A "Build all" run builds Windows x64 and arm64, so **one signed run costs
-about 190 signatures**. In the 30 days to 2026-12-02 there were 31 "Build all"
-runs that would now be signed (dispatches outside MIXED; the scheduled DEV
-runs build no Windows package), which is **about 5,900 signatures, above the
-5000 quota**. Runs that fail before the signing step cost nothing. To stay
-under it: dispatch fewer full builds (the dev build is unsigned and usually
-enough to test a branch), or cut the per-run count, for example by caching
-the signed NSIS plugins (-64 per run). The count printed by "Cosmyx sign
+A "Build all" run builds Windows x64 and arm64, so **one release build costs
+about 190 signatures**. Only release builds sign, so the quota (5000) allows
+about 26 release builds a month, far more than are made; a release that is
+rebuilt (a failed run dispatched again) costs another 190. Runs that fail
+before the signing step cost nothing. Caching the signed NSIS plugins would
+cut 64 per run if releases ever become frequent. The count printed by "Cosmyx sign
 Windows binaries" (`N of M files to sign`) is the exact figure of a run.
 
 ## What to set in GitHub
@@ -100,7 +100,7 @@ OIDC subject template is set to the claims `repository_owner_id`,
 runs it, not the branch (decision 0098). For a reusable workflow such as
 `build_orca.yml`, `workflow` is the name of the calling workflow: "Build all".
 Only "Build all" signs Windows (decision 0232), so one credential covers every
-signed branch, and none is needed per branch.
+release branch and tag, and none is needed per release.
 
 1. In Entra ID, open the application whose client ID is `AZURE_CLIENT_ID`,
    then Certificates & secrets, Federated credentials, Add credential,
