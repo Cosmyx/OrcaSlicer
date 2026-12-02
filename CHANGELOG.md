@@ -113,3 +113,13 @@ here; see the upstream release notes.
   the macOS signing action is in the tree and the run has the secrets (not
   for pull requests from forks). `build_all.yml` stays the release validation build. Pull request:
   https://github.com/Cosmyx/OrcaSlicer/pull/119. Decisions: 0218.
+
+<!-- cosmyx-slot: T35 -->
+- macOS jobs of "Build all" and "Cosmyx dev build" can run on a self-hosted
+  Apple Silicon Mac: set the repository variable `COSMYX_MACOS_RUNNER` to
+  `cosmyx-macos-arm64` to use it, delete it to go back to GitHub-hosted
+  runners. Pull requests from forks always stay on hosted runners. On the Mac,
+  `brew install` and the signing action's pf rule are skipped, and a job hook
+  removes the signing keychains and disk images a cancelled job leaves. The
+  runner is installed by hand, isolated in its own account and volume, as
+  `wiki/cosmyx/mac-runner.md` describes. Pull request: pending. Decisions: 0231.
