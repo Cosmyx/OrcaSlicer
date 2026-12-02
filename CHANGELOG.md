@@ -136,6 +136,22 @@ here; see the upstream release notes.
   0129, 0130, 0230.
 
 <!-- cosmyx-slot: T11d -->
+- Propose charter-coloured versions of the teal SVG icons for review: `just
+  brand-candidates` recolours them with the validated colour mappings,
+  resolved per icon so each takes its role's colour (blue for pictograms
+  and for selected, active and hover states, green for checks and success,
+  violet for loading, steps, logos and illustrations), into `build/cosmyx/`, `just brand-review`
+  shows them before and after on the light and dark backgrounds, and `just
+  brand-accept` moves the approved ones into the overlay as rows to
+  validate. All 524 teal SVG icons are in the overlay in the charter
+  colours. The small pictograms are in the charter blue, which the user
+  chose over grey (too faint); they and the other 107 blue, green, violet
+  and yellow icons are validated. The 22 logos and illustrations (printer,
+  AMS, nozzle and spool pictures, the Orca whale pictures) are in the brand
+  violet and validated too; only the filament-colour placeholder, which
+  stays grey, waits for review. On an older upstream base (tolerant
+  mode, decision 0122) the icons that tree lacks are left out. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/110. Decisions: 0131, 0230.
 
 <!-- cosmyx-slot: T11e -->
 - Name the application CosmoSlice in every build: window titles, About,

@@ -8,11 +8,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "99c98c0c613854c4b2d928822a890f2eb8c387b37b6365c08506e696cd9ba1f2",
-      "override_sha256": null
+      "override_sha256": "86c10df7e6fc818a0c5d22b7af9f9c830dd2d2669cb32394a8e8dada3494a012"
     },
     {
       "path": "resources/images/add_filament.svg",
@@ -20,11 +20,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "47885187dbea2aded146075bff5845b2a328eaf1021225928c9e4d80a6477fbe",
-      "override_sha256": null
+      "override_sha256": "2e91fa2bcc487450528e77ad4aeda9a4acb065adb598643d112c2af4e6b0a82c"
     },
     {
       "path": "resources/images/add_text_modifier.svg",
@@ -32,11 +32,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "3bafdaf038139ebc116fc430e68e9d312f4147ed7d2019332d8edbf987623860",
-      "override_sha256": null
+      "override_sha256": "ecb350f52279771a858957b1381fe1ee2e24cb6738e253d2a6f116662505d430"
     },
     {
       "path": "resources/images/add_text_negative.svg",
@@ -44,11 +44,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "730ac0e1c75a44d1e0952b2ccb563fbb3b9fda474fb7d0cdab188a54bf4bf1da",
-      "override_sha256": null
+      "override_sha256": "b0e319a2cba4c6a7303afa680451187975a8415bafeecbb422405144246304e6"
     },
     {
       "path": "resources/images/add_text_part.svg",
@@ -56,11 +56,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "6633bc596664ea1b51d951128a097fac88fd7b6f72f99598fcb0dc393c99967f",
-      "override_sha256": null
+      "override_sha256": "e8a00f64fd958fb4b66098a6e10c47c252603e48d7e9c09b7e57e729d70e62c6"
     },
     {
       "path": "resources/images/advanced.svg",
@@ -68,11 +68,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "e81e9e7232df8c8a9db963430e271eb75177d9c14689e5cb8298d55d56365eb5",
-      "override_sha256": null
+      "override_sha256": "1d91d8b3e377cbaabdecbc2c4e47e3334877a897a8b393510daa347576e35ed5"
     },
     {
       "path": "resources/images/align_horizontal_center.svg",
@@ -80,11 +80,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "f635dcde8c8c9451f96163b7c7c636d592ee5bca1c22850a57d8526bf6c81665",
-      "override_sha256": null
+      "override_sha256": "7c2978534f68f5e64aca900931b5fef0b2a9f4846bf7db312a850279d38d0224"
     },
     {
       "path": "resources/images/align_horizontal_left.svg",
@@ -92,11 +92,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "047f7b485bda8a6218386fdd612c422248b9079680f2683d203d7fbcbf69b19b",
-      "override_sha256": null
+      "override_sha256": "7f019f99a60dc23d634fdf7240fd7faa194eb50b94df352cea259f7c05674c06"
     },
     {
       "path": "resources/images/align_horizontal_right.svg",
@@ -104,11 +104,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "94ddb88b4a0536665c4639397ab5dad9f7f4c487efda9b769722d1f41a02b98f",
-      "override_sha256": null
+      "override_sha256": "454d9349c10802863594e06042938d872456a09a4a30bb2e70e82a037be0d812"
     },
     {
       "path": "resources/images/align_vertical_bottom.svg",
@@ -116,11 +116,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "e15d6bcf7fe73097de45b86c6ee359bb623f87e2a01bad16bb5b2d060418ac3e",
-      "override_sha256": null
+      "override_sha256": "d97b8f9a931e8b68ef7f507237790b7fd5ba5bcc1b573bcda0098eaaed52c5b3"
     },
     {
       "path": "resources/images/align_vertical_center.svg",
@@ -128,11 +128,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c5eb62ceadb8d6413110d33ef8c596ae4aacbb7d20bf9bc9f5180de3a598b38b",
-      "override_sha256": null
+      "override_sha256": "2bce950c6888a0f198e618df7c134fed438dbbff9fad230113f7365d0e5096c3"
     },
     {
       "path": "resources/images/align_vertical_top.svg",
@@ -140,11 +140,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c4864faa6c41a491e5bdae184d2113929aafb97e5d32680ed98b84c169319772",
-      "override_sha256": null
+      "override_sha256": "89eb5b4e38a04b50db4561c5166a61c5b038ac0dfaed47133a30e0b8f8136452"
     },
     {
       "path": "resources/images/align_x_center.svg",
@@ -152,11 +152,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "46a20bca78102121fa8ed1a7db129a2f4212051a7f6f2dccc9030f9f151f7dfd",
-      "override_sha256": null
+      "override_sha256": "0096b89d522fda12b30ecd625fd032b55463980bf4b5be7ccf0f739668a0ab60"
     },
     {
       "path": "resources/images/align_x_center_dark.svg",
@@ -164,11 +164,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "87b6a1f38726da153b3450b6ade8735cbf1b4a8056ab28f251c12a9a7d8971bc",
-      "override_sha256": null
+      "override_sha256": "5f5b57bad41af5057ab71c25745f50c3a4952bb5c9ea97f221ccd57a7d024c45"
     },
     {
       "path": "resources/images/align_x_max.svg",
@@ -176,11 +176,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "de62953979922da2533fab80ee4ae1301388a9b2165c6082de6ca78d66394aba",
-      "override_sha256": null
+      "override_sha256": "683ee5a83d2685373f425bf4720b74bddb0fe712e52e986ba6b5ffd2b2af0b21"
     },
     {
       "path": "resources/images/align_x_max_dark.svg",
@@ -188,11 +188,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "a45abf0cbac737ec4c25de99793a0d6f3312d4636801e96501a481787a356135",
-      "override_sha256": null
+      "override_sha256": "451a19afb1ab5a13a61f2b3fee7a5630e42f446593a93709dd8bdaf63ceed2a5"
     },
     {
       "path": "resources/images/align_x_min.svg",
@@ -200,11 +200,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "36407355bc9641baa7de5417a7c8af8ea7b5c5493af689bcb0a0ba99e800ce4b",
-      "override_sha256": null
+      "override_sha256": "97f5bf1181aaa3f83c4fe0b4f41bebf5655765ad14942f67634698d7357cf024"
     },
     {
       "path": "resources/images/align_x_min_dark.svg",
@@ -212,11 +212,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "f465ecbb13ae4ec26a8f60bed65e025b3c6fc8de5922bc5dbc4747f578fed575",
-      "override_sha256": null
+      "override_sha256": "23931b9280658753bf0c343f4bad8bf2b2457518bdb5ab9c55a5cebf3be9eb60"
     },
     {
       "path": "resources/images/align_y_center.svg",
@@ -224,11 +224,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c0e519c4906b86086a2acc0a47b3833557390543b48f8f9fc3186c48ff0cd3bb",
-      "override_sha256": null
+      "override_sha256": "0683151ed53380e8399849759c7cefc5af2432b9d3fa2ccd4843060389175e54"
     },
     {
       "path": "resources/images/align_y_center_dark.svg",
@@ -236,11 +236,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c38e18c6cb4ab6ed3b172a32107e1c5429fb2e69163d0a988aebaa86169b021e",
-      "override_sha256": null
+      "override_sha256": "4e12a61e78aa64ddaa931587d2c68c5c1da6e68af9ed027a4d3979b9bad8e56e"
     },
     {
       "path": "resources/images/align_y_max.svg",
@@ -248,11 +248,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "7d378838f1db844e2ac6d0237613fa6e6e20845c9d58a6f5e75b2a334234b620",
-      "override_sha256": null
+      "override_sha256": "f74633eb032c2df38d400b7339836dc093f62e84bc52e87a6eead206eaa38a16"
     },
     {
       "path": "resources/images/align_y_max_dark.svg",
@@ -260,11 +260,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "510d58ace188d13d685a5d8677dc63e5103ddfe4f50c533464b6d1053352e6ef",
-      "override_sha256": null
+      "override_sha256": "0639b7f988683f45031e466d2e26d01c5020fabe0a5c289b2ff972d29dd439bb"
     },
     {
       "path": "resources/images/align_y_min.svg",
@@ -272,11 +272,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "50427b505f1f070ccd9b7bffcd8faf36935f8279f59e183480f48826ae376926",
-      "override_sha256": null
+      "override_sha256": "806450033deb4add9ea728aba0561cd1f1463ea13b09e22020eee79717454e7a"
     },
     {
       "path": "resources/images/align_y_min_dark.svg",
@@ -284,11 +284,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "308d2aed232dc50b90fcc928945191f320f127069eb79b9c5bdc0ba8c35e322b",
-      "override_sha256": null
+      "override_sha256": "3d6991518bb304834ff92c5d10281f80c1b29b7007d7bf8976eead91239dbfae"
     },
     {
       "path": "resources/images/align_z_center.svg",
@@ -296,11 +296,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "a974202356661eb160d5ea697183ceb4af5859e3f2db7fa3890c1d5db661dd85",
-      "override_sha256": null
+      "override_sha256": "12990189fcbee8e7cd2786dbcc25052bc486269ed19c6cf2504012118f6d18c0"
     },
     {
       "path": "resources/images/align_z_center_dark.svg",
@@ -308,11 +308,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "bca82b38929b2263ad2a547c5972b8e014826362a62cfeca9543483c8c677ea3",
-      "override_sha256": null
+      "override_sha256": "b61f841ad158e8317958b6765035a62bad7d3e1d1cd121d0afe6d748c0ffce43"
     },
     {
       "path": "resources/images/align_z_max.svg",
@@ -320,11 +320,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "f3500069b33ef09a579b70d78a44afdac46f9448a049fe579b321c6066d3917c",
-      "override_sha256": null
+      "override_sha256": "7d61217f527bc3c51d835f734effedc616a671ddd9cf9b80232e746560e49994"
     },
     {
       "path": "resources/images/align_z_max_dark.svg",
@@ -332,11 +332,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "4a40bd48143242ec71b177a03d18b9e26dcea08d5086ee7001984486c12df028",
-      "override_sha256": null
+      "override_sha256": "4d315e036b6ddc13869ce0ff29284f7ff4188324e679a1de9ac7aaa8901c535d"
     },
     {
       "path": "resources/images/align_z_min.svg",
@@ -344,11 +344,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "6021caae198f481972ae80135177ebd97572cec0547ca0cf8727fdf09a4e47e8",
-      "override_sha256": null
+      "override_sha256": "21bc80644632dfad2c7e9136e407afa3ff5f4d3cdc94ad523a1294b0a917d5b7"
     },
     {
       "path": "resources/images/align_z_min_dark.svg",
@@ -356,11 +356,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "9f4cea35dc3cd01788c91efdbb5bb58c5f0e196e8c715c6014f948c611fe96c8",
-      "override_sha256": null
+      "override_sha256": "6bb740e6ba29bc23cec3da8340a779f4b6f556a87802edea18aea6469ce61fcc"
     },
     {
       "path": "resources/images/ams_1_tray.svg",
@@ -368,11 +368,11 @@
       "size": "44x44",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "a95ea8d165573f022f61084c8d49020ed2a4dc5cf8db61d465c33e2348562319",
-      "override_sha256": null
+      "override_sha256": "0dcbf96d65d0f51e65dea07dfcc889d85082bc7fd73bd7c13841b101519a0359"
     },
     {
       "path": "resources/images/ams_4_tray.svg",
@@ -380,11 +380,11 @@
       "size": "44x44",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "2446888340c2177fa93dc4b30472977b146e6cc4a58f10f84a685db122bd22ff",
-      "override_sha256": null
+      "override_sha256": "50207751778b4eff24d8aa2769e9704741f0dac64f8a552f36e816cffd04e5ae"
     },
     {
       "path": "resources/images/ams_fila_sync.svg",
@@ -392,11 +392,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "86d491b63a733206cbed18e9bf5515c93bdc2a05085e45f39731d07c4fbf5e88",
-      "override_sha256": null
+      "override_sha256": "06212b4b9a4a4d8fbf58aa59fbbdadc9d2be4a90336ba7391b7af9c26f4d6a17"
     },
     {
       "path": "resources/images/ams_humidity_2.svg",
@@ -404,11 +404,11 @@
       "size": "22x20",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "b58571f1dd7e9d28f9ac8d9b8a73fbfbb25bb7345dc4d688d2d4fbe3f50198d2",
-      "override_sha256": null
+      "override_sha256": "1033c2af396640eacd668ea8351dc64f22ea366725604cf785988934543b0e26"
     },
     {
       "path": "resources/images/ams_humidity_3.svg",
@@ -416,11 +416,11 @@
       "size": "22x20",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "de005eaa17168ee0cf625baa0b2e839268a25c4966299e3643a5d9ecd3866f61",
-      "override_sha256": null
+      "override_sha256": "8f98f32cd1a7a691834605b96a437905bfde995c6ac927a82247fd1a91de7060"
     },
     {
       "path": "resources/images/ams_humidity_4.svg",
@@ -428,11 +428,11 @@
       "size": "22x20",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "5629e6301a7c9bd2824977fce43d750572c18dd88a4249405009630ea8a23e10",
-      "override_sha256": null
+      "override_sha256": "d2f65570c56c20bd6cb2833b295803ab7ddaafcd0db853b85c86e1fba618c708"
     },
     {
       "path": "resources/images/ams_humidity_tips.svg",
@@ -440,11 +440,11 @@
       "size": "64x74",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "a1c3da69f1038ccbe7744d30623822c2bc1a0b072b2bccab39620f2e7d8f13fd",
-      "override_sha256": null
+      "override_sha256": "769cee321d134cbb21db594e7b4aea243691c34838edbdf4400f617d2fc1a9d3"
     },
     {
       "path": "resources/images/ams_setting_hover.svg",
@@ -452,11 +452,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "3cd41d37ea205807ec9e7c71d7298a0f0c7fe9f0ec3723492c5dc822883ec1ee",
-      "override_sha256": null
+      "override_sha256": "3a4119d3d110c06058aa044efab30b1dfe19798baf9e3a67e8e4cf4fa1c53f0d"
     },
     {
       "path": "resources/images/ams_setting_press.svg",
@@ -464,11 +464,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "960c7e492841d21349864d8a0e079006fc3f4b6aeed730abf5524839989993cd",
-      "override_sha256": null
+      "override_sha256": "28103594c9ff6b5ae7f026b0df41dc43fb9c4f0a1de5072b59c97a658c915ecb"
     },
     {
       "path": "resources/images/automatic_material_renewal.svg",
@@ -476,11 +476,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "b0790eb8a222cf86700474ef5d3a077ea31e2ef8d8dc2e32ab0a576af9ed8674",
-      "override_sha256": null
+      "override_sha256": "359ce58738073f9e3cae3e8cbe73d5afaf8d36a50e41133cf4b94015dc3dc99c"
     },
     {
       "path": "resources/images/auxiliary_cover.svg",
@@ -488,11 +488,11 @@
       "size": "45x40",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "64227591d6ddfd501953a8232514f21bc99c5310e9c766786641fb98ad4c437a",
-      "override_sha256": null
+      "override_sha256": "2fc164fdc94ec601026cd585f806d30d0adc0ab8fe9165020eb466195f2c6b70"
     },
     {
       "path": "resources/images/backup_tips_img.svg",
@@ -500,11 +500,11 @@
       "size": "95x92",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "bd958cfda24dbf54417fb7fc91f697e187b1f76660a70895799ab4d16496c9e9",
-      "override_sha256": null
+      "override_sha256": "b12a9a095bd89fbbf303094ab14f162e64eca18b3c3ef2bb875c1206fe041b22"
     },
     {
       "path": "resources/images/badge.svg",
@@ -512,11 +512,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c2401e7ef0851994130bcc20233bac3284e21a14bfe049592a3e7babd0f57388",
-      "override_sha256": null
+      "override_sha256": "9fc079f1a7c64635433c7f98494e0f8d80889408f0d96af005c250a6e4c5f7c2"
     },
     {
       "path": "resources/images/bind_machine.svg",
@@ -524,11 +524,11 @@
       "size": "34x14",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "0db8ad179ac9e9f1a659301d28a5ca83a20c5cf03cb9fc93a25eec2a6d670f83",
-      "override_sha256": null
+      "override_sha256": "6c1503b4e3c5cef02c7e822954eabe18772331be888f48a515536ffd87feb7a5"
     },
     {
       "path": "resources/images/block_notification_error.svg",
@@ -536,11 +536,11 @@
       "size": "32x32",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "832bdc991dc7d1f8a7f45a18f311ac8630a18709ce8b88f3c5fec5cf793c7939",
-      "override_sha256": null
+      "override_sha256": "4f434850755201441750728b8853ff0b5b111fc1d820c3b8bada81f372d1ac2f"
     },
     {
       "path": "resources/images/burn.svg",
@@ -548,11 +548,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "2e74f5e585ae1c79ead2c9694d466d563eefc606ced0aa5f946376db7e94dd51",
-      "override_sha256": null
+      "override_sha256": "050a4d68600c6d568e1b5731e1a0edd04a9a79fdae0dcabe93b28aaf4de78c6a"
     },
     {
       "path": "resources/images/cali_page_caption_help.svg",
@@ -560,11 +560,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "aa1af8ababfa5bf8c6c952dbe4f6c296af55da0da43adc215dd73a490ee452ac",
-      "override_sha256": null
+      "override_sha256": "af73a896534b35f506a690f40b41f4a9e8734d453a0b5a76edf6f1b557c13959"
     },
     {
       "path": "resources/images/cali_page_caption_help_hover.svg",
@@ -572,11 +572,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "aa1af8ababfa5bf8c6c952dbe4f6c296af55da0da43adc215dd73a490ee452ac",
-      "override_sha256": null
+      "override_sha256": "af73a896534b35f506a690f40b41f4a9e8734d453a0b5a76edf6f1b557c13959"
     },
     {
       "path": "resources/images/camera_setting_hover.svg",
@@ -584,11 +584,11 @@
       "size": "20x20",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "0142ece82e7c7c295ee31804ce6205eda3e5f0a0410049786b803376b34318dc",
-      "override_sha256": null
+      "override_sha256": "9e26106fe4e3af144d365de29b58d32c5ec4bc1d57ffe111cf4d5297bbb3660f"
     },
     {
       "path": "resources/images/canvas_menu_hover.svg",
@@ -596,11 +596,11 @@
       "size": "36x36",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "063ead5088218b3dabae4de78a70fd3cd532bd19bf6c3a941e70fab245e505c8",
-      "override_sha256": null
+      "override_sha256": "f4eeb5b38f559065c6d858835d03da5e2416f17f0a7f854b8d6fac9be1ae22ed"
     },
     {
       "path": "resources/images/canvas_section_active.svg",
@@ -608,11 +608,11 @@
       "size": "36x36",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "c81c06d0e1947654b19a58d3f0002ba8d0a215e5c42ba18e5d6e768fffa2c328",
-      "override_sha256": null
+      "override_sha256": "5f1fb4ae2e1b21d527378edd12e66008006f44bf54c30c336d7a478e93d37006"
     },
     {
       "path": "resources/images/canvas_section_active_dark.svg",
@@ -620,11 +620,11 @@
       "size": "36x36",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "b123dd98992e23bc03511720d0aae11139ca865a3c02b4a81c24011e2e8c3370",
-      "override_sha256": null
+      "override_sha256": "9ffa0a66ec25771fd124a231ce66356cbfba0268ca1dd6e01dbe7f2e8ce97d2a"
     },
     {
       "path": "resources/images/canvas_section_active_dark_hover.svg",
@@ -632,11 +632,11 @@
       "size": "36x36",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "f2bf264464da4751827e6b8542c210e596b0c6f42a691799022c2eddfe4d3c95",
-      "override_sha256": null
+      "override_sha256": "760094be1eca2446fe435d989fda04dbdcdac2bea335f000a52231219991d7fa"
     },
     {
       "path": "resources/images/canvas_section_active_hover.svg",
@@ -644,11 +644,11 @@
       "size": "36x36",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "0f70f797b250143cbd7b5cdf7e9a193eceac090102273340ac06826227c90fa5",
-      "override_sha256": null
+      "override_sha256": "760094be1eca2446fe435d989fda04dbdcdac2bea335f000a52231219991d7fa"
     },
     {
       "path": "resources/images/canvas_section_hover.svg",
@@ -656,11 +656,11 @@
       "size": "36x36",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "891f25383885e5aa17ae3f690c2d0970861af7690e18da4a643274b8b99cdd29",
-      "override_sha256": null
+      "override_sha256": "f8cf9a74279c0fa34010eb441426188f3ed27bdcd626e2ea7d81392084912a45"
     },
     {
       "path": "resources/images/canvas_zoom_hover.svg",
@@ -668,11 +668,11 @@
       "size": "36x36",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "64507ebbf5b52163d8c95966ec1c3f2dee8badc2e6c8f289267495ababafd91d",
-      "override_sha256": null
+      "override_sha256": "224e57918d132f911d2aafbc1da81340b3896054524319167ab905f8e8faacea"
     },
     {
       "path": "resources/images/capsule_tag_on.svg",
@@ -680,11 +680,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "7da557f963703ff2905e81befea402d29d2f194fb07a6c7456a72321c8d1ad21",
-      "override_sha256": null
+      "override_sha256": "354519d095c5f279cd50c75a0de318a84d9952fbedf1464c0216610ec548b1f6"
     },
     {
       "path": "resources/images/check_half.svg",
@@ -692,11 +692,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "cf72da4eb5bc5444e78e3eb6605068c9f08d1e150b25f7866f1b3446c95a2c70",
-      "override_sha256": null
+      "override_sha256": "a4fb2c9dc28fa076a55d7e0d6d9d9b09d45b0eb4464bccbc86c0ff8cfb61b8d7"
     },
     {
       "path": "resources/images/check_half_focused.svg",
@@ -704,11 +704,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "0184e23f0ed6b9f0055b1e21dc9a53e9b02fcd4fe26a7222448cd14034b5faef",
-      "override_sha256": null
+      "override_sha256": "3ff95334d96dcba82514bd3f72d5758110a1e2d612149d8cbfeccd69594dbeec"
     },
     {
       "path": "resources/images/check_off_focused.svg",
@@ -716,11 +716,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "4d66ffa4025875fb7b8bc6582f297a625e3dd1179cb887a789eaccd9ebed96fc",
-      "override_sha256": null
+      "override_sha256": "7907f2dc56abc5d0d7fd771c53747dc8458895b3bd95c3436fd523577e6bc27f"
     },
     {
       "path": "resources/images/check_on.svg",
@@ -728,11 +728,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "c5f2abfc807328cecc50a865c4c05ff85a9b8c200a391320bd0d7bc4e3c95ea2",
-      "override_sha256": null
+      "override_sha256": "2458130c80a401982c7b23735bb4da24be63df5bed03b7f606ddc57ecb9eb0e5"
     },
     {
       "path": "resources/images/check_on_focused.svg",
@@ -740,11 +740,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "f4d420024a13e15921cd6012ead1c4cd5851b4f813aea7ff5df8c13a30d79e40",
-      "override_sha256": null
+      "override_sha256": "744d654a7dfd944aa1aed06fa8344f00481ae34d53290922f4ce19156a33a00b"
     },
     {
       "path": "resources/images/cog.svg",
@@ -752,11 +752,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "1119ca8f5ea185f49cf84cd31915f6b11add6c485f28c2649f27d72eefe09ade",
-      "override_sha256": null
+      "override_sha256": "15245ac7ea272d61e6539285265b7ebc0b8cf2e855ae222d380b5812defced8e"
     },
     {
       "path": "resources/images/collapse.svg",
@@ -764,11 +764,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "dd2302411253dee159ecd3f5ca5aa0e7628dab5b9d8e29fafcfab21a85c4a4a8",
-      "override_sha256": null
+      "override_sha256": "5e14d45ef09de4a22387e9f260ee2928398d05a03bfe0325f0fb05bee943e008"
     },
     {
       "path": "resources/images/color_palette.svg",
@@ -776,11 +776,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c83321efd6f431dbd3c81c0aa1e346fbd3be89eb37c243599a637e4ed81a7a47",
-      "override_sha256": null
+      "override_sha256": "8514a0e5fc0cf7d3b28bad1791c645e97f716e83a3eae99adc590595934c5007"
     },
     {
       "path": "resources/images/compare.svg",
@@ -788,11 +788,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "2f56632fb090133680d09796362b75b2f12afe43e3e87e8f098de50d436b3a31",
-      "override_sha256": null
+      "override_sha256": "420908482535bab3ca022858dde76b499df5a24cfcf942f82c0af71772e3156d"
     },
     {
       "path": "resources/images/completed.svg",
@@ -800,11 +800,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "f77baa9a6d4b02b6f8d1cf334068f6cbaa988be6823f43cb3a154ca21903428e",
-      "override_sha256": null
+      "override_sha256": "07da832f933c49c2e1921b64d3e839fa818ed930212f528fa140041112606802"
     },
     {
       "path": "resources/images/completed_2.svg",
@@ -812,11 +812,11 @@
       "size": "20x20",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "50b1792be951b524ec70e6db18bba740484d677a6ef61e958f8ecf29a533403a",
-      "override_sha256": null
+      "override_sha256": "f05306041f9e8bbcac19e3c547e7158ae05463fe45694ff8982601fb955f6b05"
     },
     {
       "path": "resources/images/copy_menu.svg",
@@ -824,11 +824,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "42d8f4e10bf0aedf5142150235a86ae26f27f635cc7e326629a65aa917e62470",
-      "override_sha256": null
+      "override_sha256": "9a599dbb9ea67c59db22506db081d74a2273657de0321f1419b30e7c754250de"
     },
     {
       "path": "resources/images/copy_menu_dark.svg",
@@ -836,11 +836,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "9e2292d350ee92ac2f310169e93d37541cbe488aeb8618c2d15d887570b951b8",
-      "override_sha256": null
+      "override_sha256": "2a3a159121a161ca5baa4cdbcf27e358d4c4082ab5d4417c3170cc19da67e22e"
     },
     {
       "path": "resources/images/create_success.svg",
@@ -848,11 +848,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "f77baa9a6d4b02b6f8d1cf334068f6cbaa988be6823f43cb3a154ca21903428e",
-      "override_sha256": null
+      "override_sha256": "07da832f933c49c2e1921b64d3e839fa818ed930212f528fa140041112606802"
     },
     {
       "path": "resources/images/cross_focus.svg",
@@ -860,11 +860,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "b053b2c436d21e91d9bfce7b00b5d86912fee05794b82857893f0c1563ce24b9",
-      "override_sha256": null
+      "override_sha256": "fa2922d554edeb20607f25904ede7bbd26addd7cb0478f076b692f72f7d7573e"
     },
     {
       "path": "resources/images/cross_focus_large.svg",
@@ -872,11 +872,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "b053b2c436d21e91d9bfce7b00b5d86912fee05794b82857893f0c1563ce24b9",
-      "override_sha256": null
+      "override_sha256": "fa2922d554edeb20607f25904ede7bbd26addd7cb0478f076b692f72f7d7573e"
     },
     {
       "path": "resources/images/custom-gcode_advanced.svg",
@@ -884,11 +884,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "e0f3d95896d1284c84d9bae506560224f8f196a77414fdd4f112c0415742e09f",
-      "override_sha256": null
+      "override_sha256": "d0887b9af09420acf0914d422565888ec652997bb4dfd8c85ef977afb5fbcf8b"
     },
     {
       "path": "resources/images/custom-gcode_cooling_fan.svg",
@@ -896,11 +896,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "886d5ba7e9f28d6b386f6d6a7bd0f5d02b3c32348d549e5354d1127c904644e0",
-      "override_sha256": null
+      "override_sha256": "b7059aedf385e4356dcb98e1d2c28872a95387d867abedc905fe4c38c33ba10f"
     },
     {
       "path": "resources/images/custom-gcode_extruder.svg",
@@ -908,11 +908,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "fa808d8a53cee2d6ee4885858d8bd12d3cdbacfa2e468b215198f58e4ac3a4fa",
-      "override_sha256": null
+      "override_sha256": "c1f27aa05fad5a50f3da2e1e1cd116ae08ec432369ce585b1a774e16ecc40714"
     },
     {
       "path": "resources/images/custom-gcode_filament.svg",
@@ -920,11 +920,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "8048d02edebedf4753ed156a28f2ea10f317a7927a9473041ee290e7c3d48d58",
-      "override_sha256": null
+      "override_sha256": "16a2b0e925321b9e73835b87e466beb5bc2ea3a98c4838c261cfd09aaaad366e"
     },
     {
       "path": "resources/images/custom-gcode_gcode.svg",
@@ -932,11 +932,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "5e786cffded53cb4e0aede70081eecaf5cb693426cf71c52f33a774a71718ea3",
-      "override_sha256": null
+      "override_sha256": "6122c515fc399b6dbe1e1d0f52fdafb1799ac650f24fe4a0cc1125bf386a975d"
     },
     {
       "path": "resources/images/custom-gcode_measure.svg",
@@ -944,11 +944,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "383f832e3c460d9f6c18068d1efd2fcc910a6a674fde0e1c38e7a5d1e917b147",
-      "override_sha256": null
+      "override_sha256": "bc0209f5f5bdb4b1f4847820aa0f3396ddb1c75ce9448b4d46b7b5a8989ee068"
     },
     {
       "path": "resources/images/custom-gcode_motion.svg",
@@ -956,11 +956,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "71784cd91fcdba95a02c54b4e0231f53aad318184b6e59455f38646b711c344d",
-      "override_sha256": null
+      "override_sha256": "903aa271d92517f9ae8d72aaeeaf38a136cc1d7c6f6f617e52cc848a4001ac3e"
     },
     {
       "path": "resources/images/custom-gcode_multi_material.svg",
@@ -968,11 +968,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "1b9c75592c0547ee5df34c8ff05128f5b5a64a45d56ccffed778280cb9204c39",
-      "override_sha256": null
+      "override_sha256": "0dfef8ba0ea93b36539f71d635b6544b0c997cad006d86e6ebecc0274f6fbe0d"
     },
     {
       "path": "resources/images/custom-gcode_note.svg",
@@ -980,11 +980,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "56c6db9cec5ef72c2d19b39fc548aa9b5cd88fd09b51a6c0015836e12c7f2435",
-      "override_sha256": null
+      "override_sha256": "24e625d4777e322742f1d32ec0d7e9711e7ed601d89bd3361631f43ccb21bc25"
     },
     {
       "path": "resources/images/custom-gcode_object-info.svg",
@@ -992,11 +992,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "313ac78459b92b9858dd5fe43110e35ed7a0c1cd4ddcb634de3dcd519d15872a",
-      "override_sha256": null
+      "override_sha256": "8c5284bf49efe8dee70c639f4d964b03aad8f0fd91c42f42aa1dece06e6fb990"
     },
     {
       "path": "resources/images/custom-gcode_other.svg",
@@ -1004,11 +1004,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "e81f96c0e93d87b67e2a721d9c24803296676e6abec6bf306a6e48a3e202ba30",
-      "override_sha256": null
+      "override_sha256": "c30e719f2e131c0cacae1fcc4db0740f0345cd19a1db62e61decf4130ea150bf"
     },
     {
       "path": "resources/images/custom-gcode_quality.svg",
@@ -1016,11 +1016,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "1c8a3c4445bb313741af618f1b7fdd2d25544c33014f12bc3e1e65ae1829fe29",
-      "override_sha256": null
+      "override_sha256": "ec235442ba0916c5567ad18f7d6a0af517256b54dd1a50894cda7f6b9b200a90"
     },
     {
       "path": "resources/images/custom-gcode_setting_override.svg",
@@ -1028,11 +1028,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "3179f7f307b17c9df25e4a6d792590a00152378d2ea7318abfa0ff896d9692e0",
-      "override_sha256": null
+      "override_sha256": "95f2e0e9243ba5548263f290b906fd6bd161bb01d186e92a9bd45e23df326327"
     },
     {
       "path": "resources/images/custom-gcode_single.svg",
@@ -1040,11 +1040,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "fdab9756a875f7b9d8a733e1c928063655d6ba74ec26b505fcb89d35396198d8",
-      "override_sha256": null
+      "override_sha256": "ac1032358961bb222a04f8ea246d3570ff0b9b5cc7bf4f38a49c2fbd1684ef81"
     },
     {
       "path": "resources/images/custom-gcode_slicing-state.svg",
@@ -1052,11 +1052,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "3d7890ae281323d445330b8184a85218b69a3abfdf3c96ce8886b06e68cbf818",
-      "override_sha256": null
+      "override_sha256": "9a19a5865baf638d9c0b5087aaf4882858ac12b35d46c0579b50f19c6a97b1e7"
     },
     {
       "path": "resources/images/custom-gcode_slicing-state_global.svg",
@@ -1064,11 +1064,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "afe79557ff435623ebd328e17d0493a8c25a51f0038c0b0b33a8c69506e9a9d3",
-      "override_sha256": null
+      "override_sha256": "bbd8c99c65acc36d97125aa85ac5ef31ec603e852976389d2f4536164a51c00c"
     },
     {
       "path": "resources/images/custom-gcode_speed.svg",
@@ -1076,11 +1076,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "667a6dff4dbd2f5c4646e4da3169186394dcb98c782a976ce5fb10747c753174",
-      "override_sha256": null
+      "override_sha256": "8edfba744c2b899371636795d0c8a5eb2046e064794c64a77e2984225c96e6a6"
     },
     {
       "path": "resources/images/custom-gcode_stats.svg",
@@ -1088,11 +1088,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "7d621b1712a74949cbb14a76527b218363459a042921a36bef200328a7625e5c",
-      "override_sha256": null
+      "override_sha256": "b8efd699698a13fc7fa55fb2bb1cd47bc12e7e82b03cabb8b0d51c5d5f9eb3d7"
     },
     {
       "path": "resources/images/custom-gcode_strength.svg",
@@ -1100,11 +1100,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c3845f564cf2f9182e6e87e999ebcc60dfedd964e20ff9c19de16c598c52cae0",
-      "override_sha256": null
+      "override_sha256": "c8086e038ff6ed833d12152995a97a9f80c4d3bf20d0ed0e6f3142ba2212ea28"
     },
     {
       "path": "resources/images/custom-gcode_support.svg",
@@ -1112,11 +1112,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "0d953c5b3f4740b5ffb29896ad0583b3cbbea19d4a986797af9d0db34c6c2933",
-      "override_sha256": null
+      "override_sha256": "88ade9880257ffe4e319ef1fb109db6519d41e0c6d5f3ff2cb4053534e7e9746"
     },
     {
       "path": "resources/images/custom-gcode_temperature.svg",
@@ -1124,11 +1124,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "cb2b9dcac767c15eba64f52e2e9f72943324faf7e91a2a1866269cd5f148f134",
-      "override_sha256": null
+      "override_sha256": "d8cb9c0f3d01822d5b1a70dc88294c14cbb2295043390c44e0715a1cc4a6d123"
     },
     {
       "path": "resources/images/custom-gcode_time.svg",
@@ -1136,11 +1136,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "b6c2915ab91237a40737daeb9f9aa2b71d9d007d05bcc828f51183a322c9cafa",
-      "override_sha256": null
+      "override_sha256": "56a273f7602849726148a8bc7085f60d274554cbd3cd383b08e833e7b491eb8f"
     },
     {
       "path": "resources/images/custom-gcode_vector-index.svg",
@@ -1148,11 +1148,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "51393fc30d625177b551dcc1a511233235fb6df425405c354821e9acf387181e",
-      "override_sha256": null
+      "override_sha256": "12981da8b676d94729c0b18f63573eedbfa33db7c98a26339066e3b10875a974"
     },
     {
       "path": "resources/images/custom-gcode_vector.svg",
@@ -1160,11 +1160,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "5449b9be09a1f1737d61289f5a7b06ee9c0cd507caf4023bce8fa375743a8bd4",
-      "override_sha256": null
+      "override_sha256": "31ce91e97842a70edaafaab21250c54dcc8d29b6022cfba2b5a80e7e800f8e86"
     },
     {
       "path": "resources/images/cut_.svg",
@@ -1172,11 +1172,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "d6e68e86146a21b2cb5b2a0261ddfe777c9467476c4e5805197481920fc2cd59",
-      "override_sha256": null
+      "override_sha256": "af25c23b20023f5399d499fa5c5be9e6a6fb712dbae985d3c43b2b8028d8df2f"
     },
     {
       "path": "resources/images/cut_connectors.svg",
@@ -1184,11 +1184,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "fff23f54411f20133141e05356fc907d724258d3e9c64e87265f279baf9042bb",
-      "override_sha256": null
+      "override_sha256": "4c3290dad101d15e760d62ebb7501e6fc32c9cb7f8091add8af3a9925dc52da1"
     },
     {
       "path": "resources/images/delete_all_filaments.svg",
@@ -1196,11 +1196,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "1b38a0c231f507c370f6805636c5b4bc016e9217e489fee498e0b7725168192d",
-      "override_sha256": null
+      "override_sha256": "228619449e5c2c6af9b2dd93d6f964aed9753d44e99523d046ea8eea4651be5b"
     },
     {
       "path": "resources/images/delete_filament.svg",
@@ -1208,11 +1208,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "df7e6b84789c5251896adcfb82ae8f70ae04b2313e8799deb3b0a52ffca000f8",
-      "override_sha256": null
+      "override_sha256": "ba8a99f8b7900378f54f56da972b08c46ef081889d5a6bb801144c87638ddfc5"
     },
     {
       "path": "resources/images/design_import_mesh.svg",
@@ -1220,11 +1220,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "8f89b478450c5a7d7bd9da1d23e31c1a8da5adc4e089c80b6dcaf1ecb972f799",
-      "override_sha256": null
+      "override_sha256": "5a8835e1fb9fa7a78f37008b47989c6643c231cdfc781be829a1c0d65977f27b"
     },
     {
       "path": "resources/images/design_new_sketch.svg",
@@ -1232,11 +1232,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "989e85816bb6e2af03e6a66f6995feba691859369422917baf80594ba3ed1d12",
-      "override_sha256": null
+      "override_sha256": "76d58f13aa08d021721780964a1c8f49105b999373df98182b2acad3c38b69bb"
     },
     {
       "path": "resources/images/design_step.svg",
@@ -1244,11 +1244,11 @@
       "size": "23x23",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "2c808fbf9ceaf681651ed5df9c61de6d74796fbd6679d2eeb72052a9ca410982",
-      "override_sha256": null
+      "override_sha256": "a454d6b15cb7ffe99b791952374825b89d3d6f4419622b2816aaf39c1e06c582"
     },
     {
       "path": "resources/images/dev_ams_dry_ctr_enable.svg",
@@ -1256,11 +1256,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "585bc79e3bab33599c4af54ab93b021efdae7f7789bd0b88733ef4df8f752f43",
-      "override_sha256": null
+      "override_sha256": "037f1ee8d1071b3e5a33f450d3b5c3778ca1ff438f13e829ae9ff4048e52427b"
     },
     {
       "path": "resources/images/dev_rack_home.svg",
@@ -1268,11 +1268,11 @@
       "size": "32x32",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "f3391a8feb1131fea229f83120480cbdfe81601bfdcf50fe27ae023539238d09",
-      "override_sha256": null
+      "override_sha256": "2da112a1dceda6f5585febea0fbd1c876a91065a1a55f78896796235f306fa93"
     },
     {
       "path": "resources/images/disable_ams_demo_icon.svg",
@@ -1280,11 +1280,11 @@
       "size": "96x110",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "b2ee36690a9166e7bdcd0e9ec67e14371973f41eb5721657de8a477a2a1210ad",
-      "override_sha256": null
+      "override_sha256": "81d116ed3157b40c9b2ddfebea028c5d757f28aa529497bd1bea4e403564028a"
     },
     {
       "path": "resources/images/distribute_x.svg",
@@ -1292,11 +1292,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "6fb5186c523b0884af1fb94720ae12a4e438e85475c05fe32fe0cfddc5167b92",
-      "override_sha256": null
+      "override_sha256": "6d85f7ea232e79dc5167cf197edc2a15404fa65a5be9ba29bcd3e1442ba39623"
     },
     {
       "path": "resources/images/distribute_x_dark.svg",
@@ -1304,11 +1304,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "e9620b9d4c43b0fa32cb97f619a1c3de5c58d175fc6da58941e4ed7906aedbeb",
-      "override_sha256": null
+      "override_sha256": "ef35d52d78086b072cd24deb96b2c0a062ecc0d7043041df244583c48577b03c"
     },
     {
       "path": "resources/images/distribute_y.svg",
@@ -1316,11 +1316,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "eaff37e647b72318b8535a9595cbbbd73a130a85fc78fd34733b4dc456a95574",
-      "override_sha256": null
+      "override_sha256": "b54bb35b0ca95a5dae78133972f704348cb5f0ff932ed8f4cda8aec14f34939f"
     },
     {
       "path": "resources/images/distribute_y_dark.svg",
@@ -1328,11 +1328,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "69e9182af2f673c8a6670db5a79908c5bc7ef4e935f7390f313e97b1ec09d90d",
-      "override_sha256": null
+      "override_sha256": "e2daa7c21190d5d37b4f18435433dd12c7c78cefd51ba020f49a9eeed0960287"
     },
     {
       "path": "resources/images/distribute_z.svg",
@@ -1340,11 +1340,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "4f1eee2916afa19f487c4e82716c779284ca9586a58ff1754813ffac0d1f40a3",
-      "override_sha256": null
+      "override_sha256": "33e273c098c24137ada16ce4c3f1b440a2366c1afcd747bef57f7f21a155c75f"
     },
     {
       "path": "resources/images/distribute_z_dark.svg",
@@ -1352,11 +1352,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c73531232a792cc5d9d6c3c6f28ea15dfc8be8241c021829465ccdcd6d1cb276",
-      "override_sha256": null
+      "override_sha256": "f6e37d64546c2186bf4e404a22b7130750d28315a051e8d43bee09286120dafc"
     },
     {
       "path": "resources/images/enable_ams.svg",
@@ -1364,11 +1364,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "907106b4df509b98cc5b17db26cedc637c8b81c42e376d218b3a908aac366f4e",
-      "override_sha256": null
+      "override_sha256": "64e99d2aab7bd3e3df40786983aca517f875c8db3dc3f7ef858b94c569e5be8b"
     },
     {
       "path": "resources/images/equal.svg",
@@ -1376,11 +1376,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "8c17ba1de2c52ff1d564fac21b2f866ea45e2b382069307f225bc2d72c0efd1e",
-      "override_sha256": null
+      "override_sha256": "9bdfecd3d7de60eef16b20b70376f97c0c834c79403cb1e7f716a53f27baf19a"
     },
     {
       "path": "resources/images/exclamation.svg",
@@ -1388,11 +1388,11 @@
       "size": "32x32",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "bd18e96bf70bbbabacc513b0830dc4f2b54bb10fed06e041ee67cba58825bdf5",
-      "override_sha256": null
+      "override_sha256": "60d380e8551f9290d4bb40cc066e9eb4fb60b9469b19c51091db5a245339d573"
     },
     {
       "path": "resources/images/ext_image_default.svg",
@@ -1400,11 +1400,11 @@
       "size": "27x26",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "0dfbd4eef17ac7301bc13906dca2bcadf12b26db6348029bee9f88bbe55bde25",
-      "override_sha256": null
+      "override_sha256": "006ffbe2b592f029289bf3fc2971e9ccdcaeb7c0cdd26ba1aa38390efe90af06"
     },
     {
       "path": "resources/images/ext_image_n1.svg",
@@ -1412,11 +1412,11 @@
       "size": "74x89",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "0075cac8eef40c68ddbbf73405429742d11cedd3992f3ce609a96e100553e0d1",
-      "override_sha256": null
+      "override_sha256": "23c58cda7adea8d3dff6b5c6b03b76561afba95febb346a04732a61ee07def84"
     },
     {
       "path": "resources/images/ext_image_n2s.svg",
@@ -1424,11 +1424,11 @@
       "size": "74x90",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "ed47c707057e28b40bd8498ce4d89a32a67f49c0b527bf9c9d7fe216b3a3fe4e",
-      "override_sha256": null
+      "override_sha256": "a241f5c99b3b60e011b9e6283af027419c40528e8befaa50873926b9bb3665f3"
     },
     {
       "path": "resources/images/ext_image_n7.svg",
@@ -1436,11 +1436,11 @@
       "size": "87x95",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "e684e07c91095eedb66363d7fab1dc6d61ac0443a5ac1ccba4240f97156f11a4",
-      "override_sha256": null
+      "override_sha256": "691adda3b48d61a63e8dce995f4b49b9948a60605202bbb649cfdc97269e9810"
     },
     {
       "path": "resources/images/ext_image_o1s.svg",
@@ -1448,11 +1448,11 @@
       "size": "87x99",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "15ce1e578fd8a48b75e2d7cd19a10550fc6bd8597a10ce00e7359cd4f3c4d5dd",
-      "override_sha256": null
+      "override_sha256": "7821b80c48ca444335f56b4d103e7db90775ce23a9797998baa40d5519eb7b10"
     },
     {
       "path": "resources/images/ext_image_o_left.svg",
@@ -1460,11 +1460,11 @@
       "size": "74x86",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "b225fd939135ada7ff5908fac22015fb4e5e4f390eba24be580c4b4ddf2d1a1e",
-      "override_sha256": null
+      "override_sha256": "4476993a860a749af38d9554d8952856afa90099c8c44b494980553f8ce47216"
     },
     {
       "path": "resources/images/ext_image_o_right.svg",
@@ -1472,11 +1472,11 @@
       "size": "74x84",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "67a8745b9acd1efd5a1530ef02d5c9f99a04128ad3f1751e6dd15cafdd81bcaf",
-      "override_sha256": null
+      "override_sha256": "4c156e771e76b48526df4aedb72922e23856abcd182b01dd93b8abe5f4f6225b"
     },
     {
       "path": "resources/images/ext_image_xp.svg",
@@ -1484,11 +1484,11 @@
       "size": "78x80",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "3fc34c2fd44dd568373ad2e347c536bc4cf5be6ee5444b2759ee5ab7d2504169",
-      "override_sha256": null
+      "override_sha256": "99efaa4d7ac58e85419b267ea06700f29af1d9d8070170aa896f91be69802f75"
     },
     {
       "path": "resources/images/extruder_badge_both_selected.svg",
@@ -1496,11 +1496,11 @@
       "size": "117x133",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "c52469b62e9062cf0aebcebe8400e5e4883df81a2ef96c49e12631e5a792880d",
-      "override_sha256": null
+      "override_sha256": "054fc3c33e739e61d60440e949b00badcde8252ce7628aa937a2f2dad0231931"
     },
     {
       "path": "resources/images/extruder_badge_both_selected_dark.svg",
@@ -1508,11 +1508,11 @@
       "size": "118x136",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "2b4ecb6a7188a315432dd76139eea117bb598f0a4d998017d4aafdae2742969e",
-      "override_sha256": null
+      "override_sha256": "a1f2de6dbf952220977c43a31dd1434fff8cc3152cf5dcbaa8f922e27d739306"
     },
     {
       "path": "resources/images/extruder_badge_left_selected.svg",
@@ -1520,11 +1520,11 @@
       "size": "117x133",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "006f79fa85c007966deca14230c9a9d945e7a3800ca4afe73ff1eeed48b9406a",
-      "override_sha256": null
+      "override_sha256": "9d4b7bfc1d18f18e17c77fe3d60249a7aedd849286cf4555cba3034933424151"
     },
     {
       "path": "resources/images/extruder_badge_left_selected_dark.svg",
@@ -1532,11 +1532,11 @@
       "size": "118x136",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "26dda553864c9384ef3d2e02189fee1af8726f62aa385f234416ee44cb359250",
-      "override_sha256": null
+      "override_sha256": "0d631d784ef8b5d44d3eb0b0e50843fc016c32463571a169ac04e2809c90855c"
     },
     {
       "path": "resources/images/extruder_badge_left_selected_single.svg",
@@ -1544,11 +1544,11 @@
       "size": "117x133",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "8b692618910878682132f217493112787de4b6b290193d431f4defad3456b59c",
-      "override_sha256": null
+      "override_sha256": "2c316d23534dbef053eb5082cea9929c8ea6d4884fc8d3af75ec099657ff08c6"
     },
     {
       "path": "resources/images/extruder_badge_left_selected_single_dark.svg",
@@ -1556,11 +1556,11 @@
       "size": "118x136",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "ae28a300a64b35c6b00a0de25736a927e034cb4c4beb844f0fd57b9d22aef1ae",
-      "override_sha256": null
+      "override_sha256": "f997ea45f40eef0f646299f99dbc48eb42c5e574838bd60b4ab749e222438108"
     },
     {
       "path": "resources/images/extruder_badge_right_selected.svg",
@@ -1568,11 +1568,11 @@
       "size": "117x133",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "22d34b9e66d93f3e60c75838f3c14c05617dc29122c53197f7406350ea8aa8d2",
-      "override_sha256": null
+      "override_sha256": "216ee5129e81022fb73e90bd5e5ba1a832e43502bcfb866c9fc5147d2009f7c5"
     },
     {
       "path": "resources/images/extruder_badge_right_selected_dark.svg",
@@ -1580,11 +1580,11 @@
       "size": "118x136",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "c2ed47568b0862412ed4c5c8fa38e4501c4b40ac5c2563fcc3a4ac3a4b0f7da3",
-      "override_sha256": null
+      "override_sha256": "e2a7da61c138bb13212561dfab57d3ba162e9b1a5b8845a0199e6203e93c6dab"
     },
     {
       "path": "resources/images/extruder_sync.svg",
@@ -1592,11 +1592,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "b92bac0d897c6632971020ca460829fe079d82f4a5f2bfcf0cc93d4b0a9ccf92",
-      "override_sha256": null
+      "override_sha256": "d1adee4fd77e1eafc2cce237c9635a072b8cc863b4c23f4145771e7704c6d74c"
     },
     {
       "path": "resources/images/fan_dash_bk.svg",
@@ -1604,11 +1604,11 @@
       "size": "100x100",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "e21d8c846e956a543277dcd057c08a0a00d136388076e6225c4df8699de1c855",
-      "override_sha256": null
+      "override_sha256": "e52f07aba7f845e01baf7b4d39629593ca05085cd1d0147c9d354c166a9d17d0"
     },
     {
       "path": "resources/images/fan_icon.svg",
@@ -1616,11 +1616,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "f93f75d93f3bd765d3bd2c4f0032be0173456c23040c4b5485a45954024fd773",
-      "override_sha256": null
+      "override_sha256": "030582da47f4aeb10e79f01d1e13fb9c318eb6dfb7d0d3186df3d47dabe3e551"
     },
     {
       "path": "resources/images/fan_poppingup_refresh.svg",
@@ -1628,11 +1628,11 @@
       "size": "25x25",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c6be9849f95a8903bf166f2c2f45df666ffd0a7b6f3477f9b55943c8cf8e49df",
-      "override_sha256": null
+      "override_sha256": "9ed1dbb7d77de39e1cc1cf86104ad1553ae8c0486f0a542a4dbca87390233ffc"
     },
     {
       "path": "resources/images/filament.svg",
@@ -1640,11 +1640,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "4f43373a616219f2c00311b810c96304e909a580a92c513e96eb2cdcab907854",
-      "override_sha256": null
+      "override_sha256": "0aa497ad4089eb9033b5dc661fd6e91bbd9cb901702262bfc31702ebcea5e962"
     },
     {
       "path": "resources/images/filament_green.svg",
@@ -1652,11 +1652,11 @@
       "size": "30x40",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "e94132489f3e0876aaa7321b77dde0e2de64d779e8ee7b569756ae546f015e3a",
-      "override_sha256": null
+      "override_sha256": "e0102e24a4ac93cb5e59cf1af50592ced180759bc711fb10cbb4278fb98f0fc3"
     },
     {
       "path": "resources/images/filament_load_expand.svg",
@@ -1664,11 +1664,11 @@
       "size": "25x25",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "655d89b9d2c9fa914f772dc826ad4ffef6b2f31b32b2c4d2ac9746bde47a7765",
-      "override_sha256": null
+      "override_sha256": "3de76ffae6cf7cd4ec165da3a0ab724c04fc29c8aa566c25c316bcdf6d4da7cf"
     },
     {
       "path": "resources/images/filament_load_fold.svg",
@@ -1676,11 +1676,11 @@
       "size": "25x25",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "ba1a387a4ee93c8f58456160e8a7d76b6c450523f1af59f72b1cacf0144e4205",
-      "override_sha256": null
+      "override_sha256": "caef63acc4ebd5f827798a84d584ebe1804c66273e89083a93b03e742379ab63"
     },
     {
       "path": "resources/images/fill_paint.svg",
@@ -1688,11 +1688,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "1bd64649b7609fdf971121e97190b86fcb090378d7afa72391dd693da227d0c8",
-      "override_sha256": null
+      "override_sha256": "0b036fa353532b3ebcf37565ae0de66df40c1c6ff6d1f4551cd9ccb46fc77072"
     },
     {
       "path": "resources/images/fill_paint_dark.svg",
@@ -1700,11 +1700,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "cae5d5e5ac721e2849ff69ffc6f9ec825cfbf63c019272392fab5ad26e13ef0d",
-      "override_sha256": null
+      "override_sha256": "436691fb2459f7694f0645891655feda18ea2e265f69d91ddf9da83fcfc2926b"
     },
     {
       "path": "resources/images/flag_green.svg",
@@ -1712,11 +1712,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "895219875c60c6e75f72f3826d9df15fe9977b908193fbd4282ff93cb32f41ee",
-      "override_sha256": null
+      "override_sha256": "bf8a3d1a721962b70bb81ea60a134669f22fe4ac403772e4856f06c5e1036444"
     },
     {
       "path": "resources/images/flag_red.svg",
@@ -1724,11 +1724,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "895219875c60c6e75f72f3826d9df15fe9977b908193fbd4282ff93cb32f41ee",
-      "override_sha256": null
+      "override_sha256": "bf8a3d1a721962b70bb81ea60a134669f22fe4ac403772e4856f06c5e1036444"
     },
     {
       "path": "resources/images/flush_mode_panel_icon.svg",
@@ -1736,11 +1736,11 @@
       "size": "20x20",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "79c668130a439be7e43eeab475bcd9c66365529dfd2b4586c3d0f5898c257db7",
-      "override_sha256": null
+      "override_sha256": "f1ae99ff73291089dc7a54026ea332edd90e35246c5a987b25bd922df1a62f67"
     },
     {
       "path": "resources/images/flush_volumes.svg",
@@ -1748,11 +1748,11 @@
       "size": "14x14",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "ed8ae0d11207c83ee1c513029484bc053826933d86c4390148b9321131d28958",
-      "override_sha256": null
+      "override_sha256": "90f0990007d41886f09ef56e11c854b1d16511d7634490aa1b5a52bddd62f786"
     },
     {
       "path": "resources/images/folder-closed-active.svg",
@@ -1760,11 +1760,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "d99329c44410cf053f4909ff2f48214ef1c77bc0390c36c0ef46e6cc0af11cea",
-      "override_sha256": null
+      "override_sha256": "f674bc43ee384b5b03ab8f60d6d88fa417a1ac3fe5ced0862b4fe467f9434bb7"
     },
     {
       "path": "resources/images/fuzzy_skin.svg",
@@ -1772,11 +1772,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "8dc09494a758d9b39a78ac6d7ec0ed97869267107b3960530b69c06c57bbf166",
-      "override_sha256": null
+      "override_sha256": "b3529cdc841fd8920123aae9f457e1d91bf4a38afb93d88c2bc2992552ff2eb6"
     },
     {
       "path": "resources/images/gap_fill.svg",
@@ -1784,11 +1784,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "b2327f25ef7e21ea35e3a20c3533d1090ccb53ea3ac8b4264bb63364866e5967",
-      "override_sha256": null
+      "override_sha256": "cfcdf6e228af19a8c9910c73d07f82b7d656a472b46feb97b7d4b94a40d4a5b5"
     },
     {
       "path": "resources/images/gap_fill_dark.svg",
@@ -1796,11 +1796,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "61f9d4f5430a367412eca5990cc20755467618534eff3afd030cfb6c609e6265",
-      "override_sha256": null
+      "override_sha256": "0d38676fce0db51f776d54fa1ee591dcd6269b4f3fbb90f28142d69081949498"
     },
     {
       "path": "resources/images/height_range.svg",
@@ -1808,11 +1808,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "6c4afd84bc13234db99f7348eacffca8bbcad6c42cc36841c4abfeaaf95dd11a",
-      "override_sha256": null
+      "override_sha256": "8f61055b40d560b1e1500c57f40aba97bdf844dd6d1e9a1ad3fb8afe101f63d8"
     },
     {
       "path": "resources/images/height_range_dark.svg",
@@ -1820,11 +1820,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "25348b784f10d6e782636ab921d06f4a2ce4b7e86febb8d4cdb7d0d0d4d605c6",
-      "override_sha256": null
+      "override_sha256": "56f3daf958bc63288a99492ec5473cc2e9795584ebb168de0a0133ff5635a4e4"
     },
     {
       "path": "resources/images/height_range_modifier.svg",
@@ -1832,11 +1832,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "9b436909c5e95099a73c4bfa163664d055dd36d4174dae17f0cb91e36ded03de",
-      "override_sha256": null
+      "override_sha256": "a96c32b36f3752975823c14c36f977828e0538234f879740017bc9dcccc9cf8a"
     },
     {
       "path": "resources/images/hms_notify_lv3.svg",
@@ -1844,11 +1844,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "915391293a1bd9d1e8d9a78b710ec6a56860220b167e5017553edf8990c6a8c3",
-      "override_sha256": null
+      "override_sha256": "6ec68f1abbfa7e37a881e19184e25f45efe32253cc57f07522c0c25e99860bdf"
     },
     {
       "path": "resources/images/icon_qusetion.svg",
@@ -1856,11 +1856,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "66493c3edc3be63169a94c515723d5f6df83fc898fc5c64e39736017b67ea638",
-      "override_sha256": null
+      "override_sha256": "e5e1efa6a11985db18ece92e73797ddf6637947868f837fc79ccacd9baa03c07"
     },
     {
       "path": "resources/images/im_all_plates_idle.svg",
@@ -1868,11 +1868,11 @@
       "size": "50x50",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "6a8900ffd1a138cc7c21a797b1dd36d2118bb2d7e047561adea49813fe1fc374",
-      "override_sha256": null
+      "override_sha256": "d46c200f190c3bb328321bb4dae34c0c53349cff7265a7c809cf90e2a1192d86"
     },
     {
       "path": "resources/images/im_all_plates_idle_dark.svg",
@@ -1880,11 +1880,11 @@
       "size": "50x50",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "9bad2c617a8c9a2c6f693581eb3dab4b42790c2695a5866fc1b6cf2ca5742217",
-      "override_sha256": null
+      "override_sha256": "d21910be98c6280562742cd702c92337f36cc6ddd9f2317475392a52edc38307"
     },
     {
       "path": "resources/images/im_all_plates_slicing.svg",
@@ -1892,11 +1892,11 @@
       "size": "50x50",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "d691e4c78c35195f16c36b6946515a73c496e7e2cf2c2524e0c24b96b827c1cb",
-      "override_sha256": null
+      "override_sha256": "754d8c9b96835c61b2446301c28a26ff514a9db4638e74b08b2bf79900a8272e"
     },
     {
       "path": "resources/images/im_all_plates_slicing_dark.svg",
@@ -1904,11 +1904,11 @@
       "size": "50x50",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "d6c3f6088219df496853ce618e06aa32dc174725ee512b2465f2e5a85563fb60",
-      "override_sha256": null
+      "override_sha256": "3de45f30d893a5dfb0634e9ba9ef0ad215f50e753ebbe387557ff2e7c3124f25"
     },
     {
       "path": "resources/images/im_all_plates_stats.svg",
@@ -1916,11 +1916,11 @@
       "size": "50x50",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "e03a13e7df5c1fe71d6b1565a63d26155ea99f0222d32494804b1ddb2c385481",
-      "override_sha256": null
+      "override_sha256": "6c0b476300e79c761ed8b0d1c59d4acaea38949b6dcac7c7c39db3d7fe35b23e"
     },
     {
       "path": "resources/images/im_all_plates_stats_dark.svg",
@@ -1928,11 +1928,11 @@
       "size": "50x50",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "63c8d572e807402c3f5013cdca753cb38dd12e654a543635b12d7f4aef23c4b1",
-      "override_sha256": null
+      "override_sha256": "b386cfeb6cac74be8a1dbe09f2576911bfbbd223dbbc5c29fcac983e6d384ca4"
     },
     {
       "path": "resources/images/im_gcode_custom.svg",
@@ -1940,11 +1940,11 @@
       "size": "14x14",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c20c7fd82d1851ebd7ee98d225112b128a69c46f09fbcf1941289dbcbd3a98b7",
-      "override_sha256": null
+      "override_sha256": "d1c522414b5a0403b4859505536d29273deabbf348bbd5bce53abcde99eaf6b0"
     },
     {
       "path": "resources/images/im_gcode_pause.svg",
@@ -1952,11 +1952,11 @@
       "size": "14x14",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "a0edc1295e9b5cd4d4e4527b6d9a8d8bbdbdf290759ea9dbe8e29b0da9242141",
-      "override_sha256": null
+      "override_sha256": "260f216adb75c8a95b9bc96b14942f3c0e1862d1f0d56ce0c216aa1305607ba4"
     },
     {
       "path": "resources/images/im_visible.svg",
@@ -1964,11 +1964,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "b01fe88e3cb11f7d99973c3900e4de722a3a2ae9a9706e05b87abac56816079e",
-      "override_sha256": null
+      "override_sha256": "e87b5ad58caff94d804c20ba808989431a434532a3fdd62255953385d0f4b8a8"
     },
     {
       "path": "resources/images/info.svg",
@@ -1976,11 +1976,11 @@
       "size": "32x32",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "ad5535e1ad682a4ad3381c90ebb06e21ab4e9924762ff9e96fbd6777aea969a0",
-      "override_sha256": null
+      "override_sha256": "e2b40ed74c3819d5b4daf3b12e9086528b71ddd23fffc5e4d75d094687a7d716"
     },
     {
       "path": "resources/images/instance_add.svg",
@@ -1988,11 +1988,11 @@
       "size": "40x40",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "362999ebbf8cd575344ad3e41adf8a29b939083171bb985e40de8458b127753f",
-      "override_sha256": null
+      "override_sha256": "af0e80c3a835d1a6c7cb1ccae19ccac3d2d1b7a45fd21b5ca2bdde9fb949370e"
     },
     {
       "path": "resources/images/instance_add_dark.svg",
@@ -2000,11 +2000,11 @@
       "size": "40x40",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "813f89e1d1447edb18c3eb32e18501daeb09769076e1020836183ed0ed26167a",
-      "override_sha256": null
+      "override_sha256": "75ad254e011a09c7f402cb398b2fb6917ccc8aa966e4d722941a1e2a132f961b"
     },
     {
       "path": "resources/images/instance_remove.svg",
@@ -2012,11 +2012,11 @@
       "size": "40x40",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "f936be229ea0c5d6d621a6c87670dfd4c8da1140981a4dbbd85045c716168a24",
-      "override_sha256": null
+      "override_sha256": "42a732a391719877e200f6fd22ec25d687d7d7018366f329bd76a31d1e6f5597"
     },
     {
       "path": "resources/images/instance_remove_dark.svg",
@@ -2024,11 +2024,11 @@
       "size": "40x40",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "7268d03b9599624af53fa32b6c7ac93de28c52e66d7c0e7908c077a67fab69cd",
-      "override_sha256": null
+      "override_sha256": "d1bddaf0764d1d5877a8170985d7ac6a01dab55f9b443a385f374b46687d2e2a"
     },
     {
       "path": "resources/images/ip_address_step.svg",
@@ -2036,11 +2036,11 @@
       "size": "6x6",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "a48acc3b74ed865925bb86460498d5d6066c75cb531150ecc8da02a8e1e99a9f",
-      "override_sha256": null
+      "override_sha256": "f82bcfad2e8da7f317f64d937b577090f8e075537c2fb6a01bf4f50c7dd7ef81"
     },
     {
       "path": "resources/images/leaf.svg",
@@ -2048,11 +2048,11 @@
       "size": "20x20",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "acc0fbc7741fb7336bc683cbd9e8a45ae293b9e755577058847a23f31b1e44f0",
-      "override_sha256": null
+      "override_sha256": "32a247058cdcc29751936a63bd2bcff53017c40225940164af666ff804a3e8fd"
     },
     {
       "path": "resources/images/left_extruder_active_filled.svg",
@@ -2060,11 +2060,11 @@
       "size": "24x62",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "5f18e933039fc7799a8a17d91fc2a280977687d89f87dbaea919a0de82fd72c6",
-      "override_sha256": null
+      "override_sha256": "572642277de6d5c65d7146eea9bcde7d77ee2172a3eb338ff7c0ba687bd53b39"
     },
     {
       "path": "resources/images/left_nozzle.svg",
@@ -2072,11 +2072,11 @@
       "size": "14x37",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates --pending, colours.json sha256 340179db497b",
+      "status": "validated",
       "upstream_sha256": "3731d9ea82c43cdd5eb7f309e4281db3485371bcf746ca1c5df17a10cae61743",
-      "override_sha256": null
+      "override_sha256": "2381365b867f557fb7b0da8d5bf9597d3914f611995abe1ed699e97911fae5a8"
     },
     {
       "path": "resources/images/lock_closed.svg",
@@ -2084,11 +2084,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "e1439988c5e80dd1af90c35aa8ac590192f74e27651ddcfc5e836a97ffee4e03",
-      "override_sha256": null
+      "override_sha256": "ed3b23b019a944cdf17452360b119f72074974cb832bc6ca3922eacc3975d1fa"
     },
     {
       "path": "resources/images/lock_closed_f.svg",
@@ -2096,11 +2096,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "e1439988c5e80dd1af90c35aa8ac590192f74e27651ddcfc5e836a97ffee4e03",
-      "override_sha256": null
+      "override_sha256": "ed3b23b019a944cdf17452360b119f72074974cb832bc6ca3922eacc3975d1fa"
     },
     {
       "path": "resources/images/lock_normal_sys.svg",
@@ -2108,11 +2108,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "895219875c60c6e75f72f3826d9df15fe9977b908193fbd4282ff93cb32f41ee",
-      "override_sha256": null
+      "override_sha256": "bf8a3d1a721962b70bb81ea60a134669f22fe4ac403772e4856f06c5e1036444"
     },
     {
       "path": "resources/images/make_bold.svg",
@@ -2120,11 +2120,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "5ef85fdbe76e3085f02381083d6783b4eed1d85843071576025a053fa1a99b6e",
-      "override_sha256": null
+      "override_sha256": "f58d2ef7589138dc194445d725c77ad21384a19d08bc95b55437333e1691979f"
     },
     {
       "path": "resources/images/make_italic.svg",
@@ -2132,11 +2132,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "5f290f321a8a05433c6af7b0c6c9f62350dfcfcde0a09d89d26d59a2b9e41851",
-      "override_sha256": null
+      "override_sha256": "9035250b65d0e875eea4e36e2d7c35200e4e8a3493fa8367559ae8b7c6e01c6d"
     },
     {
       "path": "resources/images/match_mode_panel_icon.svg",
@@ -2144,11 +2144,11 @@
       "size": "20x20",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "5cac70015ee53f24889af2cecc4a7a2135e32982bc21fddea03d9c0421bd01b9",
-      "override_sha256": null
+      "override_sha256": "e348c555709d4eb5e66aaac3e0c80146ffa3a8dc0fc23f531fbb5135f2ec662d"
     },
     {
       "path": "resources/images/media_play.svg",
@@ -2156,11 +2156,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "ab8fb983f6ea2c8e498443b9c139b13e5027c8a1619ff99fe50aea9ce7c71b26",
-      "override_sha256": null
+      "override_sha256": "554742b93f784962da8c608a2b6dc57debf708da529be80391e3c198b1c4dacc"
     },
     {
       "path": "resources/images/menu_add_modifier.svg",
@@ -2168,11 +2168,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "f395ee71931d668060ed5d7770dbe53351686e93dcde4282c35c9d3ee5f30eb1",
-      "override_sha256": null
+      "override_sha256": "13b3b867973e480bd823cb29883d57f7fcd0370ea94d7025f36e80970c4d6787"
     },
     {
       "path": "resources/images/menu_add_negative.svg",
@@ -2180,11 +2180,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "6e3c43ad87b13d3afabcd2a2ca73a98e7c963a9a18934af31452c1f4a63b46af",
-      "override_sha256": null
+      "override_sha256": "d034118601555ab6ef1688be733468e2a7844b7fcea6e70bf2106b358c15b745"
     },
     {
       "path": "resources/images/menu_add_painted_modifier.svg",
@@ -2192,11 +2192,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c5d6acd91741411fa177bb84b5322595103b7318e7df7c648be96264d081e344",
-      "override_sha256": null
+      "override_sha256": "5f9223b731c32fdbc37b5c35c22d15bc3ae13559baaff0ea8ee861ddb91d010a"
     },
     {
       "path": "resources/images/menu_add_part.svg",
@@ -2204,11 +2204,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "a0f00ae2a35673eef1119494c8d564ee3e428efca14f22deeb0a101db1dc73ba",
-      "override_sha256": null
+      "override_sha256": "2d420aaddecc53ce1f41abe821c1da2971c80913efdd6db63a573f88b83e3ff5"
     },
     {
       "path": "resources/images/menu_mirror_x.svg",
@@ -2216,11 +2216,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "b5a22bfadaa993f0e1184d45cdb0705db7954df2a29e27d87d8579be8063019b",
-      "override_sha256": null
+      "override_sha256": "bf7d61f91863db7f95fa7a82e1325b1c8aaf29f583a9a59dc649775a42aef82f"
     },
     {
       "path": "resources/images/menu_mirror_y.svg",
@@ -2228,11 +2228,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "f86e57f2e9b4c073af34857d5cd86f832e7c0c4ae1573c37792e71f3ea93b480",
-      "override_sha256": null
+      "override_sha256": "d62edd8f203ae14ffa87e47cdaf9eca8735487c402c1735349ef2d4384259194"
     },
     {
       "path": "resources/images/menu_mirror_z.svg",
@@ -2240,11 +2240,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "7db075ccecd75e5b966718e3e84423db25b23f64a431679fc7b2b797d65017c4",
-      "override_sha256": null
+      "override_sha256": "a2790413cd250950cf92a24097a053dd5c5e8a34b8be14fdad4cde0424cda671"
     },
     {
       "path": "resources/images/menu_precise_seam_add.svg",
@@ -2252,11 +2252,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c6e5790f6caa630bb89dc0a4821f64a4bd1bcfddb4640b021540e92db1a6c820",
-      "override_sha256": null
+      "override_sha256": "07bd7ea618c6b5ff0b854a314d07305bc1377c1ed34302fdb7ed8d4fe2bb5a74"
     },
     {
       "path": "resources/images/menu_precise_seam_blocked.svg",
@@ -2264,11 +2264,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "e492ee113b3a71a2230737c49eed7711ddc267e894ddc0bc717442f1d269cb83",
-      "override_sha256": null
+      "override_sha256": "39f08cdb80081b4679b8f63a152ae16005cfa2f01c548057a13daa45866b7378"
     },
     {
       "path": "resources/images/menu_precise_seam_center.svg",
@@ -2276,11 +2276,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "e2f16227c15ae7c6ca622177d0a55efd5b9f8322e9097e88ebec2f8d13abb0a8",
-      "override_sha256": null
+      "override_sha256": "2d2d6ac7aa32b01b9b6f841ecffd2b036c48ceb92bd8f35d6ad7b4367445a319"
     },
     {
       "path": "resources/images/menu_precise_seam_enforced.svg",
@@ -2288,11 +2288,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "01629fa08444836ed21f6cc7af3c887ae9499442f686cd699bb509092bcd6f7c",
-      "override_sha256": null
+      "override_sha256": "583f181e78e4adb69dee33a373af17b5c2fd7b8d862820b883b4ebe60d724c1d"
     },
     {
       "path": "resources/images/menu_precise_seam_left.svg",
@@ -2300,11 +2300,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "4bbb1ce0d985bdfc83bc6ce88e4529291a24497b751e959369ede3d96387ce70",
-      "override_sha256": null
+      "override_sha256": "69aba6deea50165ae9acbdfa81cbf0bccfed39a20cac93c98d8cc746f621cb90"
     },
     {
       "path": "resources/images/menu_precise_seam_neutral.svg",
@@ -2312,11 +2312,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "10d129c4f32e1cfbaadb3458f9c58a7886e5ff92dba0e8954531de086f227f5b",
-      "override_sha256": null
+      "override_sha256": "08c3613c596c7fd5f2550c6a269e7bd788aa52a1492b5e3c02fc0c0dd262ac1e"
     },
     {
       "path": "resources/images/menu_precise_seam_right.svg",
@@ -2324,11 +2324,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "01a5f9cebc635ba79d94c6739647ae0184c9cb2b640b1d75527dc66ee9e245b1",
-      "override_sha256": null
+      "override_sha256": "df6306c72ec31e9912c0e91c5fb2cd183762851c5c494d1182d846a4813e45a7"
     },
     {
       "path": "resources/images/menu_precise_seam_type.svg",
@@ -2336,11 +2336,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "d393ca06e19e61144257da4138c047a0145c0bdcb7a2ecee9e63303ca84e8860",
-      "override_sha256": null
+      "override_sha256": "effcde52267708eb0ebbf38f254287f93949dc44d11d63026face042042ef3aa"
     },
     {
       "path": "resources/images/menu_split_objects.svg",
@@ -2348,11 +2348,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "f4e1799de4f519a4ad8f116cb1b07f7201e5e4331382fd7722a8f826280146d1",
-      "override_sha256": null
+      "override_sha256": "90a0b1903006c9cf681fbf3d71950535a80030c63a6710f2e68c8924edfb823e"
     },
     {
       "path": "resources/images/menu_split_parts.svg",
@@ -2360,11 +2360,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "87a06d9a711feaab0be61c61ff6d5005017911a3e8ff29f2d43df82fd41cecf7",
-      "override_sha256": null
+      "override_sha256": "1919cd42b61dec53ed82508aefe7e0dba58ab927fea7e661dd1bef6173bd254d"
     },
     {
       "path": "resources/images/menu_support_blocker.svg",
@@ -2372,11 +2372,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "5e94dea8b9e46534aa241477bede139c20fcf7e9687833390abd19bc67c34f0b",
-      "override_sha256": null
+      "override_sha256": "4b05d6ce7b38d05513ee26ef4df82cc7b483ecdd8f080f9d921b0b6a69c2bcd5"
     },
     {
       "path": "resources/images/menu_support_enforcer.svg",
@@ -2384,11 +2384,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "f200e89e5ad5d83895a36758663106934009077077a06d48fa5119db8c49e6d7",
-      "override_sha256": null
+      "override_sha256": "f81bb5e9bbba5502049f7408d0c8101eb8fdb154ed32f765d6a4c21a73975bd2"
     },
     {
       "path": "resources/images/mmu_segmentation.svg",
@@ -2396,11 +2396,11 @@
       "size": "40x40",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "3d1ebe02904a3affa81dafe7969c7419281ad4440b3b3318680f72dff6d21cef",
-      "override_sha256": null
+      "override_sha256": "2af187b77ce6210b3b6607e237fd3bb327bda30f0874ab9b22316036523238d1"
     },
     {
       "path": "resources/images/mmu_segmentation_dark.svg",
@@ -2408,11 +2408,11 @@
       "size": "40x40",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "6bde4646e979273a5c0085ba99be68c60eb0e4dd40746f3138d32b4903768341",
-      "override_sha256": null
+      "override_sha256": "4e6adf4428787e843c332fbda5f72e5cc1c44b45e80b4c0dd63cdca77757cb6d"
     },
     {
       "path": "resources/images/model_time.svg",
@@ -2420,11 +2420,11 @@
       "size": "14x14",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "57263f883862b331c4b756cbff66c84958e48ab0e33316eec8a639a6e3e8966f",
-      "override_sha256": null
+      "override_sha256": "9fa66497e21121ed6019abb687e5a5b4de2c8b737f19338cfe9258d1cc89cbd7"
     },
     {
       "path": "resources/images/model_weight.svg",
@@ -2432,11 +2432,11 @@
       "size": "14x14",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "8e293c5c81b9cbf6d0a71e283661bbc47b1c2747f6365d910914fb076a529068",
-      "override_sha256": null
+      "override_sha256": "39fe8f13dfe5673b7fc46fc69396f2b89021b46b5d67515051ec60e55c96452c"
     },
     {
       "path": "resources/images/monitor_axis_home.svg",
@@ -2444,11 +2444,11 @@
       "size": "32x32",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "36745214183e1c79bc003b896dbf0eda11c0d485c01318bbb7913f74830a45fd",
-      "override_sha256": null
+      "override_sha256": "604c903318cd124eb0f7129ebdd5e5cf45e9b9c8dcdb7067e3bffc3bd78e8eaa"
     },
     {
       "path": "resources/images/monitor_axis_home_icon.svg",
@@ -2456,11 +2456,11 @@
       "size": "32x32",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "36745214183e1c79bc003b896dbf0eda11c0d485c01318bbb7913f74830a45fd",
-      "override_sha256": null
+      "override_sha256": "604c903318cd124eb0f7129ebdd5e5cf45e9b9c8dcdb7067e3bffc3bd78e8eaa"
     },
     {
       "path": "resources/images/monitor_fan.svg",
@@ -2468,11 +2468,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "f93f75d93f3bd765d3bd2c4f0032be0173456c23040c4b5485a45954024fd773",
-      "override_sha256": null
+      "override_sha256": "030582da47f4aeb10e79f01d1e13fb9c318eb6dfb7d0d3186df3d47dabe3e551"
     },
     {
       "path": "resources/images/monitor_fan_on.svg",
@@ -2480,11 +2480,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "9dd272e7064e6c0825f29b4c35e10e3953d90a9542563095e549f02f15244361",
-      "override_sha256": null
+      "override_sha256": "0c38e2ba374b6730732f846b412775b883adb7542eef88b3d188e5a079405443"
     },
     {
       "path": "resources/images/monitor_item_print.svg",
@@ -2492,11 +2492,11 @@
       "size": "18x18",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "3c5f6cf1a12f857669480c588a46b03f913c62867bd18f01fcb98b0a230ef09a",
-      "override_sha256": null
+      "override_sha256": "5c11dc8974426f93423e2f0ce1fc06a88d6bb9f49211d3a653e58080bc96f306"
     },
     {
       "path": "resources/images/monitor_lamp_on.svg",
@@ -2504,11 +2504,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "cbe6c28103c032b5e79b502699970dad86d85dca0beb5e2d935e7e2ca91547b3",
-      "override_sha256": null
+      "override_sha256": "73335a1ddfa4927b142211ae0465e33b18b6b0c636ad470524ee626ff3048dbf"
     },
     {
       "path": "resources/images/monitor_play.svg",
@@ -2516,11 +2516,11 @@
       "size": "32x32",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "710114222aef6a7a102cd5547d16c3b6510727ed852966900e50b26fd250b483",
-      "override_sha256": null
+      "override_sha256": "c5e430498a9d7f96dc26c158b79895fe99112c9a8cb3749e1f8b1e552af48add"
     },
     {
       "path": "resources/images/monitor_recording_on.svg",
@@ -2528,11 +2528,11 @@
       "size": "38x22",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "e66e8e86d3dfd8b9ec29d8b03859a0a57dec4789ae8ff3b71e3ef1add2197d2f",
-      "override_sha256": null
+      "override_sha256": "e62c50fd600c5f60b0c083043c8b05c5ddf1ad2ebfb2f8a20ac30290dc90cecf"
     },
     {
       "path": "resources/images/monitor_recording_on_dark.svg",
@@ -2540,11 +2540,11 @@
       "size": "38x22",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "e66e8e86d3dfd8b9ec29d8b03859a0a57dec4789ae8ff3b71e3ef1add2197d2f",
-      "override_sha256": null
+      "override_sha256": "9d608967f63e09ebedbc811705c82021228896f49208474c1d2bdfebdc634526"
     },
     {
       "path": "resources/images/monitor_signal_middle.svg",
@@ -2552,11 +2552,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "6afbbbbeb39fb20d2c42c48be218be6e2be6cf6f3e3b6330f6461eb3c767b95f",
-      "override_sha256": null
+      "override_sha256": "2145e60e4b5cca24e48def04aba08bd1fbe4d3103fac0a466468bd1249a7c485"
     },
     {
       "path": "resources/images/monitor_signal_strong.svg",
@@ -2564,11 +2564,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "fd11db664ac99d3223d2e2d9ee06025c4746eb79b9982730cbce89542836799c",
-      "override_sha256": null
+      "override_sha256": "05a459aaf9272bf81c64b5f5a631112dd3f12adb8af89618e44f3d6564e5480a"
     },
     {
       "path": "resources/images/monitor_signal_weak.svg",
@@ -2576,11 +2576,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "ac70aff43738a718d06d9fac0999f5110b392fe5ad1a87876afbc276d2b73fd2",
-      "override_sha256": null
+      "override_sha256": "0e2673a855c6a6b51cdccfe9046d83b0223acac52ebc1ce00b0bcf3c4db2a81a"
     },
     {
       "path": "resources/images/monitor_speed_active.svg",
@@ -2588,11 +2588,11 @@
       "size": "24x24",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "3ce8e2199ccd66c3964f049ac00f1cc975df208041babe9ebd255e33be8cb577",
-      "override_sha256": null
+      "override_sha256": "d70cd8f8a9cb01ec2b00f48af2512365329c6d5f1eaab88fb257acf655b9021e"
     },
     {
       "path": "resources/images/monitor_state_on.svg",
@@ -2600,11 +2600,11 @@
       "size": "14x17",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "a05ebfd074df7b85af8ca70ad82cdbd2108f5807311444c5b3cb6f8e0041a64f",
-      "override_sha256": null
+      "override_sha256": "ad55f69feaf458d75c278a8e5167c59a61176c7952a0b1894074fb9404a19056"
     },
     {
       "path": "resources/images/monitor_tasklist_print.svg",
@@ -2612,11 +2612,11 @@
       "size": "12x12",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "744b8c5eecdb4283031faf60756112903cdfe999f34858076b5224f34c28cf0a",
-      "override_sha256": null
+      "override_sha256": "f95764be982562c104f37e7610072fb1b2dd7b2c62d7e11e766ccf7b53c6f363"
     },
     {
       "path": "resources/images/monitor_tasklist_time.svg",
@@ -2624,11 +2624,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "b6c2915ab91237a40737daeb9f9aa2b71d9d007d05bcc828f51183a322c9cafa",
-      "override_sha256": null
+      "override_sha256": "56a273f7602849726148a8bc7085f60d274554cbd3cd383b08e833e7b491eb8f"
     },
     {
       "path": "resources/images/monitor_tasklist_weight.svg",
@@ -2636,11 +2636,11 @@
       "size": "16x16",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 131de610efb7",
+      "status": "validated",
       "upstream_sha256": "c3bea7d55784d83dadb145a5e0a583d8ad32c1e323c1e1d3f5e7c4017ca3407f",
-      "override_sha256": null
+      "override_sha256": "02f0491efd2df48be969f3be26a5ac298f6b023ee6b7fcb230b1cafe2c8244ee"
     },
     {
       "path": "resources/images/monitor_timelapse_on.svg",
@@ -2648,11 +2648,11 @@
       "size": "38x22",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "6dd2a2ada68aa91ca9c83d616e0978a0f49e917a403224aa184b8bb74e44e234",
-      "override_sha256": null
+      "override_sha256": "00bbbf38084850082c5f2fe0ff7016b81f579865b8c48177c38121648d82f152"
     },
     {
       "path": "resources/images/monitor_timelapse_on_dark.svg",
@@ -2660,11 +2660,11 @@
       "size": "38x22",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "6dd2a2ada68aa91ca9c83d616e0978a0f49e917a403224aa184b8bb74e44e234",
-      "override_sha256": null
+      "override_sha256": "9d4c7e91c07e89048616f6e1cf675a1b62220cf63e57cf4a5ebf5b8d88d912e3"
     },
     {
       "path": "resources/images/monitor_upgrade_online.svg",
@@ -2672,11 +2672,11 @@
       "size": "5x5",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "828293a4758f78a934ecf6ea550b6014f60bba983c245b0af49bcafbd1c24097",
-      "override_sha256": null
+      "override_sha256": "c16dc4f0ead29e12cf1e2c5de399883b1964d6941b61436df33d31cd3ecaf52a"
     },
     {
       "path": "resources/images/monitor_vcamera_on.svg",
@@ -2684,11 +2684,11 @@
       "size": "38x22",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "bab1d25c71212bc9c7df5eda55e0eb4ebf284b8826a72e31e4d9af47279afd45",
-      "override_sha256": null
+      "override_sha256": "11c820f9dda04030f5f5097a9e3d6d280b8f4e500e6653fd666fb1ffc6796ced"
     },
     {
       "path": "resources/images/monitor_vcamera_on_dark.svg",
@@ -2696,11 +2696,11 @@
       "size": "38x22",
       "usage": "icon",
       "kind": "recolour",
-      "source": null,
-      "source_ref": null,
-      "status": "missing",
+      "source": "candidate",
+      "source_ref": "just brand-candidates, colours.json sha256 e1ce264c9567",
+      "status": "validated",
       "upstream_sha256": "bab1d25c71212bc9c7df5eda55e0eb4ebf284b8826a72e31e4d9af47279afd45",
-      "override_sha256": null
+      "override_sha256": "4a85ccbd7919ca9836b08cf43afe2516290aecdf98efc181fc14cdf5b4ec1233"
     }
   ]
 }

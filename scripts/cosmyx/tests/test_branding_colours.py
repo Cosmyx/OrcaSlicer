@@ -418,11 +418,16 @@ class CommittedTableTest(unittest.TestCase):
             self.assertEqual(by_source[source], target)
         self.assertTrue(all(row["status"] in colours.STATUSES for row in self.table["mappings"]))
 
-    def test_every_row_is_validated(self) -> None:
-        # The user validated the charter roles and, the same day (2026-11-30),
-        # the rows that read a site's role beyond them: none is left pending.
-        pending = [(row["from"], row["to"], row.get("context", "")) for row in self.table["mappings"] if row["status"] != "validated"]
+    def test_every_mapping_is_validated(self) -> None:
+        # The user validated the charter roles, the rows that read a site's
+        # role beyond them and, the same day (2026-11-30), the row that gives
+        # logos and illustrations the brand violet (decision 0230). That row
+        # only names SVG images.
+        pending = [row for row in self.table["mappings"] if row["status"] != "validated"]
         self.assertEqual(pending, [])
+        logos = [row for row in self.table["mappings"] if row["role"].startswith("icons: logos, brand marks and illustrations")]
+        self.assertEqual([(row["from"], row["to"]) for row in logos], [("#009688", "#8000FF")])
+        self.assertTrue(colours.svg_only(logos[0]))
 
     def test_literal_rows_are_current(self) -> None:
         expected = self.table["literals"]

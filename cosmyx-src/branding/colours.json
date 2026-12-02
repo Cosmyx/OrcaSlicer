@@ -1194,8 +1194,8 @@
     },
     {
       "from": "#009688",
-      "to": "#44444A",
-      "role": "icons: decorative accent -> grey (dark map -> #B4B4BB)",
+      "to": "#1567D8",
+      "role": "icons: pictogram accent -> charter blue (dark map -> #3D8BFF)",
       "source": "derived",
       "status": "validated",
       "files": [
@@ -1204,8 +1204,18 @@
     },
     {
       "from": "#009688",
-      "to": "#B4B4BB",
-      "role": "icons, dark variants: decorative accent -> grey",
+      "to": "#44444A",
+      "role": "icons: filament-colour placeholder -> grey the branded BitmapCache replaces (new_color)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/outlined_rect.svg"
+      ]
+    },
+    {
+      "from": "#009688",
+      "to": "#3D8BFF",
+      "role": "icons, dark variants: pictogram accent -> charter blue",
       "source": "derived",
       "status": "validated",
       "files": [
@@ -1287,6 +1297,37 @@
     },
     {
       "from": "#009688",
+      "to": "#8000FF",
+      "role": "icons: logos, brand marks and illustrations -> brand violet (dark map -> #A472F5)",
+      "source": "derived",
+      "status": "validated",
+      "files": [
+        "resources/images/ams_1_tray.svg",
+        "resources/images/ams_4_tray.svg",
+        "resources/images/ams_humidity_tips.svg",
+        "resources/images/backup_tips_img.svg",
+        "resources/images/block_notification_error.svg",
+        "resources/images/disable_ams_demo_icon.svg",
+        "resources/images/ext_image_default.svg",
+        "resources/images/ext_image_n1.svg",
+        "resources/images/ext_image_n2s.svg",
+        "resources/images/ext_image_n7.svg",
+        "resources/images/ext_image_o1s.svg",
+        "resources/images/ext_image_o_left.svg",
+        "resources/images/ext_image_o_right.svg",
+        "resources/images/ext_image_xp.svg",
+        "resources/images/fan_dash_bk.svg",
+        "resources/images/filament_green.svg",
+        "resources/images/info.svg",
+        "resources/images/left_nozzle.svg",
+        "resources/images/pipe_of_empty.svg",
+        "resources/images/pipe_of_filled.svg",
+        "resources/images/right_nozzle.svg",
+        "resources/images/single_nozzle_n.svg"
+      ]
+    },
+    {
+      "from": "#009688",
       "to": "#007D37",
       "role": "icons: success / completed / synced -> green",
       "source": "derived",
@@ -1301,8 +1342,8 @@
     },
     {
       "from": "#009688",
-      "to": "#B4B4BB",
-      "role": "web images: decorative accent -> grey (drawn as is on dark)",
+      "to": "#3D8BFF",
+      "role": "web images: pictogram accent -> charter blue (drawn as is on dark)",
       "source": "derived",
       "status": "validated",
       "files": [
