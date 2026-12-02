@@ -84,11 +84,16 @@ upload for macOS:
   (`.github/actions/cosmyx-sign-macos`) with the staged app and the arch: it
   signs, notarises and staples the app with the Developer ID certificate and
   rebuilds `<product>_Mac_<arch>_<ver>.dmg` signed, notarised and stapled
-  under the same name. It is skipped on the upstream repository, on MIXED,
-  for a pull request from a fork (a fork's run gets no secrets:
-  `github.event.pull_request.head.repo.full_name == github.repository`), for
-  a DMG the build already uploaded, and on a tree without the action; without
-  the signing secrets the action leaves a notice and the ad-hoc DMG.
+  under the same name. MIXED is signed too (decision 0233). It is skipped on
+  the upstream repository, for a pull request from a fork (a fork's run gets
+  no secrets: `github.event.pull_request.head.repo.full_name ==
+  github.repository`) and for a DMG the build already uploaded (signed by the
+  `build_orca.yml` hook on a pull request leg); a tree without the action
+  fails; without the signing secrets the action leaves a notice and the
+  ad-hoc DMG. A repacked upstream DMG is deleted once the signed one is
+  uploaded. Windows is not signed in a dev build (Azure quota, decision
+  0232); the artifact checks run after every dev build and enforce the macOS
+  signatures (decision 0234).
 - Left out: the Windows build script tests, the Linux slice check (its
   profile validator is not exported by Cosmyx builds, decision 0211), the
   universal macOS app and the Flatpak. Release validation covers them.

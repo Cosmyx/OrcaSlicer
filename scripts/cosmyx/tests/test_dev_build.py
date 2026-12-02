@@ -41,6 +41,10 @@ def targets(event_name: str, event: dict) -> list[str]:
     return dev_build.select(event_name, event)["targets"]
 
 
+SIGN_GATE = ("${{ steps.plan.outputs.action != 'skip' && github.repository != 'OrcaSlicer/OrcaSlicer'"
+             " && (github.event_name != 'pull_request'"
+             " || github.event.pull_request.head.repo.full_name == github.repository) }}")
+
 class PullRequestSelectionTests(unittest.TestCase):
     def test_no_build_label_builds_the_defaults(self) -> None:
         self.assertEqual(targets("pull_request", pr_event([])), ["linux", "windows", "macos-arm64"])
@@ -422,14 +426,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(step, body.index("- name: Upload the"))
         block = body[step:body.index("- name: Upload the")]
         condition = re.search(r"\n\s+if: (.+)\n", block).group(1)
-        for part in ("steps.plan.outputs.action != 'skip'",
-                     "github.repository != 'OrcaSlicer/OrcaSlicer'",
-                     "github.ref_name != 'MIXED'",
-                     "github.head_ref != 'MIXED'",
-                     "github.event_name != 'pull_request' || "
-                     "github.event.pull_request.head.repo.full_name == github.repository",
-                     "hashFiles('.github/actions/cosmyx-sign-macos/action.yml') != ''"):
-            self.assertIn(part, condition)
+        # Decision 0233: every build but a fork pull request and the upstream
+        # repository, MIXED included; a tree without the action fails instead.
+        self.assertEqual(condition, SIGN_GATE)
+        self.assertNotIn("MIXED", condition)
+        self.assertNotIn("hashFiles", condition)
         self.assertNotIn("secrets.", condition)
         self.assertIn("uses: ./.github/actions/cosmyx-sign-macos\n", block)
         self.assertIn("timeout-minutes: 90\n", block)
@@ -442,6 +443,28 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(f"{name}: ${{{{ secrets.{secret} }}}}\n", block)
         # The signed DMG keeps the name the upload step uploads.
         self.assertIn('stage="$RUNNER_TEMP/stage"', body)
+
+    def test_missing_signing_action_fails(self) -> None:
+        body = self.jobs["macos_dmg"]
+        step = body.index("- name: Require the Cosmyx signing action\n")
+        self.assertLess(step, body.index("- name: Cosmyx sign and notarize macOS\n"))
+        block = body[step:body.index("- name: Cosmyx sign and notarize macOS\n")]
+        condition = re.search(r"\n\s+if: (.+)\n", block).group(1)
+        self.assertEqual(condition, SIGN_GATE[:-3]
+                         + " && hashFiles('.github/actions/cosmyx-sign-macos/action.yml') == '' }}")
+        self.assertIn("::error::", block)
+        self.assertIn("exit 1", block)
+
+    def test_repacked_upstream_dmg_is_deleted(self) -> None:
+        """The upstream ad-hoc DMG a repack replaces is not left beside the signed one."""
+        body = self.jobs["macos_dmg"]
+        self.assertIn("actions: write", own_keys(body).get("permissions", "") + body[:body.index("steps:")])
+        step = body.index("- name: Delete the repacked upstream DMG\n")
+        self.assertLess(body.index("- name: Upload the"), step)
+        block = body[step:]
+        self.assertIn("if: ${{ steps.plan.outputs.action == 'dmg' }}", block)
+        self.assertIn("uses: geekyeggo/delete-artifact@v6", block)
+        self.assertIn("name: ${{ steps.plan.outputs.source }}", block)
 
     def test_build_all_is_not_referenced(self) -> None:
         self.assertNotIn("build_all.yml\n", "\n".join(line for line in self.text.splitlines() if "uses:" in line))
