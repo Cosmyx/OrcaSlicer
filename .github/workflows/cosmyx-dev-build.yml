@@ -132,7 +132,8 @@ jobs:
         arch: ${{ fromJSON(needs.select.outputs.macos-archs) }}
     runs-on: macos-15
     permissions:
-      actions: read
+      # write: deletes the upstream ad-hoc DMG a repack replaces.
+      actions: write
       contents: read
     env:
       ARCH: ${{ matrix.arch }}
@@ -190,14 +191,21 @@ jobs:
           source scripts/retry.sh
           source scripts/create_dmg.sh
           create_dmg "$PRODUCT" "$stage" "$ARTIFACT.dmg"
-      # Every build of ours is signed, dev builds included (decision 0150): the
-      # staged app gets the Developer ID signature, notarisation and stapling,
-      # and its DMG is rebuilt under the same name. Skipped on the upstream
-      # repository, on MIXED, for a pull request from a fork (no secrets), and
-      # on a tree without the signing action; without the secrets the action
-      # only leaves a notice and the ad-hoc DMG.
+      # Every build of ours is signed and checked, dev builds included
+      # (decisions 0150, 0233): the staged app gets the Developer ID
+      # signature, notarisation and stapling, and its DMG is rebuilt under the
+      # same name. MIXED is signed too. Skipped only on the upstream repository
+      # and for a pull request from a fork (no secrets; the artifact checks
+      # report it). A tree without the signing action fails. Without the
+      # secrets the action leaves a notice and the ad-hoc DMG. Windows is
+      # never signed here (Azure quota, decision 0232).
+      - name: Require the Cosmyx signing action
+        if: ${{ steps.plan.outputs.action != 'skip' && github.repository != 'OrcaSlicer/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && hashFiles('.github/actions/cosmyx-sign-macos/action.yml') == '' }}
+        run: |
+          echo "::error::This tree has no .github/actions/cosmyx-sign-macos: its macOS DMG cannot be signed (decision 0233)."
+          exit 1
       - name: Cosmyx sign and notarize macOS
-        if: ${{ steps.plan.outputs.action != 'skip' && github.repository != 'OrcaSlicer/OrcaSlicer' && github.ref_name != 'MIXED' && github.head_ref != 'MIXED' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && hashFiles('.github/actions/cosmyx-sign-macos/action.yml') != '' }}
+        if: ${{ steps.plan.outputs.action != 'skip' && github.repository != 'OrcaSlicer/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         timeout-minutes: 90
         uses: ./.github/actions/cosmyx-sign-macos
         with:
@@ -218,6 +226,13 @@ jobs:
           name: ${{ steps.plan.outputs.artifact }}
           path: ${{ steps.plan.outputs.artifact }}.dmg
           if-no-files-found: error
+      # The upstream DMG the repack replaced stays ad-hoc: drop it, so the run
+      # ships only the signed DMG (the artifact checks would fail on it).
+      - name: Delete the repacked upstream DMG
+        if: ${{ steps.plan.outputs.action == 'dmg' }}
+        uses: geekyeggo/delete-artifact@v6
+        with:
+          name: ${{ steps.plan.outputs.source }}
 
   # One test job per built arch that ships its tests, as in build_all.yml.
   # macOS x86_64 builds no tests upstream.
