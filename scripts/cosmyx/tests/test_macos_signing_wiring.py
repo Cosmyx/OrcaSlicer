@@ -99,17 +99,24 @@ class WorkflowHookTests(unittest.TestCase):
         self.assertEqual(lines[end + 1], "")
 
     def test_gate(self) -> None:
+        """Decision 0233: the universal build on every ref and event, MIXED
+        included, and the per-arch DMG of a same-repository pull request; never
+        a fork pull request (no secrets) or the upstream repository."""
         conditions = [line for line in self.step if line.strip().startswith("if:")]
         self.assertEqual(len(conditions), 1)
-        for part in (
-            "runner.os == 'macOS'",
-            "inputs.macos-combine-only",
-            "github.repository != 'OrcaSlicer/OrcaSlicer'",
-            "github.event_name != 'pull_request'",
-            "github.ref_name != 'MIXED'",
-        ):
-            self.assertIn(part, conditions[0])
-        self.assertNotIn("secrets.", conditions[0])
+        self.assertEqual(
+            conditions[0].strip(),
+            "if: runner.os == 'macOS' && (inputs.macos-combine-only || github.event_name == 'pull_request')"
+            " && github.repository != 'OrcaSlicer/OrcaSlicer'"
+            " && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)"
+            " # Cosmyx",
+        )
+        self.assertNotIn("MIXED", conditions[0])
+
+    def test_arch_and_apps_dir_follow_the_leg(self) -> None:
+        self.assertIn("arch: ${{ inputs.macos-combine-only && 'universal' || inputs.arch }} # Cosmyx", self.body)
+        self.assertIn("apps-dir: ${{ !inputs.macos-combine-only && format('build/{0}/OrcaSlicer', inputs.arch) || '' }}"
+                      " # Cosmyx", self.body)
 
     def test_every_branch_is_signed(self) -> None:
         # Decision 0150: every build of ours is signed, development builds included,
@@ -127,7 +134,7 @@ class WorkflowHookTests(unittest.TestCase):
             self.assertRegex(self.body, rf"\n\s+{re.escape(name)}: \$\{{\{{ secrets\.{secret} \}}\}} # Cosmyx")
 
     def test_every_line_is_tagged(self) -> None:
-        self.assertEqual(len(self.step), 4 + 1 + 2 + len(SECRETS))
+        self.assertEqual(len(self.step), 4 + 1 + 4 + len(SECRETS))
 
     def test_upstream_signing_stays_upstream_only(self) -> None:
         upstream = re.search(r"- name: Sign app and notary\n\s+if: (.+)", self.text)

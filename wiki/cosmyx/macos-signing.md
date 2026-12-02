@@ -38,14 +38,23 @@ right after "Create DMG without notary" on the macOS combine leg. It calls
 5. on failure, uploads the notary logs as `cosmyx-notary-log-<arch>-<ver>`;
 6. always deletes the keychain, restores the keychain list and releases pf.
 
-Every build of ours is signed (decision 0150). The step runs on any branch
-except MIXED, never on the upstream repository; it is the combine leg, which
-pull requests do not have. A development build (`cosmyx-dev-build.yml`, a
-pull request from a branch of this repository or a manual run, arm64 only or
-not) calls the same action from its per-arch DMG job, with `apps-dir` set to
-the staged app and `arch` to the DMG's arch, so it ships a signed, notarised
-and stapled `<app>_Mac_<arch>_<ver>.dmg`. A pull request from a fork gets no
-secrets and keeps the ad-hoc DMG, as does any run without the secrets.
+Every build of ours is signed, and its signatures are checked like any other
+test (decisions 0150, 0233). The step runs on every ref and event of this
+repository, MIXED included: on the combine leg (universal DMG), and on the
+per-arch leg of a pull request from a branch of this repository, which ships
+its own `<app>_Mac_<arch>_<ver>.dmg` (`apps-dir` `build/<arch>/OrcaSlicer`).
+The product-name hook renames that DMG before the step and uploads it after
+it, so the uploaded per-arch DMG is the signed one. A development build
+(`cosmyx-dev-build.yml`) signs on those same legs, and its own per-arch DMG
+job signs any DMG it repacks from a bundle (a manual run), with `apps-dir`
+set to the staged app. The artifact checks then enforce Developer ID by our
+team, hardened runtime, timestamp, notarisation, stapling and Gatekeeper on
+every DMG.
+
+The only exceptions, each visible: a pull request from a fork (GitHub gives
+it no secrets; the artifact checks report it with that reason), the upstream
+repository, and a repository without the Apple secrets (a notice; a failure
+in strict mode).
 
 ## Settings
 

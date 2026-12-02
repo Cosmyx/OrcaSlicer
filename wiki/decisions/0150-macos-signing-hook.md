@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. The gate is widened by 0233 (MIXED and same-repository pull
+requests signed too).
 
 ## Context
 

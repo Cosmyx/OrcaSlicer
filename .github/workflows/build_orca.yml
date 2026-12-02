@@ -406,11 +406,13 @@ jobs:
           fi
 
       - name: Cosmyx sign and notarize macOS # Cosmyx
-        if: runner.os == 'macOS' && inputs.macos-combine-only && github.repository != 'OrcaSlicer/OrcaSlicer' && github.event_name != 'pull_request' && github.ref_name != 'MIXED' # Cosmyx
+        if: runner.os == 'macOS' && (inputs.macos-combine-only || github.event_name == 'pull_request') && github.repository != 'OrcaSlicer/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) # Cosmyx
         timeout-minutes: 90 # Cosmyx
         uses: ./.github/actions/cosmyx-sign-macos # Cosmyx
         with: # Cosmyx
           version: ${{ env.ver }} # Cosmyx
+          arch: ${{ inputs.macos-combine-only && 'universal' || inputs.arch }} # Cosmyx
+          apps-dir: ${{ !inputs.macos-combine-only && format('build/{0}/OrcaSlicer', inputs.arch) || '' }} # Cosmyx
           self-hosted: ${{ vars.SELF_HOSTED }} # Cosmyx
           certificate-base64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }} # Cosmyx
           p12-password: ${{ secrets.P12_PASSWORD }} # Cosmyx

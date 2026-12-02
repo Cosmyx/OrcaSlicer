@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Amends 0146.
+Accepted. Amends 0146. Extended to every build and every DMG family by 0233.
 
 ## Context
 

@@ -1,8 +1,8 @@
 # Cosmyx macOS signing: Developer ID signing, notarisation and stapling of a macOS build
 # (wiki/cosmyx/macos-signing.md, decisions 0150-0159).
 # build_orca.yml calls it from its "# Cosmyx" step after "Create DMG without notary" for the
-# universal build; the development build calls it on each per-arch DMG it makes (apps-dir
-# and arch). It signs every .app of apps-dir inside out, notarises and staples it, rebuilds
+# universal build and for the per-arch DMG of a same-repository pull request (decision 0233);
+# the development build calls it on each per-arch DMG it repacks (apps-dir and arch). It signs every .app of apps-dir inside out, notarises and staples it, rebuilds
 # the DMGs under the same names, signs, notarises and staples them, and verifies.
 # The settings are the repository's seven Apple secrets, passed as inputs because a step's
 # `if:` cannot read secrets. None set: signing is off with a notice. Some set: the step fails
