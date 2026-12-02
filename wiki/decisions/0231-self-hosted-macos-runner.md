@@ -77,8 +77,9 @@ The runner, its hook script and its guide are macOS-only by nature (a macOS
 runner account, APFS, launchd, the macOS keychain). The hook sits behind the
 runner's job-hook interface and is the only implementation; its tests run on
 macOS and Linux with fake `security`, `mount` and `hdiutil` commands, and skip
-on Windows, which has no bash, with that reason. The workflow tests run on
-every OS.
+on Windows with that reason: the hook never runs there, and Git Bash hands it
+MSYS paths (`/c/Users/...`) that do not match the native paths the tests
+compare. The workflow tests run on every OS.
 
 ## Consequences
 

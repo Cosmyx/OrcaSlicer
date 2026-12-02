@@ -3,8 +3,9 @@
 scripts/cosmyx/mac_runner/job_cleanup.sh runs on the runner before and after
 every job. It is run here with fake `security`, `mount` and `hdiutil`
 commands that keep their state in files, so the test runs on any machine with
-bash (macOS and Linux); Windows has no bash to run it and skips with that
-reason.
+bash (macOS and Linux). Windows skips them: the hook only ever runs on the
+self-hosted macOS runner, and under Git Bash the paths it sees are MSYS paths
+(/c/Users/...) that do not match the native paths the test compares.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -56,7 +58,11 @@ echo "hdiutil $*" >> "$FAKE/calls"
 """
 
 
-@unittest.skipIf(BASH is None, "the job hook is a bash script and this machine has no bash (Windows)")
+@unittest.skipIf(
+    sys.platform == "win32",
+    "job_cleanup.sh runs only on the self-hosted macOS runner; Git Bash path translation does not apply (decision 0231)",
+)
+@unittest.skipIf(BASH is None, "the job hook is a bash script and this machine has no bash")
 class JobCleanupHook(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp())
