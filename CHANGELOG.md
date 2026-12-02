@@ -75,6 +75,32 @@ here; see the upstream release notes.
 <!-- cosmyx-slot: T11a -->
 
 <!-- cosmyx-slot: T13 -->
+- Check every "Build all" run's artifacts on their own OS: Windows signatures
+  and installer payload, macOS architectures and arm64 signatures, Linux ELF
+  files with a smoke run and a slice, plus the build tag in the names and the
+  shipped translations and models. Posts the commit status
+  `cosmyx/artifact-checks`; signatures are enforced only on signed builds (see
+  `wiki/cosmyx/artifact-checks.md`). File names and tool output from a build
+  cannot forge the summary or break junit.xml, and a damaged package or
+  undecodable output is a failed check, not a crashed job. Artifacts named
+  `OrcaSlicer_*` or `CosmoSlice_*` (with `orca-slicer.exe` or `CosmoSlice.exe`)
+  are both accepted, and a build without the profile validator passes. Pull
+  request: pending. Decisions: 0140, 0141, 0142, 0143, 0144, 0145, 0146, 0147, 0148,
+  0149.
+
+<!-- cosmyx-slot: T15 -->
+- Sign every macOS build with the Cosmyx Developer ID certificate,
+  development builds included (any branch but MIXED, and the per-arch DMGs
+  of `cosmyx-dev-build`; not pull requests from forks), notarise and staple
+  the apps and the DMGs, and verify them before upload; each DMG keeps the
+  name of the app it holds (`CosmoSlice_Mac_universal_<ver>.dmg` for
+  `CosmoSlice.app`, `CosmoSlice_Mac_arm64_<ver>.dmg` for a development
+  build). The artifact checks then
+  enforce Developer ID, team, notarisation and stapling on those DMGs. Uses
+  the repository's existing Apple signing secrets and is off without them;
+  the app-specific password never appears on a command line. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/105. Decisions: 0150, 0151, 0152, 0153, 0154, 0155, 0156, 0157, 0158,
+  0159.
 
 <!-- cosmyx-slot: T23 -->
 - Add the Cosmyx dev build: integration builds of any base (DEV or an older
