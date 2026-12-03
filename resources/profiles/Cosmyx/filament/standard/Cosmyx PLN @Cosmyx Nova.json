@@ -1,8 +1,7 @@
 {
     "type": "filament",
-    "name": "FILKEMP PLN @Cosmyx Nova",
+    "name": "Cosmyx PLN @Cosmyx Nova",
     "inherits": "Cosmyx PLA Basic @Cosmyx Nova",
-    "from": "User",
     "setting_id": "FNL2VVhHClfK8seh",
     "filament_id": "OFENSqHm",
     "instantiation": "true",
@@ -16,10 +15,10 @@
         "14"
     ],
     "filament_settings_id": [
-        "FILKEMP PLN @Cosmyx Nova"
+        "Cosmyx PLN @Cosmyx Nova"
     ],
     "filament_vendor": [
-        "FILKEMP"
+        "Cosmyx"
     ],
     "supertack_plate_temp": [
         "65"
