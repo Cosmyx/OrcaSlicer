@@ -28,5 +28,9 @@
 	],
 	"retract_lift_below": [
 		"600"
-	]
+	],
+	"retract_length_toolchange": [
+		"0"
+	],
+	"manual_filament_change": "1"
 }
