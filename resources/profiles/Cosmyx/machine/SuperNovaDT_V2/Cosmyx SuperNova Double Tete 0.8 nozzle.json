@@ -36,10 +36,6 @@
 	"min_layer_height": [
 		"0.16"
 	],
-	"retract_length_toolchange": [
-		"3",
-		"3"
-	],
 	"retraction_length": [
 		"3",
 		"3"
@@ -59,5 +55,13 @@
 	"retract_lift_below": [
 		"600",
 		"600"
+	],
+	"retract_length_toolchange": [
+		"0",
+		"0"
+	],
+	"manual_filament_change": [
+		"0",
+		"0"
 	]
 }
