@@ -133,10 +133,14 @@ def make_plan(display: str, ref: str, tags: Iterable[str], branches: Iterable[st
 def branding_gate(root: Path, branch: str, run: Runner, env: Mapping[str, str]) -> tuple[bool, list[str]]:
     """Run the branding check as the release build will (strict, release ref).
 
-    A release build fails on any branding row the user has not validated
-    (decision 0121); checking first means no tag is created for a release
-    that cannot build. A base without the branding engine has nothing to
-    check and passes with a notice.
+    A release build brands in strict mode and fails on any branding finding
+    (an image target skipped or a new OrcaSlicer image without a row, a stale
+    or miscounted product-name or colour row, leftover product name or teal);
+    a development build only warns (decision 0238). There is no approval
+    step: a finding is fixed in the tables. Checking first means no tag is
+    created for a release that cannot build.
+    A base without the branding engine has nothing to check and passes with
+    a notice.
     """
     cli = root / BRANDING_CLI
     if not cli.is_file():

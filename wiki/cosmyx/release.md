@@ -15,11 +15,15 @@ entry point for full builds of the fork. It runs on the branch picked in
    version in the code: `patch_version` in
    `src/slic3r/GUI/Cosmyx/logic/CosmyxVersion.hpp` on an OrcaSlicer release
    base (`version.inc` without `-dev`). The release never bumps it.
-2. Validate the branding rows the release still needs
-   (`just release-branding` lists them; `just brand-validate <rows>
-   --i-am-the-user` is the user's own step). A release build brands in
-   strict mode and fails on any row not validated, so RELEASE refuses to
-   start while one is left.
+2. Check the branding as the release build will: `just release-branding`
+   runs the branding check in strict mode on a release ref. A release build
+   fails on any branding finding, each listed in the build report: an image
+   target skipped or a new OrcaSlicer image without a row, a stale or
+   miscounted product-name or colour row, leftover product name or teal
+   (decision 0238; a development build only warns). RELEASE refuses to start
+   while one is left. There is no approval step: fix the tables (add the
+   missing row or image, or remove the stale row) and run `just brand-check`
+   again.
 3. Check the plan locally: `just release-plan` prints the version, tag,
    branch and the notes it would write, and checks the remote for an
    existing tag or release branch. It writes nothing.
@@ -43,7 +47,7 @@ Nothing is created when any of these holds; the reason is in the run summary.
   can be tagged `v<base>.<patch>`.
 - The tag `v<version>` or a `release/<version>_*` branch already exists:
   bump `patch_version`.
-- A branding row is not validated.
+- The branding check reports a finding (it would fail the release build).
 
 ## Release notes
 

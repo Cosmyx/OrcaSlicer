@@ -219,16 +219,27 @@ class BrandingGateTests(unittest.TestCase):
         self.assertEqual(seen["env"]["PATH"], "x")
         self.assertEqual(lines, ["Branding check: 0 error(s), 0 warning(s)."])
 
-    def test_unvalidated_rows_refuse_the_release(self) -> None:
+    def test_a_branding_finding_refuses_the_release(self) -> None:
         self.engine()
 
         def run(args, env):
-            return subprocess.CompletedProcess(args, 1, "P error logos: 3 row(s) to-validate; release builds need"
-                                               " all validated\nBranding check: 1 error(s), 0 warning(s).\n", "")
+            return subprocess.CompletedProcess(args, 1, "G4 error logos: resources/images/new_logo.svg: new OrcaSlicer"
+                                               " image without a row\nBranding check: 1 error(s), 0 warning(s).\n", "")
 
         ok, lines = plan.branding_gate(self.root, "release/2.5.2.8_20261202", run, {})
         self.assertFalse(ok)
-        self.assertIn("3 row(s) to-validate", lines[0])
+        self.assertIn("new OrcaSlicer image without a row", lines[0])
+        self.assertEqual(lines[-1], "Branding check: 1 error(s), 0 warning(s).")
+
+    def test_a_clean_check_with_warnings_passes(self) -> None:
+        # The gate follows the check's exit code: warnings alone never refuse.
+        self.engine()
+
+        def run(args, env):
+            return subprocess.CompletedProcess(args, 0, "Branding check: 0 error(s), 2 warning(s).\n", "")
+
+        ok, _ = plan.branding_gate(self.root, "release/2.5.2.8_20261202", run, {})
+        self.assertTrue(ok)
 
 
 class CliTests(unittest.TestCase):
@@ -316,15 +327,21 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("No branding engine", text)
 
-    def test_branding_failure_lists_the_rows_and_fails(self) -> None:
-        refused = subprocess.CompletedProcess([], 1, "P error logos: 2 row(s) to-validate\n", "")
+    def test_branding_failure_lists_the_findings_and_fails(self) -> None:
+        refused = subprocess.CompletedProcess([], 1, "G8 error product-name: OrcaSlicer left in 2 file(s)\n", "")
         summary = Path(self.tmp.name) / "summary"
         with mock.patch.object(cli.plan, "branding_gate", return_value=(False, refused.stdout.splitlines())):
             code, text = self.run_cli("branding", "--branch", "release/x", "--summary", str(summary))
         self.assertEqual(code, 1)
-        self.assertIn("2 row(s) to-validate", text)
+        self.assertIn("OrcaSlicer left in 2 file(s)", text)
         self.assertIn("No branch or tag was created", text)
-        self.assertIn("branding not validated", summary.read_text(encoding="utf-8"))
+        self.assertIn("just brand-check", text)
+        report = summary.read_text(encoding="utf-8")
+        self.assertIn("branding check failed", report)
+        self.assertIn("OrcaSlicer left in 2 file(s)", report)
+        # Decision 0238: no approval step exists any more.
+        for removed in ("brand-validate", "i-am-the-user", "validated"):
+            self.assertNotIn(removed, text + report)
 
 
 WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "cosmyx-build.yml"

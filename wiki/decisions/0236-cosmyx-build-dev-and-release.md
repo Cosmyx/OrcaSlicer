@@ -47,9 +47,11 @@ already in the code, never bumped by the release.
      area. The tag is compared by version, not by ancestry: a release branch
      is never merged back, so the previous tag is not an ancestor of the base.
   6. The branding check runs as the release build will (strict, with
-     `COSMYX_BRAND_REF` on the release ref, decision 0121): any row not
-     validated refuses the release with the list of rows. A base without the
-     branding engine passes with a notice (nothing would fail its build).
+     `COSMYX_BRAND_REF` on the release ref): any branding finding (image,
+     product name or colour, decision 0238) refuses the release with the
+     findings. There is no approval step: a finding is fixed in the
+     branding tables. A base without the branding engine passes with a
+     notice (nothing would fail its build).
   7. The notes are committed as `cosmyx-src/release-notes/v<version>.md`
      (a Cosmyx folder: no new top-level folder) on the new release branch;
      the annotated tag `v<version>` is put on that commit; branch and tag go
@@ -67,9 +69,8 @@ already in the code, never bumped by the release.
 
 - Windows is signed only by RELEASE; testing a signed Windows build means
   making a release (or dispatching "Build all" on a `release/*` branch).
-- A release is impossible until every branding row is validated by the user;
-  on 2026-12-02 the integration of v2.5.2 lacks 543 rows, so the first
-  RELEASE run will be refused at step 6 with that list.
+- A release is impossible while the branding check reports a finding on
+  the release ref (decision 0238).
 - Tag and branch protection rules, if ever added, must let
   `github-actions[bot]` create `v*` tags and `release/*` branches.
 - Removing it: delete the workflow, `scripts/cosmyx/release/`, its tests and
