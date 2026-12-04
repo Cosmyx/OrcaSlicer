@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. Its image parts (G1, G3, G4 levels, drift and tolerant mode for
+images) are superseded by 0238.
 
 ## Context
 
@@ -19,8 +20,8 @@ merged with upstream) must keep building to show merge problems.
   or "CosmoSlice" in tracked upstream-owned files, G8 product-name patch
   counts and unchanged `SLIC3R_APP_KEY` lines.
 - Drift, an upstream change the tables have not caught up with (G3, G4),
-  follows the status policy of decision 0121: a warning on development
-  builds, an error on release builds. `just brand-sync` or
+  follows the `to-validate` level of the status policy (decisions 0121 and
+  0237): a warning on development builds, an error on release builds. `just brand-sync` or
   `just brand-refresh` catches up. Every other finding is an error on every
   build.
 - Tolerant mode. The tables are written for DEV, but the same branches are

@@ -7,13 +7,13 @@ time from the tables under `cosmyx-src/branding/`, and undone with `revert`.
 Modules:
 
 - `manifest`: the image tables (`manifest/<group>.json`), discovery and sync.
-- `overlay`: the vendored files (`overlay/<repo-relative path>`).
+- `overlay`: the Cosmyx images (`overlay/<repo-relative path>`).
 - `textpatch`: exact, counted, all-or-nothing text replacements.
-- `guards`: the checks G1-G8 and the status policy, run before and after apply.
+- `guards`: the checks G2-G8, run before and after apply.
 - `apply`: the apply / revert pipeline and its stages.
 - `render`: the review tables under `wiki/cosmyx/branding-assets/`.
-- `cli`: the command line (`check`, `apply`, `revert`, `sync`, `refresh`,
-  `validate`, `render`).
+- `cli`: the command line (`check`, `apply`, `revert`, `mode`, `sync`,
+  `render`).
 
 This file holds what every module shares: paths, errors, findings, hashing,
 canonical JSON and the hex colour rule. Standard library only, Python 3.9+.
@@ -77,7 +77,8 @@ class BrandingError(Exception):
 
 @dataclass(frozen=True)
 class Finding:
-    """One guard result. `level` is `error` or `warning`."""
+    """One guard result. `level` is `error`, `warning` or `info`; only an
+    error fails apply."""
 
     guard: str
     level: str
@@ -162,6 +163,9 @@ def is_cosmyx_path(relative: str) -> bool:
 
 
 # ---------------------------------------------------------------- hashing
+#
+# The engine itself no longer records hashes; the helpers stay for the tools
+# that compare files (logo derivation checks, SVG candidates).
 
 
 def file_format(path: str) -> str:
@@ -283,6 +287,9 @@ def in_family(hex_colour: str, family: dict | None = None, ignore: Iterable[str]
 def ref_kind(env: dict | None = None) -> str:
     """Classify the build: `release` (release/* branches and tags) or `development`.
 
+    Images are branded the same way on both; the kind selects the strict mode
+    for the text rows of a release and is passed to the stage plugins.
+
     Pull requests are always `development`, whatever branch they target.
     `COSMYX_BRAND_REF` (a full ref such as `refs/tags/v1`) overrides the
     GitHub variables, for local runs and tests.
@@ -338,9 +345,11 @@ def local_ref(root: Path) -> str:
 def brand_mode(env: dict | None = None, root: Path | None = None) -> str:
     """`strict` (the default) or `tolerant`.
 
-    The tables are written for DEV. On a tree whose upstream base is not DEV
-    (an older upstream tag), a row may name a file or a text that base does not
-    have yet: tolerant mode skips such a row with a warning instead of failing.
+    The mode applies to the text rows of the colour and product-name tables
+    (images do not depend on it). The tables are written for DEV. On a tree
+    whose upstream base is not DEV (an older upstream tag), a row may name a
+    file or a text that base does not have yet: tolerant mode skips such a row
+    with a warning instead of failing.
     On DEV a missing target means upstream removed something, so strict mode
     keeps failing.
 

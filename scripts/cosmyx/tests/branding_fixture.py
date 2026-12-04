@@ -37,10 +37,6 @@ RELEASE = {"COSMYX_BRAND_REF": "refs/heads/release/2.6"}
 REAL_TREE_ENV = {branding.MODE_ENV: branding.brand_mode(os.environ, REPO_ROOT)}
 
 
-def real_tree_tolerant() -> bool:
-    """True when this run brands in tolerant mode (see REAL_TREE_ENV)."""
-    return branding.brand_mode(REAL_TREE_ENV) == "tolerant"
-
 # The cosmyx-prepare action runs the branding tests on every build leg with this
 # variable set to "prepare": only fast, hermetic tests belong there. A test that
 # needs Docker, the network or a long build carries @skip_in_prepare, and still

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Superseded by 0238.
 
 ## Context
 
