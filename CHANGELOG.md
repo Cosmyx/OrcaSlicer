@@ -251,3 +251,20 @@ here; see the upstream release notes.
   0238 (superseding 0121 and 0237).
 
 <!-- cosmyx-slot: T13 -->
+- Check every "Build all" and "Cosmyx dev build" run's artifacts on their own
+  OS: Windows signatures
+  and installer payload, macOS architectures and arm64 signatures, Linux ELF
+  files with a smoke run and a slice, plus the build tag in the names and the
+  shipped translations and models. Posts the commit status
+  `cosmyx/artifact-checks`; Windows signatures are enforced on release builds
+  ("Build all" on a `release/*` branch or a `v*` tag), and shown as an
+  explicit "unsigned by design" skip on every other build (see
+  `wiki/cosmyx/artifact-checks.md`). macOS signatures are checked on every
+  build.
+  **Removed:** the `COSMYX_SIGN_ALL_REFS` variable is no longer read. File names and tool output from a build
+  cannot forge the summary or break junit.xml, and a damaged package or
+  undecodable output is a failed check, not a crashed job. Artifacts named
+  `OrcaSlicer_*` or `CosmoSlice_*` (with `orca-slicer.exe` or `CosmoSlice.exe`)
+  are both accepted, and a build without the profile validator passes. Pull
+  request: pending. Decisions: 0140, 0141, 0142, 0143, 0144, 0145, 0146, 0147, 0148,
+  0149, 0234, 0235.
