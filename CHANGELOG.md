@@ -82,19 +82,19 @@ here; see the upstream release notes.
 
 <!-- cosmyx-slot: T11a -->
 - Apply the Cosmyx branding at build time from tables under
-  `cosmyx-src/branding/` (image manifest of 560 rows, all missing for now,
-  and the vendored overlay), with guards before and after, an exact revert,
-  and a clean git tree. Rows to validate warn on development builds and fail
-  release builds; missing rows keep the OrcaSlicer file and only warn, on
-  release builds too. Malformed tables, symlinks, case-only path differences and
-  failing stages are refused and reverted with a report, and an interrupted
-  revert can be resumed. Builds of a tree whose upstream base is not DEV
-  (integrations onto older upstream tags) brand in tolerant mode: a row whose
-  target file or text that tree lacks is skipped with a warning; DEV and
-  release builds stay strict (`just brand-mode`, `brand-apply tolerant`); a
-  local `integration/<tag>` checkout and its real-tree tests are tolerant too. Recipes `just brand-check`, `brand-apply`, `brand-revert`,
-  `brand-sync`, `brand-refresh`, `brand-validate` (user only), `brand-table`;
-  workflow in `wiki/cosmyx/branding.md`. Pull request: pending. Decisions:
-  0120, 0121, 0122, 0123, 0237.
+  `cosmyx-src/branding/`, with guards before and after, an exact revert, and a
+  clean git tree. Images: every Cosmyx image in the overlay replaces its
+  OrcaSlicer target when the tree has it and is skipped (and reported) when it
+  does not; OrcaSlicer brand images without a row are listed as new in the
+  build report. Images never fail a build and release builds treat them like
+  development builds. There is no approval step: manifest rows written with
+  statuses and hashes still load, those fields ignored. Malformed tables, symlinks, case-only path differences
+  and failing stages are refused and reverted with a report, and an
+  interrupted revert can be resumed. Colour and product-name rows of a tree
+  whose upstream base is not DEV are applied in tolerant mode (`just
+  brand-mode`, `brand-apply tolerant`). Recipes `just brand-check`,
+  `brand-apply`, `brand-revert`, `brand-sync`, `brand-table`; workflow in
+  `wiki/cosmyx/branding.md`. Pull request: #99. Decisions: 0120, 0122, 0123,
+  0238 (superseding 0121 and 0237).
 
 <!-- cosmyx-slot: T13 -->

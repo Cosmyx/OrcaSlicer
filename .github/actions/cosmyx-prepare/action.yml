@@ -90,7 +90,7 @@ runs:
       run: '"$COSMYX_PYTHON" scripts/cosmyx/i18n_graft.py'
 
     # Vendored images, colours and product name from cosmyx-src/branding.
-    # Unvalidated rows warn on development builds and fail release builds.
+    # Images with a target are replaced, others skipped; new OrcaSlicer images are listed.
     - name: Apply Cosmyx branding
       shell: bash
       working-directory: ${{ github.workspace }}

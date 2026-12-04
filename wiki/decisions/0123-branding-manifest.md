@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. Its row fields, statuses, hashes, sync rules and `brand-refresh`
+are superseded by 0238; discovery and groups stand.
 
 ## Context
 

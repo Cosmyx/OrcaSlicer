@@ -2,8 +2,7 @@
 
 ## Status
 
-Accepted. Its rule that release builds fail on `missing` rows is superseded
-by 0237.
+Superseded by 0238.
 
 ## Context
 

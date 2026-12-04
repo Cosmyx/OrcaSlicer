@@ -1,35 +1,30 @@
-"""Guards G1-G8 and the status policy, run before (`pre`) and after (`post`) apply.
+"""Guards G2-G8, run before (`pre`) and after (`post`) apply.
 
-- G1 overlay hash: every override has its overlay file with the recorded
-  hash (pre), and the applied file carries that hash (post).
-- G2 no orphan overlay: every overlay file has a manifest row, and no overlay
-  file is a symlink.
-- G3 upstream: the upstream file still exists with the recorded hash (pre).
-- G4 coverage: every teal SVG under resources/images and resources/web, and
-  every branding image, has a row (pre).
+The image guards never fail a build, except on a broken table or a symlinked
+overlay file:
+
+- G2 overlay: an overlay file without a manifest row is not applied (warning);
+  an overlay file, or a folder above it, that is a symlink is an error.
+- G3 skipped: a row with an overlay file whose target the tree lacks is
+  skipped (info, pre).
+- G4 new OrcaSlicer images: a teal SVG under resources/images or
+  resources/web, or a branding image, that has no row (warning, pre).
 - G5 colours: every colours.json literal row matches its exact count (pre);
   no teal colour is left in the colour scopes unless allow-listed with its
   exact count (post). Inactive until colours.json exists.
-- G6 tables: the manifest is valid and canonical, the review tables under
-  wiki/cosmyx/branding-assets are up to date, the other tables parse.
+- G6 tables: the manifest can be read (error otherwise), the review tables
+  under wiki/cosmyx/branding-assets are up to date (warning), the other tables
+  parse.
 - G7 upstream stays Orca: no palette colour and no "CosmoSlice" in tracked
   files outside the Cosmyx paths (pre), except allow-listed palette rows.
 - G8 product name: every patch row matches its exact count (pre), and the
   lines naming SLIC3R_APP_KEY in the patched files are unchanged (post).
   Inactive until product-name/patches.json exists.
-- Status policy: a `missing` row keeps the OrcaSlicer file on purpose, so it
-  warns on every build, release included. A `to-validate` row warns on
-  development builds (pull requests, DEV, MIXED, local) and fails release
-  builds (release/* branches and tags).
 
 Tolerant mode (a tree whose upstream base is not DEV, see `brand_mode`):
-a G5 or G8 patch row whose file or text the tree lacks, and a G3 override of
-an upstream file that is gone, are skipped by apply and reported here as
-warnings. A text found with another count is still an error.
-
-Drift (an upstream change the tables have not caught up with: G3 and G4)
-follows the `to-validate` level, so a new upstream icon never breaks a
-development build; every other finding is an error everywhere.
+a G5 or G8 patch row whose file or text the tree lacks is skipped by apply
+and reported here as a warning. A text found with another count is still an
+error. Images do not depend on the mode.
 
 Optional stage plugins (`colours`, `product_name`) may expose
 `guards(ctx, phase) -> list[Finding]`; G5 and G8 append their findings.
@@ -43,11 +38,9 @@ from pathlib import Path
 
 from . import (
     COLOURS_FILE,
-    GROUPS,
     PRODUCT_NAME_DIR,
     Finding,
     BrandingError,
-    file_sha256,
     find_hexes,
     in_family,
     is_cosmyx_path,
@@ -62,86 +55,40 @@ PHASES = ("pre", "post")
 APP_KEY = "SLIC3R_APP_KEY"
 
 
-def drift_level(ctx) -> str:
-    return "error" if ctx.kind == "release" else "warning"
+# ---------------------------------------------------------------- G2 / G3 / G4
 
 
-# ---------------------------------------------------------------- G1 / G2
-
-
-def g1_overlay_hash(ctx, phase: str) -> list[Finding]:
-    findings = []
-    skipped = ctx.overlay_skips() if phase == "post" else set()
-    for _, row in ctx.manifest.rows():
-        expected = row["override_sha256"]
-        if not expected:
-            continue
-        path = row["path"]
-        if phase == "pre":
-            overlay = manifest_module.overlay_path(ctx.root, path)
-            if not overlay.is_file():
-                findings.append(Finding("G1", "error", path, "override recorded but the overlay file is missing"))
-            elif file_sha256(overlay) != expected:
-                findings.append(
-                    Finding("G1", "error", path, "overlay differs from override_sha256 (just brand-refresh PATH, then review)")
-                )
-        elif path not in skipped:
-            target = repo_path(ctx.root, path)
-            if not target.is_file() or file_sha256(target) != expected:
-                findings.append(Finding("G1", "error", path, "applied file does not carry the override hash"))
-    return findings
-
-
-def g2_orphan_overlay(ctx, phase: str) -> list[Finding]:
+def g2_overlay(ctx, phase: str) -> list[Finding]:
     rows = set(ctx.manifest.by_path())
     findings = []
     for path in manifest_module.overlay_files(ctx.root):
         if path not in rows:
-            findings.append(Finding("G2", "error", path, "overlay file has no manifest row (just brand-sync)"))
+            findings.append(Finding("G2", "warning", path, "overlay file has no manifest row; not applied (just brand-sync)"))
         if overlay_module.symlink_in(ctx.root, path):
             findings.append(Finding("G2", "error", path, "overlay file is a symlink; commit the file itself"))
     return findings
 
 
-# ---------------------------------------------------------------- G3 / G4
-
-
-def g3_upstream(ctx, phase: str) -> list[Finding]:
+def g3_skipped(ctx, phase: str) -> list[Finding]:
     if phase != "pre":
         return []
-    level = drift_level(ctx)
-    skipped = ctx.overlay_skips()
-    findings = []
-    for _, row in ctx.manifest.rows():
-        path = row["path"]
-        upstream = repo_path(ctx.root, path)
-        recorded = row["upstream_sha256"]
-        if recorded is None:
-            if upstream.is_file():
-                findings.append(Finding("G3", level, path, "upstream now has this file (just brand-refresh PATH)"))
-            continue
-        if not upstream.is_file():
-            message = "upstream file is gone (just brand-sync or brand-refresh PATH)"
-            if path in skipped:
-                message += "; overlay skipped (tolerant mode)"
-            findings.append(Finding("G3", level, path, message))
-        elif file_sha256(upstream) != recorded:
-            advice = "just brand-refresh PATH, then review" if row["override_sha256"] else "just brand-sync"
-            findings.append(Finding("G3", level, path, f"upstream file changed ({advice})"))
-    return findings
+    return [
+        Finding("G3", "info", path, "target not in this tree; overlay skipped")
+        for path in overlay_module.plan(ctx.root, ctx.manifest)[1]
+    ]
 
 
-def g4_coverage(ctx, phase: str) -> list[Finding]:
-    if phase != "pre":
-        return []
+def new_orca_images(ctx) -> list[str]:
+    """OrcaSlicer images that look like brand images but have no row."""
     rows = set(ctx.manifest.by_path())
     family, ignore = ctx.family()
-    level = drift_level(ctx)
-    return [
-        Finding("G4", level, path, f"needs a row in {group} (just brand-sync)")
-        for path, group in sorted(manifest_module.discover(ctx.root, family, ignore).items())
-        if path not in rows
-    ]
+    return sorted(path for path in manifest_module.discover(ctx.root, family, ignore) if path not in rows)
+
+
+def g4_new_orca_images(ctx, phase: str) -> list[Finding]:
+    if phase != "pre":
+        return []
+    return [Finding("G4", "warning", path, "new OrcaSlicer image without a row; kept as is (just brand-sync)") for path in new_orca_images(ctx)]
 
 
 # ---------------------------------------------------------------- G5
@@ -262,7 +209,7 @@ def g5_colours(ctx, phase: str) -> list[Finding]:
 def g6_tables(ctx, phase: str) -> list[Finding]:
     findings = [Finding("G6", "error", "", problem) for problem in manifest_module.validate(ctx.root)]
     findings += [
-        Finding("G6", "error", path, "review table is out of date (just brand-table)")
+        Finding("G6", "warning", path, "review table is out of date (just brand-table)")
         for path in render.stale(ctx.root, ctx.manifest)
     ]
     unreadable = {name for name, _ in ctx.table_problems}
@@ -357,44 +304,20 @@ def g8_product_name(ctx, phase: str) -> list[Finding]:
     return findings
 
 
-# ---------------------------------------------------------------- status policy
-
-
-def status_policy(ctx, phase: str) -> list[Finding]:
-    if phase != "pre":
-        return []
-    # A missing row ships the OrcaSlicer file on purpose: never blocking.
-    policy = (
-        ("missing", "warning", "the OrcaSlicer file is kept"),
-        ("to-validate", drift_level(ctx), "release builds need them validated"),
-    )
-    findings = []
-    for group in GROUPS:
-        rows = ctx.manifest.groups.get(group, [])
-        for status, level, consequence in policy:
-            count = sum(1 for row in rows if row["status"] == status)
-            if count:
-                findings.append(Finding("P", level, group, f"{count} row(s) {status}; {consequence}"))
-    return findings
-
-
 GUARDS = (
-    g1_overlay_hash,
-    g2_orphan_overlay,
-    g3_upstream,
-    g4_coverage,
+    g2_overlay,
+    g3_skipped,
+    g4_new_orca_images,
     g5_colours,
     g6_tables,
     g7_upstream_stays_orca,
     g8_product_name,
-    status_policy,
 )
 
 
 def guard_id(guard) -> str:
-    """`G1` for g1_overlay_hash, `P` for status_policy."""
-    head = guard.__name__.split("_", 1)[0]
-    return head.upper() if head[:1] == "g" and head[1:].isdigit() else "P"
+    """`G2` for g2_overlay."""
+    return guard.__name__.split("_", 1)[0].upper()
 
 
 def run(ctx, phase: str) -> list[Finding]:
