@@ -145,9 +145,10 @@ class SiblingGuiSlotTests(unittest.TestCase):
 
 
 class MiscTests(unittest.TestCase):
-    def test_validated_paths(self) -> None:
-        manifest = {"rows": [{"path": "a.svg", "status": "validated"}, {"path": "b.svg", "status": "to-validate"}]}
-        self.assertEqual(resolve.validated_paths({"x.json": json.dumps(manifest)}), {"a.svg"})
+    def test_src_rows(self) -> None:
+        manifest = {"schema": 2, "rows": [{"dest": "a.svg", "src": "logo/a.svg"}, {"dest": "b.svg"}]}
+        self.assertEqual(resolve.src_rows({"x.json": json.dumps(manifest), "y.json": "not json", "z.json": "[]"}),
+                         {"a.svg": "logo/a.svg"})
 
     def test_summary_names_each_hunk(self) -> None:
         text = "a\n" + conflict("x\n", "", "y\n")
@@ -162,3 +163,47 @@ class MiscTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def table(*rows: dict, schema: int = 2, group: str = "web") -> str:
+    return json.dumps({"schema": schema, "group": group, "rows": list(rows)})
+
+
+class BrandingUnionTests(unittest.TestCase):
+    def rows(self, text: str) -> list[dict]:
+        data = json.loads(text)
+        self.assertEqual((data["schema"], data["group"]), (2, "web"))
+        return data["rows"]
+
+    def test_union_keyed_by_dest_and_sorted(self) -> None:
+        merged = resolve.union_manifest(table({"dest": "b.svg"}, {"dest": "c.svg", "src": "x/c.svg"}),
+                                        table({"dest": "a.svg", "usage": "icon"}, {"dest": "b.svg"}))
+        self.assertEqual(self.rows(merged), [{"dest": "a.svg", "usage": "icon"}, {"dest": "b.svg"},
+                                             {"dest": "c.svg", "src": "x/c.svg"}])
+        self.assertTrue(merged.endswith("}\n"))
+
+    def test_a_row_with_a_src_wins_on_either_side(self) -> None:
+        with_src = {"dest": "a.svg", "src": "logo/a.svg"}
+        without = {"dest": "a.svg", "usage": "splash"}
+        expected = [{"dest": "a.svg", "src": "logo/a.svg", "usage": "splash"}]
+        self.assertEqual(self.rows(resolve.union_manifest(table(with_src), table(without))), expected)
+        self.assertEqual(self.rows(resolve.union_manifest(table(without), table(with_src))), expected)
+
+    def test_same_src_keeps_ours_usage(self) -> None:
+        merged = resolve.union_manifest(table({"dest": "a.svg", "src": "s.svg", "usage": "ours"}),
+                                        table({"dest": "a.svg", "src": "s.svg", "usage": "theirs"}))
+        self.assertEqual(self.rows(merged), [{"dest": "a.svg", "src": "s.svg", "usage": "ours"}])
+
+    def test_two_srcs_for_one_dest_are_unresolvable(self) -> None:
+        with self.assertRaisesRegex(resolve.Unresolvable, "a.svg: ours puts one.svg over it, theirs two.svg"):
+            resolve.union_manifest(table({"dest": "a.svg", "src": "one.svg"}),
+                                   table({"dest": "a.svg", "src": "two.svg"}))
+
+    def test_bad_sides_are_unresolvable(self) -> None:
+        good = table({"dest": "a.svg"})
+        for bad, message in ((table({"path": "a.svg", "status": "validated"}, schema=1), "schema 1, expected 2"),
+                             ("{", "not JSON"), ("[]", "'rows' list"), (table({"usage": "x"}), "no 'dest'"),
+                             (table({"dest": "a.svg"}, {"dest": "a.svg"}), "listed twice"),
+                             (table({"dest": "a.svg"}, group="logos"), "different groups")):
+            with self.subTest(bad=bad), self.assertRaisesRegex(resolve.Unresolvable, message):
+                resolve.union_manifest(good, bad)
