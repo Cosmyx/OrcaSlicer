@@ -10,8 +10,8 @@ unless `--write` (the notes file only: the workflow commits, tags and pushes).
 Without `--ref` it plans from the branch checked out here, so `just
 release-plan` is a dry run of what RELEASE mode would do from that branch.
 
-`branding` runs the branding check as the release build will (strict, on the
-release ref) and fails with its errors.
+`branding` runs the branding check as the release build will (on the release
+ref) and fails with its errors.
 """
 
 from __future__ import annotations
@@ -119,17 +119,19 @@ def cmd_branding(args: argparse.Namespace) -> int:
     for line in lines:
         print(line)
     if ok:
-        append_summary(args.summary, "Branding check (strict, release ref): passed.")
+        append_summary(args.summary, "Branding check (release ref): passed.")
         return 0
-    print("::error::Branding would fail the release build: fix the findings listed above in the"
-          " branding tables (add the missing row or image, or remove the stale row), check again with"
-          " `just brand-check`, then start the release again. No branch or tag was created.")
+    print("::error::Branding would fail the release build: fix the errors listed above in the"
+          " branding tables (add a row for a new OrcaSlicer image, correct a row's count or text), check"
+          " again with `COSMYX_BRAND_REF=refs/heads/release/x just brand-check`, then start the release"
+          " again. No branch or tag was created.")
     body = "\n".join(f"    {line}" for line in lines)
     append_summary(args.summary, "### Release refused: branding check failed\n\n"
-                   "A release build fails on any branding finding (image, product name or colour), so no"
-                   " branch or tag was created. Fix these findings in the branding tables (add the missing"
-                   " row or image, or remove the stale row), check again with `just brand-check`, then"
-                   " start the release again:\n\n" + body)
+                   "A release build fails on any branding error (image, product name or colour), so no"
+                   " branch or tag was created. Fix these errors in the branding tables (add a row for a"
+                   " new OrcaSlicer image, correct a row's count or text), check again with"
+                   " `COSMYX_BRAND_REF=refs/heads/release/x just brand-check`, then start the release"
+                   " again:\n\n" + body)
     return 1
 
 

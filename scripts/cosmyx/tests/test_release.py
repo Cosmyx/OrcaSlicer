@@ -204,7 +204,7 @@ class BrandingGateTests(unittest.TestCase):
         path.parent.mkdir(parents=True)
         path.write_text("", encoding="utf-8")
 
-    def test_the_check_runs_strict_on_the_release_ref(self) -> None:
+    def test_the_check_runs_on_the_release_ref_without_a_mode(self) -> None:
         self.engine()
         seen = {}
 
@@ -214,7 +214,10 @@ class BrandingGateTests(unittest.TestCase):
 
         ok, lines = plan.branding_gate(self.root, "release/2.5.2.8_20261202", run, {"PATH": "x"})
         self.assertTrue(ok)
-        self.assertEqual(seen["args"][-3:], ["check", "--mode", "strict"])
+        # The engine has no mode (decision 0238): an unknown option would make
+        # every check fail and refuse every release.
+        self.assertEqual(seen["args"][-3:], ["--root", str(self.root), "check"])
+        self.assertNotIn("--mode", seen["args"])
         self.assertEqual(seen["env"]["COSMYX_BRAND_REF"], "refs/heads/release/2.5.2.8_20261202")
         self.assertEqual(seen["env"]["PATH"], "x")
         self.assertEqual(lines, ["Branding check: 0 error(s), 0 warning(s)."])

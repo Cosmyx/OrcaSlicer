@@ -16,14 +16,14 @@ entry point for full builds of the fork. It runs on the branch picked in
    `src/slic3r/GUI/Cosmyx/logic/CosmyxVersion.hpp` on an OrcaSlicer release
    base (`version.inc` without `-dev`). The release never bumps it.
 2. Check the branding as the release build will: `just release-branding`
-   runs the branding check in strict mode on a release ref. A release build
-   fails on any branding finding, each listed in the build report: an image
-   target skipped or a new OrcaSlicer image without a row, a stale or
-   miscounted product-name or colour row, leftover product name or teal
-   (decision 0238; a development build only warns). RELEASE refuses to start
-   while one is left. There is no approval step: fix the tables (add the
-   missing row or image, or remove the stale row) and run `just brand-check`
-   again.
+   runs the branding check on a release ref. A release build fails on any
+   branding error: a new OrcaSlicer image without a row, a product-name or
+   colour row found with another count, leftover product name or teal
+   (decision 0238; a development build only warns). A skipped image row or a
+   stale text row is only listed. Every finding is in the build report.
+   RELEASE refuses to start while an error is left. There is no approval
+   step: fix the tables (add the row, correct its count or text) and run
+   `COSMYX_BRAND_REF=refs/heads/release/x just brand-check` again.
 3. Check the plan locally: `just release-plan` prints the version, tag,
    branch and the notes it would write, and checks the remote for an
    existing tag or release branch. It writes nothing.

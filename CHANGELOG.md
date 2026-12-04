@@ -101,7 +101,7 @@ here; see the upstream release notes.
   "Build all" on it: macOS signed, Windows unsigned by design. RELEASE makes
   a release of the version already in the code: it refuses a development
   base or a version already tagged, checks the branding as the release build
-  will (any branding finding refuses it), writes the release notes from this
+  will (any branding error refuses it), writes the release notes from this
   changelog (the entries added since the previous release, breaking changes
   first)
   under `cosmyx-src/release-notes/`, commits them on a new branch

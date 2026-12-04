@@ -131,21 +131,23 @@ def make_plan(display: str, ref: str, tags: Iterable[str], branches: Iterable[st
 
 
 def branding_gate(root: Path, branch: str, run: Runner, env: Mapping[str, str]) -> tuple[bool, list[str]]:
-    """Run the branding check as the release build will (strict, release ref).
+    """Run the branding check as the release build will (on the release ref).
 
-    A release build brands in strict mode and fails on any branding finding
-    (an image target skipped or a new OrcaSlicer image without a row, a stale
-    or miscounted product-name or colour row, leftover product name or teal);
-    a development build only warns (decision 0238). There is no approval
-    step: a finding is fixed in the tables. Checking first means no tag is
-    created for a release that cannot build.
+    On a release ref the engine raises its release-level findings to errors
+    (a new OrcaSlicer image without a row, a text row found with another
+    count, leftover product name or teal; decision 0238) and the check exits
+    non-zero on any error, which refuses the release. Info findings (a
+    skipped image row, a stale text row) are listed but never refuse it. The
+    engine has no mode: the gate passes no option but the release ref. There
+    is no approval step: an error is fixed in the tables. Checking first means
+    no tag is created for a release that cannot build.
     A base without the branding engine has nothing to check and passes with
     a notice.
     """
     cli = root / BRANDING_CLI
     if not cli.is_file():
         return True, [f"No branding engine on this base ({BRANDING_CLI.as_posix()}): nothing to check."]
-    result = run([sys.executable, str(cli), "--root", str(root), "check", "--mode", "strict"],
+    result = run([sys.executable, str(cli), "--root", str(root), "check"],
                  {**env, "COSMYX_BRAND_REF": f"{BRANCH_PREFIX}{branch}"})
     lines = [line for line in (result.stdout or "").splitlines() if line.strip()]
     lines += [line for line in (result.stderr or "").splitlines() if line.strip()]
