@@ -1,63 +1,83 @@
-# 0238. Branding images: replace, skip, report
+# 0238. Branding rows: dest/src images, counted text rows, release level
 
 ## Status
 
-Accepted. Supersedes 0121 and 0237, and the image parts of 0122 and 0123.
+Accepted. Supersedes 0121 and 0237, the image parts and tolerant mode of
+0122, and the image parts of 0123.
 
 ## Context
 
-The image part of the branding engine had grown a review process around a
-simple job: row statuses (`missing`, `to-validate`, `validated`), a user-only
-`brand-validate` command, `brand-refresh`, recorded hashes of the upstream and
-Cosmyx files (G1, G3), drift that warned on development builds and failed
-release builds, and a status policy that could block a release. The user, who
-owns the brand, judged that process useless and counter-productive and set the
-rule (2026-12-04): the engine has a folder of Cosmyx images and a table of
-where each image goes; if the image's target exists in the tree it is
-replaced, if it does not it is skipped, and if OrcaSlicer has a new brand
-image the table lacks it is highlighted in the build report. Nothing more.
+The branding engine had grown a review process around a simple job: row
+statuses, a user-only validation command, recorded hashes of the OrcaSlicer
+and Cosmyx files, drift levels, a status policy, and a strict or tolerant mode
+for text rows chosen from the ref. The user, who owns the brand, judged that
+process useless and set the rules (2026-12-04):
+
+- an image table names, for each OrcaSlicer image, the Cosmyx image that
+  replaces it, with both a `src` and a `dest`, so the right file is targeted
+  and the right renaming applied when the Cosmyx image is not named as
+  `dest` expects;
+- a row whose target the tree lacks is expected (the Cosmyx tables can be
+  newer than the OrcaSlicer base being built) and never fails;
+- a new OrcaSlicer brand image, or a text found with another count, refuses a
+  release and is only a warning elsewhere; every build states every finding
+  in its report;
+- the tables are converted to the new format rather than read in both.
 
 ## Decision
 
-- Data: the Cosmyx images in `cosmyx-src/branding/overlay/<target path>` and
-  the table `cosmyx-src/branding/manifest/<group>.json`, one row per target
-  path. A row needs only `path`; a row without an overlay file records an
-  OrcaSlicer image that is known and kept.
-- Apply: a row with an overlay file replaces its target when the tree has it,
-  and is skipped, and listed in the report (G3, info), when it does not. The
-  overlay never creates a file. An overlay file without a row is not applied
-  (G2, warning).
-- Report: an OrcaSlicer image found by the existing discovery (teal SVGs under
+- Image rows (`cosmyx-src/branding/manifest/<group>.json`, schema 2, rows
+  sorted by `dest`): `{"dest", "src"}` copies the bytes of
+  `cosmyx-src/branding/<src>` over the repository file `dest`; `{"dest"}`
+  records an OrcaSlicer image kept on purpose, never a finding. `src` may have
+  any name (the renaming) but the extension of `dest`: bytes are copied,
+  never converted. `usage` (free text, shown in the review tables) is the
+  only other field.
+- Table errors, on every build (G6): a table that cannot be read, another
+  schema, an unknown field, an unclean, duplicate, case-only duplicate or
+  misplaced `dest`, unsorted rows, and a `src` that is missing, a symlink (git
+  checks it out as a text file on Windows) or of another extension.
+- A row with `src` whose `dest` the tree lacks is skipped (G3, info, every
+  build). The engine never creates a file.
+- An OrcaSlicer brand image without a row (teal SVGs under
   `resources/images` and `resources/web`, files matching the logo name
-  patterns) without a row is listed as a new OrcaSlicer image (G4, warning)
-  in the report JSON and under its own heading in the step summary.
-- None of this ever fails a build, and development and release builds treat
-  images the same way. The only image errors left are a table that cannot be
-  read (G6) and a symlinked overlay file (G2), which would differ by OS.
-- Removed: the statuses, `brand-validate` and `--i-am-the-user`,
-  `brand-refresh`, the status policy, the hash checks G1 and G3, drift levels
-  and tolerant handling for images. `brand-sync` adds a `{"path": ...}` row
-  for every new OrcaSlicer image and overlay file, drops a row that has
-  neither an overlay file nor a target, and keeps every other row as written.
-- Older fields (`status`, `upstream_sha256`, `override_sha256`, `size`,
-  `usage`, `kind`, `source`, `source_ref`, `format`) are accepted and ignored,
-  so branches that still ship tables in the older format keep loading. The
-  review tables show, per row, whether a Cosmyx image replaces the OrcaSlicer
-  one or it is kept (and `usage` when present). A stale review table is a
-  warning.
-- Colours (G5), the product name (G8), G7 and the strict or tolerant mode of
-  their text rows are unchanged.
+  patterns) is a new OrcaSlicer image (G4) at release level.
+- A Cosmyx file no row points at is unused and is not a finding.
+- Text rows (colour literals in `colours.json`, product-name patches in
+  `product-name/patches.json`) share one format, `{"file", "old", "new",
+  "count"}` plus an optional `"reason"`, any other key being a table error.
+  `textpatch.triage` sorts them: found exactly `count` times, applied; found
+  0 times or file absent, a stale row, skipped (info, every build); found
+  another number of times, not applied, at release level. `textpatch.findings`
+  turns a triage into findings; `textpatch.apply` writes the applied rows.
+  Teal left in the colour scopes after apply (G5 post) is at release level
+  too, since a row not applied on a development build leaves its teal.
+- Release level is one public helper, `branding.release_level(kind)`: `error`
+  on a release build (`release/*` branches and tags, `ref_kind`), `warning`
+  otherwise. An error before apply refuses the build with nothing written.
+- Every finding, info included, is listed in the report JSON
+  (`build/cosmyx/branding-report.json`: `findings`, `skipped_rows`,
+  `new_orca_images`), the log and the step summary of every build kind.
+- No strict or tolerant mode: a stale row is info on every build, so the
+  integration builds onto older upstream tags need no mode of their own.
+- `brand-sync` adds `{"dest"}` for every new OrcaSlicer image, drops a row
+  without `src` whose `dest` is gone, keeps every other row as written, and
+  never writes a `src`.
+- Tables in the older formats (image rows with `path`, statuses and hashes;
+  text rows with `find`/`replace`) are converted once, outside the engine,
+  and committed converted; the engine reads only the format above.
 
 ## Consequences
 
-- A Cosmyx image reaches every build, release included, as soon as it is
-  committed; nothing asks for an approval step. Reviewing an image is done on
-  the pull request that adds it.
-- An upstream change under a replaced image goes unnoticed by the engine: the
-  Cosmyx image keeps replacing whatever the target holds.
-- A new upstream brand image never blocks a build; it shows in the report
-  until it gets a row.
-- Removing it: restore the statuses, the hash fields and their checks, the
-  status policy and the `validate` and `refresh` commands from the history of
-  `scripts/cosmyx/branding/` (before this decision), and give every row its
-  fields back.
+- A Cosmyx image reaches every build as soon as its row points at it;
+  reviewing it is done on the pull request that adds it.
+- An upstream change under a replaced image goes unnoticed: the Cosmyx image
+  keeps replacing whatever `dest` holds.
+- A new upstream brand image or a text row whose count changed never blocks a
+  development build but blocks a release until the table is updated; the
+  report of every build shows it until then.
+- A branch that still ships tables in an older format fails G6 until its
+  tables are converted.
+- Removing it: give `release_level`'s callers a fixed level to let releases
+  ship these findings; restoring statuses, hashes or the mode means restoring
+  them from the history of `scripts/cosmyx/branding/` before this decision.

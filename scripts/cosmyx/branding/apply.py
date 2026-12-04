@@ -12,20 +12,23 @@ GitHub step summary with `--ci`).
 - `revert` updates the state after each file, so an interrupted revert is
   resumed by running it again.
 - Applying an applied tree reverts it first, so apply is idempotent.
-- Mode (`brand_mode`): strict by default. In tolerant mode (a tree whose
-  upstream base is not DEV) a text row whose file or text the tree lacks is
-  skipped with a warning (G5, G8) instead of failing. Images do not depend on
-  the mode or on the kind of build.
+- Every finding is listed in the report and the step summary of every
+  build. A row skipped because the tree lacks its target (an image `dest`, a
+  text row's file or text) is info. A new OrcaSlicer image without a row and
+  a text row found with another count are a warning on a development build
+  and an error that refuses a release build (`release_level`). A malformed
+  table is an error on every build.
 
 Stages:
 
-- overlay: `overlay.apply`: every row with an overlay file replaces its
-  target when the tree has it, and is skipped (and reported) when it does not.
-- colours: active when `colours.json` exists. Its `literals` rows are applied
-  with `textpatch`, then the optional plugin `colours.py` (T11c) runs.
-- product name: active when `product-name/*.json` exists. The `patches` rows
-  are applied with `textpatch`, then the optional plugin `product_name/`
-  (T11e) runs.
+- overlay: `overlay.apply`: every row with a `src` copies it over its `dest`
+  when the tree has it, and is skipped (and reported) when it does not.
+- colours: active when `colours.json` exists. Its `literals` text rows found
+  with their exact count are applied with `textpatch`, then the optional
+  plugin `colours.py` (T11c) runs.
+- product name: active when `product-name/*.json` exists. The `patches` text
+  rows found with their exact count are applied with `textpatch`, then the
+  optional plugin `product_name/` (T11e) runs.
 
 A plugin is a module of this package exposing
 `apply(ctx, backup) -> dict` (it calls `backup(path)` before writing any file
@@ -55,7 +58,6 @@ from . import (
     dump_json,
     errors,
     load_json,
-    brand_mode,
     ref_kind,
     repo_path,
     write_text,
@@ -74,9 +76,15 @@ class Context:
     def __init__(self, root: Path, env: dict | None = None, plugins: dict | None = None):
         self.root = root
         self.kind = ref_kind(env)
-        self.mode = brand_mode(env, root)
-        self.tolerant = self.mode == "tolerant"
-        self.manifest = manifest_module.load(root)
+        # An unreadable or malformed image table is reported by G6
+        # (manifest.validate); the image guards and the report then see no rows.
+        try:
+            self.manifest = manifest_module.load(root)
+            self.manifest_ok = not manifest_module.validate(root)
+        except BrandingError:
+            self.manifest_ok = False
+        if not self.manifest_ok:
+            self.manifest = manifest_module.Manifest({group: [] for group in GROUPS})
         self.table_problems: list = []
         self.colours = self._load_colours()
         self.product_name = self._load_product_name()
@@ -117,12 +125,6 @@ class Context:
                 continue
             tables[name] = data["rows"]
         return tables if present else None
-
-    def applicable(self, patches: list) -> list:
-        """The text rows to apply: every row in strict mode; in tolerant mode
-        only those whose file and text the tree has (the guards warn about
-        the others)."""
-        return textpatch.split_absent(self.root, patches)[0] if self.tolerant else patches
 
     def family(self):
         colours = self.colours or {}
@@ -254,7 +256,7 @@ def stage_overlay(ctx: Context, state: State) -> dict:
 def stage_colours(ctx: Context, state: State) -> dict:
     if ctx.colours is None:
         return {"active": False}
-    literals = ctx.applicable([textpatch.normalise(row) for row in ctx.colours.get("literals", [])])
+    literals = [textpatch.normalise(row) for row in ctx.colours.get("literals", [])]
     report = {"active": True, "literals": textpatch.apply(ctx.root, literals, state.backup)}
     for plugin in ctx.plugins.get("colours", []):
         report["plugin"] = plugin.apply(ctx, state.backup)
@@ -264,7 +266,7 @@ def stage_colours(ctx: Context, state: State) -> dict:
 def stage_product_name(ctx: Context, state: State) -> dict:
     if ctx.product_name is None:
         return {"active": False}
-    patches = ctx.applicable([textpatch.normalise(row) for row in ctx.product_name.get("patches", [])])
+    patches = [textpatch.normalise(row) for row in ctx.product_name.get("patches", [])]
     report = {"active": True, "patches": textpatch.apply(ctx.root, patches, state.backup)}
     for plugin in ctx.plugins.get("product_name", []):
         report["plugin"] = plugin.apply(ctx, state.backup)
@@ -280,10 +282,11 @@ STAGES = (("overlay", stage_overlay), ("colours", stage_colours), ("product_name
 def image_counts(ctx: Context) -> dict:
     """Per group: rows, rows whose Cosmyx image replaces the target, rows
     skipped because the tree lacks the target, and OrcaSlicer images kept."""
-    replace, skipped = (set(paths) for paths in overlay.plan(ctx.root, ctx.manifest))
+    pairs, skipped = overlay.plan(ctx.root, ctx.manifest)
+    replace, skipped = {dest for dest, _ in pairs}, set(skipped)
     counts = {}
     for group in GROUPS:
-        paths = [row["path"] for row in ctx.manifest.groups.get(group, [])]
+        paths = [row["dest"] for row in ctx.manifest.groups.get(group, [])]
         replaced = sum(1 for path in paths if path in replace)
         skip = sum(1 for path in paths if path in skipped)
         counts[group] = {"rows": len(paths), "replaced": replaced, "skipped": skip, "kept": len(paths) - replaced - skip}
@@ -336,9 +339,10 @@ def write_report(root, ctx, result, stages, findings, ci, env, out) -> None:
         "schema": 1,
         "result": result,
         "kind": ctx.kind,
-        "mode": ctx.mode,
         "counts": image_counts(ctx),
         "new_orca_images": guards.new_orca_images(ctx),
+        # Listed even when apply is refused and no stage ran.
+        "skipped_rows": overlay.plan(ctx.root, ctx.manifest)[1],
         "stages": stages,
         "findings": [finding.as_dict() for finding in findings],
     }
@@ -358,16 +362,13 @@ def write_report(root, ctx, result, stages, findings, ci, env, out) -> None:
 
 
 def build_label(report: dict) -> str:
-    """`development build`, plus `, tolerant mode` when rows may be skipped
-    (strict output stays as it always was)."""
-    label = f"{report['kind']} build"
-    return f"{label}, tolerant mode" if report["mode"] == "tolerant" else label
+    return f"{report['kind']} build"
 
 
 def summary_line(report: dict) -> str:
     overlay_report = report["stages"].get("overlay", {})
     written = len(overlay_report.get("written", []))
-    skipped = len(overlay_report.get("skipped", []))
+    skipped = len(report["skipped_rows"])
     new = len(report["new_orca_images"])
     errors_count = sum(1 for item in report["findings"] if item["level"] == "error")
     warnings_count = sum(1 for item in report["findings"] if item["level"] == "warning")
