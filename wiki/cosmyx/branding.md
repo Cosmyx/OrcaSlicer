@@ -10,89 +10,113 @@ branding unless you run `just brand-apply`.
 
 | Path | What it holds |
 |------|---------------|
-| `cosmyx-src/branding/overlay/<path>` | The Cosmyx images, each at the path of the OrcaSlicer file it replaces (for example `overlay/resources/images/OrcaSlicer.svg`). |
-| `cosmyx-src/branding/manifest/<group>.json` | The table of where each image goes: one row per target path. Groups: `logos`, `icons-a-m`, `icons-n-z`, `web`. |
-| `cosmyx-src/branding/colours.json` | The colour palette, mappings, literal rows, snippets, scopes and allowed residue (see [Colours](#colours)). |
-| `cosmyx-src/branding/product-name/` | The product name: `patches.json`, `rename.json`, `allowlist.json` (see [Product name](#product-name)). |
-| `wiki/cosmyx/branding-assets/<group>.md` | The review tables: for every row, whether the build puts a Cosmyx image or keeps the OrcaSlicer one. |
+| `cosmyx-src/branding/manifest/<group>.json` | The image tables: one row per OrcaSlicer image, with the Cosmyx image that replaces it, if any. Groups: `logos`, `icons-a-m`, `icons-n-z`, `web`. |
+| `cosmyx-src/branding/<any folder>/` | The Cosmyx images, named as you like (`overlay/` holds the existing ones). A row's `src` points at one. |
+| `cosmyx-src/branding/colours.json` | The colour palette, literal text rows, scopes and allowed residue (see [Colours](#colours)). |
+| `cosmyx-src/branding/product-name/` | The product name: `patches.json` text rows, `rename.json`, `allowlist.json` (see [Product name](#product-name)). |
+| `wiki/cosmyx/branding-assets/<group>.md` | The review tables: `dest`, `src` (or "OrcaSlicer image kept") and `usage` of every row. |
 | `scripts/cosmyx/branding/` | The engine: guards, apply, revert, sync. |
 
-The overlay sits outside `resources/` because CMake installs that folder
+The Cosmyx images sit outside `resources/` because CMake installs that folder
 whole: a file kept there would ship twice.
 
 ## Images
 
-The image part of the engine does three things, and nothing more
-(decision 0238):
+An image table is `{"schema": 2, "group": "<group>", "rows": [...]}`, rows
+sorted by `dest` (decision 0238). A row is:
 
-1. **Replace.** For every row that has a Cosmyx image in the overlay, when the
-   tree has the target file, the build copies the Cosmyx image over it.
-2. **Skip.** When the tree does not have the target file, the row is skipped
-   and listed in the build report (G3). The overlay never creates a file.
+- `{"dest": "resources/images/OrcaSlicer.svg", "src": "overlay/resources/images/OrcaSlicer.svg"}`:
+  the build copies the bytes of `cosmyx-src/branding/<src>` over `dest`.
+  `src` may have any name: that is how a Cosmyx file named as the designer
+  delivered it lands where OrcaSlicer expects it. It must have the extension
+  of `dest` (bytes are copied, never converted).
+- `{"dest": "resources/images/OrcaSlicer.svg"}`: an OrcaSlicer image known and
+  kept on purpose. Never a finding.
+
+`usage`, a free-text note shown in the review tables, is the only other field.
+An unknown field, a `src` that is missing, a symlink, or of another extension,
+and a table in any other schema are table errors (G6) on every build.
+
+What the build does with each row:
+
+1. **Replace.** A row with `src` whose `dest` the tree has: `src` is copied
+   over `dest`.
+2. **Skip.** A row with `src` whose `dest` the tree lacks is skipped (G3,
+   info, on every build): expected when the Cosmyx tables are newer than the
+   OrcaSlicer base being built. The engine never creates a file.
 3. **Report new OrcaSlicer images.** An OrcaSlicer file that looks like a brand
    image (a teal SVG under `resources/images` or `resources/web`, or a file
-   matching the logo name patterns of `manifest.py`) but has no row is listed
-   in the build report as a new OrcaSlicer image (G4), and kept as it is.
+   matching the logo name patterns of `manifest.py`) but has no row is a new
+   OrcaSlicer image (G4): a warning on a development build, an error that
+   refuses a release build (`release/*` branches and tags).
 
-None of these ever fails a build, development or release alike. A row without
-a Cosmyx image only records an OrcaSlicer image that is known and kept, so it
-is no longer reported as new.
+A Cosmyx file that no row points at is simply unused.
 
-A row needs only its `path`: `{"path": "resources/images/OrcaSlicer.svg"}`.
-Rows written with more fields (`status`, hashes, `size`, `usage`, `kind`,
-`source`, `format`) still load: the engine ignores those fields, and the
-review tables show `usage` when it is there.
+## Text rows
+
+The colour literals (`colours.json` `literals`) and the product-name patches
+(`product-name/patches.json` `rows`) share one row format, read by
+`scripts/cosmyx/branding/textpatch.py`:
+
+```json
+{"file": "src/slic3r/GUI/Widget.cpp", "old": "wxColour(0, 150, 136)", "new": "wxColour(128, 0, 255)", "count": 1, "reason": "brand colour"}
+```
+
+`file`, `old`, `new` and `count` are required, `reason` is optional, any
+other key is a table error. For each row, against the tree:
+
+| `old` found in `file` | Row | Finding |
+|-----------------------|-----|---------|
+| exactly `count` times | applied | none |
+| 0 times, or `file` absent (a stale row) | skipped | info, every build |
+| another number of times | not applied | warning on a development build, error on a release build |
+
+Rows on one file are checked in order, each on the text the applied rows
+before it left.
 
 ## Workflow
 
-1. **Add or change a Cosmyx image.** Put the file in
-   `cosmyx-src/branding/overlay/` at the path of the OrcaSlicer file it
-   replaces, then run `just brand-sync`, which adds the row when it is new and
-   rewrites the review tables. Commit the image, the manifest and the tables
-   together.
+1. **Add or change a Cosmyx image.** Put the file anywhere under
+   `cosmyx-src/branding/`, point the row of the OrcaSlicer file it replaces at
+   it (`"src"`), then run `just brand-table` to rewrite the review tables.
+   Commit the image, the table and the review table together.
 2. **See it.** `just brand-apply`, build, look, then `just brand-revert`.
-3. **Check.** `just brand-check` runs every guard and writes nothing; it lists
-   the skipped rows and the new OrcaSlicer images.
+3. **Check.** `just brand-check` runs every guard, writes nothing and lists
+   every finding. `COSMYX_BRAND_REF=refs/heads/release/x just brand-check`
+   checks as a release build.
 
 After an upstream merge, the build report lists any new OrcaSlicer image. To
 replace it, add its Cosmyx image as above; to keep it, run `just brand-sync`,
-which records it with a row of its own.
+which adds `{"dest": ...}` for it (sync never writes a `src`).
 
 ## Build report
 
 Every apply writes `build/cosmyx/branding-report.json` and, in CI, a section of
-the step summary with:
+the step summary, on every build kind, with:
 
 - per group, the rows, the images replaced, the OrcaSlicer images kept, and the
   rows skipped;
-- the new OrcaSlicer images, under their own heading;
-- every guard finding.
+- the skipped rows (`skipped_rows` in the JSON) and the new OrcaSlicer images
+  (`new_orca_images`, and their own heading in the step summary);
+- every guard finding, info included.
 
 ## Guards
 
-The build checks the tables before it writes anything and the tree after:
+The build checks the tables before it writes anything and the tree after.
+"Release level" means a warning on a development build and an error that
+refuses a release build (`release_level` in the engine):
 
 | Guard | Checks | Level |
 |-------|--------|-------|
-| G2 | An overlay file without a row is not applied; a symlinked overlay file is refused. | warning; error for a symlink |
-| G3 | A row whose target the tree lacks is skipped. | info |
-| G4 | A brand-looking OrcaSlicer image without a row is listed as new. | warning |
-| G5 | Colour rewrites match their exact counts, and no teal is left in the colour scopes unless allow-listed. | error |
-| G6 | The tables can be read (paths clean, sorted, unique, in the right group); the review tables are up to date. | error; warning for a stale review table |
+| G3 | A row with `src` whose `dest` the tree lacks is skipped. | info |
+| G4 | A brand-looking OrcaSlicer image without a row is listed as new. | release level |
+| G5 | Colour text rows (stale: info; another count: release level), and no teal left in the colour scopes after apply unless allow-listed (release level). | see left |
+| G6 | Every table can be read and is well formed: image rows clean, sorted, unique, in the right group, every `src` present, no symlink, with the extension of `dest`; text rows in the format above. A stale review table is a warning. | error |
 | G7 | No CosmoSlice colour or name is committed in an upstream-owned file. | error |
-| G8 | Product-name patches match their exact counts, and the app key (data folder, registry key) is unchanged. | error |
+| G8 | Product-name text rows (stale: info; another count: release level), and the app key (data folder, registry key) unchanged after apply (error). | see left |
 
 A failed check before apply writes nothing; a failure after apply puts every
 file back.
-
-The colour and product-name tables are written for DEV. A build of a tree
-whose upstream base is not DEV (an integration onto an older upstream tag: a
-pull request into `cosmyx-ci/<tag>`, or an `integration/<tag>` branch) brands
-them in tolerant mode: a row whose file or text that tree lacks entirely is
-skipped with a warning. A text found with another count still fails. DEV,
-MIXED and release builds are strict. `just brand-mode` prints the mode the
-environment selects; `just brand-apply tolerant` brands an older tree locally
-(decision 0122). Images do not depend on the mode.
 
 Line endings never matter. A Windows checkout (`core.autocrlf`, the default on
 the runners) has CRLF text files: every match and count is made on LF text, a

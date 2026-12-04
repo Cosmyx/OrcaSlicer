@@ -83,16 +83,19 @@ here; see the upstream release notes.
 <!-- cosmyx-slot: T11a -->
 - Apply the Cosmyx branding at build time from tables under
   `cosmyx-src/branding/`, with guards before and after, an exact revert, and a
-  clean git tree. Images: every Cosmyx image in the overlay replaces its
-  OrcaSlicer target when the tree has it and is skipped (and reported) when it
-  does not; OrcaSlicer brand images without a row are listed as new in the
-  build report. Images never fail a build and release builds treat them like
-  development builds. There is no approval step: manifest rows written with
-  statuses and hashes still load, those fields ignored. Malformed tables, symlinks, case-only path differences
-  and failing stages are refused and reverted with a report, and an
-  interrupted revert can be resumed. Colour and product-name rows of a tree
-  whose upstream base is not DEV are applied in tolerant mode (`just
-  brand-mode`, `brand-apply tolerant`). Recipes `just brand-check`,
+  clean git tree. Image rows are `{"dest", "src"}` (the Cosmyx file `src`,
+  any name, copied over `dest`) or `{"dest"}` (OrcaSlicer image kept); a row
+  whose `dest` the tree lacks is skipped. Colour and product-name text rows
+  share one format, `{"file", "old", "new", "count", "reason"?}`: a stale row
+  is skipped. Skipped rows are info on every build; a new OrcaSlicer image
+  without a row and a text row found with another count are warnings on
+  development builds and refuse a release; every build report lists every
+  finding. **Breaking:** the image tables move to schema 2 and text rows lose
+  `find`/`replace`; tables in the older formats are refused until converted,
+  and the strict/tolerant mode (`just brand-mode`, `--mode`,
+  `COSMYX_BRAND_MODE`) is gone. Malformed tables, symlinks, case-only path
+  differences and failing stages are refused and reverted with a report, and
+  an interrupted revert can be resumed. Recipes `just brand-check`,
   `brand-apply`, `brand-revert`, `brand-sync`, `brand-table`; workflow in
   `wiki/cosmyx/branding.md`. Pull request: #99. Decisions: 0120, 0122, 0123,
   0238 (superseding 0121 and 0237).
