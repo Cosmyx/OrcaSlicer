@@ -1,0 +1,321 @@
+"""Guards G3-G8, run before (`pre`) and after (`post`) apply.
+
+Every finding is listed in the report of every build. Levels: `info` never
+fails; `release_level(kind)` is a warning on a development build and an error
+on a release build; `error` fails every build.
+
+- G3 skipped: a row with a `src` whose `dest` the tree lacks is skipped
+  (info, pre: expected when the Cosmyx tables are newer than the OrcaSlicer
+  base being built).
+- G4 new OrcaSlicer images: a teal SVG under resources/images or
+  resources/web, or a branding image, that has no row (release_level, pre).
+  A row without `src` (an OrcaSlicer image kept on purpose) is never a
+  finding.
+- G5 colours: the colours.json `literals` text rows (textpatch.findings: a
+  stale row is info, another count is release_level) (pre); no teal colour
+  left in the colour scopes unless allow-listed with its exact count
+  (release_level, post). Inactive until colours.json exists.
+- G6 tables: the image tables and every other table can be read and are well
+  formed, every `src` exists, is no symlink and has the extension of its
+  `dest` (error); the review tables under wiki/cosmyx/branding-assets are up
+  to date (warning).
+- G7 upstream stays Orca: no palette colour and no "CosmoSlice" in tracked
+  files outside the Cosmyx paths (pre), except allow-listed palette rows.
+- G8 product name: the patches.json text rows (textpatch.findings) (pre),
+  and the lines naming SLIC3R_APP_KEY in the patched files are unchanged
+  (error, post). Inactive until product-name/patches.json exists.
+
+Optional stage plugins (`colours`, `product_name`) may expose
+`guards(ctx, phase) -> list[Finding]`; G5 and G8 append their findings.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import subprocess
+from pathlib import Path
+
+from . import (
+    COLOURS_FILE,
+    PRODUCT_NAME_DIR,
+    Finding,
+    BrandingError,
+    release_level,
+    find_hexes,
+    in_family,
+    is_cosmyx_path,
+    relative_posix,
+    repo_path,
+)
+from . import manifest as manifest_module
+from . import overlay as overlay_module
+from . import render, textpatch
+
+PHASES = ("pre", "post")
+APP_KEY = "SLIC3R_APP_KEY"
+
+
+# ---------------------------------------------------------------- G3 / G4
+
+
+def g3_skipped(ctx, phase: str) -> list[Finding]:
+    if phase != "pre":
+        return []
+    return [
+        Finding("G3", "info", path, "dest not in this tree; Cosmyx image skipped")
+        for path in overlay_module.plan(ctx.root, ctx.manifest)[1]
+    ]
+
+
+def new_orca_images(ctx) -> list[str]:
+    """OrcaSlicer images that look like brand images but have no row (none
+    when the image tables cannot be read: G6 reports that)."""
+    if not ctx.manifest_ok:
+        return []
+    rows = set(ctx.manifest.by_dest())
+    family, ignore = ctx.family()
+    return sorted(path for path in manifest_module.discover(ctx.root, family, ignore) if path not in rows)
+
+
+def g4_new_orca_images(ctx, phase: str) -> list[Finding]:
+    if phase != "pre" or not ctx.manifest_ok:
+        return []
+    level = release_level(ctx.kind)
+    return [Finding("G4", level, path, "new OrcaSlicer image without a row; kept as is (just brand-sync)") for path in new_orca_images(ctx)]
+
+
+# ---------------------------------------------------------------- G5
+
+
+def patch_findings(ctx, guard: str, patches: list) -> list[Finding]:
+    """Stale text rows (info) and count mismatches (release_level)."""
+    return textpatch.findings(guard, ctx.kind, textpatch.triage(ctx.root, patches))
+
+
+def scope_files(root: Path, patterns: list) -> list[str]:
+    """Files matched by colours.json `scopes`: fnmatch globs, `!` excludes."""
+    includes = [pattern for pattern in patterns if not pattern.startswith("!")]
+    excludes = [pattern[1:] for pattern in patterns if pattern.startswith("!")]
+    found = set()
+    for pattern in includes:
+        prefix = pattern.split("*", 1)[0].rsplit("/", 1)[0]
+        base = repo_path(root, prefix) if prefix else root
+        if base.is_file():
+            candidates = [base]
+        elif base.is_dir():
+            candidates = (path for path in base.rglob("*") if path.is_file())
+        else:
+            continue
+        for path in candidates:
+            relative = relative_posix(root, path)
+            if fnmatch.fnmatchcase(relative, pattern) and not any(fnmatch.fnmatchcase(relative, ex) for ex in excludes):
+                found.add(relative)
+    return sorted(found)
+
+
+def colour_literals(ctx) -> list:
+    return [textpatch.normalise(row) for row in (ctx.colours or {}).get("literals", [])]
+
+
+def residue(ctx) -> dict:
+    """{(file, colour): count} of teal colours left in the colour scopes."""
+    family, ignore = ctx.family()
+    result = {}
+    for relative in scope_files(ctx.root, (ctx.colours or {}).get("scopes", [])):
+        text = repo_path(ctx.root, relative).read_bytes().decode("utf-8", "replace")
+        for colour in find_hexes(text):
+            if in_family(colour, family, ignore):
+                result[(relative, colour)] = result.get((relative, colour), 0) + 1
+    return result
+
+
+def allow_residue_problems(ctx) -> list[str]:
+    """Rows of colours.json `allow_residue` that are not well formed."""
+    rows = (ctx.colours or {}).get("allow_residue", [])
+    if not isinstance(rows, list):
+        return ["allow_residue must be a list"]
+    problems = []
+    for row in rows:
+        if not isinstance(row, dict):
+            problems.append(f"allow_residue row is not an object: {row!r}")
+            continue
+        count = row.get("count")
+        if not isinstance(row.get("file"), str) or not row["file"]:
+            problems.append(f"allow_residue row {row!r}: file must be a non-empty string")
+        elif not isinstance(row.get("match"), str) or not row["match"]:
+            problems.append(f"allow_residue row {row!r}: match must be a non-empty string")
+        elif not isinstance(count, int) or isinstance(count, bool) or count < 1:
+            problems.append(f"allow_residue row {row!r}: count must be a positive integer")
+        elif not isinstance(row.get("reason"), str) or not row["reason"].strip():
+            problems.append(f"allow_residue row {row!r}: reason must be given")
+    return problems
+
+
+def allowed(ctx) -> dict:
+    """{(file, match uppercased): count} from colours.json `allow_residue`.
+    Malformed rows are left out; G6 reports them."""
+    rows = (ctx.colours or {}).get("allow_residue", [])
+    if not isinstance(rows, list):
+        return {}
+    return {
+        (row["file"], row["match"].upper()): row["count"]
+        for row in rows
+        if isinstance(row, dict)
+        and isinstance(row.get("file"), str)
+        and isinstance(row.get("match"), str)
+        and isinstance(row.get("count"), int)
+        and not isinstance(row.get("count"), bool)
+    }
+
+
+def g5_colours(ctx, phase: str) -> list[Finding]:
+    if ctx.colours is None:
+        return []
+    findings = []
+    if phase == "pre":
+        try:
+            literals = colour_literals(ctx)
+        except BrandingError as error:
+            return [Finding("G5", "error", COLOURS_FILE, str(error))]
+        findings += patch_findings(ctx, "G5", literals)
+    else:
+        permits = allowed(ctx)
+        for (relative, colour), count in sorted(residue(ctx).items()):
+            if permits.get((relative, colour)) != count:
+                findings.append(Finding("G5", release_level(ctx.kind), relative, f"teal {colour} left {count} time(s) after apply"))
+    for plugin in ctx.plugins.get("colours", []):
+        findings += list(plugin.guards(ctx, phase))
+    return findings
+
+
+# ---------------------------------------------------------------- G6
+
+
+def g6_tables(ctx, phase: str) -> list[Finding]:
+    findings = [Finding("G6", "error", "", problem) for problem in manifest_module.validate(ctx.root)]
+    if ctx.manifest_ok:
+        findings += [
+            Finding("G6", "warning", path, "review table is out of date (just brand-table)")
+            for path in render.stale(ctx.root, ctx.manifest)
+        ]
+    unreadable = {name for name, _ in ctx.table_problems}
+    if ctx.colours is not None and COLOURS_FILE not in unreadable:
+        if ctx.colours.get("schema") != 1:
+            findings.append(Finding("G6", "error", COLOURS_FILE, "schema must be 1"))
+        findings += [Finding("G6", "error", COLOURS_FILE, problem) for problem in allow_residue_problems(ctx)]
+    for name, problem in ctx.table_problems:
+        findings.append(Finding("G6", "error", name, problem))
+    return findings
+
+
+# ---------------------------------------------------------------- G7
+
+
+def palette(ctx) -> list[str]:
+    value = (ctx.colours or {}).get("palette") or []
+    values = value.values() if isinstance(value, dict) else value
+    return sorted({str(item).upper() for item in values if isinstance(item, str) and item.startswith("#")})
+
+
+def git_grep(root: Path, needle: str, ignore_case: bool) -> tuple:
+    """({path: count} of `needle` in tracked text files, ""), or (None, git's
+    error message) when git cannot search the tree (outside git, or a
+    workspace git rejects as owned by another user)."""
+    args = ["git", "-C", str(root), "grep", "-I", "-F", "-c", "--full-name"]
+    if ignore_case:
+        args.append("-i")
+    process = subprocess.run([*args, "-e", needle], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+    if process.returncode not in (0, 1):
+        message = process.stderr.decode("utf-8", "replace").strip()
+        return None, message or f"exit code {process.returncode}"
+    counts = {}
+    for line in process.stdout.decode("utf-8", "surrogateescape").splitlines():
+        path, _, count = line.rpartition(":")
+        counts[path] = int(count)
+    return counts, ""
+
+
+def g7_upstream_stays_orca(ctx, phase: str) -> list[Finding]:
+    if phase != "pre":
+        return []
+    needles = [("CosmoSlice", False)] + [(colour, True) for colour in palette(ctx)]
+    permits = allowed(ctx)
+    findings = []
+    for needle, ignore_case in needles:
+        counts, error = git_grep(ctx.root, needle, ignore_case)
+        if counts is None:
+            return [Finding("G7", "warning", "", f"skipped: git grep failed: {error}")]
+        for path, count in sorted(counts.items()):
+            if is_cosmyx_path(path) or permits.get((path, needle.upper())) == count:
+                continue
+            findings.append(Finding("G7", "error", path, f"tracked upstream file contains {needle} {count} time(s)"))
+    return findings
+
+
+# ---------------------------------------------------------------- G8
+
+
+def name_patches(ctx) -> list:
+    return [textpatch.normalise(row) for row in (ctx.product_name or {}).get("patches", [])]
+
+
+def app_key_lines(root: Path, files) -> dict:
+    lines = {}
+    for relative in sorted(set(files)):
+        path = repo_path(root, relative)
+        if path.is_file():
+            text = path.read_bytes().decode("utf-8", "replace")
+            lines[relative] = [line for line in text.splitlines() if APP_KEY in line]
+    return lines
+
+
+def g8_product_name(ctx, phase: str) -> list[Finding]:
+    if ctx.product_name is None:
+        return []
+    try:
+        patches = name_patches(ctx)
+    except BrandingError as error:
+        return [Finding("G8", "error", PRODUCT_NAME_DIR, str(error))]
+    files = [patch.file for patch in patches]
+    findings = []
+    if phase == "pre":
+        findings += patch_findings(ctx, "G8", patches)
+        ctx.snapshot["app_key_lines"] = app_key_lines(ctx.root, files)
+    else:
+        before = ctx.snapshot.get("app_key_lines")
+        if before is not None and app_key_lines(ctx.root, files) != before:
+            findings.append(Finding("G8", "error", "", f"a line naming {APP_KEY} changed; the app key must stay"))
+    for plugin in ctx.plugins.get("product_name", []):
+        findings += list(plugin.guards(ctx, phase))
+    return findings
+
+
+GUARDS = (
+    g3_skipped,
+    g4_new_orca_images,
+    g5_colours,
+    g6_tables,
+    g7_upstream_stays_orca,
+    g8_product_name,
+)
+
+
+def guard_id(guard) -> str:
+    """`G3` for g3_skipped."""
+    return guard.__name__.split("_", 1)[0].upper()
+
+
+def run(ctx, phase: str) -> list[Finding]:
+    """Every guard's findings. A guard that cannot run (a malformed table row,
+    an unreadable file, a plugin bug) is an error finding, never an exception,
+    so apply refuses and reports instead of crashing."""
+    if phase not in PHASES:
+        raise ValueError(phase)
+    findings = []
+    for guard in GUARDS:
+        try:
+            findings += guard(ctx, phase)
+        except Exception as error:  # noqa: BLE001 - reported as a finding
+            findings.append(Finding(guard_id(guard), "error", "", f"guard failed: {type(error).__name__}: {error}"))
+    return findings
+

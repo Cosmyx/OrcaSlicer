@@ -180,5 +180,23 @@ here; see the upstream release notes.
   0100, 0101, 0102, 0103, 0104, 0105.
 
 <!-- cosmyx-slot: T11a -->
+- Apply the Cosmyx branding at build time from tables under
+  `cosmyx-src/branding/`, with guards before and after, an exact revert, and a
+  clean git tree. Image rows are `{"dest", "src"}` (the Cosmyx file `src`,
+  any name, copied over `dest`) or `{"dest"}` (OrcaSlicer image kept); a row
+  whose `dest` the tree lacks is skipped. Colour and product-name text rows
+  share one format, `{"file", "old", "new", "count", "reason"?}`: a stale row
+  is skipped. Skipped rows are info on every build; a new OrcaSlicer image
+  without a row and a text row found with another count are warnings on
+  development builds and refuse a release; every build report lists every
+  finding. **Breaking:** the image tables move to schema 2 and text rows lose
+  `find`/`replace`; tables in the older formats are refused until converted,
+  and the strict/tolerant mode (`just brand-mode`, `--mode`,
+  `COSMYX_BRAND_MODE`) is gone. Malformed tables, symlinks, case-only path
+  differences and failing stages are refused and reverted with a report, and
+  an interrupted revert can be resumed. Recipes `just brand-check`,
+  `brand-apply`, `brand-revert`, `brand-sync`, `brand-table`; workflow in
+  `wiki/cosmyx/branding.md`. Pull request: #99. Decisions: 0120, 0122, 0123,
+  0238 (superseding 0121 and 0237).
 
 <!-- cosmyx-slot: T13 -->
