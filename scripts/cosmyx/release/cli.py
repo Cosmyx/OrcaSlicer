@@ -11,7 +11,7 @@ Without `--ref` it plans from the branch checked out here, so `just
 release-plan` is a dry run of what RELEASE mode would do from that branch.
 
 `branding` runs the branding check as the release build will (strict, on the
-release ref) and fails with the rows to validate.
+release ref) and fails with its errors.
 """
 
 from __future__ import annotations
@@ -121,13 +121,15 @@ def cmd_branding(args: argparse.Namespace) -> int:
     if ok:
         append_summary(args.summary, "Branding check (strict, release ref): passed.")
         return 0
-    print(f"::error::Branding is not ready for a release: validate the rows listed above"
-          f" (`just brand-validate <rows> --i-am-the-user`), then start the release again."
-          f" No branch or tag was created.")
+    print("::error::Branding would fail the release build: fix the findings listed above in the"
+          " branding tables (add the missing row or image, or remove the stale row), check again with"
+          " `just brand-check`, then start the release again. No branch or tag was created.")
     body = "\n".join(f"    {line}" for line in lines)
-    append_summary(args.summary, "### Release refused: branding not validated\n\n"
-                   "A release build brands in strict mode and fails on any row not validated, so no branch"
-                   " or tag was created. Validate these rows, then start the release again:\n\n" + body)
+    append_summary(args.summary, "### Release refused: branding check failed\n\n"
+                   "A release build fails on any branding finding (image, product name or colour), so no"
+                   " branch or tag was created. Fix these findings in the branding tables (add the missing"
+                   " row or image, or remove the stale row), check again with `just brand-check`, then"
+                   " start the release again:\n\n" + body)
     return 1
 
 

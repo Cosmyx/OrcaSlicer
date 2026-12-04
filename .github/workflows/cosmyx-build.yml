@@ -8,7 +8,7 @@
 #   decision 0233); Windows is unsigned by design (decision 0232).
 # - RELEASE: reads the version already in the code, refuses a development
 #   base or a version already released, checks the branding as the release
-#   build will (strict: every row validated), writes the release notes from
+#   build will (strict: any branding finding fails), writes the notes from
 #   CHANGELOG.md, commits them on a new branch release/<version>_<YYYYMMDD>,
 #   pushes that branch with the annotated tag v<version> in one atomic push,
 #   then starts "Build all" on the release branch, which signs Windows and
@@ -94,7 +94,7 @@ jobs:
           {
             echo "### RELEASE from \`$GITHUB_REF_NAME\`"
             echo
-            echo "A release build brands in strict mode: every branding row must be validated, or the build fails."
+            echo "A release build fails on any branding finding (image, product name or colour); a development build only warns."
             echo "This run checks that first and creates no branch or tag when it would fail."
             echo
           } >> "$GITHUB_STEP_SUMMARY"
