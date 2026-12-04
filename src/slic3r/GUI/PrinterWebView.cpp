@@ -1,4 +1,5 @@
 #include "PrinterWebView.hpp"
+#include "Cosmyx/CosmyxConnectionPage.hpp" // Cosmyx
 
 #include "PrinterWebViewHandler.hpp"
 #include "I18N.hpp"
@@ -224,6 +225,7 @@ static PrintHostType active_host_type()
 
 void PrinterWebView::load_url(wxString& url, wxString apikey)
 {
+    Cosmyx::use_cosmyx_connection_page(url); // Cosmyx: Cosmyx connection GIF (decision 0228)
 //    this->Show();
 //    this->Raise();
     const PrintHostType host_type = active_host_type();
