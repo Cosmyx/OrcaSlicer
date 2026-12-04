@@ -46,11 +46,11 @@ already in the code, never bumped by the release.
      **Migration:** come first, in their own section; the rest is grouped by
      area. The tag is compared by version, not by ancestry: a release branch
      is never merged back, so the previous tag is not an ancestor of the base.
-  6. The branding check runs as the release build will (strict, with
-     `COSMYX_BRAND_REF` on the release ref): any branding finding (image,
-     product name or colour, decision 0238) refuses the release with the
-     findings. There is no approval step: a finding is fixed in the
-     branding tables. A base without the branding engine passes with a
+  6. The branding check runs as the release build will (with
+     `COSMYX_BRAND_REF` on the release ref): any branding error (image,
+     product name or colour, at the release level of decision 0238) refuses
+     the release with the findings; info findings never do. There is no
+     approval step: an error is fixed in the branding tables. A base without the branding engine passes with a
      notice (nothing would fail its build).
   7. The notes are committed as `cosmyx-src/release-notes/v<version>.md`
      (a Cosmyx folder: no new top-level folder) on the new release branch;

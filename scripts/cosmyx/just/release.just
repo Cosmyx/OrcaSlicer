@@ -5,7 +5,7 @@
 release-plan INTRO="":
     {{python}} scripts/cosmyx/release/cli.py plan --intro {{quote(INTRO)}}
 
-# Run the branding check as a release build will (strict, release ref; fails on any branding finding), from the checked-out tree.
+# Run the branding check as a release build will (release ref; fails on any branding error), from the checked-out tree.
 release-branding:
     {{python}} scripts/cosmyx/release/cli.py branding --branch release/dry-run
 
