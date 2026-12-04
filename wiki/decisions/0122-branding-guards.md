@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. Its image parts (G1, G3, G4 levels, drift and tolerant mode for
+images) are superseded by 0238.
 
 ## Context
 

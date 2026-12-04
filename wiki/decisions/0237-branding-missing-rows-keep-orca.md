@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Supersedes the `missing` part of 0121.
+Superseded by 0238.
 
 ## Context
 

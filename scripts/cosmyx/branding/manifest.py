@@ -1,22 +1,18 @@
 """The branding image tables: `cosmyx-src/branding/manifest/<group>.json`.
 
 Each file is `{"schema": 1, "group": "<group>", "rows": [...]}` with rows
-sorted by path. A row describes one upstream file the Cosmyx build replaces:
+sorted by path. A row names one target path: the repository-relative POSIX
+path of an OrcaSlicer image.
 
-- `path`: repository-relative POSIX path of the upstream file.
-- `format`: `svg`, `png`, `ico`, `icns` or `gif` (the path's extension).
-- `size`: pixel size (`64x64`, `16,32,48` for an ICO, `multi` for an ICNS).
-- `usage`: where the file shows, for the reviewer.
-- `kind`: `logo` (a new image) or `recolour` (the same icon in Cosmyx colours).
-- `source`: `cosmoslice`, `candidate`, `derived`, `user`, or null while missing.
-- `source_ref`: commit, recipe or note the override comes from, or null.
-- `status`: `missing` (no override yet), `to-validate`, `validated`.
-- `upstream_sha256`: hash of the upstream file the row was checked against
-  (null when upstream has no such file).
-- `override_sha256`: hash of `overlay/<path>`, null while missing.
+- When `overlay/<path>` exists, the build copies it over the target (when the
+  tree has the target; otherwise the row is skipped and reported).
+- When it does not, the row only records an OrcaSlicer image that is known
+  and kept as it is.
 
-A row is `missing` if and only if it has no overlay file and a null
-`override_sha256`. Hashes are taken over LF bytes for SVG, raw bytes otherwise.
+A row needs `path` only; `brand-sync` writes `{"path": ...}`. Any other field
+(the `status`, hashes, `size`, `usage`, `kind`, `source`, `format` of older
+tables) is accepted, kept as written and ignored by the engine, except
+`usage`, which the review tables show when present.
 
 Groups: `logos` holds the branding images (found by LOGO_PATTERNS), `web` the
 teal SVGs under resources/web, `icons-a-m` and `icons-n-z` the teal SVGs under
@@ -40,37 +36,19 @@ from . import (
     check_relative,
     dump_json,
     file_format,
-    file_sha256,
     find_hexes,
     in_family,
     load_json,
     relative_posix,
     repo_path,
-    same_text,
     write_text,
 )
 
 SCHEMA = 1
-FIELDS = (
-    "path",
-    "format",
-    "size",
-    "usage",
-    "kind",
-    "source",
-    "source_ref",
-    "status",
-    "upstream_sha256",
-    "override_sha256",
-)
 FORMATS = ("svg", "png", "ico", "icns", "gif")
-KINDS = ("logo", "recolour")
-SOURCES = ("cosmoslice", "candidate", "derived", "user")
-STATUSES = ("missing", "to-validate", "validated")
-SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 
 # Branding images, found by name so that a new upstream variant (for example
-# another OrcaSlicer_* size) gets its row on the next sync.
+# another OrcaSlicer_* size) is reported until it has a row.
 LOGO_PATTERNS = (
     "resources/Icon.icns",
     "resources/images/OrcaSlicer*",
@@ -82,17 +60,14 @@ LOGO_PATTERNS = (
     "scripts/msix/assets/*",
 )
 TEAL_ROOTS = ("resources/images", "resources/web")
-DEFAULT_USAGE = {"logos": "branding image", "web": "web UI image", "icons-a-m": "icon", "icons-n-z": "icon"}
 
 
 # ---------------------------------------------------------------- rows
 
 
-def new_row(path: str, **values) -> dict:
-    row = {field: None for field in FIELDS}
-    row.update(path=path, format=file_format(path), size="", usage="", status="missing")
-    row.update(values)
-    return {field: row[field] for field in FIELDS}
+def new_row(path: str) -> dict:
+    """The row `brand-sync` writes for a new target."""
+    return {"path": path}
 
 
 def is_logo_path(path: str) -> bool:
@@ -144,8 +119,9 @@ def manifest_file(root: Path, group: str) -> Path:
 
 
 def serialise(group: str, rows: list) -> str:
+    """A group file: rows sorted by path, `path` first, other fields kept."""
     ordered = sorted(rows, key=lambda row: row["path"])
-    return dump_json({"schema": SCHEMA, "group": group, "rows": [{f: r[f] for f in FIELDS} for r in ordered]})
+    return dump_json({"schema": SCHEMA, "group": group, "rows": [{"path": r["path"], **r} for r in ordered]})
 
 
 def load(root: Path) -> Manifest:
@@ -168,8 +144,10 @@ def save(root: Path, manifest: Manifest) -> None:
         write_text(manifest_file(root, group), serialise(group, manifest.groups.get(group, [])))
 
 
-def validate(root: Path, manifest: Manifest | None = None) -> list[str]:
-    """Problems with the tables themselves (schema, order, canonical form).
+def validate(root: Path) -> list[str]:
+    """Problems that keep the tables from being read: a missing or malformed
+    file, a row without a clean path, duplicate or unsorted paths, a row in the
+    wrong group. Fields other than `path` are not checked.
 
     Returns human-readable messages; empty when the tables are sound.
     """
@@ -196,21 +174,21 @@ def validate(root: Path, manifest: Manifest | None = None) -> list[str]:
             continue
         own = []
         for row in rows:
-            own.extend(f"{group}.json: {message}" for message in validate_row(group, row))
-            if isinstance(row, dict) and isinstance(row.get("path"), str):
-                if row["path"] in seen:
-                    own.append(f"{row['path']} is listed in {seen[row['path']]} and {group}")
-                else:
-                    other = folded.get(row["path"].casefold())
-                    if other is not None:
-                        own.append(f"{row['path']} ({group}) and {other[0]} ({other[1]}) differ only by case")
-                    folded[row["path"].casefold()] = (row["path"], group)
-                seen[row["path"]] = group
+            row_problems = validate_row(group, row)
+            own.extend(f"{group}.json: {message}" for message in row_problems)
+            if row_problems:
+                continue
+            if row["path"] in seen:
+                own.append(f"{row['path']} is listed in {seen[row['path']]} and {group}")
+            else:
+                other = folded.get(row["path"].casefold())
+                if other is not None:
+                    own.append(f"{row['path']} ({group}) and {other[0]} ({other[1]}) differ only by case")
+                folded[row["path"].casefold()] = (row["path"], group)
+            seen[row["path"]] = group
         paths = [row.get("path") for row in rows if isinstance(row, dict)]
         if paths != sorted(paths, key=str):
             own.append(f"{group}.json: rows are not sorted by path")
-        if not own and not same_text(path, serialise(group, rows)):
-            own.append(f"{group}.json is not in canonical form (run `just brand-sync`)")
         problems.extend(own)
     return problems
 
@@ -218,36 +196,14 @@ def validate(root: Path, manifest: Manifest | None = None) -> list[str]:
 def validate_row(group: str, row) -> list[str]:
     if not isinstance(row, dict):
         return [f"row is not an object: {row!r}"]
-    if tuple(row.keys()) != FIELDS:
-        return [f"{row.get('path')!r}: fields must be exactly {', '.join(FIELDS)} in that order"]
-    problems = []
-    path = row["path"]
+    path = row.get("path")
     try:
         check_relative(path)
     except BrandingError as error:
         return [str(error)]
-    if row["format"] not in FORMATS or row["format"] != file_format(path):
-        problems.append(f"{path}: format must be the extension, one of {', '.join(FORMATS)}")
-    if row["kind"] not in KINDS:
-        problems.append(f"{path}: kind must be one of {', '.join(KINDS)}")
-    if row["status"] not in STATUSES:
-        problems.append(f"{path}: status must be one of {', '.join(STATUSES)}")
-    if row["source"] is not None and row["source"] not in SOURCES:
-        problems.append(f"{path}: source must be null or one of {', '.join(SOURCES)}")
-    for key in ("size", "usage"):
-        if not isinstance(row[key], str):
-            problems.append(f"{path}: {key} must be a string")
-    if row["source_ref"] is not None and not isinstance(row["source_ref"], str):
-        problems.append(f"{path}: source_ref must be null or a string")
-    for key in ("upstream_sha256", "override_sha256"):
-        value = row[key]
-        if value is not None and not (isinstance(value, str) and SHA_RE.match(value)):
-            problems.append(f"{path}: {key} must be null or 64 lowercase hex digits")
-    if (row["status"] == "missing") != (row["override_sha256"] is None):
-        problems.append(f"{path}: status 'missing' if and only if override_sha256 is null")
     if not group_allows(group, path):
-        problems.append(f"{path}: belongs to group {group_for(path)}, not {group}")
-    return problems
+        return [f"{path}: belongs to group {group_for(path)}, not {group}"]
+    return []
 
 
 # ---------------------------------------------------------------- discovery
@@ -379,127 +335,36 @@ def image_size(path: Path) -> str:
     return ""
 
 
-# ---------------------------------------------------------------- sync / refresh / validate
-
-
-def _upstream_facts(root: Path, path: str) -> tuple:
-    upstream = repo_path(root, path)
-    if upstream.is_file():
-        return file_sha256(upstream), image_size(upstream)
-    overlay = overlay_path(root, path)
-    return None, image_size(overlay) if overlay.is_file() else ""
+# ---------------------------------------------------------------- sync
 
 
 def sync(root: Path, family: dict | None = None, ignore=DEFAULT_IGNORE) -> dict:
     """Bring the tables in line with the (un-branded) tree. Returns counts.
 
-    - adds a `missing` row for every discovered file without one;
-    - adds a `to-validate` row (source `user`) for an overlay file without one;
-    - on a row with no override yet, refreshes `upstream_sha256` and `size`, and
-      drops it when the upstream file is gone or no longer needs a row;
-    - records the hash of a newly added overlay file (status `to-validate`);
-    - never touches a row that already has an override: an upstream change
-      under it is guard G3's, and `refresh` re-baselines it.
+    - adds a row for every discovered OrcaSlicer image and every overlay file
+      without one;
+    - drops a row that has neither an overlay file nor a target in the tree;
+    - keeps every other row exactly as written, older fields included.
     """
     manifest = load(root)
     discovered = discover(root, family, ignore)
     overlays = set(overlay_files(root))
-    stats = {"added": 0, "dropped": 0, "updated": 0}
+    stats = {"added": 0, "dropped": 0}
     result = {group: [] for group in GROUPS}
     known = set()
     for group, row in manifest.rows():
         path = row["path"]
         known.add(path)
-        has_overlay = path in overlays
-        if row["override_sha256"] is None and not has_overlay:
-            upstream = repo_path(root, path)
-            if not upstream.is_file() or path not in discovered:
-                stats["dropped"] += 1
-                continue
-            sha, size = _upstream_facts(root, path)
-            if (sha, size) != (row["upstream_sha256"], row["size"]):
-                stats["updated"] += 1
-            row = dict(row, upstream_sha256=sha, size=size, status="missing", format=file_format(path))
-        elif row["override_sha256"] is None and has_overlay:
-            row = dict(
-                row,
-                override_sha256=file_sha256(overlay_path(root, path)),
-                status="to-validate",
-                source=row["source"] or "user",
-            )
-            stats["updated"] += 1
+        if path not in overlays and not repo_path(root, path).is_file():
+            stats["dropped"] += 1
+            continue
         result[group].append(row)
     for path in sorted((set(discovered) | overlays) - known):
-        group = discovered.get(path) or group_for(path)
-        sha, size = _upstream_facts(root, path)
-        values = dict(
-            size=size,
-            usage=DEFAULT_USAGE[group],
-            kind="logo" if group == "logos" else "recolour",
-            upstream_sha256=sha,
-        )
-        if path in overlays:
-            values.update(source="user", status="to-validate", override_sha256=file_sha256(overlay_path(root, path)))
         try:
-            result[group].append(new_row(check_relative(path), **values))
+            result[discovered.get(path) or group_for(path)].append(new_row(check_relative(path)))
         except BrandingError:
             continue
         stats["added"] += 1
     save(root, Manifest(result))
     stats.update(load(root).count())
     return stats
-
-
-def select(manifest: Manifest, pattern: str) -> list:
-    """Rows matching `pattern`: a group name, or an fnmatch glob on the path."""
-    if pattern in GROUPS:
-        return [(group, row) for group, row in manifest.rows() if group == pattern]
-    return [(group, row) for group, row in manifest.rows() if fnmatch.fnmatchcase(row["path"], pattern)]
-
-
-def refresh(root: Path, pattern: str) -> list[str]:
-    """Re-baseline the matching rows after an upstream or overlay change.
-
-    Both hashes are recomputed; a row with an overlay goes back to
-    `to-validate` (the user reviews it again), one without is `missing`.
-    """
-    manifest = load(root)
-    chosen = select(manifest, pattern)
-    if not chosen:
-        raise BrandingError(f"no manifest row matches {pattern!r}")
-    for group, row in chosen:
-        path = row["path"]
-        sha, size = _upstream_facts(root, path)
-        overlay = overlay_path(root, path)
-        override = file_sha256(overlay) if overlay.is_file() else None
-        row.update(
-            upstream_sha256=sha,
-            size=size or row["size"],
-            override_sha256=override,
-            status="to-validate" if override else "missing",
-        )
-    save(root, manifest)
-    return [row["path"] for _, row in chosen]
-
-
-def mark_validated(root: Path, pattern: str) -> list[str]:
-    """Set the matching `to-validate` rows to `validated`. Only the user calls this."""
-    manifest = load(root)
-    chosen = select(manifest, pattern)
-    if not chosen:
-        raise BrandingError(f"no manifest row matches {pattern!r}")
-    changed = []
-    for _, row in chosen:
-        if row["status"] != "to-validate":
-            continue
-        overlay = overlay_path(root, row["path"])
-        if not overlay.is_file() or file_sha256(overlay) != row["override_sha256"]:
-            raise BrandingError(f"{row['path']}: overlay is absent or differs from its recorded hash; refresh it first")
-        row["status"] = "validated"
-        changed.append(row["path"])
-    save(root, manifest)
-    return changed
-
-
-def pending(manifest: Manifest, pattern: str) -> list[str]:
-    return [row["path"] for _, row in select(manifest, pattern) if row["status"] == "to-validate"]

@@ -8,25 +8,33 @@ from branding_fixture import TreeCase, branding, manifest, overlay, read, svg, t
 
 
 class OverlayTest(TreeCase):
-    def test_targets_are_rows_with_an_override(self) -> None:
+    def test_targets_are_rows_with_an_overlay_file(self) -> None:
         self.assertEqual(overlay.targets(self.root, manifest.load(self.root)), [])
         self.add_overlay("resources/images/apple.svg", svg("#8000FF"))
         self.assertEqual(overlay.targets(self.root, manifest.load(self.root)), ["resources/images/apple.svg"])
 
-    def test_copies_bytes_exactly(self) -> None:
+    def test_an_overlay_file_without_a_row_is_not_applied(self) -> None:
+        write(self.root, "resources/images/plain.png", b"orca")
+        self.add_overlay("resources/images/plain.png", b"cosmyx", sync=False)
+        self.assertEqual(overlay.apply(self.root, manifest.load(self.root)), {"written": [], "skipped": []})
+        self.assertEqual(read(self.root, "resources/images/plain.png"), b"orca")
+
+    def test_replaces_an_existing_target_byte_for_byte(self) -> None:
         content = svg("#8000FF").replace("\n", "\r\n").encode("utf-8") + b"\xff"
         self.add_overlay("resources/images/OrcaSlicer_32px.png", content)
-        written = overlay.apply(self.root, manifest.load(self.root))
-        self.assertEqual(written, ["resources/images/OrcaSlicer_32px.png"])
+        result = overlay.apply(self.root, manifest.load(self.root))
+        self.assertEqual(result, {"written": ["resources/images/OrcaSlicer_32px.png"], "skipped": []})
         self.assertEqual(read(self.root, "resources/images/OrcaSlicer_32px.png"), content)
 
-    def test_creates_a_file_upstream_lacks(self) -> None:
-        self.add_overlay("resources/images/OrcaSlicer_new folder/OrcaSlicer \u00e9.svg", svg("#8000FF"))
-        overlay.apply(self.root, manifest.load(self.root))
-        self.assertTrue((self.root / "resources/images/OrcaSlicer_new folder/OrcaSlicer \u00e9.svg").is_file())
+    def test_skips_a_target_the_tree_lacks(self) -> None:
+        target = "resources/images/OrcaSlicer_new folder/OrcaSlicer \u00e9.svg"
+        self.add_overlay(target, svg("#8000FF"))
+        self.assertEqual(overlay.apply(self.root, manifest.load(self.root)), {"written": [], "skipped": [target]})
+        self.assertFalse((self.root / "resources/images/OrcaSlicer_new folder").exists())
 
     def test_calls_back_before_each_write(self) -> None:
         self.add_overlay("resources/images/apple.svg", svg("#8000FF"))
+        self.add_overlay("resources/images/OrcaSlicer_gone.svg", svg("#8000FF"))
         seen = []
 
         def before(path):
