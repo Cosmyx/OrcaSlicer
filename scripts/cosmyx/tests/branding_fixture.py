@@ -28,15 +28,6 @@ from branding import cli  # noqa: E402
 DEV = {}
 RELEASE = {"COSMYX_BRAND_REF": "refs/heads/release/2.6"}
 
-# The branding mode of this run, detected once with the same rule as
-# `just brand-check` and the cosmyx-prepare action (brand_mode): tolerant only
-# when the checkout's upstream base is not DEV (COSMYX_BRAND_MODE, a build pull
-# request into cosmyx-ci/<tag>, or an integration/<tag> branch, pushed or
-# checked out locally). The real-tree tests copy the tree out of git, so the
-# mode is resolved here against the checkout and handed to apply explicitly.
-REAL_TREE_ENV = {branding.MODE_ENV: branding.brand_mode(os.environ, REPO_ROOT)}
-
-
 # The cosmyx-prepare action runs the branding tests on every build leg with this
 # variable set to "prepare": only fast, hermetic tests belong there. A test that
 # needs Docker, the network or a long build carries @skip_in_prepare, and still
@@ -151,10 +142,22 @@ class TreeCase(unittest.TestCase):
         render.write(self.root, manifest.load(self.root))
         return stats
 
-    def add_overlay(self, relative: str, content, sync: bool = True) -> None:
-        write(self.root, f"{branding.OVERLAY_DIR}/{relative}", content)
-        if sync:
-            self.sync()
+    def set_row(self, dest: str, src: str | None = None, **extra) -> None:
+        """Write the row of `dest` (replacing any), then the review tables."""
+        current = manifest.load(self.root)
+        groups = {group: [row for row in rows if row["dest"] != dest] for group, rows in current.groups.items()}
+        row = {"dest": dest, **({"src": src} if src is not None else {}), **extra}
+        groups[manifest.group_for(dest)].append(row)
+        manifest.save(self.root, manifest.Manifest(groups))
+        render.write(self.root, manifest.load(self.root))
+
+    def add_image(self, dest: str, content, src: str | None = None) -> str:
+        """Commit a Cosmyx image at `cosmyx-src/branding/<src>` (default
+        `overlay/<dest>`) and point the row of `dest` at it. Returns `src`."""
+        src = src or f"overlay/{dest}"
+        write(self.root, f"{branding.BRAND_DIR}/{src}", content)
+        self.set_row(dest, src)
+        return src
 
     def ctx(self, env: dict | None = None, plugins: dict | None = None):
         return apply_module.Context(self.root, DEV if env is None else env, plugins or {})
@@ -189,7 +192,7 @@ def copy_real_tree(destination: Path) -> None:
     """
     ignore = shutil.ignore_patterns("*.smbdelete*")
     tops = [branding.BRAND_DIR, branding.TABLES_DIR, *manifest.TEAL_ROOTS]
-    files = [row["path"] for _, row in manifest.load(REPO_ROOT).rows()]
+    files = [row["dest"] for _, row in manifest.load(REPO_ROOT).rows()]
     colours_path = REPO_ROOT / branding.COLOURS_FILE
     if colours_path.is_file():
         colours = branding.load_json(colours_path)

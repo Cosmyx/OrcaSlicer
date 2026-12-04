@@ -1,18 +1,21 @@
 """The branding image tables: `cosmyx-src/branding/manifest/<group>.json`.
 
-Each file is `{"schema": 1, "group": "<group>", "rows": [...]}` with rows
-sorted by path. A row names one target path: the repository-relative POSIX
-path of an OrcaSlicer image.
+Each file is `{"schema": 2, "group": "<group>", "rows": [...]}` with rows
+sorted by `dest`. A row is one of:
 
-- When `overlay/<path>` exists, the build copies it over the target (when the
-  tree has the target; otherwise the row is skipped and reported).
-- When it does not, the row only records an OrcaSlicer image that is known
-  and kept as it is.
+- `{"dest": "<repo path>", "src": "<path under cosmyx-src/branding/>"}`: the
+  build copies the bytes of `src` over `dest`. `src` may have any name (it is
+  how a Cosmyx image is renamed to what OrcaSlicer expects), but the same
+  extension as `dest`: bytes are copied, never converted.
+- `{"dest": "<repo path>"}`: an OrcaSlicer image that is known and kept.
 
-A row needs `path` only; `brand-sync` writes `{"path": ...}`. Any other field
-(the `status`, hashes, `size`, `usage`, `kind`, `source`, `format` of older
-tables) is accepted, kept as written and ignored by the engine, except
-`usage`, which the review tables show when present.
+`usage` (a free-text note shown in the review tables) is the only other field
+allowed. Anything else, a `src` file that is missing, a symlink, or with
+another extension than `dest`, is a table error. Tables written in the older
+schema 1 (`path`, `status`, hashes...) are refused.
+
+`brand-sync` adds `{"dest": ...}` for every new OrcaSlicer image and never
+writes a `src`.
 
 Groups: `logos` holds the branding images (found by LOGO_PATTERNS), `web` the
 teal SVGs under resources/web, `icons-a-m` and `icons-n-z` the teal SVGs under
@@ -30,8 +33,8 @@ from pathlib import Path
 from . import (
     DEFAULT_IGNORE,
     GROUPS,
+    BRAND_DIR,
     MANIFEST_DIR,
-    OVERLAY_DIR,
     BrandingError,
     check_relative,
     dump_json,
@@ -44,7 +47,8 @@ from . import (
     write_text,
 )
 
-SCHEMA = 1
+SCHEMA = 2
+ROW_KEYS = ("dest", "src", "usage")
 FORMATS = ("svg", "png", "ico", "icns", "gif")
 
 # Branding images, found by name so that a new upstream variant (for example
@@ -65,9 +69,26 @@ TEAL_ROOTS = ("resources/images", "resources/web")
 # ---------------------------------------------------------------- rows
 
 
-def new_row(path: str) -> dict:
-    """The row `brand-sync` writes for a new target."""
-    return {"path": path}
+def new_row(dest: str) -> dict:
+    """The row `brand-sync` writes for a new OrcaSlicer image."""
+    return {"dest": dest}
+
+
+def src_path(root: Path, src: str) -> Path:
+    """The on-disk path of a row's `src`, relative to cosmyx-src/branding/."""
+    return repo_path(root, f"{BRAND_DIR}/{src}")
+
+
+def symlink_in(root: Path, src: str) -> bool:
+    """True when `src`, or a folder between it and cosmyx-src/branding/, is a
+    symlink. Git checks a symlink out as a plain text file holding its target
+    on Windows, so its content would differ by OS."""
+    current = repo_path(root, BRAND_DIR)
+    for part in src.split("/"):
+        current = current / part
+        if current.is_symlink():
+            return True
+    return False
 
 
 def is_logo_path(path: str) -> bool:
@@ -107,8 +128,8 @@ class Manifest:
             for row in self.groups.get(group, []):
                 yield group, row
 
-    def by_path(self) -> dict:
-        return {row["path"]: (group, row) for group, row in self.rows()}
+    def by_dest(self) -> dict:
+        return {row["dest"]: (group, row) for group, row in self.rows()}
 
     def count(self) -> dict:
         return {group: len(self.groups.get(group, [])) for group in GROUPS}
@@ -119,13 +140,14 @@ def manifest_file(root: Path, group: str) -> Path:
 
 
 def serialise(group: str, rows: list) -> str:
-    """A group file: rows sorted by path, `path` first, other fields kept."""
-    ordered = sorted(rows, key=lambda row: row["path"])
-    return dump_json({"schema": SCHEMA, "group": group, "rows": [{"path": r["path"], **r} for r in ordered]})
+    """A group file: rows sorted by `dest`, fields in ROW_KEYS order."""
+    ordered = sorted(rows, key=lambda row: row["dest"])
+    return dump_json({"schema": SCHEMA, "group": group, "rows": [{k: r[k] for k in ROW_KEYS if k in r} for r in ordered]})
 
 
 def load(root: Path) -> Manifest:
-    """Read every group file. A missing file is an empty group."""
+    """Read every group file. A missing file is an empty group. Rows are
+    returned as written; `validate` (guard G6) checks them."""
     groups = {}
     for group in GROUPS:
         path = manifest_file(root, group)
@@ -135,7 +157,12 @@ def load(root: Path) -> Manifest:
         data = load_json(path)
         if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
             raise BrandingError(f"{path}: expected an object with a 'rows' list")
-        groups[group] = data["rows"]
+        if data.get("schema") != SCHEMA:
+            raise BrandingError(f"{MANIFEST_DIR}/{group}.json: schema {data.get('schema')!r}, expected {SCHEMA} (schema 2, see wiki/cosmyx/branding.md)")
+        rows = data["rows"]
+        if not all(isinstance(row, dict) and isinstance(row.get("dest"), str) for row in rows):
+            raise BrandingError(f"{MANIFEST_DIR}/{group}.json: every row needs a 'dest' string")
+        groups[group] = rows
     return Manifest(groups)
 
 
@@ -145,9 +172,10 @@ def save(root: Path, manifest: Manifest) -> None:
 
 
 def validate(root: Path) -> list[str]:
-    """Problems that keep the tables from being read: a missing or malformed
-    file, a row without a clean path, duplicate or unsorted paths, a row in the
-    wrong group. Fields other than `path` are not checked.
+    """Problems that keep the tables from being used: a missing or malformed
+    file, an older schema, a row with an unknown field, an unclean or
+    duplicate `dest`, unsorted rows, a row in the wrong group, a `src` that is
+    missing, a symlink, or with another extension than `dest`.
 
     Returns human-readable messages; empty when the tables are sound.
     """
@@ -157,52 +185,75 @@ def validate(root: Path) -> list[str]:
     folded: dict = {}
     for group in GROUPS:
         path = manifest_file(root, group)
+        name = f"{group}.json"
         if not path.is_file():
-            problems.append(f"{MANIFEST_DIR}/{group}.json is missing")
+            problems.append(f"{MANIFEST_DIR}/{name} is missing")
             continue
         try:
             data = load_json(path)
         except BrandingError as error:
             problems.append(str(error))
             continue
-        if not isinstance(data, dict) or data.get("schema") != SCHEMA or data.get("group") != group:
-            problems.append(f"{group}.json: expected schema {SCHEMA} and group {group!r}")
+        if not isinstance(data, dict) or data.get("group") != group:
+            problems.append(f"{name}: expected schema {SCHEMA} and group {group!r}")
+            continue
+        if data.get("schema") != SCHEMA:
+            problems.append(f"{name}: schema {data.get('schema')!r}, expected {SCHEMA} (schema 2, see wiki/cosmyx/branding.md)")
             continue
         rows = data.get("rows")
         if not isinstance(rows, list):
-            problems.append(f"{group}.json: 'rows' must be a list")
+            problems.append(f"{name}: 'rows' must be a list")
             continue
         own = []
         for row in rows:
-            row_problems = validate_row(group, row)
-            own.extend(f"{group}.json: {message}" for message in row_problems)
+            row_problems = validate_row(root, group, row)
+            own.extend(f"{name}: {message}" for message in row_problems)
             if row_problems:
                 continue
-            if row["path"] in seen:
-                own.append(f"{row['path']} is listed in {seen[row['path']]} and {group}")
+            dest = row["dest"]
+            if dest in seen:
+                own.append(f"{dest} is listed in {seen[dest]} and {group}")
             else:
-                other = folded.get(row["path"].casefold())
+                other = folded.get(dest.casefold())
                 if other is not None:
-                    own.append(f"{row['path']} ({group}) and {other[0]} ({other[1]}) differ only by case")
-                folded[row["path"].casefold()] = (row["path"], group)
-            seen[row["path"]] = group
-        paths = [row.get("path") for row in rows if isinstance(row, dict)]
-        if paths != sorted(paths, key=str):
-            own.append(f"{group}.json: rows are not sorted by path")
+                    own.append(f"{dest} ({group}) and {other[0]} ({other[1]}) differ only by case")
+                folded[dest.casefold()] = (dest, group)
+            seen[dest] = group
+        dests = [row.get("dest") for row in rows if isinstance(row, dict)]
+        if dests != sorted(dests, key=str):
+            own.append(f"{name}: rows are not sorted by dest")
         problems.extend(own)
     return problems
 
 
-def validate_row(group: str, row) -> list[str]:
+def validate_row(root: Path, group: str, row) -> list[str]:
     if not isinstance(row, dict):
         return [f"row is not an object: {row!r}"]
-    path = row.get("path")
+    unknown = sorted(set(row) - set(ROW_KEYS))
+    if unknown:
+        return [f"row {row.get('dest', row.get('path'))!r}: unknown field(s) {', '.join(unknown)} (schema 2, see wiki/cosmyx/branding.md)"]
+    dest = row.get("dest")
     try:
-        check_relative(path)
+        check_relative(dest)
     except BrandingError as error:
-        return [str(error)]
-    if not group_allows(group, path):
-        return [f"{path}: belongs to group {group_for(path)}, not {group}"]
+        return [f"dest: {error}"]
+    if not group_allows(group, dest):
+        return [f"{dest}: belongs to group {group_for(dest)}, not {group}"]
+    if "usage" in row and not isinstance(row["usage"], str):
+        return [f"{dest}: usage must be a string"]
+    if "src" not in row:
+        return []
+    src = row["src"]
+    try:
+        check_relative(src)
+    except BrandingError as error:
+        return [f"{dest}: src: {error}"]
+    if symlink_in(root, src):
+        return [f"{dest}: src {src} is a symlink; commit the file itself"]
+    if not src_path(root, src).is_file():
+        return [f"{dest}: src {src} does not exist under {BRAND_DIR}"]
+    if file_format(src) != file_format(dest):
+        return [f"{dest}: src {src} is not a .{file_format(dest)} file; bytes are copied, not converted"]
     return []
 
 
@@ -243,22 +294,6 @@ def discover(root: Path, family: dict | None = None, ignore=DEFAULT_IGNORE) -> d
             if entry.is_file() and is_logo_path(relative):
                 found[relative] = "logos"
     return found
-
-
-def overlay_files(root: Path) -> list[str]:
-    """Repository-relative paths that have an overlay file (`.gitkeep` excluded)."""
-    base = repo_path(root, OVERLAY_DIR)
-    if not base.is_dir():
-        return []
-    result = []
-    for path in sorted(base.rglob("*")):
-        if path.is_file() and path.name != ".gitkeep":
-            result.append(relative_posix(base, path))
-    return result
-
-
-def overlay_path(root: Path, path: str) -> Path:
-    return repo_path(root, f"{OVERLAY_DIR}/{path}")
 
 
 # ---------------------------------------------------------------- image sizes
@@ -341,27 +376,25 @@ def image_size(path: Path) -> str:
 def sync(root: Path, family: dict | None = None, ignore=DEFAULT_IGNORE) -> dict:
     """Bring the tables in line with the (un-branded) tree. Returns counts.
 
-    - adds a row for every discovered OrcaSlicer image and every overlay file
-      without one;
-    - drops a row that has neither an overlay file nor a target in the tree;
-    - keeps every other row exactly as written, older fields included.
+    - adds `{"dest": ...}` for every discovered OrcaSlicer image without a row
+      (never a `src`: which Cosmyx image goes where is written by hand);
+    - drops a row without `src` whose `dest` the tree no longer has;
+    - keeps every other row exactly as written.
     """
     manifest = load(root)
     discovered = discover(root, family, ignore)
-    overlays = set(overlay_files(root))
     stats = {"added": 0, "dropped": 0}
     result = {group: [] for group in GROUPS}
     known = set()
     for group, row in manifest.rows():
-        path = row["path"]
-        known.add(path)
-        if path not in overlays and not repo_path(root, path).is_file():
+        known.add(row["dest"])
+        if "src" not in row and not repo_path(root, row["dest"]).is_file():
             stats["dropped"] += 1
             continue
         result[group].append(row)
-    for path in sorted((set(discovered) | overlays) - known):
+    for dest in sorted(set(discovered) - known):
         try:
-            result[discovered.get(path) or group_for(path)].append(new_row(check_relative(path)))
+            result[discovered[dest]].append(new_row(check_relative(dest)))
         except BrandingError:
             continue
         stats["added"] += 1

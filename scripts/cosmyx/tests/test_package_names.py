@@ -5,7 +5,6 @@ call it."""
 from __future__ import annotations
 
 import io
-import os
 import json
 import re
 import shlex
@@ -22,10 +21,9 @@ sys.path.insert(0, str(REPO_ROOT / "scripts" / "cosmyx"))
 
 import package_names as pn  # noqa: E402
 
-try:
-    import branding  # noqa: E402
-except ImportError:  # a tree without the branding engine
-    branding = None
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from upstream_base import off_dev  # noqa: E402
 
 ACTION = REPO_ROOT / ".github" / "actions" / "cosmyx-package-names" / "action.yml"
 BUILD_ORCA = REPO_ROOT / ".github" / "workflows" / "build_orca.yml"
@@ -33,10 +31,10 @@ BUILD_FLATPAK = REPO_ROOT / ".github" / "workflows" / "build_flatpak.yml"
 # Older upstream bases have no build_flatpak.yml: their Flatpak job lives in
 # build_all.yml, and the flatpak hook sits there.
 BUILD_ALL = REPO_ROOT / ".github" / "workflows" / "build_all.yml"
-# Tolerant on a tree whose upstream base is not DEV, detected like the branding
-# (decision 0122): an anchor step that base does not have yet is skipped with a
-# warning. Strict, DEV's mode, keeps failing on it.
-TOLERANT = branding is not None and branding.brand_mode(os.environ, REPO_ROOT) == "tolerant"
+# Tolerant on a tree whose upstream base is not DEV (upstream_base.off_dev):
+# an anchor step that base does not have yet is skipped with a warning. DEV
+# keeps failing on it.
+TOLERANT = off_dev(REPO_ROOT)
 DEV_TAG = "2.6.0-dev-8_aa9dac8"
 
 

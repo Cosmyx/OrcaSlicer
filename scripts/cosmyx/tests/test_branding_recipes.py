@@ -100,16 +100,6 @@ class PrepareProfileTest(unittest.TestCase):
     def branding_test_step(self) -> str:
         return self.prepare_steps()[self.step_index("test_branding_*.py", "runs the branding tests")]
 
-    def test_prepare_action_exports_the_branding_mode_first(self) -> None:
-        # The mode (strict unless the tree's upstream base is not DEV) is
-        # chosen once and exported, so the real-tree tests and apply agree.
-        steps = self.prepare_steps()
-        mode = self.step_index("branding/cli.py mode", "exports the branding mode")
-        self.assertIn('COSMYX_BRAND_MODE=', steps[mode])
-        self.assertIn('"$GITHUB_ENV"', steps[mode])
-        self.assertLess(mode, self.step_index("test_branding_*.py", "runs the branding tests"))
-        self.assertLess(mode, self.step_index("branding/cli.py apply", "applies the branding"))
-
     def test_prepare_action_sets_the_profile_on_the_branding_tests(self) -> None:
         self.assertRegex(self.branding_test_step(), r"(?m)^\s+COSMYX_TEST_PROFILE: prepare$")
 

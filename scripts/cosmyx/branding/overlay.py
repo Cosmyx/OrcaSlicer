@@ -1,9 +1,9 @@
-"""The vendored branding files: `cosmyx-src/branding/overlay/<path>`.
+"""Copy the Cosmyx images over their OrcaSlicer targets.
 
-An overlay file with a manifest row replaces the file of the tree at the same
-repository-relative path. When the tree has no such file the row is skipped:
-the overlay never creates a file. The overlay lives outside `resources/`
-because CMake installs that folder whole.
+A manifest row with a `src` replaces the file of the tree at `dest` with the
+bytes of `cosmyx-src/branding/<src>`. When the tree has no `dest` the row is
+skipped: the engine never creates a file. The Cosmyx images live outside
+`resources/` because CMake installs that folder whole.
 """
 
 from __future__ import annotations
@@ -12,46 +12,33 @@ import shutil
 from pathlib import Path
 
 from . import BrandingError, repo_path
-from . import OVERLAY_DIR
-from .manifest import Manifest, overlay_files, overlay_path
+from .manifest import Manifest, src_path, symlink_in
 
 
-def symlink_in(root: Path, path: str) -> bool:
-    """True when the overlay file of `path`, or a folder between it and the
-    overlay root, is a symlink. Git checks a symlink out as a plain text file
-    holding its target on Windows, so its content would differ by OS."""
-    current = repo_path(root, OVERLAY_DIR)
-    for part in path.split("/"):
-        current = current / part
-        if current.is_symlink():
-            return True
-    return False
-
-
-def targets(root: Path, manifest: Manifest) -> list[str]:
-    """Rows that have an overlay file, sorted by path."""
-    present = set(overlay_files(root))
-    return sorted(row["path"] for _, row in manifest.rows() if row["path"] in present)
-
-
-def plan(root: Path, manifest: Manifest) -> tuple[list[str], list[str]]:
-    """(paths to replace, paths skipped because the tree lacks the target)."""
+def plan(root: Path, manifest: Manifest) -> tuple[list[tuple[str, str]], list[str]]:
+    """([(dest, src)] to replace, [dest] skipped because the tree lacks it),
+    both sorted by dest. Rows without `src` are neither."""
     replace, skipped = [], []
-    for path in targets(root, manifest):
-        (replace if repo_path(root, path).is_file() else skipped).append(path)
+    for _, row in sorted(manifest.rows(), key=lambda item: item[1]["dest"]):
+        if "src" not in row:
+            continue
+        if repo_path(root, row["dest"]).is_file():
+            replace.append((row["dest"], row["src"]))
+        else:
+            skipped.append(row["dest"])
     return replace, skipped
 
 
 def apply(root: Path, manifest: Manifest, before_write=None) -> dict:
-    """Copy every overlay file over its target when the tree has it.
-    Returns {"written": [...], "skipped": [...]}."""
-    paths, skipped = plan(root, manifest)
+    """Copy every row's `src` over its `dest` when the tree has it.
+    Returns {"written": [dest...], "skipped": [dest...]}."""
+    pairs, skipped = plan(root, manifest)
     written = []
-    for path in paths:
-        if symlink_in(root, path):
-            raise BrandingError(f"{path}: the overlay file is a symlink; commit the file itself")
+    for dest, src in pairs:
+        if symlink_in(root, src):
+            raise BrandingError(f"{dest}: src {src} is a symlink; commit the file itself")
         if before_write is not None:
-            before_write(path)
-        shutil.copyfile(overlay_path(root, path), repo_path(root, path))
-        written.append(path)
+            before_write(dest)
+        shutil.copyfile(src_path(root, src), repo_path(root, dest))
+        written.append(dest)
     return {"written": written, "skipped": skipped}

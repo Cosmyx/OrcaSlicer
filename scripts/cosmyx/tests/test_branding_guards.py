@@ -1,6 +1,7 @@
-"""Tests of the branding guards: each of G2-G8 fires, and the image guards
-never fail a build, development or release (skipped rows and new OrcaSlicer
-images are only reported)."""
+"""Tests of the branding guards: each of G3-G8 fires. A skipped image row and
+a stale text row are info on every build; a new OrcaSlicer image and a text
+row found with another count are a warning on a development build and an
+error on a release build; a malformed table is an error on every build."""
 
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ COLOURS = {
     "ignore": ["#00AE42", "#1F8EEA"],
     "scopes": ["src/slic3r/*.cpp", "resources/web/*.css", "!src/slic3r/GUI/Cosmyx/*"],
     "literals": [
-        {"file": "src/slic3r/GUI/Widget.cpp", "find": "wxColour(0, 150, 136)", "replace": "wxColour(128, 0, 255)", "count": 1, "reason": "brand"},
+        {"file": "src/slic3r/GUI/Widget.cpp", "old": "wxColour(0, 150, 136)", "new": "wxColour(128, 0, 255)", "count": 1, "reason": "brand"},
     ],
     "allow_residue": [],
 }
@@ -26,41 +27,60 @@ def levels(findings):
     return sorted({finding.level for finding in findings})
 
 
-class G2OverlayTest(TreeCase):
-    def test_overlay_without_a_row_is_a_warning(self) -> None:
-        self.add_overlay("resources/images/orphan.svg", svg("#8000FF"), sync=False)
-        found = self.findings(guard="G2")
-        self.assertEqual([(f.level, f.path) for f in found], [("warning", "resources/images/orphan.svg")])
-        self.assertEqual(levels(self.findings(env=RELEASE, guard="G2")), ["warning"])
+class ReleaseLevelTest(unittest.TestCase):
+    def test_release_is_error_development_is_warning(self) -> None:
+        self.assertEqual(branding.release_level("release"), "error")
+        self.assertEqual(branding.release_level("development"), "warning")
 
-    def test_gitkeep_is_not_an_orphan(self) -> None:
-        self.assertEqual(self.findings(guard="G2"), [])
 
-    def test_a_changed_overlay_or_upstream_file_is_not_a_finding(self) -> None:
+class ImageRowTest(TreeCase):
+    def test_a_changed_src_or_upstream_file_is_not_a_finding(self) -> None:
         # No hash is recorded: changing either side changes nothing but the bytes copied.
-        self.add_overlay("resources/images/apple.svg", svg("#8000FF"))
+        self.add_image("resources/images/apple.svg", svg("#8000FF"))
         write(self.root, f"{branding.OVERLAY_DIR}/resources/images/apple.svg", svg("#123456"))
         write(self.root, "resources/images/apple.svg", svg("#009688", 32))
         for env in ({}, RELEASE):
             with self.subTest(env=env):
-                self.assertFalse(branding.errors(self.findings(env=env)))
-                self.assertEqual(self.findings(env=env, guard="G3") + self.findings(env=env, guard="G4"), [])
+                self.assertEqual([f for f in self.findings(env=env) if f.guard != "G7" and f.level != "info"], [])
+
+    def test_a_cosmyx_file_without_a_row_is_not_a_finding(self) -> None:
+        write(self.root, f"{branding.OVERLAY_DIR}/resources/images/staged.svg", svg("#8000FF"))
+        for env in ({}, RELEASE):
+            with self.subTest(env=env):
+                self.assertEqual([f for f in self.findings(env=env) if f.guard != "G7"], [])
+
+    def test_missing_src_is_an_error_everywhere(self) -> None:
+        self.set_row("resources/images/apple.svg", "overlay/gone.svg")
+        for env in ({}, RELEASE):
+            with self.subTest(env=env):
+                found = self.findings(env=env, guard="G6")
+                self.assertEqual(levels(found), ["error"])
+                self.assertIn("does not exist", found[0].message)
 
 
 class G3SkippedTest(TreeCase):
     def test_clean_tree_skips_nothing(self) -> None:
         self.assertEqual(self.findings(guard="G3"), [])
 
-    def test_absent_target_is_reported_as_info(self) -> None:
-        self.add_overlay("resources/images/OrcaSlicer_new.svg", svg("#8000FF"))
+    def test_absent_target_is_info_on_every_build(self) -> None:
+        # Expected when the Cosmyx tables are newer than the OrcaSlicer base.
+        self.add_image("resources/images/OrcaSlicer_new.svg", svg("#8000FF"))
         for env in ({}, RELEASE):
             with self.subTest(env=env):
                 found = self.findings(env=env, guard="G3")
                 self.assertEqual([(f.level, f.path) for f in found], [("info", "resources/images/OrcaSlicer_new.svg")])
                 self.assertIn("skipped", found[0].message)
 
+    def test_a_row_without_src_is_never_a_finding(self) -> None:
+        # An OrcaSlicer image kept on purpose: a row, no src.
+        write(self.root, "resources/images/nut.svg", svg("#00897B"))
+        self.sync()
+        for env in ({}, RELEASE):
+            with self.subTest(env=env):
+                self.assertEqual([f for f in self.findings(env=env) if f.guard != "G7"], [])
+
     def test_is_pre_only(self) -> None:
-        self.add_overlay("resources/images/OrcaSlicer_new.svg", svg("#8000FF"))
+        self.add_image("resources/images/OrcaSlicer_new.svg", svg("#8000FF"))
         self.assertEqual(self.findings("post", guard="G3"), [])
 
 
@@ -68,18 +88,18 @@ class G4NewOrcaImagesTest(TreeCase):
     def test_clean_tree_has_none(self) -> None:
         self.assertEqual(self.findings(guard="G4"), [])
 
-    def test_new_teal_svg_is_a_warning_on_every_build(self) -> None:
+    def test_new_teal_svg_is_a_warning_then_a_release_error(self) -> None:
         write(self.root, "resources/images/nut.svg", svg("#00897B"))
-        for env in ({}, RELEASE):
+        for env, level in (({}, "warning"), (RELEASE, "error")):
             with self.subTest(env=env):
                 found = self.findings(env=env, guard="G4")
-                self.assertEqual([(f.level, f.path) for f in found], [("warning", "resources/images/nut.svg")])
+                self.assertEqual([(f.level, f.path) for f in found], [(level, "resources/images/nut.svg")])
 
     def test_new_logo(self) -> None:
         write(self.root, "resources/web/image/logo3.png", b"\x89PNG")
         self.assertEqual([f.path for f in self.findings(guard="G4")], ["resources/web/image/logo3.png"])
 
-    def test_a_row_without_overlay_silences_it(self) -> None:
+    def test_a_row_without_src_silences_it(self) -> None:
         write(self.root, "resources/images/nut.svg", svg("#00897B"))
         self.sync()
         self.assertEqual(self.findings(guard="G4"), [])
@@ -102,12 +122,20 @@ class G5ColoursTest(TreeCase):
         self.assertEqual(self.findings(guard="G5"), [])
         self.assertEqual(self.findings("post", guard="G5"), [])
 
-    def test_literal_count_mismatch(self) -> None:
+    def test_literal_count_mismatch_follows_the_build_kind(self) -> None:
         self.assertEqual(self.findings(guard="G5", ctx=self.ctx_with_colours()), [])
         self.colours["literals"] = [dict(COLOURS["literals"][0], count=2)]
-        found = self.findings(guard="G5", ctx=self.ctx_with_colours())
-        self.assertEqual(levels(found), ["error"])
-        self.assertIn("found 1 time(s), expected 2", found[0].message)
+        for env, level in (({}, "warning"), (RELEASE, "error")):
+            with self.subTest(env=env):
+                found = self.findings(guard="G5", ctx=self.ctx_with_colours(env))
+                self.assertEqual(levels(found), [level])
+                self.assertIn("found 1 time(s), expected 2", found[0].message)
+
+    def test_stale_literal_is_info_everywhere(self) -> None:
+        self.colours["literals"] = [dict(COLOURS["literals"][0], old="wxColour(1, 2, 3)")]
+        for env in ({}, RELEASE):
+            with self.subTest(env=env):
+                self.assertEqual(levels(self.findings(guard="G5", ctx=self.ctx_with_colours(env))), ["info"])
 
     def test_malformed_literal_row(self) -> None:
         self.colours["literals"] = [{"file": "src/slic3r/GUI/Widget.cpp", "find": "x"}]
@@ -175,10 +203,10 @@ class G6TablesTest(TreeCase):
     def test_malformed_row_path_refuses_instead_of_raising(self) -> None:
         """A row path the engine cannot use (`..`) is a G6 error and apply
         refuses, with no exception."""
-        self.add_overlay("resources/images/apple.svg", svg("#8000FF"))
+        self.add_image("resources/images/apple.svg", svg("#8000FF"))
         loaded = manifest.load(self.root)
         rows = loaded.groups["icons-a-m"]
-        next(row for row in rows if row["path"] == "resources/images/apple.svg")["path"] = "../apple.svg"
+        next(row for row in rows if row["dest"] == "resources/images/apple.svg")["dest"] = "../apple.svg"
         manifest.save(self.root, loaded)
         found = self.findings()
         self.assertTrue(any(f.guard == "G6" and f.level == "error" for f in found), found)
@@ -255,7 +283,10 @@ class G8ProductNameTest(TreeCase):
         self.tables([self.PATCH])
         self.assertEqual(self.findings(guard="G8"), [])
         self.tables([dict(self.PATCH, count=3)])
-        self.assertEqual(levels(self.findings(guard="G8")), ["error"])
+        self.assertEqual(levels(self.findings(guard="G8")), ["warning"])
+        self.assertEqual(levels(self.findings(env=RELEASE, guard="G8")), ["error"])
+        self.tables([dict(self.PATCH, old="SLIC3R_GONE")])
+        self.assertEqual(levels(self.findings(env=RELEASE, guard="G8")), ["info"])
 
     def test_app_key_must_not_change(self) -> None:
         self.tables([self.PATCH])

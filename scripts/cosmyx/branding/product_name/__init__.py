@@ -11,7 +11,7 @@ plugin then renames, from the `rename` table:
   - pre: every rename row still matches (a msgid row: its msgid in the
     template and its text in the sources, the new msgid not there yet; a
     literal row: its text in the sources and no msgid); every allowlist row
-    still matches with its exact count. A stale row is an error.
+    still matches with its exact count.
   - pre: every inflection row still renames, as whole words and after the
     longer rows of its language, a confirmed translation of a renamed msgid
     in its language.
@@ -23,10 +23,11 @@ plugin then renames, from the `rename` table:
     visible text names it (non-log C++ literals, template msgids, hints,
     setup-guide pages) outside the allowlist. A new upstream text is drift:
     a warning on development builds, an error on release builds.
-  - tolerant mode (a tree whose upstream base is not DEV, decision 0122): a
-    rename, allowlist or inflection row whose text the tree lacks entirely is
-    skipped with a warning instead of being stale; a row only partly there
-    (a literal without its msgid) is still an error.
+  - a rename, allowlist or inflection row whose text the tree lacks entirely
+    is stale (expected when the tables are newer than the OrcaSlicer base
+    being built): skipped, an info finding on every build, like a stale text
+    row of the engine (decision 0238). A row only partly there (a literal
+    without its msgid) is still an error.
 
 Tables: `cosmyx-src/branding/product-name/{rename,allowlist,patches,inflections}.json`.
 """
@@ -37,7 +38,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .. import PRODUCT_NAME_DIR, BrandingError, Finding, encode_text, load_json, is_cosmyx_path, line_ending, read_lf, relative_posix, repo_path
+from .. import PRODUCT_NAME_DIR, BrandingError, Finding, encode_text, load_json, is_cosmyx_path, line_ending, read_lf, relative_posix, release_level, repo_path
 from . import catalogues, cpp, resources, tables
 from .tokens import NEW_NAME, apply_inflections, inflection_map, replace_tokens, unresolved, visible_name
 
@@ -71,16 +72,9 @@ def load_inflections(root: Path) -> list:
 
 
 def drift_level(ctx) -> str:
-    return "error" if ctx.kind == "release" else "warning"
-
-
-def tolerant(ctx) -> bool:
-    """True in the engine's tolerant mode (decision 0122). An engine without
-    modes has no such attribute and is strict."""
-    return bool(getattr(ctx, "tolerant", False))
-
-
-SKIPPED = "skipped (tolerant mode)"
+    """The engine's release level: a warning on development builds, an error
+    on release builds."""
+    return release_level(ctx.kind)
 
 
 def absent_rename(rename: list, texts: Counter, pot: Counter) -> list:
@@ -209,18 +203,17 @@ def guards(ctx, phase: str) -> list[Finding]:
         pot = template_msgids(root)
         texts = text_counts(root, sources)
         findings = []
-        if tolerant(ctx):
-            absent = absent_rename(rename, texts, pot)
-            rename = [row for row in rename if row not in absent]
-            if phase == "pre":
-                findings += [
-                    Finding(GUARD, "warning", RENAME_FILE, f"{SKIPPED}: {row['kind']} row {row['old'][:60]!r} is absent")
-                    for row in absent
-                ]
+        absent = absent_rename(rename, texts, pot)
+        rename = [row for row in rename if row not in absent]
+        if phase == "pre":
+            findings += [
+                Finding(GUARD, "info", RENAME_FILE, f"stale {row['kind']} row {row['old'][:60]!r} is absent, skipped")
+                for row in absent
+            ]
         findings += check_rename(rename, texts, pot, phase)
         findings += check_allowlist(ctx, allow, sources, pot, texts, phase, {row["new"] for row in rename})
         if phase == "pre":
-            findings += check_inflections(root, rename, inflections, "warning" if tolerant(ctx) else "error")
+            findings += check_inflections(root, rename, inflections)
         else:
             findings += check_translations(root, rename, inflection_map(inflections), drift_level(ctx))
     except (BrandingError, OSError) as error:
@@ -262,9 +255,8 @@ def check_rename(rename: list, texts: Counter, pot: Counter, phase: str) -> list
 def check_allowlist(ctx, allow: list, sources: list, pot: Counter, texts: Counter, phase: str, renamed: set) -> list[Finding]:
     where = "cosmyx-src/branding/product-name/allowlist.json"
     kept_msgids = {row["msgid"] for row in allow if row["kind"] == "msgid"}
-    stale = "warning" if tolerant(ctx) else "error"
     findings = [
-        Finding(GUARD, stale, where, f"stale msgid row {msgid[:60]!r}: the template has no such msgid" + (f", {SKIPPED}" if tolerant(ctx) else ""))
+        Finding(GUARD, "info", where, f"stale msgid row {msgid[:60]!r}: the template has no such msgid, skipped")
         for msgid in sorted(kept_msgids)
         if not pot[msgid] and not (phase == "pre" and msgid in renamed)
     ]
@@ -279,12 +271,12 @@ def check_allowlist(ctx, allow: list, sources: list, pot: Counter, texts: Counte
             if visible_name(piece.raw) and not piece.is_log and not piece.is_include:
                 found[(relative, piece.raw)] += 1
     allowed = Counter({(row["file"], row["literal"]): row["count"] for row in allow if row["kind"] == "literal"})
-    findings += compare(found, allowed, phase, level, "literal", tolerant(ctx))
+    findings += compare(found, allowed, phase, level, "literal")
 
     # Setup-guide pages.
     guide = Counter((path, text) for path, _, text in resources.guide_texts(ctx.root) if visible_name(text))
     allowed = Counter({(row["file"], row["text"]): row["count"] for row in allow if row["kind"] == "text"})
-    findings += compare(guide, allowed, phase, level, "guide text", tolerant(ctx))
+    findings += compare(guide, allowed, phase, level, "guide text")
 
     if phase == "post":
         # A template msgid no source carries any more is never shown.
@@ -297,15 +289,15 @@ def check_allowlist(ctx, allow: list, sources: list, pot: Counter, texts: Counte
     return findings
 
 
-def compare(found: Counter, allowed: Counter, phase: str, level: str, label: str, skip_absent: bool = False) -> list[Finding]:
+def compare(found: Counter, allowed: Counter, phase: str, level: str, label: str) -> list[Finding]:
     """Stale allowlist rows (pre and post); visible residue (post only).
-    With `skip_absent` (tolerant mode) a row whose text is not found at all
-    is a warning."""
+    A row whose text is not found at all is stale (info, pre); one found
+    fewer times than listed is an error."""
     findings = []
     for (path, text), count in sorted(allowed.items()):
-        if skip_absent and not found[(path, text)]:
+        if not found[(path, text)]:
             if phase == "pre":
-                findings.append(Finding(GUARD, "warning", path, f"{SKIPPED}: allowlist {label} {text[:60]!r} is absent"))
+                findings.append(Finding(GUARD, "info", path, f"stale allowlist {label} {text[:60]!r} is absent, skipped"))
         elif found[(path, text)] < count:
             findings.append(
                 Finding(GUARD, "error", path, f"stale allowlist {label} {text[:60]!r}: {found[(path, text)]} found, {count} listed")
@@ -317,19 +309,28 @@ def compare(found: Counter, allowed: Counter, phase: str, level: str, label: str
     return findings
 
 
-def check_inflections(root: Path, rename: list, rows: list, level: str = "error") -> list[Finding]:
+def check_inflections(root: Path, rename: list, rows: list) -> list[Finding]:
     """Pre: every inflection row matches a confirmed translation of a renamed
-    msgid in its language; a row that matches none is stale (`level`: a
-    warning in tolerant mode, where its msgid may be absent)."""
+    msgid in its language. A row whose text no such translation contains is
+    stale (info: its msgid may be absent from an older base); a row whose
+    text is there but that the longer rows of its language always shadow is
+    a table error."""
     msgids = {row["old"] for row in rename if row["kind"] == "msgid"}
     inflections = inflection_map(rows)
     fired: set = set()
+    texts: dict = {}
     for _, lang, _, text in catalogues.renamed_translations(root, msgids):
         # A row is live only when it renames something once the longer rows
         # of its language went first: a row they always shadow is stale too.
         fired |= {(lang, old) for old in apply_inflections(text, lang, inflections)[1]}
+        texts.setdefault(lang, []).append(text)
     return [
-        Finding(GUARD, level, INFLECTIONS_FILE, f"stale inflection row {row['language']} {row['old']!r}: no renamed translation has it")
+        Finding(
+            GUARD,
+            "error" if any(row["old"] in text for text in texts.get(row["language"], [])) else "info",
+            INFLECTIONS_FILE,
+            f"stale inflection row {row['language']} {row['old']!r}: no renamed translation has it",
+        )
         for row in rows
         if (row["language"], row["old"]) not in fired
     ]

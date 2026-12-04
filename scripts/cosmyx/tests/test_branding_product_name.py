@@ -7,11 +7,11 @@ Ported from the CosmoSlice product-name tests (D-001..D-006) to unittest.
 
 from __future__ import annotations
 
-import os
 import tempfile
 import unittest
 from pathlib import Path
 
+from upstream_base import off_dev  # noqa: E402
 from branding_fixture import (
     RELEASE,
     REPO_ROOT,
@@ -31,16 +31,8 @@ from branding.product_name import catalogues, cpp, resources, tables, tokens  # 
 graft = catalogues.graft
 PN = branding.PRODUCT_NAME_DIR
 
-# The branding mode of this run (decision 0122), resolved against this
-# checkout with the engine's own brand_mode, as `just brand-check` does:
-# tolerant only when the tree's upstream base is not DEV (COSMYX_BRAND_MODE,
-# a build pull request into cosmyx-ci/<tag>, an integration/<tag> branch).
-# An engine without modes only reads the variable.
-MODE_ENV = "COSMYX_BRAND_MODE"
-try:
-    from branding_fixture import REAL_TREE_ENV
-except ImportError:
-    REAL_TREE_ENV = {MODE_ENV: os.environ.get(MODE_ENV, "")}
+# An older upstream base (decision 0238: no engine mode, detected by the test).
+OFF_DEV = off_dev(REPO_ROOT)
 
 
 # ---------------------------------------------------------------- tokens
@@ -550,13 +542,15 @@ class PluginTest(ProductNameTreeCase):
     def test_pre_guards_pass_on_matching_tables(self) -> None:
         self.assertEqual(self.g8("pre"), [])
 
-    def test_stale_rename_row_fails(self) -> None:
+    def test_stale_rename_row_is_info_and_skipped(self) -> None:
+        # Decision 0238: a stale row (text nowhere in the tree) never fails a build.
         self.tables(RENAME + [{"kind": "msgid", "old": "Gone OrcaSlicer", "new": "Gone CosmoSlice"}], ALLOW)
-        found = self.g8("pre")
-        self.assertEqual([f.level for f in found], ["error", "error"])
+        found = self.g8("pre", RELEASE)
+        self.assertEqual([f.level for f in found], ["info"])
         self.assertTrue(all("stale" in f.message for f in found))
         code, _ = self.run_apply()
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 0)
+        apply_module.revert(self.root)
 
     def test_literal_row_naming_a_msgid_fails(self) -> None:
         rename = [dict(row, kind="literal") if row["old"] == "About OrcaSlicer" else row for row in RENAME]
@@ -642,50 +636,41 @@ class PluginTest(ProductNameTreeCase):
         self.assertEqual(read(self.root, "version.inc").decode(), 'set(SLIC3R_APP_NAME "CosmoSlice")\nset(SLIC3R_APP_KEY "OrcaSlicer")\n')
 
 
-class TolerantTest(ProductNameTreeCase):
-    """Off DEV (tolerant mode, decision 0122) a rename row whose text the
-    older tree lacks entirely is skipped with a warning; strict still fails."""
+class StaleRowTest(ProductNameTreeCase):
+    """A rename, allowlist or inflection row whose text the tree lacks
+    entirely is stale (tables newer than the OrcaSlicer base being built):
+    skipped, an info finding on every build (decision 0238). A row only
+    partly there is still an error."""
 
     GONE = {"kind": "msgid", "old": "Gone OrcaSlicer", "new": "Gone CosmoSlice", "source": "cosmyx"}
     GONE_INFLECTION = {"language": "fr", "old": "OrcaSlicerette", "new": "CosmoSlicette", "source": "test"}
 
-    def tolerant_g8(self, phase: str):
-        ctx = self.ctx()
-        ctx.plugins = apply_module.load_plugins()
-        ctx.tolerant = True
-        return [finding for finding in apply_module.guards.run(ctx, phase) if finding.guard == "G8"]
-
-    def test_absent_rows_warn_in_tolerant_mode(self) -> None:
+    def test_absent_rows_are_info(self) -> None:
         self.tables(RENAME + [self.GONE], ALLOW + [dict(ALLOW[0], literal="Gone OrcaSlicer")])
-        found = self.tolerant_g8("pre")
-        self.assertTrue(found)
-        self.assertEqual({f.level for f in found}, {"warning"}, found)
-        self.assertTrue(all("skipped (tolerant mode)" in f.message for f in found), found)
-        self.assertTrue(any("Gone OrcaSlicer" in f.message for f in found))
+        for env in ({}, RELEASE):
+            with self.subTest(env=env):
+                found = self.g8("pre", env)
+                self.assertTrue(found)
+                self.assertEqual({f.level for f in found}, {"info"}, found)
+                self.assertTrue(all("is absent, skipped" in f.message for f in found), found)
+                self.assertTrue(any("Gone OrcaSlicer" in f.message for f in found))
 
-    def test_absent_inflection_row_warns_in_tolerant_mode(self) -> None:
+    def test_absent_inflection_row_is_info(self) -> None:
         self.write_json(product_name.INFLECTIONS_FILE, {"schema": 1, "rows": [self.GONE_INFLECTION]})
-        self.assertEqual({f.level for f in self.g8("pre")}, {"error"})
-        found = self.tolerant_g8("pre")
-        self.assertEqual([f.level for f in found], ["warning"], found)
+        found = self.g8("pre")
+        self.assertEqual([f.level for f in found], ["info"], found)
 
     def test_a_partly_present_row_still_fails(self) -> None:
         # The literal is there but the template lost its msgid: not absent.
         write(self.root, "localization/i18n/OrcaSlicer.pot", POT.replace('msgid "About OrcaSlicer"\nmsgstr ""\n\n', ""))
-        found = self.tolerant_g8("pre")
+        found = self.g8("pre")
         self.assertIn("error", [f.level for f in found])
 
-    def test_strict_mode_is_unchanged(self) -> None:
+    def test_apply_skips_absent_rows_and_renames_the_rest(self) -> None:
         self.tables(RENAME + [self.GONE], ALLOW)
-        self.assertEqual([f.level for f in self.g8("pre")], ["error", "error"])
-
-    @unittest.skipUnless(hasattr(branding, "brand_mode"), "engine without modes (before decision 0122 tolerant mode)")
-    def test_tolerant_apply_skips_and_renames_the_rest(self) -> None:
-        self.tables(RENAME + [self.GONE], ALLOW)
-        self.assertEqual(self.run_apply()[0], 1)
-        code, lines = self.run_apply(env={MODE_ENV: "tolerant"})
+        code, lines = self.run_apply()
         self.assertEqual(code, 0, "\n".join(lines))
-        self.assertTrue(any("Gone OrcaSlicer" in line and line.startswith("warning") for line in lines), lines)
+        self.assertTrue(any("Gone OrcaSlicer" in line and line.startswith("info") for line in lines), lines)
         self.assertIn('show(_L("About CosmoSlice"));', read(self.root, "src/slic3r/GUI/About.cpp").decode())
         apply_module.revert(self.root)
 
@@ -703,7 +688,7 @@ class RealTreeTest(unittest.TestCase):
         copy_real_tree(cls.root)
         cls.before = snapshot(cls.root)
         cls.lines = []
-        cls.code = apply_module.apply(cls.root, env=REAL_TREE_ENV, out=cls.lines.append)
+        cls.code = apply_module.apply(cls.root, env={}, out=cls.lines.append)
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -711,10 +696,10 @@ class RealTreeTest(unittest.TestCase):
 
     def test_applies_without_error_and_no_visible_name_is_left(self) -> None:
         self.assertEqual(self.code, 0, "\n".join(self.lines))
-        if REAL_TREE_ENV[MODE_ENV].strip() == "tolerant":
-            # An older tree: rows it lacks are skipped, and a text upstream
-            # worded differently there is drift, a warning; nothing fails.
-            self.assertEqual([line for line in self.lines if "G8" in line and not line.startswith("warning")], [])
+        if OFF_DEV:
+            # An older tree: rows it lacks are skipped (info), and a text
+            # upstream worded differently there is drift, a warning; nothing fails.
+            self.assertEqual([line for line in self.lines if "G8" in line and not line.startswith(("info", "warning"))], [])
         else:
             self.assertEqual([line for line in self.lines if "G8" in line], [])
 
@@ -1036,10 +1021,11 @@ class InflectionPluginTest(ProductNameTreeCase):
         self.assertFalse(any("G8" in line for line in lines), "\n".join(lines))
         self.assertIn('msgstr "O CosmoSlicu"', read(self.root, "localization/i18n/cs/OrcaSlicer_cs.po").decode())
 
-    def test_stale_row_is_an_error(self) -> None:
+    def test_stale_row_is_info(self) -> None:
+        # No renamed translation has the text at all: stale, skipped (decision 0238).
         self.inflections([CS_ROW, {"language": "cs", "old": "OrcaSlicerem", "new": "CosmoSlicem"}])
         found = [f for f in self.g8("pre") if "stale inflection row" in f.message]
-        self.assertEqual([(f.level, "OrcaSlicerem" in f.message) for f in found], [("error", True)])
+        self.assertEqual([(f.level, "OrcaSlicerem" in f.message) for f in found], [("info", True)])
 
     def test_invalid_table_is_an_error(self) -> None:
         self.inflections([{"language": "cs", "old": "OrcaSlicer", "new": "CosmoSlice"}])
@@ -1071,8 +1057,9 @@ class InflectionPluginTest(ProductNameTreeCase):
                 {"language": "hu", "old": "Az OrcaSlicer-ről", "new": "A CosmoSlice-ról", "source": "test"},
             ]
         )
-        found = [f.message for f in self.g8("pre") if "stale inflection row" in f.message]
-        self.assertEqual(found, ["stale inflection row hu 'OrcaSlicerrel': no renamed translation has it"])
+        found = [(f.level, f.message) for f in self.g8("pre") if "stale inflection row" in f.message]
+        # The text is in the translation but a longer row always takes it: a table error, not a stale row.
+        self.assertEqual(found, [("error", "stale inflection row hu 'OrcaSlicerrel': no renamed translation has it")])
 
     def test_hyphenated_form_renamed_by_a_row_is_not_listed(self) -> None:
         from branding.product_name import inflections

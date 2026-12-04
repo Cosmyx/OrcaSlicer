@@ -1,34 +1,33 @@
-"""Guards G2-G8, run before (`pre`) and after (`post`) apply.
+"""Guards G3-G8, run before (`pre`) and after (`post`) apply.
 
-The image guards never fail a build, except on a broken table or a symlinked
-overlay file:
+Every finding is listed in the report of every build. Levels: `info` never
+fails; `release_level(kind)` is a warning on a development build and an error
+on a release build; `error` fails every build.
 
-- G2 overlay: an overlay file without a manifest row is not applied (warning);
-  an overlay file, or a folder above it, that is a symlink is an error.
-- G3 skipped: a row with an overlay file whose target the tree lacks is
-  skipped (info, pre).
+- G3 skipped: a row with a `src` whose `dest` the tree lacks is skipped
+  (info, pre: expected when the Cosmyx tables are newer than the OrcaSlicer
+  base being built).
 - G4 new OrcaSlicer images: a teal SVG under resources/images or
-  resources/web, or a branding image, that has no row (warning, pre).
-- G5 colours: every colours.json literal row matches its exact count (pre);
-  no teal colour is left in the colour scopes unless allow-listed with its
-  exact count (post). Inactive until colours.json exists.
-- G6 tables: the manifest can be read (error otherwise), the review tables
-  under wiki/cosmyx/branding-assets are up to date (warning), the other tables
-  parse.
+  resources/web, or a branding image, that has no row (release_level, pre).
+  A row without `src` (an OrcaSlicer image kept on purpose) is never a
+  finding.
+- G5 colours: the colours.json `literals` text rows (textpatch.findings: a
+  stale row is info, another count is release_level) (pre); no teal colour
+  left in the colour scopes unless allow-listed with its exact count
+  (release_level, post). Inactive until colours.json exists.
+- G6 tables: the image tables and every other table can be read and are well
+  formed, every `src` exists, is no symlink and has the extension of its
+  `dest` (error); the review tables under wiki/cosmyx/branding-assets are up
+  to date (warning).
 - G7 upstream stays Orca: no palette colour and no "CosmoSlice" in tracked
   files outside the Cosmyx paths (pre), except allow-listed palette rows.
-- G8 product name: every patch row matches its exact count (pre), and no
-  line naming SLIC3R_APP_KEY in the patched files is lost (post), except a
+- G8 product name: the patches.json text rows (textpatch.findings) (pre);
+  no line naming SLIC3R_APP_KEY in the patched files is lost (post), except a
   line a patch row names the key in on purpose; the key's definition never.
   Every packaging pin (PACKAGING_PINS) is still there after apply (post); a
   pinned file that lost its pinned text upstream is drift (pre). The AppImage
-  desktop name and the file its script moves agree (pre and post). Inactive until
-  product-name/patches.json exists.
-
-Tolerant mode (a tree whose upstream base is not DEV, see `brand_mode`):
-a G5 or G8 patch row whose file or text the tree lacks is skipped by apply
-and reported here as a warning. A text found with another count is still an
-error. Images do not depend on the mode.
+  desktop name and the file its script moves agree (pre and post). Inactive
+  until product-name/patches.json exists.
 
 G8 drift (an upstream change the product-name tables have not caught up
 with) warns on development builds and fails release builds (`drift_level`);
@@ -51,6 +50,7 @@ from . import (
     PRODUCT_NAME_DIR,
     Finding,
     BrandingError,
+    release_level,
     find_hexes,
     in_family,
     is_cosmyx_path,
@@ -66,56 +66,41 @@ PHASES = ("pre", "post")
 APP_KEY = "SLIC3R_APP_KEY"
 
 
-# ---------------------------------------------------------------- G2 / G3 / G4
-
-
-def g2_overlay(ctx, phase: str) -> list[Finding]:
-    rows = set(ctx.manifest.by_path())
-    findings = []
-    for path in manifest_module.overlay_files(ctx.root):
-        if path not in rows:
-            findings.append(Finding("G2", "warning", path, "overlay file has no manifest row; not applied (just brand-sync)"))
-        if overlay_module.symlink_in(ctx.root, path):
-            findings.append(Finding("G2", "error", path, "overlay file is a symlink; commit the file itself"))
-    return findings
+# ---------------------------------------------------------------- G3 / G4
 
 
 def g3_skipped(ctx, phase: str) -> list[Finding]:
     if phase != "pre":
         return []
     return [
-        Finding("G3", "info", path, "target not in this tree; overlay skipped")
+        Finding("G3", "info", path, "dest not in this tree; Cosmyx image skipped")
         for path in overlay_module.plan(ctx.root, ctx.manifest)[1]
     ]
 
 
 def new_orca_images(ctx) -> list[str]:
-    """OrcaSlicer images that look like brand images but have no row."""
-    rows = set(ctx.manifest.by_path())
+    """OrcaSlicer images that look like brand images but have no row (none
+    when the image tables cannot be read: G6 reports that)."""
+    if not ctx.manifest_ok:
+        return []
+    rows = set(ctx.manifest.by_dest())
     family, ignore = ctx.family()
     return sorted(path for path in manifest_module.discover(ctx.root, family, ignore) if path not in rows)
 
 
 def g4_new_orca_images(ctx, phase: str) -> list[Finding]:
-    if phase != "pre":
+    if phase != "pre" or not ctx.manifest_ok:
         return []
-    return [Finding("G4", "warning", path, "new OrcaSlicer image without a row; kept as is (just brand-sync)") for path in new_orca_images(ctx)]
+    level = release_level(ctx.kind)
+    return [Finding("G4", level, path, "new OrcaSlicer image without a row; kept as is (just brand-sync)") for path in new_orca_images(ctx)]
 
 
 # ---------------------------------------------------------------- G5
 
 
 def patch_findings(ctx, guard: str, patches: list) -> list[Finding]:
-    """Count mismatches of text rows as errors. In tolerant mode a row whose
-    file or text the tree lacks is first set aside with a warning (apply
-    skips it the same way, see Context.applicable)."""
-    skipped = []
-    if ctx.tolerant:
-        patches, absent = textpatch.split_absent(ctx.root, patches)
-        skipped = [
-            Finding(guard, "warning", patch.file, f"skipped (tolerant mode): {why} ({patch.reason})") for patch, why in absent
-        ]
-    return skipped + [Finding(guard, "error", "", message) for message in textpatch.mismatches(ctx.root, patches)]
+    """Stale text rows (info) and count mismatches (release_level)."""
+    return textpatch.findings(guard, ctx.kind, textpatch.triage(ctx.root, patches))
 
 
 def scope_files(root: Path, patterns: list) -> list[str]:
@@ -208,7 +193,7 @@ def g5_colours(ctx, phase: str) -> list[Finding]:
         permits = allowed(ctx)
         for (relative, colour), count in sorted(residue(ctx).items()):
             if permits.get((relative, colour)) != count:
-                findings.append(Finding("G5", "error", relative, f"teal {colour} left {count} time(s) after apply"))
+                findings.append(Finding("G5", release_level(ctx.kind), relative, f"teal {colour} left {count} time(s) after apply"))
     for plugin in ctx.plugins.get("colours", []):
         findings += list(plugin.guards(ctx, phase))
     return findings
@@ -219,10 +204,11 @@ def g5_colours(ctx, phase: str) -> list[Finding]:
 
 def g6_tables(ctx, phase: str) -> list[Finding]:
     findings = [Finding("G6", "error", "", problem) for problem in manifest_module.validate(ctx.root)]
-    findings += [
-        Finding("G6", "warning", path, "review table is out of date (just brand-table)")
-        for path in render.stale(ctx.root, ctx.manifest)
-    ]
+    if ctx.manifest_ok:
+        findings += [
+            Finding("G6", "warning", path, "review table is out of date (just brand-table)")
+            for path in render.stale(ctx.root, ctx.manifest)
+        ]
     unreadable = {name for name, _ in ctx.table_problems}
     if ctx.colours is not None and COLOURS_FILE not in unreadable:
         if ctx.colours.get("schema") != 1:
@@ -423,7 +409,6 @@ def g8_product_name(ctx, phase: str) -> list[Finding]:
 
 
 GUARDS = (
-    g2_overlay,
     g3_skipped,
     g4_new_orca_images,
     g5_colours,
@@ -434,7 +419,7 @@ GUARDS = (
 
 
 def guard_id(guard) -> str:
-    """`G2` for g2_overlay."""
+    """`G3` for g3_skipped."""
     return guard.__name__.split("_", 1)[0].upper()
 
 

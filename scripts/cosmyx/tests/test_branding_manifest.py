@@ -1,5 +1,5 @@
 """Tests of the branding manifest: paths, hex rule, discovery, sync,
-validation, older table formats, review tables and the ref policy."""
+validation of the dest/src rows, review tables and the ref policy."""
 
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ from branding_fixture import (
 )
 
 
-def rows_by_path(root):
-    return {row["path"]: (group, row) for group, row in manifest.load(root).rows()}
+def rows_by_dest(root):
+    return manifest.load(root).by_dest()
 
 
 class PathRuleTest(unittest.TestCase):
@@ -95,24 +95,13 @@ class ImageSizeTest(TreeCase):
                 self.assertEqual(manifest.image_size(write(self.root, f"sizes/{name}", content)), expected)
 
 
-# A row as the older tables (and the branches that still ship them) write it.
-OLD_ROW = {
-    "path": "resources/images/apple.svg",
-    "format": "svg",
-    "size": "16x16",
-    "usage": "icon",
-    "kind": "recolour",
-    "source": "candidate",
-    "source_ref": "abc",
-    "status": "to-validate",
-    "upstream_sha256": "0" * 64,
-    "override_sha256": "1" * 64,
-}
+# A row in the schema 1 format, refused since the dest/src rows.
+OLD_ROW = {"path": "resources/images/apple.svg", "status": "to-validate", "upstream_sha256": "0" * 64}
 
 
 class SyncTest(TreeCase):
     def test_discovery_groups_and_minimal_rows(self) -> None:
-        rows = rows_by_path(self.root)
+        rows = rows_by_dest(self.root)
         expected = {
             "resources/images/OrcaSlicer.svg": "logos",
             "resources/images/OrcaSlicer_32px.png": "logos",
@@ -123,7 +112,7 @@ class SyncTest(TreeCase):
         }
         self.assertEqual({path: group for path, (group, _) in rows.items()}, expected)
         for path, (_, row) in rows.items():
-            self.assertEqual(row, {"path": path})
+            self.assertEqual(row, {"dest": path})
         self.assertEqual(manifest.validate(self.root), [])
 
     def test_sync_is_deterministic(self) -> None:
@@ -137,33 +126,33 @@ class SyncTest(TreeCase):
         self.assertTrue(before["logos"].endswith(b"\n"))
         self.assertNotIn(b"\r", before["logos"])
 
-    def test_older_rows_are_kept_as_written(self) -> None:
-        current = manifest.load(self.root)
-        current.groups["icons-a-m"] = [dict(OLD_ROW)]
-        manifest.save(self.root, current)
+    def test_rows_are_kept_as_written(self) -> None:
+        self.set_row("resources/images/apple.svg", usage="icon")
         self.sync()
-        self.assertEqual(rows_by_path(self.root)["resources/images/apple.svg"][1], OLD_ROW)
+        self.assertEqual(rows_by_dest(self.root)["resources/images/apple.svg"][1], {"dest": "resources/images/apple.svg", "usage": "icon"})
 
-    def test_drops_rows_without_target_or_overlay(self) -> None:
-        self.add_overlay("resources/images/zebra.svg", svg("#8000FF"))
+    def test_drops_rows_without_src_or_dest(self) -> None:
+        self.add_image("resources/images/zebra.svg", svg("#8000FF"))
         (self.root / "resources/images/apple.svg").unlink()
         (self.root / "resources/images/zebra.svg").unlink()
         stats = self.sync()
         self.assertEqual(stats["dropped"], 1)
-        rows = rows_by_path(self.root)
+        rows = rows_by_dest(self.root)
         self.assertNotIn("resources/images/apple.svg", rows)
-        # A row with an overlay file stays: apply skips it while the target is absent.
+        # A row with a src stays: apply skips it while its dest is absent.
         self.assertIn("resources/images/zebra.svg", rows)
 
     def test_keeps_a_row_whose_image_is_no_longer_teal(self) -> None:
         write(self.root, "resources/images/zebra.svg", svg("#808080"))
         self.assertEqual(self.sync()["dropped"], 0)
-        self.assertIn("resources/images/zebra.svg", rows_by_path(self.root))
+        self.assertIn("resources/images/zebra.svg", rows_by_dest(self.root))
 
-    def test_overlay_file_gets_a_minimal_row(self) -> None:
-        self.add_overlay("resources/images/OrcaSlicer_new.svg", svg("#8000FF", 8))
-        group, row = rows_by_path(self.root)["resources/images/OrcaSlicer_new.svg"]
-        self.assertEqual((group, row), ("logos", {"path": "resources/images/OrcaSlicer_new.svg"}))
+    def test_never_invents_a_src(self) -> None:
+        # A Cosmyx file without a row stays unused: which image goes where is
+        # written by hand, so sync adds no row for it.
+        write(self.root, f"{branding.OVERLAY_DIR}/resources/images/apple.svg", svg("#8000FF"))
+        self.assertEqual(self.sync()["added"], 0)
+        self.assertEqual(rows_by_dest(self.root)["resources/images/apple.svg"][1], {"dest": "resources/images/apple.svg"})
 
 
 class TableValidationTest(TreeCase):
@@ -182,30 +171,47 @@ class TableValidationTest(TreeCase):
         self.assert_problem("not sorted")
 
     def test_duplicate_across_groups(self) -> None:
-        row = rows_by_path(self.root)["resources/images/apple.svg"][1]
-        self.edit("logos", lambda data: data["rows"].append(dict(row, path="resources/images/apple.svg")))
+        row = rows_by_dest(self.root)["resources/images/apple.svg"][1]
+        self.edit("logos", lambda data: data["rows"].append(dict(row, dest="resources/images/apple.svg")))
         self.assert_problem("is listed in")
 
-    def test_older_fields_are_accepted_and_ignored(self) -> None:
-        # Tables written before rows were reduced to `path` keep loading,
-        # whatever their status, hashes or other fields say.
-        for status in ("missing", "to-validate", "validated", "anything"):
-            with self.subTest(status=status):
-                self.edit("icons-a-m", lambda data: data["rows"].__setitem__(0, dict(OLD_ROW, status=status)))
-                self.assertEqual(manifest.validate(self.root), [])
-                self.assertEqual(manifest.load(self.root).by_path()["resources/images/apple.svg"][1]["status"], status)
+    def test_schema_1_rows_are_refused(self) -> None:
+        self.edit("icons-a-m", lambda data: data.update(schema=1, rows=[OLD_ROW]))
+        self.assert_problem("schema 1, expected 2")
+        with self.assertRaises(branding.BrandingError):
+            manifest.load(self.root)
 
-    def test_row_needs_a_path(self) -> None:
-        self.edit("web", lambda data: data["rows"][0].pop("path"))
+    def test_unknown_field_is_refused(self) -> None:
+        self.edit("icons-a-m", lambda data: data["rows"][0].update(status="validated"))
+        self.assert_problem("unknown field(s) status")
+
+    def test_row_needs_a_dest(self) -> None:
+        self.edit("web", lambda data: data["rows"][0].pop("dest"))
         self.assert_problem("non-empty string")
 
     def test_wrong_group(self) -> None:
-        self.edit("icons-n-z", lambda data: data["rows"][0].update(path="resources/images/b.svg"))
+        self.edit("icons-n-z", lambda data: data["rows"][0].update(dest="resources/images/b.svg"))
         self.assert_problem("belongs to group icons-a-m")
 
-    def test_unsafe_path(self) -> None:
-        self.edit("logos", lambda data: data["rows"][0].update(path="../evil.svg"))
+    def test_unsafe_dest_and_src(self) -> None:
+        self.edit("logos", lambda data: data["rows"][0].update(dest="../evil.svg"))
         self.assert_problem("'..'")
+        self.edit("logos", lambda data: data["rows"][0].update(dest="resources/images/OrcaSlicer.svg", src="../../evil.svg"))
+        self.assert_problem("src: path must not contain")
+
+    def test_src_must_exist(self) -> None:
+        self.set_row("resources/images/apple.svg", "overlay/nowhere.svg")
+        self.assert_problem("src overlay/nowhere.svg does not exist under cosmyx-src/branding")
+
+    def test_src_must_have_the_extension_of_dest(self) -> None:
+        write(self.root, f"{branding.BRAND_DIR}/drop/apple.png", png(16, 16))
+        self.set_row("resources/images/apple.svg", "drop/apple.png")
+        self.assert_problem("src drop/apple.png is not a .svg file")
+
+    def test_extension_case_does_not_matter(self) -> None:
+        write(self.root, f"{branding.BRAND_DIR}/drop/Apple.SVG", svg("#8000FF"))
+        self.set_row("resources/images/apple.svg", "drop/Apple.SVG")
+        self.assertEqual(manifest.validate(self.root), [])
 
     def test_crlf_checkout_is_valid(self) -> None:
         # A Windows checkout (core.autocrlf) turns the committed LF into CRLF.
@@ -223,22 +229,15 @@ class TableValidationTest(TreeCase):
 
 
 class ReviewTableTest(TreeCase):
-    def test_shows_replaced_and_kept_rows(self) -> None:
-        self.add_overlay("resources/images/apple.svg", svg("#8000FF"))
+    def test_shows_dest_src_and_usage(self) -> None:
+        self.add_image("resources/images/apple.svg", svg("#8000FF"), src="drop/apple v2.svg")
         text = read(self.root, f"{branding.TABLES_DIR}/icons-a-m.md").decode("utf-8")
-        self.assertIn("| `resources/images/apple.svg` | Cosmyx image | - |", text)
+        self.assertIn("| Dest | Src | Usage |", text)
+        self.assertIn("| `resources/images/apple.svg` | `drop/apple v2.svg` | - |", text)
         self.assertIn("Rows: 1 (1 replaced by a Cosmyx image, 0 kept).", text)
+        self.set_row("resources/images/OrcaSlicer.svg", usage="splash | about")
         logos = read(self.root, f"{branding.TABLES_DIR}/logos.md").decode("utf-8")
-        self.assertIn("| `resources/images/OrcaSlicer.svg` | OrcaSlicer image kept | - |", logos)
-        self.assertNotIn("status", logos.lower())
-
-    def test_usage_of_older_rows_is_shown(self) -> None:
-        current = manifest.load(self.root)
-        current.groups["icons-a-m"] = [dict(OLD_ROW)]
-        manifest.save(self.root, current)
-        render.write(self.root, manifest.load(self.root))
-        text = read(self.root, f"{branding.TABLES_DIR}/icons-a-m.md").decode("utf-8")
-        self.assertIn("| `resources/images/apple.svg` | OrcaSlicer image kept | icon |", text)
+        self.assertIn("| `resources/images/OrcaSlicer.svg` | OrcaSlicer image kept | splash \\| about |", logos)
 
 
 class CommittedTablesTest(unittest.TestCase):
