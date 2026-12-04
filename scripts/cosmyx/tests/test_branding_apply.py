@@ -74,7 +74,8 @@ class ApplyRevertTest(BrandedTreeCase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(read(self.root, "resources/images/apple.svg"), svg("#8000FF").encode())
         self.assertEqual(read(self.root, "resources/images/OrcaSlicer_32px.png"), b"\x89PNG cosmyx")
-        self.assertTrue((self.root / "resources/images/OrcaSlicer_new.svg").is_file())
+        # The overlay never creates a file: a target the tree lacks is skipped.
+        self.assertFalse((self.root / "resources/images/OrcaSlicer_new.svg").exists())
         self.assertIn(b"wxColour(128, 0, 255)", read(self.root, "src/slic3r/GUI/Widget.cpp"))
         self.assertIn(b'"CosmoSlice"', read(self.root, "version.inc"))
         self.assertIn(b'SLIC3R_APP_KEY "OrcaSlicer"', read(self.root, "version.inc"))
@@ -82,7 +83,8 @@ class ApplyRevertTest(BrandedTreeCase):
     def test_revert_is_exact(self) -> None:
         self.assertEqual(self.apply()[0], 0)
         restored = apply_module.revert(self.root)
-        self.assertIn("resources/images/OrcaSlicer_new.svg", restored)
+        self.assertIn("resources/images/apple.svg", restored)
+        self.assertNotIn("resources/images/OrcaSlicer_new.svg", restored)
         self.assertEqual(snapshot(self.root), self.original)
         self.assertEqual(apply_module.revert(self.root), [])
 
@@ -109,18 +111,48 @@ class ApplyRevertTest(BrandedTreeCase):
         self.assertEqual(snapshot(self.root), self.original)
 
     def test_refused_apply_writes_nothing(self) -> None:
-        write(self.root, f"{branding.OVERLAY_DIR}/resources/images/apple.svg", svg("#123456"))
+        wrong = dict(COLOURS["literals"][0], count=2)
+        self.write_json(branding.COLOURS_FILE, dict(COLOURS, literals=[wrong, COLOURS["literals"][1]]))
         before = snapshot(self.root)
         code, lines = self.apply()
         self.assertEqual(code, 1)
         self.assertEqual(snapshot(self.root), before)
         self.assertFalse(apply_module.State(self.root).active)
-        self.assertTrue(any("G1" in line for line in lines))
+        self.assertTrue(any("G5" in line for line in lines))
         self.assertIn("refused", lines[-1])
 
-    def test_release_refuses_unvalidated_rows(self) -> None:
-        self.assertEqual(self.apply(env=RELEASE)[0], 1)
-        self.assertEqual(snapshot(self.root), self.original)
+    def test_skipped_target_is_reported_and_never_fails(self) -> None:
+        code, lines = self.apply()
+        self.assertEqual(code, 0, lines)
+        self.assertTrue(any(line.startswith("info: G3 resources/images/OrcaSlicer_new.svg:") for line in lines), lines)
+        report = json.loads(read(self.root, branding.REPORT_FILE))
+        self.assertEqual(report["stages"]["overlay"]["skipped"], ["resources/images/OrcaSlicer_new.svg"])
+        self.assertIn("1 skipped", lines[-1])
+
+    def test_new_orca_image_is_reported_and_never_fails(self) -> None:
+        write(self.root, "resources/images/nut.svg", svg("#00897B"))
+        for env in ({}, RELEASE):
+            with self.subTest(env=env):
+                code, lines = self.apply(env=env)
+                self.assertEqual(code, 0, lines)
+                report = json.loads(read(self.root, branding.REPORT_FILE))
+                self.assertEqual(report["new_orca_images"], ["resources/images/nut.svg"])
+                self.assertEqual(read(self.root, "resources/images/nut.svg"), svg("#00897B").encode())
+                self.assertIn("1 new OrcaSlicer image(s)", lines[-1])
+                apply_module.revert(self.root)
+
+    def test_release_brands_images_like_development(self) -> None:
+        write(self.root, "resources/images/nut.svg", svg("#00897B"))
+        results = {}
+        for name, env in (("development", {}), ("release", RELEASE)):
+            code, lines = self.apply(env=env)
+            self.assertEqual(code, 0, lines)
+            report = json.loads(read(self.root, branding.REPORT_FILE))
+            self.assertEqual(report["kind"], name)
+            images = {path: data for path, data in snapshot(self.root).items() if path.startswith("resources/")}
+            results[name] = (images, report["counts"], report["stages"]["overlay"], report["new_orca_images"])
+            apply_module.revert(self.root)
+        self.assertEqual(results["release"], results["development"])
 
     def test_post_guard_failure_reverts(self) -> None:
         self.write_json(branding.COLOURS_FILE, dict(COLOURS, literals=COLOURS["literals"][:1]))
@@ -174,23 +206,30 @@ class ApplyRevertTest(BrandedTreeCase):
         self.assertEqual(read(self.root, branding.REPORT_FILE), first)
         report = json.loads(first)
         self.assertEqual(report["result"], "applied")
-        self.assertEqual(report["counts"]["icons-a-m"], {"missing": 0, "to-validate": 1, "validated": 0})
+        self.assertEqual(report["counts"]["icons-a-m"], {"rows": 1, "replaced": 1, "skipped": 0, "kept": 0})
+        self.assertEqual(report["counts"]["logos"], {"rows": 4, "replaced": 1, "skipped": 1, "kept": 2})
 
     def test_ci_annotations_and_step_summary(self) -> None:
         summary = self.root / "summary.md"
         lines = []
         env = {"GITHUB_STEP_SUMMARY": str(summary), "GITHUB_REF": "refs/heads/DEV"}
+        write(self.root, "resources/images/nut.svg", svg("#00897B"))
         self.assertEqual(apply_module.apply(self.root, ci=True, env=env, out=lines.append, plugins={}), 0)
-        self.assertTrue(any(line.startswith("::warning::P") for line in lines), lines)
+        self.assertIn("::warning file=resources/images/nut.svg::G4 resources/images/nut.svg new OrcaSlicer image without a row; kept as is (just brand-sync)", lines)
+        self.assertIn("info: G3 resources/images/OrcaSlicer_new.svg: target not in this tree; overlay skipped", lines)
         text = summary.read_text(encoding="utf-8")
         self.assertIn("### Cosmyx branding: applied (development build)", text)
-        self.assertIn("| icons-a-m | 0 | 1 | 0 |", text)
+        self.assertIn("| Group | Rows | Replaced | Kept | Skipped |", text)
+        self.assertIn("| icons-a-m | 1 | 1 | 0 | 0 |", text)
+        self.assertIn("| logos | 4 | 1 | 2 | 1 |", text)
+        self.assertIn("#### New OrcaSlicer images (no row in the branding tables)\n\n- `resources/images/nut.svg`\n", text)
+        self.assertIn("- info G3 `resources/images/OrcaSlicer_new.svg` target not in this tree; overlay skipped", text)
 
     def test_check_uses_post_guards_on_a_branded_tree(self) -> None:
         self.apply()
         self.assertFalse(branding.errors(apply_module.check(self.root, {}, {})))
-        write(self.root, "resources/images/apple.svg", svg("#000000"))
-        self.assertTrue(any(f.guard == "G1" for f in apply_module.check(self.root, {}, {})))
+        write(self.root, "src/slic3r/GUI/Extra.cpp", 'auto t = "#009688";\n')
+        self.assertTrue(any(f.guard == "G5" and f.level == "error" for f in apply_module.check(self.root, {}, {})))
 
 
 TOLERANT = {branding.MODE_ENV: "tolerant"}
@@ -274,22 +313,91 @@ class TolerantModeTest(BrandedTreeCase):
         self.assertEqual(json.loads(read(self.root, branding.REPORT_FILE))["mode"], "strict")
 
     def test_overlay_of_a_gone_upstream_file(self) -> None:
+        # Strict and tolerant alike: the target is gone, the row is skipped,
+        # and no file is created.
         (self.root / "resources/images/apple.svg").unlink()
-        # Strict keeps the drift policy: a warning on development builds,
-        # and the overlay file is written.
-        code, lines = self.apply()
+        for env in ({}, TOLERANT):
+            with self.subTest(env=env):
+                code, lines = self.apply(env=env)
+                self.assertEqual(code, 0, lines)
+                self.assertFalse((self.root / "resources/images/apple.svg").exists())
+                self.assertTrue(any("G3" in line and "apple.svg" in line and "skipped" in line for line in lines), lines)
+                apply_module.revert(self.root)
+                self.assertFalse((self.root / "resources/images/apple.svg").exists())
+
+
+class LocalBranchModeTest(BrandedTreeCase):
+    """A local checkout of an integration/<tag> branch (no GitHub variables)
+    is detected like its CI push: tolerant, so a row whose upstream source the
+    older base lacks is skipped with a warning. Any other branch stays strict."""
+
+    use_git = True
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.commit("tables")
+
+    def checkout(self, branch: str) -> None:
+        self.assertEqual(git(self.root, "checkout", "-q", "-B", branch).returncode, 0)
+
+    def test_integration_branch_is_tolerant(self) -> None:
+        self.checkout("integration/v2.5.2")
+        self.assertEqual(branding.local_ref(self.root), "refs/heads/integration/v2.5.2")
+        self.assertEqual(branding.brand_mode({}, self.root), "tolerant")
+        # The environment still wins: an explicit mode or a release ref.
+        self.assertEqual(branding.brand_mode({branding.MODE_ENV: "strict"}, self.root), "strict")
+        self.assertEqual(branding.brand_mode({"COSMYX_BRAND_REF": "refs/tags/v1"}, self.root), "strict")
+        # Without a root the checkout is not looked at.
+        self.assertEqual(branding.brand_mode({}), "strict")
+
+    def test_other_branches_and_detached_heads_are_strict(self) -> None:
+        for branch in ("DEV", "MIXED", "feat/integration/x"):
+            with self.subTest(branch=branch):
+                self.checkout(branch)
+                self.assertEqual(branding.brand_mode({}, self.root), "strict")
+        self.assertEqual(git(self.root, "checkout", "-q", "--detach").returncode, 0)
+        self.assertEqual(branding.local_ref(self.root), "HEAD")
+        self.assertEqual(branding.brand_mode({}, self.root), "strict")
+
+    def test_a_folder_inside_the_checkout_is_not_the_checkout(self) -> None:
+        self.checkout("integration/v2.5.2")
+        self.assertEqual(branding.local_ref(self.root / "resources"), "")
+        self.assertEqual(branding.brand_mode({}, self.root / "resources"), "strict")
+
+    def test_a_row_absent_upstream_is_skipped_on_an_integration_checkout(self) -> None:
+        # A fixture tree that lacks the source of a product-name row and of a
+        # colour row, as an older upstream tag does.
+        self.write_json(branding.COLOURS_FILE, dict(COLOURS, literals=[*COLOURS["literals"], GONE_LITERAL]))
+        self.write_json(f"{branding.PRODUCT_NAME_DIR}/patches.json", {"schema": 1, "rows": [NAME_PATCH, GONE_PATCH]})
+        self.commit("rows absent upstream")
+        self.checkout("DEV")
+        code, lines = self.apply(env={})
+        self.assertEqual(code, 1, lines)
+        self.checkout("integration/v2.5.2")
+        code, lines = self.apply(env={})
         self.assertEqual(code, 0, lines)
-        self.assertTrue((self.root / "resources/images/apple.svg").is_file())
+        self.assertTrue(any(line.startswith("warning: G5 src/slic3r/GUI/Gone.cpp:") and "skipped" in line for line in lines), lines)
+        self.assertTrue(any(line.startswith("warning: G8 version.inc:") and "SLIC3R_GONE" in line for line in lines), lines)
+        self.assertIn("tolerant", lines[-1])
         apply_module.revert(self.root)
-        # Tolerant does not create a file the older tree never had.
-        code, lines = self.apply(env=TOLERANT)
-        self.assertEqual(code, 0, lines)
-        self.assertFalse((self.root / "resources/images/apple.svg").exists())
-        self.assertTrue(any("G3" in line and "apple.svg" in line and "skipped" in line for line in lines), lines)
-        # An overlay that adds a file upstream never had is still written.
-        self.assertTrue((self.root / "resources/images/OrcaSlicer_new.svg").is_file())
-        apply_module.revert(self.root)
-        self.assertFalse((self.root / "resources/images/apple.svg").exists())
+
+    def test_cli_mode_reads_the_checkout(self) -> None:
+        self.checkout("integration/v2.5.2")
+        lines = []
+        with mock.patch.dict("os.environ", {branding.MODE_ENV: "", "GITHUB_BASE_REF": "", "GITHUB_REF": ""}):
+            self.assertEqual(cli.main(["--root", str(self.root), "mode"], out=lines.append), 0)
+        self.assertEqual(lines, ["tolerant"])
+
+
+class OutsideGitModeTest(BrandedTreeCase):
+    def test_a_tree_outside_git_is_strict(self) -> None:
+        self.assertEqual(branding.local_ref(self.root), "")
+        self.assertEqual(branding.brand_mode({}, self.root), "strict")
+
+    def test_no_git_at_all_is_strict(self) -> None:
+        with mock.patch.object(branding.subprocess, "run", side_effect=FileNotFoundError("git")):
+            self.assertEqual(branding.local_ref(self.root), "")
+            self.assertEqual(branding.brand_mode({}, self.root), "strict")
 
 
 class GitCleanTest(BrandedTreeCase):
@@ -350,11 +458,11 @@ class CliTest(TreeCase):
         self.assertEqual(self.run_cli("render", "--check")[0], 0)
         write(self.root, f"{branding.TABLES_DIR}/web.md", "stale\n")
         self.assertEqual(self.run_cli("render", "--check")[0], 1)
-        self.assertEqual(self.run_cli("check")[0], 1)
+        code, lines = self.run_cli("check")
+        self.assertEqual(code, 0, lines)
+        self.assertIn(f"warning: G6 {branding.TABLES_DIR}/web.md: review table is out of date (just brand-table)", lines)
         self.assertEqual(self.run_cli("render")[0], 0)
         self.assertEqual(self.run_cli("sync")[0], 0)
-        self.assertEqual(self.run_cli("refresh", "nothing/*")[0], 2)
-        self.assertEqual(self.run_cli("refresh", "web")[0], 0)
         self.assertEqual(self.run_cli("apply")[0], 0)
         self.assertEqual(self.run_cli("revert")[0], 0)
 
@@ -371,10 +479,12 @@ class CliTest(TreeCase):
         with mock.patch.dict("os.environ", {branding.MODE_ENV: "", "GITHUB_BASE_REF": "cosmyx-ci/v2.5.2"}):
             self.assertEqual(self.run_cli("mode"), (0, ["tolerant"]))
 
-    def test_validate_refuses_from_the_cli_without_the_flag(self) -> None:
-        code, lines = self.run_cli("validate", "logos")
-        self.assertEqual(code, 1)
-        self.assertIn("refused", lines[0])
+    def test_removed_commands_are_unknown(self) -> None:
+        for command in (["validate", "logos", "--i-am-the-user"], ["refresh", "logos"]):
+            with self.subTest(command=command[0]), redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as raised:
+                    self.run_cli(*command)
+                self.assertEqual(raised.exception.code, 2)
 
 
 class RealTreeTest(unittest.TestCase):
@@ -400,8 +510,7 @@ class RealTreeTest(unittest.TestCase):
     def test_a_vendored_logo_applies_and_reverts(self) -> None:
         target = "resources/images/OrcaSlicer.svg"
         write(self.root, f"{branding.OVERLAY_DIR}/{target}", svg("#8000FF", 64))
-        # The committed row may already carry a vendored logo: re-baseline it on the new overlay.
-        manifest.refresh(self.root, target)
+        manifest.sync(self.root)
         render.write(self.root, manifest.load(self.root))
         before = snapshot(self.root)
         self.assertEqual(apply_module.apply(self.root, env=REAL_TREE_ENV, out=lambda _: None), 0)

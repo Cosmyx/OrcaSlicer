@@ -13,13 +13,14 @@ GitHub step summary with `--ci`).
   resumed by running it again.
 - Applying an applied tree reverts it first, so apply is idempotent.
 - Mode (`brand_mode`): strict by default. In tolerant mode (a tree whose
-  upstream base is not DEV) a text row whose file or text the tree lacks, and
-  an overlay row whose upstream file is gone, are skipped with a warning
-  (G5, G8, G3) instead of failing or creating the file.
+  upstream base is not DEV) a text row whose file or text the tree lacks is
+  skipped with a warning (G5, G8) instead of failing. Images do not depend on
+  the mode or on the kind of build.
 
 Stages:
 
-- overlay: `overlay.apply` (manifest rows with an override).
+- overlay: `overlay.apply`: every row with an overlay file replaces its
+  target when the tree has it, and is skipped (and reported) when it does not.
 - colours: active when `colours.json` exists. Its `literals` rows are applied
   with `textpatch`, then the optional plugin `colours.py` (T11c) runs.
 - product name: active when `product-name/*.json` exists. The `patches` rows
@@ -73,7 +74,7 @@ class Context:
     def __init__(self, root: Path, env: dict | None = None, plugins: dict | None = None):
         self.root = root
         self.kind = ref_kind(env)
-        self.mode = brand_mode(env)
+        self.mode = brand_mode(env, root)
         self.tolerant = self.mode == "tolerant"
         self.manifest = manifest_module.load(root)
         self.table_problems: list = []
@@ -122,17 +123,6 @@ class Context:
         only those whose file and text the tree has (the guards warn about
         the others)."""
         return textpatch.split_absent(self.root, patches)[0] if self.tolerant else patches
-
-    def overlay_skips(self) -> set:
-        """Overlay rows tolerant mode leaves out: an override of an upstream
-        file this tree does not have. Empty in strict mode."""
-        if not self.tolerant:
-            return set()
-        return {
-            row["path"]
-            for _, row in self.manifest.rows()
-            if row["override_sha256"] and row["upstream_sha256"] is not None and not repo_path(self.root, row["path"]).is_file()
-        }
 
     def family(self):
         colours = self.colours or {}
@@ -258,7 +248,7 @@ def warn_git_failure(command: str, process: subprocess.CompletedProcess) -> None
 
 
 def stage_overlay(ctx: Context, state: State) -> dict:
-    return {"written": overlay.apply(ctx.root, ctx.manifest, state.backup, skip=ctx.overlay_skips())}
+    return overlay.apply(ctx.root, ctx.manifest, state.backup)
 
 
 def stage_colours(ctx: Context, state: State) -> dict:
@@ -287,14 +277,17 @@ STAGES = (("overlay", stage_overlay), ("colours", stage_colours), ("product_name
 # ---------------------------------------------------------------- pipeline
 
 
-def status_counts(ctx: Context) -> dict:
-    return {
-        group: {
-            status: sum(1 for row in ctx.manifest.groups.get(group, []) if row["status"] == status)
-            for status in manifest_module.STATUSES
-        }
-        for group in GROUPS
-    }
+def image_counts(ctx: Context) -> dict:
+    """Per group: rows, rows whose Cosmyx image replaces the target, rows
+    skipped because the tree lacks the target, and OrcaSlicer images kept."""
+    replace, skipped = (set(paths) for paths in overlay.plan(ctx.root, ctx.manifest))
+    counts = {}
+    for group in GROUPS:
+        paths = [row["path"] for row in ctx.manifest.groups.get(group, [])]
+        replaced = sum(1 for path in paths if path in replace)
+        skip = sum(1 for path in paths if path in skipped)
+        counts[group] = {"rows": len(paths), "replaced": replaced, "skipped": skip, "kept": len(paths) - replaced - skip}
+    return counts
 
 
 def apply(root: Path, ci: bool = False, env: dict | None = None, out=print, plugins: dict | None = None) -> int:
@@ -344,7 +337,8 @@ def write_report(root, ctx, result, stages, findings, ci, env, out) -> None:
         "result": result,
         "kind": ctx.kind,
         "mode": ctx.mode,
-        "counts": status_counts(ctx),
+        "counts": image_counts(ctx),
+        "new_orca_images": guards.new_orca_images(ctx),
         "stages": stages,
         "findings": [finding.as_dict() for finding in findings],
     }
@@ -371,18 +365,29 @@ def build_label(report: dict) -> str:
 
 
 def summary_line(report: dict) -> str:
-    written = len(report["stages"].get("overlay", {}).get("written", []))
+    overlay_report = report["stages"].get("overlay", {})
+    written = len(overlay_report.get("written", []))
+    skipped = len(overlay_report.get("skipped", []))
+    new = len(report["new_orca_images"])
     errors_count = sum(1 for item in report["findings"] if item["level"] == "error")
     warnings_count = sum(1 for item in report["findings"] if item["level"] == "warning")
-    return f"{written} overlay file(s), {errors_count} error(s), {warnings_count} warning(s)"
+    return (
+        f"{written} image(s) replaced, {skipped} skipped, {new} new OrcaSlicer image(s), "
+        f"{errors_count} error(s), {warnings_count} warning(s)"
+    )
 
 
 def step_summary(report: dict) -> str:
     lines = [f"### Cosmyx branding: {report['result']} ({build_label(report)})", ""]
-    lines += ["| Group | Missing | To validate | Validated |", "|---|---|---|---|"]
+    lines += ["| Group | Rows | Replaced | Kept | Skipped |", "|---|---|---|---|---|"]
     for group, counts in report["counts"].items():
-        lines.append(f"| {group} | {counts['missing']} | {counts['to-validate']} | {counts['validated']} |")
+        lines.append(f"| {group} | {counts['rows']} | {counts['replaced']} | {counts['kept']} | {counts['skipped']} |")
     lines += ["", summary_line(report), ""]
+    if report["new_orca_images"]:
+        lines += ["#### New OrcaSlicer images (no row in the branding tables)", ""]
+        lines += [f"- `{path}`" for path in report["new_orca_images"]]
+        lines.append("")
     for item in report["findings"]:
-        lines.append(f"- {item['level']} {item['guard']} `{item['path']}` {item['message']}")
+        if item["guard"] != "G4":
+            lines.append(f"- {item['level']} {item['guard']} `{item['path']}` {item['message']}")
     return "\n".join(lines) + "\n\n"

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted. Its row statuses and validation step are superseded by 0238.
 
 ## Context
 
@@ -16,14 +16,15 @@ source the user approved, or asked for.
 
 - Every CosmoSlice-branded file that replaces a `logos` row is copied byte for
   byte (`git show <commit>:<path>`, from the newest commit that touched it)
-  into `cosmyx-src/branding/overlay/<path>`. Its row has source `cosmoslice`,
-  `source_ref` `CosmoSlice@<commit>` and status `to-validate`.
+  into `cosmyx-src/branding/overlay/<path>`. Its row has source `cosmoslice`
+  and `source_ref` `CosmoSlice@<commit>` (informative fields the engine
+  ignores, decision 0238).
 - The overlay covers the application icon (window, taskbar, dock,
   executable, installer, Linux desktop and MSIX icons), the About dialog logos
   and the splash screen. The other `logos` rows (file-type icons, dialog,
-  web and unreferenced logos) stay `missing` and the build keeps the Orca
-  files for them.
-- Files CosmoSlice does not provide stay `missing` and are asked for:
+  web and unreferenced logos) have no Cosmyx image and the build keeps the
+  Orca files for them.
+- Files CosmoSlice does not provide have no Cosmyx image and are asked for:
   `OrcaSlicer_horizontal_light.svg` and `OrcaSlicer_horizontal_dark.svg`
   (Troubleshoot dialog) and `resources/web/image/logo2.png` (unreferenced).
 - Files CosmoSlice derived by its own tool (`.icns`) and the files this fork
@@ -31,7 +32,7 @@ source the user approved, or asked for.
 
 ## Consequences
 
-- The user reviews and validates every row (decision 0121). The user
-  validated the vendored and derived logos on 2026-11-24.
-- Removing it: delete the overlay files and run `just brand-sync`; the rows go
-  back to `missing` and the build keeps the Orca logos.
+- The user reviewed the vendored and derived logos on 2026-11-24. Since
+  decision 0238 an overlay image replaces its target with no approval step.
+- Removing it: delete the overlay files and run `just brand-sync`; the rows
+  stay without a Cosmyx image and the build keeps the Orca logos.

@@ -1,4 +1,4 @@
-"""Tests of the committed logo overlay (T11b): rows, sources, sizes and derived renders.
+"""Tests of the committed logo overlay (T11b): coverage, sizes and derived renders.
 
 The fresh-render test needs the pinned resvg image (linux/amd64 containers in Docker, natively or emulated);
 it skips, with the reason, on a host where that image cannot run, and in the cosmyx-prepare action of a build
@@ -59,6 +59,11 @@ def logo_rows() -> list:
     return manifest_module.load(REPO_ROOT).groups["logos"]
 
 
+def overlaid_paths() -> list:
+    """Logo rows with a Cosmyx image in the overlay (rows carry only `path` since decision 0238)."""
+    return [row["path"] for row in logo_rows() if manifest_module.overlay_path(REPO_ROOT, row["path"]).is_file()]
+
+
 def derived_outputs() -> dict:
     return {entry.output[len(PREFIX) :]: entry for entry in derive.load_manifest(derive.MANIFEST, REPO_ROOT)}
 
@@ -89,64 +94,51 @@ def svg_ratio(data: bytes) -> float:
 
 
 class LogoRowsTest(unittest.TestCase):
-    def test_every_overlay_row_has_a_source_and_waits_for_review(self) -> None:
+    def test_the_overlay_covers_exactly_the_expected_rows(self) -> None:
         for row in logo_rows():
             with self.subTest(path=row["path"]):
-                if row["path"] in EXPECTED_MISSING | NOT_OVERLAID:
-                    self.assertEqual(row["status"], "missing")
-                    self.assertFalse(manifest_module.overlay_path(REPO_ROOT, row["path"]).exists())
-                    continue
-                self.assertIn(row["status"], ("to-validate", "validated"))
-                self.assertIn(row["source"], ("cosmoslice", "derived"))
-                self.assertTrue(row["source_ref"])
                 overlay = manifest_module.overlay_path(REPO_ROOT, row["path"])
-                self.assertEqual(file_sha256(overlay), row["override_sha256"])
+                self.assertEqual(overlay.is_file(), row["path"] not in EXPECTED_MISSING | NOT_OVERLAID)
 
-    def test_derived_rows_match_the_derivation_list(self) -> None:
+    def test_every_overlay_image_replaces_an_existing_orca_file(self) -> None:
+        for path in overlaid_paths():
+            with self.subTest(path=path):
+                self.assertTrue((REPO_ROOT / path).is_file())
+
+    def test_derived_outputs_have_a_row_and_one_master(self) -> None:
         outputs = derived_outputs()
-        derived_rows = {row["path"] for row in logo_rows() if row["source"] == "derived"}
-        self.assertEqual(derived_rows, set(outputs))
+        self.assertLessEqual(set(outputs), set(overlaid_paths()))
         for entry in outputs.values():
             self.assertEqual(entry.source, PREFIX + "resources/images/OrcaSlicer.svg")
 
     def test_no_overlay_file_is_an_orca_original(self) -> None:
         upstream = tracked_upstream_hashes()
-        for row in logo_rows():
-            if row["override_sha256"] is None:
-                continue
-            with self.subTest(path=row["path"]):
-                self.assertNotEqual(row["override_sha256"], row["upstream_sha256"])
-                self.assertNotIn(row["override_sha256"], upstream)
+        for path in overlaid_paths():
+            with self.subTest(path=path):
+                self.assertNotIn(file_sha256(manifest_module.overlay_path(REPO_ROOT, path)), upstream)
 
-    def test_sizes_match_the_manifest(self) -> None:
-        for row in logo_rows():
-            overlay = manifest_module.overlay_path(REPO_ROOT, row["path"])
-            if not overlay.is_file():
-                continue
-            data = overlay.read_bytes()
-            with self.subTest(path=row["path"]):
-                if row["format"] in ("png", "ico"):
-                    self.assertEqual(manifest_module.image_size(overlay), row["size"])
-                elif row["format"] == "icns":
-                    sizes = sorted({icns.png_size(payload)[0] for _, payload in icns.parse_icns(data)})
+    def test_sizes_match_the_orca_file(self) -> None:
+        for path in overlaid_paths():
+            overlay = manifest_module.overlay_path(REPO_ROOT, path)
+            target = REPO_ROOT / path
+            suffix = overlay.suffix.lower()
+            with self.subTest(path=path):
+                if suffix in (".png", ".ico"):
+                    self.assertEqual(manifest_module.image_size(overlay), manifest_module.image_size(target))
+                elif suffix == ".icns":
+                    sizes = sorted({icns.png_size(payload)[0] for _, payload in icns.parse_icns(overlay.read_bytes())})
                     self.assertEqual(tuple(sizes), icns.REQUIRED_SIZES)
-                elif row["path"] not in SQUARE_MASTER_EXCEPTIONS:
-                    self.assertAlmostEqual(svg_ratio(data), svg_ratio(_svg_tag(row)), places=2)
+                elif path not in SQUARE_MASTER_EXCEPTIONS:
+                    self.assertAlmostEqual(svg_ratio(overlay.read_bytes()), svg_ratio(target.read_bytes()), places=2)
 
     def test_ico_layout_matches_upstream(self) -> None:
-        row = next(row for row in logo_rows() if row["path"] == "resources/images/OrcaSlicer.ico")
-        data = manifest_module.overlay_path(REPO_ROOT, row["path"]).read_bytes()
-        entries = ico.parse_ico(data)
-        self.assertEqual(",".join(str(size) for size, _, _ in entries), row["size"])
+        path = "resources/images/OrcaSlicer.ico"
+        entries = ico.parse_ico(manifest_module.overlay_path(REPO_ROOT, path).read_bytes())
+        upstream = sorted({size for size, _, _ in ico.parse_ico((REPO_ROOT / path).read_bytes())})
+        self.assertEqual([size for size, _, _ in entries], upstream)
         self.assertEqual(
             [kind for size, kind, _ in entries], ["png" if size == 256 else "bmp" for size, _, _ in entries]
         )
-
-
-def _svg_tag(row: dict) -> bytes:
-    """A minimal SVG with the row's recorded (upstream) size as viewBox, to compare aspect ratios."""
-    width, height = row["size"].split("x")
-    return f'<svg viewBox="0 0 {width} {height}">'.encode()
 
 
 class FreshRenderTest(unittest.TestCase):

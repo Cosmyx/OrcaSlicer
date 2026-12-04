@@ -7,13 +7,13 @@ time from the tables under `cosmyx-src/branding/`, and undone with `revert`.
 Modules:
 
 - `manifest`: the image tables (`manifest/<group>.json`), discovery and sync.
-- `overlay`: the vendored files (`overlay/<repo-relative path>`).
+- `overlay`: the Cosmyx images (`overlay/<repo-relative path>`).
 - `textpatch`: exact, counted, all-or-nothing text replacements.
-- `guards`: the checks G1-G8 and the status policy, run before and after apply.
+- `guards`: the checks G2-G8, run before and after apply.
 - `apply`: the apply / revert pipeline and its stages.
 - `render`: the review tables under `wiki/cosmyx/branding-assets/`.
-- `cli`: the command line (`check`, `apply`, `revert`, `sync`, `refresh`,
-  `validate`, `render`).
+- `cli`: the command line (`check`, `apply`, `revert`, `mode`, `sync`,
+  `render`).
 
 This file holds what every module shares: paths, errors, findings, hashing,
 canonical JSON and the hex colour rule. Standard library only, Python 3.9+.
@@ -27,6 +27,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from collections.abc import Iterable
@@ -76,7 +77,8 @@ class BrandingError(Exception):
 
 @dataclass(frozen=True)
 class Finding:
-    """One guard result. `level` is `error` or `warning`."""
+    """One guard result. `level` is `error`, `warning` or `info`; only an
+    error fails apply."""
 
     guard: str
     level: str
@@ -161,6 +163,9 @@ def is_cosmyx_path(relative: str) -> bool:
 
 
 # ---------------------------------------------------------------- hashing
+#
+# The engine itself no longer records hashes; the helpers stay for the tools
+# that compare files (logo derivation checks, SVG candidates).
 
 
 def file_format(path: str) -> str:
@@ -282,6 +287,9 @@ def in_family(hex_colour: str, family: dict | None = None, ignore: Iterable[str]
 def ref_kind(env: dict | None = None) -> str:
     """Classify the build: `release` (release/* branches and tags) or `development`.
 
+    Images are branded the same way on both; the kind selects the strict mode
+    for the text rows of a release and is passed to the stage plugins.
+
     Pull requests are always `development`, whatever branch they target.
     `COSMYX_BRAND_REF` (a full ref such as `refs/tags/v1`) overrides the
     GitHub variables, for local runs and tests.
@@ -310,12 +318,38 @@ DEV_CI_BASE = f"{CI_BASE_PREFIX}DEV"
 INTEGRATION_REF_PREFIX = "refs/heads/integration/"
 
 
-def brand_mode(env: dict | None = None) -> str:
+def local_ref(root: Path) -> str:
+    """The full ref (`refs/heads/<branch>`) checked out at `root` when `root` is
+    the top of a git worktree, else "" (a detached HEAD, a copy outside git, a
+    directory nested in another repository, or no git at all)."""
+    try:
+        process = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--show-toplevel", "--symbolic-full-name", "HEAD"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    except OSError:
+        return ""
+    lines = process.stdout.decode("utf-8", "replace").splitlines()
+    if process.returncode != 0 or len(lines) != 2:
+        return ""
+    try:
+        if Path(lines[0]).resolve() != Path(root).resolve():
+            return ""
+    except OSError:
+        return ""
+    return lines[1].strip()
+
+
+def brand_mode(env: dict | None = None, root: Path | None = None) -> str:
     """`strict` (the default) or `tolerant`.
 
-    The tables are written for DEV. On a tree whose upstream base is not DEV
-    (an older upstream tag), a row may name a file or a text that base does not
-    have yet: tolerant mode skips such a row with a warning instead of failing.
+    The mode applies to the text rows of the colour and product-name tables
+    (images do not depend on it). The tables are written for DEV. On a tree
+    whose upstream base is not DEV (an older upstream tag), a row may name a
+    file or a text that base does not have yet: tolerant mode skips such a row
+    with a warning instead of failing.
     On DEV a missing target means upstream removed something, so strict mode
     keeps failing.
 
@@ -323,7 +357,10 @@ def brand_mode(env: dict | None = None) -> str:
     runs and for the cosmyx-prepare action, which exports the detected mode.
     Otherwise tolerant is detected for a pull request into `cosmyx-ci/<BASE>`
     with BASE other than DEV, and for a push or dispatch on `integration/*`.
-    A release build is always strict.
+    With `root`, a local checkout of an `integration/*` branch is detected the
+    same way, so `just brand-check` and the real-tree tests run in an
+    integration worktree brand it as its build will. A release build is always
+    strict.
     """
     env = os.environ if env is None else env
     explicit = env.get(MODE_ENV, "").strip()
@@ -333,8 +370,10 @@ def brand_mode(env: dict | None = None) -> str:
         mode = explicit
     else:
         base = env.get("GITHUB_BASE_REF", "")
-        off_dev = (base.startswith(CI_BASE_PREFIX) and base != DEV_CI_BASE) or env.get("GITHUB_REF", "").startswith(
-            INTEGRATION_REF_PREFIX
+        off_dev = (
+            (base.startswith(CI_BASE_PREFIX) and base != DEV_CI_BASE)
+            or env.get("GITHUB_REF", "").startswith(INTEGRATION_REF_PREFIX)
+            or (root is not None and local_ref(root).startswith(INTEGRATION_REF_PREFIX))
         )
         mode = "tolerant" if off_dev else "strict"
     return "strict" if ref_kind(env) == "release" else mode

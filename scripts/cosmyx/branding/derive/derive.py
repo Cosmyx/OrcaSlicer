@@ -8,8 +8,8 @@ Rendering uses the resvg of the pinned image (Dockerfile in this folder, linux/a
 needed and runs this script inside it. Without `--docker` resvg must be on PATH, which is only the case inside
 that image. Use the recipes (`just brand-derive`, `just brand-derive-check`, `just brand-derive-stable`).
 
-Outputs land in the branding overlay; their manifest rows are then refreshed by `just brand-refresh PATH`
-(status to-validate). Decisions 0124-0126.
+Outputs land in the branding overlay; `just brand-sync` then adds a row for any new output and rewrites the
+review tables (decision 0238). Decisions 0124-0126.
 """
 
 from __future__ import annotations
@@ -334,7 +334,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == "write":
         for output in write(entries, REPO_ROOT, render):
             print(f"rewrote {output}")
-        print("then: just brand-refresh PATH for each rewritten output (rows go back to to-validate)")
+        print("then: just brand-sync, and commit the outputs with the manifest and review tables")
         return 0
     if args.mode == "check":
         stale = check(entries, REPO_ROOT, render)

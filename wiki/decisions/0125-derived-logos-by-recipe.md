@@ -29,9 +29,10 @@ ever produced by a recipe, never by hand.
   BT.601 luma in integer arithmetic, alpha kept.
 - `just brand-derive` rewrites the outputs whose bytes changed;
   `just brand-derive-check` fails on a stale output and
-  `just brand-derive-stable` renders twice and compares. Rewritten outputs are
-  then refreshed with `just brand-refresh PATH` and go back to `to-validate`.
-  Derived rows have source `derived`.
+  `just brand-derive-stable` renders twice and compares. `just brand-sync`
+  then adds a row for any new output and rewrites the review tables; a
+  rewritten output replaces its target on the next build with no approval
+  step (decision 0238). Derived rows have source `derived`.
 
 ## Consequences
 
