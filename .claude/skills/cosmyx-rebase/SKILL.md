@@ -5,7 +5,7 @@ description: Use when rebasing the Cosmyx / CosmoSlice feature branches of the C
 
 # Cosmyx rebase onto an upstream OrcaSlicer release
 
-One agent, alone, no subagents. You replay the ~25 Cosmyx feature branches on the latest upstream OrcaSlicer
+One agent, alone, no subagents. You replay the Cosmyx feature branches (the rows of `branches.json`, by bundle) on the latest upstream OrcaSlicer
 release tag, fix what breaks, prove the whole product builds, and report.
 
 Read, in this order, before touching git:
@@ -36,9 +36,10 @@ Read, in this order, before touching git:
 - Zero-conflict policy: Cosmyx code lives in Cosmyx-owned files (`Cosmyx/` folders, `cosmyx-src/`,
   `scripts/cosmyx/`, `cosmyx-*` workflows, `.github/actions/cosmyx-*`). Upstream files only get one-line hooks
   tagged `// Cosmyx` or `# Cosmyx`. Never widen a hook, never edit a neighbouring upstream line.
-- Never run `just brand-validate`, never pass `--i-am-the-user`, never set `COSMYX_BRAND_VALIDATOR`, never
-  change a `status` in a branding table. A rebase leaves every status as it was (recipes such as
-  `brand-refresh` may send a row back to `to-validate`: that is the policy).
+- Branding tables (decision 0238): never add, change or drop a `src` in an image table, and never edit a text
+  row's `old`, `new` or `count`, to make a check pass: which Cosmyx image goes where and what text is patched is
+  the user's choice. A rebase keeps every row with a `src` as it was. Only `just brand-sync` (adds `{"dest"}`
+  rows, drops `src`-less rows whose image is gone) and `just brand-table` may rewrite the tables.
 - Never create, draw, download or approximate a missing asset. List it in the report (file, format, size,
   where it goes, what uses it).
 - English for code, comments, commits, docs. Conventional Commits with the module as scope
@@ -100,15 +101,35 @@ own commits with `git rebase --onto`.
 
 ### Step 1b. Get the conflict map first
 
-The recipes of `ci/cosmyx-integrate` (#115, decision 0215) do the mechanical part. Run them before any manual
-work, and spend your time only on what they report as an unknown conflict:
+The recipes of `ci/cosmyx-integrate` (#115, decisions 0215, 0226; sheet `features/ci-cosmyx-integrate.md`) do the
+mechanical part. Run them before any manual work, and spend your time only on what they report as an unknown
+conflict.
+
+Where: `DEV` has no `scripts/cosmyx/just/integrate.just`, so run the recipes from a checkout of `ci/cosmyx-integrate`
+(`.worktrees/cosmyx-integrate`, `git -C .worktrees/cosmyx-integrate pull --ff-only` first); its `branches.json` is the
+list used. The integration worktree is still created under the main checkout. Never run them from the integration
+worktree itself: the run resets it.
+
+Which branches: a bundle (decision 0226) is every row of `branches.json` with that `bundle` or a lower one. Pass
+`--bundle N` to build bundle N (`--bundle 8` for V8: 32 rows, listed in `branches.md`); without it every row is
+replayed, bundle 9 included.
 
 ```bash
-just cosmo-rebase-check $TAG        # dry run, no ref moved: one row per branch, clean / auto-resolved / CONFLICT + files
-just cosmo-integrate                # rebuild the DEV integration (ci/cosmyx-integration, .worktrees/integration)
-just cosmo-integrate $TAG           # rebuild integration/$TAG in .worktrees/integration-$TAG from the replayed branches
-# add --push --build [--os linux,windows,macos-arm64,macos-x86_64] to push it and cosmyx-ci/<BASE> and build it (step 8)
+cd .worktrees/cosmyx-integrate
+just cosmo-rebase-check $TAG --bundle 8         # dry run, no ref moved: one row per branch, clean / auto-resolved / CONFLICT + files
+just cosmo-integrate $TAG --bundle 8            # rebuild integration/$TAG in .worktrees/integration-$TAG from the replayed branches
+just cosmo-integrate $TAG --bundle 8 --push --build --os linux,windows,macos-arm64,macos-x86_64   # also push and build (step 8)
+just cosmo-integrate                            # the DEV integration (ci/cosmyx-integration, .worktrees/integration)
 ```
+
+Every run resets `integration/$TAG` to the base and re-creates the local `rebase/$TAG/*` copies. What a run reuses
+from earlier work (so a "from zero" run must say which of these it allowed):
+
+- hand-resolved replays of a commit, found by their `cherry-pick -x` line in the integration worktree's HEAD, the
+  local `rebase/$TAG/*` branches and the pushed `origin/integration/$TAG` (no flag turns this off; delete the local
+  `rebase/$TAG/*` branches to drop the local source);
+- `rerere` resolutions: trained from the pushed `integration/$TAG` merges unless `--no-train`, plus whatever the
+  repository's shared `.git/rr-cache` already holds (never clear it: other sessions use it).
 
 Pass the plain tag name as BASE (`v2.5.2`): the branch names come from it, so `refs/tags/upstream/$TAG` would give
 `integration/upstream/$TAG`. It must resolve locally (`git rev-parse $TAG`; otherwise `git tag $TAG $BASE`).
@@ -126,20 +147,21 @@ progress: resolve it in place, `git cherry-pick --continue`, run the recipe agai
 once the integration is pushed.
 
 They resolve by themselves the CHANGELOG slots, the `SLOTS_BY_AREA` list of `test_foundation.py`, the slot list
-of decision 0003 (union), the branding manifests and tables (`brand-sync` + `brand-table`, never losing a
-`validated` row), and every conflict `rerere` knows (they first train `rerere` from the merges of
+of decision 0003 (union), the branding image tables (union of the rows keyed by `dest`, a row with a `src`
+winning over one without, then the tree's own `brand-sync` + `brand-table`; two different `src` for one `dest`, or
+a side still in the old schema 1, stops the run), and every conflict `rerere` knows (they first train `rerere` from the merges of
 the remote integration branch of that base, `--train REF` to pick another). Fix an unknown conflict in the branch that owns the line, then run the recipe
 again: the next run replays your resolution. A branch marked "on an approximated parent" is only as reliable
 as its parent's resolution.
 
-Branding on an older tag: the engine's `brand_mode` (decision 0122 amended, `2986d26f2f` on
-`ci/cosmyx-branding-engine`; product-name decision 0135 amended) is strict on `DEV` and on releases, and tolerant on a
-pull request into `cosmyx-ci/<BASE>` with BASE other than `DEV` and on an `integration/*` ref (`COSMYX_BRAND_MODE` or
-`--mode` overrides it). In tolerant mode a colour or product-name row whose file or text the tag lacks entirely
-becomes a G3, G5 or G8 warning instead of an error; a row only partly present (text found with another count) stays
-an error. So on a tag, missing targets need no table edit; partly-present rows do, in the owning branch. Locally, run
-`just brand-check tolerant` (or `COSMYX_BRAND_MODE=tolerant`) to see what CI will see; `just brand-check` alone is
-strict.
+Branding on an older tag (engine `51c894b6ae`, decision 0238; there is no strict/tolerant mode, no `--mode`, no
+`COSMYX_BRAND_MODE`): every build brands the same way. A row with `src` whose `dest` the tag lacks is skipped (G3,
+info); a text row whose file or text the tag lacks entirely is stale (info). Neither needs a table edit. What a
+release build (`release/*` branch or tag) refuses and a development build only warns about: a brand-looking
+OrcaSlicer image with no row (G4) and a text row found another number of times than its `count`. Every build fails
+on a broken table (G6), a CosmoSlice colour or name committed in an upstream file (G7) or a changed app key (G8).
+Locally: `just brand-check`; `COSMYX_BRAND_REF=refs/heads/release/x just brand-check` shows what a release would
+refuse. A G4 or count finding is fixed in the branch that owns the table, never in the integration.
 
 ### Step 2. Read
 
@@ -251,7 +273,8 @@ step 5 for it, then rebuild `integration/<tag>` from `$BASE`.
 ### Step 8. Build and test the whole product
 
 ```bash
-just cosmo-integrate $TAG --push --build --os linux,windows,macos-arm64,macos-x86_64
+cd .worktrees/cosmyx-integrate     # the recipes live on ci/cosmyx-integrate (step 1b)
+just cosmo-integrate $TAG --bundle 8 --push --build --os linux,windows,macos-arm64,macos-x86_64
 ```
 
 This pushes `integration/$TAG` and `cosmyx-ci/$TAG` (the base commit) in one atomic `--force-with-lease` push, then
@@ -318,7 +341,8 @@ Script tests, decisions, brand-check, brand-apply/revert, i18n graft dry run, ar
 What was re-anchored by judgement, what could not be checked, structural questions (stacks, PR bases).
 
 ## Needed from the user
-Missing assets (file, format, size, place, use), branding rows back to to-validate, secrets, decisions.
+Missing assets (file, format, size, place, use), new OrcaSlicer images (G4) and text count mismatches from the
+branding report, secrets, decisions.
 ```
 
 Result values: `clean` (no conflict), `resolved` (conflicts, intent unchanged), `adapted` (new commit to keep

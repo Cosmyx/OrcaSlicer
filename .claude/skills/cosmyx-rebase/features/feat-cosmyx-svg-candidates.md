@@ -1,5 +1,10 @@
 # feat/cosmyx-svg-candidates (PR #110)
 
+> Bundle 9: not part of V8. This branch's tip still uses the schema 1 branding tables (row statuses, overlay hashes,
+> validation command), which the engine of decision 0238 (`51c894b6ae`) removed. The status and validation text below
+> describes that tip, not the current engine; the branch must merge the engine and convert its tables before it can be
+> integrated (`just cosmo-integrate` stops on a schema 1 table), and this sheet is rewritten then.
+
 ## Purpose
 
 About 520 SVG icons under `resources/images` and `resources/web` draw the Orca teal. The build-time colour stage (parent

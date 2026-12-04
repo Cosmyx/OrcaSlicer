@@ -1,5 +1,10 @@
 # feat/cosmyx-raster-images (PR #114)
 
+> Bundle 9: not part of V8. This branch's tip still uses the schema 1 branding tables (row statuses, overlay hashes,
+> validation command), which the engine of decision 0238 (`51c894b6ae`) removed. The status and validation text below
+> describes that tip, not the current engine; the branch must merge the engine and convert its tables before it can be
+> integrated (`just cosmo-integrate` stops on a schema 1 table), and this sheet is rewritten then.
+
 ## Purpose
 
 Raster images (PNG, GIF) cannot be recoloured by the build-time colour stage, so 13 rasters a Cosmyx user sees with a

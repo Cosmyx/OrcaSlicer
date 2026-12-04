@@ -17,6 +17,13 @@ still `OrcaSlicer`), and the G-code header, which still says
 (companion of `feat/cosmyx-cloud-server`). Decisions 0132, 0133, 0134, 0135, 0210, 0211, 0212, plus 0201 and 0182
 (installer identity).
 
+Engine of decision 0238 (`51c894b6ae`): the patch rows of `patches.json` are text rows `{file, old, new, count,
+reason?}` read by `textpatch`. A row found exactly `count` times is applied; a stale row (file absent or text found 0
+times) is skipped with an info finding on every build; a row found another number of times is not applied and is a
+warning on a development build, an error on a release build. There is no strict/tolerant mode. Statements below that
+call a stale patch row an error, or name a mode, predate that engine: read the branch's own `guards.py` and
+`wiki/cosmyx/branding.md` (after its merge of the engine) for the rename and allowlist rows.
+
 ## Parent and dependencies
 
 - Parent: `ci/cosmyx-branding-engine` (PR #103's base). The PR body says "Depends on #86, #95 and #99": the foundation, the
