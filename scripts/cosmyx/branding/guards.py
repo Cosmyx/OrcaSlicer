@@ -17,9 +17,10 @@
 - G8 product name: every patch row matches its exact count (pre), and the
   lines naming SLIC3R_APP_KEY in the patched files are unchanged (post).
   Inactive until product-name/patches.json exists.
-- Status policy: `missing` and `to-validate` rows warn on development builds
-  (pull requests, DEV, MIXED, local) and fail release builds (release/*
-  branches and tags).
+- Status policy: a `missing` row keeps the OrcaSlicer file on purpose, so it
+  warns on every build, release included. A `to-validate` row warns on
+  development builds (pull requests, DEV, MIXED, local) and fails release
+  builds (release/* branches and tags).
 
 Tolerant mode (a tree whose upstream base is not DEV, see `brand_mode`):
 a G5 or G8 patch row whose file or text the tree lacks, and a G3 override of
@@ -27,7 +28,7 @@ an upstream file that is gone, are skipped by apply and reported here as
 warnings. A text found with another count is still an error.
 
 Drift (an upstream change the tables have not caught up with: G3 and G4)
-follows the status policy too, so a new upstream icon never breaks a
+follows the `to-validate` level, so a new upstream icon never breaks a
 development build; every other finding is an error everywhere.
 
 Optional stage plugins (`colours`, `product_name`) may expose
@@ -362,14 +363,18 @@ def g8_product_name(ctx, phase: str) -> list[Finding]:
 def status_policy(ctx, phase: str) -> list[Finding]:
     if phase != "pre":
         return []
-    level = drift_level(ctx)
+    # A missing row ships the OrcaSlicer file on purpose: never blocking.
+    policy = (
+        ("missing", "warning", "the OrcaSlicer file is kept"),
+        ("to-validate", drift_level(ctx), "release builds need them validated"),
+    )
     findings = []
     for group in GROUPS:
         rows = ctx.manifest.groups.get(group, [])
-        for status in ("missing", "to-validate"):
+        for status, level, consequence in policy:
             count = sum(1 for row in rows if row["status"] == status)
             if count:
-                findings.append(Finding("P", level, group, f"{count} row(s) {status}; release builds need all validated"))
+                findings.append(Finding("P", level, group, f"{count} row(s) {status}; {consequence}"))
     return findings
 
 

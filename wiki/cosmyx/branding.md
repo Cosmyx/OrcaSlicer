@@ -24,14 +24,17 @@ whole: a file kept there would ship twice.
 
 Each manifest row has one status:
 
-- `missing`: no replacement yet. The build keeps the OrcaSlicer file.
+- `missing`: no Cosmyx replacement. The build keeps the OrcaSlicer file, on
+  purpose: a release may ship with missing rows.
 - `to-validate`: a replacement is in the overlay and applied, but you have not
   approved it yet.
 - `validated`: you looked at the replacement and approved it.
 
-Development builds (pull requests, `DEV`, `MIXED`, local runs) apply whatever
-is there and only warn about `missing` and `to-validate` rows. Release builds
-(`release/*` branches and tags) fail until every row is `validated`.
+Every build warns about `missing` rows and keeps the OrcaSlicer file for
+them. Development builds (pull requests, `DEV`, `MIXED`, local runs) apply
+whatever is there and only warn about `to-validate` rows. Release builds
+(`release/*` branches and tags) fail while any row is `to-validate`
+(decision 0237).
 
 ## Workflow
 
@@ -59,7 +62,7 @@ is there and only warn about `missing` and `to-validate` rows. Release builds
 ## After an upstream merge
 
 Upstream may add, change or remove images. The build reports it (warnings on
-development builds, errors on release builds):
+development builds, errors on release builds, like `to-validate` rows):
 
 - a new teal icon or a new `OrcaSlicer*` image without a row (G4), or a
   changed or removed file whose row has no replacement yet (G3): run

@@ -1,5 +1,6 @@
 """Tests of the branding guards: each of G1-G8 fires, and the status policy
-depends on the ref (warn on development builds, fail on release builds)."""
+depends on the ref (`to-validate` rows warn on development builds and fail
+release builds; `missing` rows keep the OrcaSlicer file and only warn)."""
 
 from __future__ import annotations
 
@@ -272,6 +273,30 @@ class StatusPolicyTest(TreeCase):
         found = self.findings(guard="P")
         self.assertEqual(levels(found), ["warning"])
         self.assertEqual(sorted(f.path for f in found), sorted(branding.GROUPS))
+
+    def test_missing_only_warns_on_release(self) -> None:
+        tag = {"GITHUB_REF": "refs/tags/v2.6.0-8"}
+        for env in (RELEASE, tag):
+            with self.subTest(env=env):
+                found = self.findings(env=env, guard="P")
+                self.assertEqual(levels(found), ["warning"])
+                self.assertTrue(all("OrcaSlicer file is kept" in f.message for f in found))
+
+    def test_missing_and_to_validate_on_release_fails_only_to_validate(self) -> None:
+        self.add_overlay("resources/images/apple.svg", svg("#8000FF"))
+        found = self.findings(env=RELEASE, guard="P")
+        by_level = {level: [f for f in found if f.level == level] for level in ("warning", "error")}
+        self.assertTrue(by_level["error"])
+        self.assertTrue(all("to-validate" in f.message for f in by_level["error"]))
+        self.assertTrue(by_level["warning"])
+        self.assertTrue(all("missing" in f.message for f in by_level["warning"]))
+
+    def test_development_warns_on_both(self) -> None:
+        self.add_overlay("resources/images/apple.svg", svg("#8000FF"))
+        found = self.findings(env={"GITHUB_REF": "refs/heads/DEV"}, guard="P")
+        self.assertEqual(levels(found), ["warning"])
+        self.assertTrue(any("missing" in f.message for f in found))
+        self.assertTrue(any("to-validate" in f.message for f in found))
 
     def test_to_validate_warns_on_pull_requests_and_fails_on_release(self) -> None:
         self.add_overlay("resources/images/apple.svg", svg("#8000FF"))
