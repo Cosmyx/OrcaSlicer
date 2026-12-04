@@ -13,7 +13,10 @@ Cosmyx build tag `<display version>_<short hash>` (decision 0062). Its
   convention `v<OrcaSlicer base>.<Cosmyx patch>` (v2.5.2.8), every CosmoSlice
   artifact of the run must carry the matching display version (2.5.2-8), so a
   dev, nightly or pre-release build can never be published, and the draft is
-  created on the run's commit when it does not exist yet. An existing release
+  created on the run's commit when it does not exist yet, with the notes the
+  RELEASE mode of "Cosmyx build" committed at the tag
+  (`cosmyx-src/release-notes/<tag>.md`, decision 0236) when there are some.
+  The tag may be annotated (as RELEASE mode makes it) or lightweight. An existing release
   must be a draft and not a pre-release: the in-app update check never offers
   a pre-release.
 - `download`: pulls the CosmoSlice release artifacts of the run (not the MSIX,
@@ -38,6 +41,8 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 PRODUCT = "CosmoSlice"
+# Where the RELEASE mode of "Cosmyx build" commits the notes of a release (decision 0236).
+NOTES_DIR = "cosmyx-src/release-notes"
 NUMBER = r"(?:0|[1-9][0-9]{0,8})"
 TAG = re.compile(rf"v({NUMBER})\.({NUMBER})\.({NUMBER})\.({NUMBER})", re.ASCII)
 # <display version>_<short hash>, as cosmyx_version.py build_tag() writes it.
@@ -125,14 +130,24 @@ def prepare(tag: str, run_id: str, repo: str, run: Runner = run_gh) -> str:
     ref = run(["api", f"repos/{repo}/git/ref/tags/{tag}"])
     if ref.returncode == 0:
         target = json.loads(ref.stdout).get("object", {})
+        if target.get("type") == "tag":
+            # An annotated tag: the ref names the tag object, which names the commit.
+            target = _json(run(["api", f"repos/{repo}/git/tags/{target.get('sha')}"]), "reading the tag").get("object", {})
         if target.get("type") != "commit" or target.get("sha") != head_sha:
             raise PublishError(f"tag {tag} already exists on another commit than the run's {head_sha}")
 
     title = f"{PRODUCT} {display}"
-    created = run(["release", "create", tag, "--repo", repo, "--draft", "--target", head_sha, "--title", title, "--notes", ""])
+    notes = release_notes(tag, repo, run)
+    created = run(["release", "create", tag, "--repo", repo, "--draft", "--target", head_sha, "--title", title, "--notes", notes])
     if created.returncode != 0:
         raise PublishError(f"creating draft release {tag} failed: {created.stderr.strip()}")
     return f"created draft release {tag} on {head_sha}"
+
+
+def release_notes(tag: str, repo: str, run: Runner = run_gh) -> str:
+    """The notes committed at the tag, or "" when the tag or the file does not exist."""
+    result = run(["api", f"repos/{repo}/contents/{NOTES_DIR}/{tag}.md?ref={tag}", "-H", "Accept: application/vnd.github.raw+json"])
+    return result.stdout if result.returncode == 0 else ""
 
 
 def download(run_id: str, repo: str, directory: Path, run: Runner = run_gh) -> None:

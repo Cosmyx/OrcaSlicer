@@ -71,8 +71,11 @@ def done(stdout: str = "", returncode: int = 0, stderr: str = "") -> subprocess.
 class FakeGh:
     """Answers the gh calls of prepare() from a small in-memory state."""
 
-    def __init__(self, artifacts=RELEASE_ARTIFACTS, release=None, tag_ref=None, head="abc1234") -> None:
+    def __init__(self, artifacts=RELEASE_ARTIFACTS, release=None, tag_ref=None, head="abc1234", notes=None,
+                 tag_objects=None) -> None:
         self.artifacts = artifacts
+        self.notes = notes
+        self.tag_objects = tag_objects or {}
         self.release = release
         self.tag_ref = tag_ref
         self.head = head
@@ -89,6 +92,13 @@ class FakeGh:
             return done(json.dumps(self.release)) if self.release is not None else done(returncode=1, stderr="not found")
         if args[0] == "api" and "/git/ref/tags/" in args[1]:
             return done(json.dumps(self.tag_ref)) if self.tag_ref is not None else done(returncode=1, stderr="404")
+        if args[0] == "api" and "/git/tags/" in args[1]:
+            sha = args[1].rsplit("/", 1)[1]
+            if sha in self.tag_objects:
+                return done(json.dumps({"object": self.tag_objects[sha]}))
+            return done(returncode=1, stderr="404")
+        if args[0] == "api" and "/contents/" in args[1]:
+            return done(self.notes) if self.notes is not None else done(returncode=1, stderr="404")
         if args[:2] == ["release", "create"]:
             return done("https://github.com/o/r/releases/tag/x")
         raise AssertionError(f"unexpected gh call {args}")
@@ -158,6 +168,34 @@ class PrepareTests(unittest.TestCase):
         gh = FakeGh(tag_ref={"object": {"type": "commit", "sha": "abc1234"}})
         rp.prepare("v2.5.2.8", "42", "o/r", gh)
         self.assertIsNotNone(gh.created())
+
+    def test_an_annotated_tag_on_the_run_commit_is_reused(self) -> None:
+        """Decision 0236: RELEASE mode makes an annotated tag; its ref names a tag object."""
+        gh = FakeGh(tag_ref={"object": {"type": "tag", "sha": "7a9"}},
+                    tag_objects={"7a9": {"type": "commit", "sha": "abc1234"}})
+        rp.prepare("v2.5.2.8", "42", "o/r", gh)
+        self.assertIsNotNone(gh.created())
+
+    def test_an_annotated_tag_on_another_commit_is_refused(self) -> None:
+        gh = FakeGh(tag_ref={"object": {"type": "tag", "sha": "7a9"}},
+                    tag_objects={"7a9": {"type": "commit", "sha": "fff0000"}})
+        with self.assertRaises(rp.PublishError):
+            rp.prepare("v2.5.2.8", "42", "o/r", gh)
+        self.assertIsNone(gh.created())
+
+    def test_the_draft_gets_the_notes_committed_at_the_tag(self) -> None:
+        gh = FakeGh(notes="# CosmoSlice 2.5.2-8\n\n- A change.\n")
+        rp.prepare("v2.5.2.8", "42", "o/r", gh)
+        created = gh.created()
+        self.assertEqual(created[created.index("--notes") + 1], "# CosmoSlice 2.5.2-8\n\n- A change.\n")
+        fetched = next(c for c in gh.calls if c[0] == "api" and "/contents/" in c[1])
+        self.assertEqual(fetched[1], f"repos/o/r/contents/{rp.NOTES_DIR}/v2.5.2.8.md?ref=v2.5.2.8")
+
+    def test_without_notes_the_draft_body_is_empty(self) -> None:
+        gh = FakeGh()
+        rp.prepare("v2.5.2.8", "42", "o/r", gh)
+        created = gh.created()
+        self.assertEqual(created[created.index("--notes") + 1], "")
 
     def test_a_wrong_tag_stops_before_any_gh_call(self) -> None:
         gh = FakeGh()

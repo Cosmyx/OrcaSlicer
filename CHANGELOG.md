@@ -391,3 +391,20 @@ here; see the upstream release notes.
   runner is installed by hand, isolated in its own account and volume, as
   `wiki/cosmyx/mac-runner.md` describes. Pull request:
   https://github.com/Cosmyx/OrcaSlicer/pull/135. Decisions: 0231.
+
+<!-- cosmyx-slot: T36 -->
+- Add the "Cosmyx build" workflow (`just cosmyx-build <branch> <DEV|RELEASE>`)
+  with two modes on the branch picked in "Use workflow from". DEV starts
+  "Build all" on it: macOS signed, Windows unsigned by design. RELEASE makes
+  a release of the version already in the code: it refuses a development
+  base or a version already tagged, checks the branding as the release build
+  will (any branding error refuses it), writes the release notes from this
+  changelog (the entries added since the previous release, breaking changes
+  first)
+  under `cosmyx-src/release-notes/`, commits them on a new branch
+  `release/<version>_<YYYYMMDD>`, pushes it with the annotated tag
+  `v<version>`, then builds that branch, which signs Windows and macOS.
+  "Publish to draft release" puts those notes in the draft and accepts the
+  annotated tag. `just release-plan` is a local dry run. Only the logins in
+  `RELEASE_PUBLISHER` may make a release. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/136. Decision: 0236.
