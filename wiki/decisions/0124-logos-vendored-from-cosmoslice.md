@@ -16,9 +16,8 @@ source the user approved, or asked for.
 
 - Every CosmoSlice-branded file that replaces a `logos` row is copied byte for
   byte (`git show <commit>:<path>`, from the newest commit that touched it)
-  into `cosmyx-src/branding/overlay/<path>`. Its row has source `cosmoslice`
-  and `source_ref` `CosmoSlice@<commit>` (informative fields the engine
-  ignores, decision 0238).
+  into `cosmyx-src/branding/overlay/<path>`, and its row names that file in
+  `src` (decision 0238).
 - The overlay covers the application icon (window, taskbar, dock,
   executable, installer, Linux desktop and MSIX icons), the About dialog logos
   and the splash screen. The other `logos` rows (file-type icons, dialog,

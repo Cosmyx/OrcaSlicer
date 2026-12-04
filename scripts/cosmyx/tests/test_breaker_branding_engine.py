@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from branding_fixture import TreeCase, apply_module, branding, guards, manifest, read, snapshot, textpatch, write
+from branding_fixture import RELEASE, TreeCase, apply_module, branding, guards, manifest, read, snapshot, textpatch, write
 
 PN = branding.PRODUCT_NAME_DIR
 
@@ -73,19 +73,24 @@ class TextPatchPathTest(unittest.TestCase):
 
 class OverlaySymlinkTest(TreeCase):
     @unittest.skipUnless(can_symlink(), "symlinks unavailable on this host")
-    def test_symlinked_overlay_file_is_an_error(self) -> None:
-        """An overlay file committed as a symlink: git checks it out as a
-        text file holding the target path on Windows, so its hash differs by
-        OS, and on macOS / Linux apply copies whatever it points at. The
-        guards must reject it instead of syncing and applying it."""
+    def test_symlinked_src_is_an_error_everywhere(self) -> None:
+        """A src committed as a symlink: git checks it out as a text file
+        holding the target path on Windows, so its content differs by OS, and
+        on macOS / Linux apply copies whatever it points at. The table check
+        must reject it, on every build kind, and apply must refuse."""
         target = self.root / "elsewhere.svg"
         target.write_text(read(self.root, "resources/images/apple.svg").decode("utf-8").replace("#009688", "#8000FF"))
         link = self.root.joinpath(*f"{branding.OVERLAY_DIR}/resources/images/apple.svg".split("/"))
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(target)
-        self.sync()
-        found = [f for f in self.findings("pre") if f.level == "error" and f.path == "resources/images/apple.svg"]
-        self.assertTrue(found, "no error for a symlinked overlay file")
+        self.set_row("resources/images/apple.svg", "overlay/resources/images/apple.svg")
+        for env in ({}, RELEASE):
+            with self.subTest(env=env):
+                found = [f for f in self.findings("pre", env=env) if f.level == "error" and f.guard == "G6"]
+                self.assertTrue(any("is a symlink" in f.message for f in found), "no error for a symlinked src")
+                before = read(self.root, "resources/images/apple.svg")
+                self.assertEqual(self.apply(env=env)[0], 1)
+                self.assertEqual(read(self.root, "resources/images/apple.svg"), before)
 
 
 class ManifestCaseTest(TreeCase):
@@ -93,8 +98,8 @@ class ManifestCaseTest(TreeCase):
         """Two rows whose paths differ only by case name one file on macOS
         and Windows: validate must reject them like an exact duplicate."""
         rows = manifest.load(self.root).groups["icons-a-m"]
-        apple = next(row for row in rows if row["path"] == "resources/images/apple.svg")
-        rows.append(dict(apple, path="resources/images/Apple.svg"))
+        apple = next(row for row in rows if row["dest"] == "resources/images/apple.svg")
+        rows.append(dict(apple, dest="resources/images/Apple.svg"))
         manifest.save(self.root, manifest.load(self.root).__class__({**manifest.load(self.root).groups, "icons-a-m": rows}))
         problems = manifest.validate(self.root)
         self.assertTrue(any("Apple.svg" in problem for problem in problems), problems)

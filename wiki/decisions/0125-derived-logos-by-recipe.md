@@ -30,9 +30,10 @@ ever produced by a recipe, never by hand.
 - `just brand-derive` rewrites the outputs whose bytes changed;
   `just brand-derive-check` fails on a stale output and
   `just brand-derive-stable` renders twice and compares. `just brand-sync`
-  then adds a row for any new output and rewrites the review tables; a
+  then adds a `{"dest"}` row for any new output target and rewrites the
+  review tables; the row's `src` naming the output is written by hand, and a
   rewritten output replaces its target on the next build with no approval
-  step (decision 0238). Derived rows have source `derived`.
+  step (decision 0238).
 
 ## Consequences
 

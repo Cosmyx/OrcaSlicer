@@ -60,8 +60,14 @@ def logo_rows() -> list:
 
 
 def overlaid_paths() -> list:
-    """Logo rows with a Cosmyx image in the overlay (rows carry only `path` since decision 0238)."""
-    return [row["path"] for row in logo_rows() if manifest_module.overlay_path(REPO_ROOT, row["path"]).is_file()]
+    """Logo rows that replace the Orca file: they name a Cosmyx image in `src` (decision 0238)."""
+    return [row["dest"] for row in logo_rows() if "src" in row]
+
+
+def overlay_file(dest: str) -> Path:
+    """The Cosmyx image a logo row copies over `dest`."""
+    (row,) = [row for row in logo_rows() if row["dest"] == dest]
+    return manifest_module.src_path(REPO_ROOT, row["src"])
 
 
 def derived_outputs() -> dict:
@@ -96,9 +102,10 @@ def svg_ratio(data: bytes) -> float:
 class LogoRowsTest(unittest.TestCase):
     def test_the_overlay_covers_exactly_the_expected_rows(self) -> None:
         for row in logo_rows():
-            with self.subTest(path=row["path"]):
-                overlay = manifest_module.overlay_path(REPO_ROOT, row["path"])
-                self.assertEqual(overlay.is_file(), row["path"] not in EXPECTED_MISSING | NOT_OVERLAID)
+            with self.subTest(path=row["dest"]):
+                self.assertEqual("src" in row, row["dest"] not in EXPECTED_MISSING | NOT_OVERLAID)
+                if "src" in row:
+                    self.assertTrue(manifest_module.src_path(REPO_ROOT, row["src"]).is_file())
 
     def test_every_overlay_image_replaces_an_existing_orca_file(self) -> None:
         for path in overlaid_paths():
@@ -115,11 +122,11 @@ class LogoRowsTest(unittest.TestCase):
         upstream = tracked_upstream_hashes()
         for path in overlaid_paths():
             with self.subTest(path=path):
-                self.assertNotIn(file_sha256(manifest_module.overlay_path(REPO_ROOT, path)), upstream)
+                self.assertNotIn(file_sha256(overlay_file(path)), upstream)
 
     def test_sizes_match_the_orca_file(self) -> None:
         for path in overlaid_paths():
-            overlay = manifest_module.overlay_path(REPO_ROOT, path)
+            overlay = overlay_file(path)
             target = REPO_ROOT / path
             suffix = overlay.suffix.lower()
             with self.subTest(path=path):
@@ -133,7 +140,7 @@ class LogoRowsTest(unittest.TestCase):
 
     def test_ico_layout_matches_upstream(self) -> None:
         path = "resources/images/OrcaSlicer.ico"
-        entries = ico.parse_ico(manifest_module.overlay_path(REPO_ROOT, path).read_bytes())
+        entries = ico.parse_ico(overlay_file(path).read_bytes())
         upstream = sorted({size for size, _, _ in ico.parse_ico((REPO_ROOT / path).read_bytes())})
         self.assertEqual([size for size, _, _ in entries], upstream)
         self.assertEqual(

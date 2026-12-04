@@ -27,7 +27,6 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from collections.abc import Iterable
@@ -287,8 +286,9 @@ def in_family(hex_colour: str, family: dict | None = None, ignore: Iterable[str]
 def ref_kind(env: dict | None = None) -> str:
     """Classify the build: `release` (release/* branches and tags) or `development`.
 
-    Images are branded the same way on both; the kind selects the strict mode
-    for the text rows of a release and is passed to the stage plugins.
+    Both brand the same way. The kind sets the level of the findings a
+    release must not ship with (`release_level`) and is passed to the stage
+    plugins.
 
     Pull requests are always `development`, whatever branch they target.
     `COSMYX_BRAND_REF` (a full ref such as `refs/tags/v1`) overrides the
@@ -307,73 +307,8 @@ def ref_kind(env: dict | None = None) -> str:
     return "development"
 
 
-# ---------------------------------------------------------------- mode
-
-MODE_ENV = "COSMYX_BRAND_MODE"
-MODES = ("strict", "tolerant")
-# Build pull requests of an integration target `cosmyx-ci/<BASE>`, and the
-# integration branch of any base other than DEV is `integration/<BASE>`.
-CI_BASE_PREFIX = "cosmyx-ci/"
-DEV_CI_BASE = f"{CI_BASE_PREFIX}DEV"
-INTEGRATION_REF_PREFIX = "refs/heads/integration/"
-
-
-def local_ref(root: Path) -> str:
-    """The full ref (`refs/heads/<branch>`) checked out at `root` when `root` is
-    the top of a git worktree, else "" (a detached HEAD, a copy outside git, a
-    directory nested in another repository, or no git at all)."""
-    try:
-        process = subprocess.run(
-            ["git", "-C", str(root), "rev-parse", "--show-toplevel", "--symbolic-full-name", "HEAD"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-    except OSError:
-        return ""
-    lines = process.stdout.decode("utf-8", "replace").splitlines()
-    if process.returncode != 0 or len(lines) != 2:
-        return ""
-    try:
-        if Path(lines[0]).resolve() != Path(root).resolve():
-            return ""
-    except OSError:
-        return ""
-    return lines[1].strip()
-
-
-def brand_mode(env: dict | None = None, root: Path | None = None) -> str:
-    """`strict` (the default) or `tolerant`.
-
-    The mode applies to the text rows of the colour and product-name tables
-    (images do not depend on it). The tables are written for DEV. On a tree
-    whose upstream base is not DEV (an older upstream tag), a row may name a
-    file or a text that base does not have yet: tolerant mode skips such a row
-    with a warning instead of failing.
-    On DEV a missing target means upstream removed something, so strict mode
-    keeps failing.
-
-    `COSMYX_BRAND_MODE` (`strict` or `tolerant`) decides when set, for local
-    runs and for the cosmyx-prepare action, which exports the detected mode.
-    Otherwise tolerant is detected for a pull request into `cosmyx-ci/<BASE>`
-    with BASE other than DEV, and for a push or dispatch on `integration/*`.
-    With `root`, a local checkout of an `integration/*` branch is detected the
-    same way, so `just brand-check` and the real-tree tests run in an
-    integration worktree brand it as its build will. A release build is always
-    strict.
-    """
-    env = os.environ if env is None else env
-    explicit = env.get(MODE_ENV, "").strip()
-    if explicit and explicit not in MODES:
-        raise BrandingError(f"{MODE_ENV} must be one of {', '.join(MODES)}, not {explicit!r}")
-    if explicit:
-        mode = explicit
-    else:
-        base = env.get("GITHUB_BASE_REF", "")
-        off_dev = (
-            (base.startswith(CI_BASE_PREFIX) and base != DEV_CI_BASE)
-            or env.get("GITHUB_REF", "").startswith(INTEGRATION_REF_PREFIX)
-            or (root is not None and local_ref(root).startswith(INTEGRATION_REF_PREFIX))
-        )
-        mode = "tolerant" if off_dev else "strict"
-    return "strict" if ref_kind(env) == "release" else mode
+def release_level(kind: str) -> str:
+    """Level of a finding that a release must not ship with but a development
+    build may: `error` on a release build (it refuses the build), `warning`
+    otherwise. Either way the finding is listed in the build report."""
+    return "error" if kind == "release" else "warning"
