@@ -88,3 +88,35 @@ here; see the upstream release notes.
   requests from forks; a tree without the signing action fails). Windows is
   not signed in a dev build. `build_all.yml` stays the release validation build. Pull request:
   https://github.com/Cosmyx/OrcaSlicer/pull/119. Decisions: 0218.
+- Check every "Build all" and "Cosmyx dev build" run's artifacts on their own
+  OS: Windows signatures
+  and installer payload, macOS architectures and arm64 signatures, Linux ELF
+  files with a smoke run and a slice, plus the build tag in the names and the
+  shipped translations and models. Posts the commit status
+  `cosmyx/artifact-checks`; Windows signatures are enforced on release builds
+  ("Build all" on a `release/*` branch or a `v*` tag), and shown as an
+  explicit "unsigned by design" skip on every other build (see
+  `wiki/cosmyx/artifact-checks.md`). macOS signatures are checked on every
+  build.
+  **Removed:** the `COSMYX_SIGN_ALL_REFS` variable is no longer read. File names and tool output from a build
+  cannot forge the summary or break junit.xml, and a damaged package or
+  undecodable output is a failed check, not a crashed job. Artifacts named
+  `OrcaSlicer_*` or `CosmoSlice_*` (with `orca-slicer.exe` or `CosmoSlice.exe`)
+  are both accepted, and a build without the profile validator passes. Pull
+  request: pending. Decisions: 0140, 0141, 0142, 0143, 0144, 0145, 0146, 0147, 0148,
+  0149, 0234, 0235.
+
+<!-- cosmyx-slot: T15 -->
+- Sign every macOS build with the Cosmyx Developer ID certificate, on every
+  branch and event (MIXED, same-repository pull requests and the per-arch DMGs
+  of `cosmyx-dev-build` included; not pull requests from forks), notarise and staple
+  the apps and the DMGs, and verify them before upload; each DMG keeps the
+  name of the app it holds (`CosmoSlice_Mac_universal_<ver>.dmg` for
+  `CosmoSlice.app`, `CosmoSlice_Mac_arm64_<ver>.dmg` for a development
+  build). The artifact checks then
+  enforce Developer ID, team, notarisation and stapling on every DMG,
+  per-arch included, after every build. Uses
+  the repository's existing Apple signing secrets and is off without them;
+  the app-specific password never appears on a command line. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/105. Decisions: 0150, 0151, 0152, 0153, 0154, 0155, 0156, 0157, 0158,
+  0159, 0233.
