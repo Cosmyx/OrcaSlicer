@@ -175,7 +175,7 @@ jobs:
       - name: Install tools mac
         if: runner.os == 'macOS' && !inputs.macos-combine-only
         run: |
-          if [ -z "${{ vars.SELF_HOSTED }}" ]; then
+          if [ -z "${{ vars.SELF_HOSTED }}" ] && [ "${{ runner.environment }}" != self-hosted ]; then # Cosmyx
             brew install libtool
             brew list
           fi
