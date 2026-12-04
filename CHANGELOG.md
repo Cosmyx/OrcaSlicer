@@ -35,6 +35,12 @@ here; see the upstream release notes.
   the Cosmyx checks workflow. Pull request: https://github.com/Cosmyx/OrcaSlicer/pull/86. Decisions: 0001, 0002, 0003, 0004, 0005.
 
 <!-- cosmyx-slot: T20 -->
+- A branding image table changed on two branches is now merged row by row
+  (schema 2 `dest`/`src` rows): the rows of both sides are kept, a Cosmyx
+  replacement winning over a kept OrcaSlicer image; two different
+  replacements for one image, or a table still in the old status format,
+  stop the run. The integration no longer reads the removed row statuses.
+  Pull request: https://github.com/Cosmyx/OrcaSlicer/pull/115. Decisions: 0215, 0238.
 - `just cosmo-integrate` and `just cosmo-rebase-check` take `--bundle N` to
   build one Cosmyx bundle: every branch of the integration list now has a
   `bundle` (8 for the bundle-7 features rebased on OrcaSlicer 2.5.2, the

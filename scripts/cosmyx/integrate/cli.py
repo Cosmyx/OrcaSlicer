@@ -265,12 +265,6 @@ def write(worktree: Path, path: str, text: str) -> None:
     (worktree / path).write_bytes(text.encode("utf-8"))
 
 
-def manifests_at(git: Git, rev: str) -> dict[str, str]:
-    prefix = resolve.BRAND_PREFIXES[0]
-    names = git.run("ls-tree", "--name-only", rev, prefix, check=False).stdout.split()
-    return {name: git.blob(rev, name) or "{}" for name in names if name.endswith(".json")}
-
-
 def manifests_in(worktree: Path) -> dict[str, str]:
     folder = worktree / resolve.BRAND_PREFIXES[0]
     return {path.name: path.read_bytes().decode("utf-8") for path in sorted(folder.glob("*.json"))}
@@ -339,7 +333,7 @@ def resolve_conflicts(git: Git, theirs_rev: str, brand_hook: BrandHook,
         note(f"union:{path.rsplit('/', 1)[-1]}")
     if brand_paths and not outcome.unknown:
         try:
-            resolve_branding(git, theirs_rev, brand_paths, brand_hook)
+            resolve_branding(git, brand_paths, brand_hook)
             note("brand-sync")
         except resolve.Unresolvable as error:
             for path in brand_paths:
@@ -350,25 +344,35 @@ def resolve_conflicts(git: Git, theirs_rev: str, brand_hook: BrandHook,
     return outcome
 
 
-def resolve_branding(git: Git, theirs_rev: str, paths: list[str], brand_hook: BrandHook) -> None:
-    """Take one side of every conflicted manifest or table, then regenerate.
+def resolve_branding(git: Git, paths: list[str], brand_hook: BrandHook) -> None:
+    """Merge every conflicted image table, then regenerate with the tree's own engine.
 
-    Ours is tried first, then theirs; a side is kept only when no row that is
-    `validated` on either side lost that status.
+    An image table gets the union of both sides' rows (resolve.union_manifest:
+    a row with a `src` wins over one without); a review table takes ours and
+    is rewritten by `render`. The engine's `sync` then adds rows for new
+    OrcaSlicer images and drops `src`-less rows whose image is gone. The
+    result is kept only when every `src` row of either side is still there
+    with its `src`.
     """
-    before = resolve.validated_paths(manifests_at(git, "HEAD")) | resolve.validated_paths(
-        manifests_at(git, theirs_rev))
-    lost: set[str] = set()
-    for side in ("--ours", "--theirs"):
-        git.run("checkout", side, "--", *paths)
-        brand_hook(git.cwd)
-        after = resolve.validated_paths(manifests_in(git.cwd))
-        lost = before - after
-        if not lost:
-            git.run("add", "--", *paths)
-            git.run("add", "-A", "--", resolve.BRAND_PREFIXES[0].rstrip("/"), resolve.BRAND_PREFIXES[1].rstrip("/"))
-            return
-    raise resolve.Unresolvable(f"{len(lost)} validated rows lost on either side, e.g. {sorted(lost)[:3]}")
+    tables = [path for path in paths if path.startswith(resolve.BRAND_PREFIXES[0])]
+    before: dict[str, str] = {}
+    for path in tables:
+        ours, theirs = git.blob(":2", path), git.blob(":3", path)
+        if ours is None or theirs is None:
+            raise resolve.Unresolvable(f"{path}: a side is missing from the index")
+        before.update(resolve.src_rows({"ours": ours, "theirs": theirs}))
+        write(git.cwd, path, resolve.union_manifest(ours, theirs))
+    reviews = [path for path in paths if path not in tables]
+    if reviews:
+        git.run("checkout", "--ours", "--", *reviews)
+    brand_hook(git.cwd)
+    after = resolve.src_rows(manifests_in(git.cwd))
+    lost = sorted(dest for dest, src in before.items() if after.get(dest) != src)
+    if lost:
+        raise resolve.Unresolvable(f"{len(lost)} rows with a src lost or changed after the branding engine ran, "
+                                   f"e.g. {lost[:3]}")
+    git.run("add", "--", *paths)
+    git.run("add", "-A", "--", resolve.BRAND_PREFIXES[0].rstrip("/"), resolve.BRAND_PREFIXES[1].rstrip("/"))
 
 
 def copied_whole(git: Git, path: str, source: str, before: str, resolved: str | None) -> bool:

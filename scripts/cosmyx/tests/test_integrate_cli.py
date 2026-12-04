@@ -59,15 +59,24 @@ MANIFEST = "cosmyx-src/branding/manifest/web.json"
 TABLE = "wiki/cosmyx/branding-assets/web.md"
 
 
-def manifest_text(rows: list[tuple[str, str]]) -> str:
-    return json.dumps({"schema": 1, "rows": [{"path": path, "status": status} for path, status in rows]}, indent=2) + "\n"
+def row(dest: str, src: str | None = None, usage: str | None = None) -> dict:
+    """A schema 2 image row: `src` puts a Cosmyx image over `dest`, no `src` keeps the OrcaSlicer image."""
+    return {"dest": dest, **({"src": src} if src else {}), **({"usage": usage} if usage else {})}
+
+
+BASE_ROWS = [row("a.svg", "logo/a.svg")] + [row(f"m{i}.svg") for i in range(8)] + [row("z.svg", "logo/z.svg")]
+
+
+def manifest_text(rows: list[dict], schema: int = 2) -> str:
+    rows = sorted(rows, key=lambda r: r["dest"])
+    return json.dumps({"schema": schema, "group": "web", "rows": rows}, indent=2) + "\n"
 
 
 def fake_brand_engine(worktree: Path) -> None:
     """Render the review table from the manifest, like `brand-table` would."""
     rows = json.loads((worktree / MANIFEST).read_text(encoding="utf-8"))["rows"]
-    lines = ["| Path | Status |"] + [f"| {row['path']} | {row['status']} |" for row in sorted(rows, key=lambda r: r["path"])]
-    lines.append(f"{sum(row['status'] == 'validated' for row in rows)} validated of {len(rows)} rows.")
+    lines = ["| Dest | Src |"] + [f"| {r['dest']} | {r.get('src', 'kept')} |" for r in rows]
+    lines.append(f"{sum('src' in r for r in rows)} replaced of {len(rows)} rows.")
     (worktree / TABLE).parent.mkdir(parents=True, exist_ok=True)
     (worktree / TABLE).write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
 
@@ -101,8 +110,7 @@ class Sandbox(unittest.TestCase):
             resolve.SLOTS_PY: SLOTS_PY,
             resolve.SLOTS_MD: SLOTS_MD,
             "src/app.txt": "one\ntwo\nthree\n",
-            MANIFEST: manifest_text([("a.svg", "validated")] + [(f"m{i}.svg", "to-validate") for i in range(8)]
-                                    + [("z.svg", "validated")]),
+            MANIFEST: manifest_text(BASE_ROWS),
         }, "base", hook=True)
         self.push("DEV")
         self.rows: list[dict] = []
@@ -201,12 +209,12 @@ class IntegrateTests(Sandbox):
         # Not pushed by default.
         self.assertEqual(self.git(["ls-remote", str(self.origin), "refs/heads/ci/cosmyx-integration"]), "")
 
-    def test_manifest_tables_take_one_side_then_regenerate(self) -> None:
-        rows = [("a.svg", "validated")] + [(f"m{i}.svg", "to-validate") for i in range(8)] + [("z.svg", "validated")]
-        first = [("0.svg", "validated")] + rows
-        second = rows + [("zz.svg", "validated")]
+    def brand_branches(self, first: list[dict], second: list[dict]) -> None:
         self.branch("feat/brand1", "chore/foundation", {MANIFEST: manifest_text(first)}, from_ref=self.base, hook=True)
         self.branch("feat/brand2", "chore/foundation", {MANIFEST: manifest_text(second)}, from_ref=self.base, hook=True)
+
+    def test_manifest_tables_union_the_rows_then_regenerate(self) -> None:
+        self.brand_branches([row("0.svg", "logo/0.svg")] + BASE_ROWS, BASE_ROWS + [row("zz.svg")])
         calls = []
 
         def hook(worktree: Path) -> None:
@@ -217,18 +225,55 @@ class IntegrateTests(Sandbox):
         self.assertEqual(code, 0, out)
         self.assertEqual(len(calls), 1)
         self.assertIn("brand-sync", out)
+        manifest = json.loads(self.integration_file(MANIFEST))
+        self.assertEqual(manifest["schema"], 2)
+        self.assertEqual([r["dest"] for r in manifest["rows"]], sorted(r["dest"] for r in manifest["rows"]))
         table = self.integration_file(TABLE)
-        for path in ("0.svg", "zz.svg", "a.svg"):
-            self.assertIn(f"| {path} | validated |", table)
+        for line in ("| 0.svg | logo/0.svg |", "| zz.svg | kept |", "| a.svg | logo/a.svg |", "| m3.svg | kept |"):
+            self.assertIn(line, table)
 
-    def test_manifest_conflict_losing_validated_rows_stops(self) -> None:
-        self.branch("feat/brand1", "chore/foundation", {MANIFEST: manifest_text([("a.svg", "validated")])},
-                    from_ref=self.base, hook=True)
-        self.branch("feat/brand2", "chore/foundation", {MANIFEST: manifest_text([("b.svg", "validated")])},
-                    from_ref=self.base, hook=True)
+    def test_manifest_row_with_a_src_wins_over_one_without(self) -> None:
+        # One branch puts a Cosmyx image over m3, the other only notes its usage: neither is lost.
+        first = [r if r["dest"] != "m3.svg" else row("m3.svg", "icons/m3.svg") for r in BASE_ROWS]
+        second = [r if r["dest"] != "m3.svg" else row("m3.svg", usage="toolbar") for r in BASE_ROWS]
+        self.brand_branches(first, second)
+        code, out = self.run_cli(["integrate", "--no-fetch", "--data", self.data()])
+        self.assertEqual(code, 0, out)
+        rows = {r["dest"]: r for r in json.loads(self.integration_file(MANIFEST))["rows"]}
+        self.assertEqual(rows["m3.svg"], {"dest": "m3.svg", "src": "icons/m3.svg", "usage": "toolbar"})
+        self.assertIn("| m3.svg | icons/m3.svg |", self.integration_file(TABLE))
+
+    def test_manifest_conflict_with_two_srcs_for_one_dest_stops(self) -> None:
+        first = [r if r["dest"] != "m3.svg" else row("m3.svg", "icons/one.svg") for r in BASE_ROWS]
+        second = [r if r["dest"] != "m3.svg" else row("m3.svg", "icons/two.svg") for r in BASE_ROWS]
+        self.brand_branches(first, second)
         code, out = self.run_cli(["integrate", "--no-fetch", "--data", self.data()])
         self.assertEqual(code, 1, out)
-        self.assertIn("validated rows lost", out)
+        self.assertIn("m3.svg: ours puts icons/one.svg over it, theirs icons/two.svg", out)
+
+    def test_manifest_conflict_with_an_old_schema_side_stops(self) -> None:
+        self.branch("feat/brand1", "chore/foundation", {MANIFEST: manifest_text([row("0.svg", "logo/0.svg")] + BASE_ROWS)},
+                    from_ref=self.base, hook=True)
+        old = json.dumps({"schema": 1, "rows": [{"path": "a.svg", "status": "validated"}]}, indent=2) + "\n"
+        self.branch("feat/brand2", "chore/foundation", {MANIFEST: old}, from_ref=self.base)
+        code, out = self.run_cli(["integrate", "--no-fetch", "--data", self.data()])
+        self.assertEqual(code, 1, out)
+        self.assertIn("schema 1, expected 2", out)
+
+    def test_manifest_src_row_dropped_by_the_engine_stops(self) -> None:
+        first = [r if r["dest"] != "m3.svg" else row("m3.svg", "icons/m3.svg") for r in BASE_ROWS]
+        second = [r if r["dest"] != "m3.svg" else row("m3.svg", usage="toolbar") for r in BASE_ROWS]
+        self.brand_branches(first, second)
+
+        def dropping_hook(worktree: Path) -> None:
+            data = json.loads((worktree / MANIFEST).read_text(encoding="utf-8"))
+            data["rows"] = [r for r in data["rows"] if r["dest"] != "m3.svg"]
+            (worktree / MANIFEST).write_bytes(manifest_text(data["rows"]).encode("utf-8"))
+            fake_brand_engine(worktree)
+
+        code, out = self.run_cli(["integrate", "--no-fetch", "--data", self.data()], brand_hook=dropping_hook)
+        self.assertEqual(code, 1, out)
+        self.assertIn("rows with a src lost or changed", out)
 
     def test_unknown_conflict_aborts_and_reports(self) -> None:
         self.branch("feat/a", "chore/foundation", {"src/app.txt": "one\nTWO-A\nthree\n"}, from_ref=self.base)

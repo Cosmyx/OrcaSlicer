@@ -137,10 +137,14 @@ it hides the conflicts that really need a person or an agent.
   - `SLOTS_BY_AREA` in `scripts/cosmyx/tests/test_foundation.py` and the slot
     list of decision 0003: union of the slots, ordered by the marker order of
     the resolved `CHANGELOG.md`.
-  - Branding manifests and review tables: one side is taken (ours, then
-    theirs), the branch's own branding engine runs `sync` and `render`, and
-    the side is kept only when no row `validated` on either side lost that
-    status.
+  - Branding image tables (schema 2 rows `{dest, src?, usage?}`, decision
+    0238) and their review tables: an image table gets the union of both
+    sides' rows keyed by `dest`, a row with a `src` winning over one without
+    (a Cosmyx replacement written on either side is never lost); two
+    different `src` for one `dest`, or a side still in schema 1, is an
+    unknown conflict. A review table takes ours. The tree's own branding
+    engine then runs `sync` and `render`, and the result is kept only when
+    every `src` row of either side is still there with its `src`.
   - Anything `rerere` resolves. rerere is on for the run, and
     `cosmo-integrate` first teaches it the resolutions of the merges of the
     current remote integration branch of that base (as git's contrib
