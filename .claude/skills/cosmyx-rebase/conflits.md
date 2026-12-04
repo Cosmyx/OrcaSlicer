@@ -37,9 +37,16 @@ on the release base, and the wxWidgets fork has `SetAppearance`); Linux unit tes
   tag's Linux AppImage, macOS DMG and Windows x64 portable artifacts.
 - **`ci/cosmyx-exec-smoke`:** re-check `--help` and the slice command line of `slice.py` against the tag's CLI
   (`src/OrcaSlicer.cpp`, which v2.5.2 edits).
-- **Branding on the tag.** Built in tolerant mode (`integration/*` ref, PR into `cosmyx-ci/v2.5.2`; decision 0122
-  amended, product-name 0135 amended): colour and product-name rows whose file or text the tag lacks are warnings, so
-  the v2.5.1-style row drops are no longer needed; a row only partly present stays an error and is fixed in its branch.
+- **Branding on the tag** (engine `51c894b6ae`, decision 0238; one behaviour on every ref, no mode). Image rows with
+  a `src` whose `dest` the tag lacks are skipped (G3 info); text rows whose file or text the tag lacks are stale
+  (info); so the v2.5.1-style row drops are not needed. Expected on the integration build (a development build):
+  0 errors. A text row found another number of times than its `count`, or a new OrcaSlicer image without a row (G4),
+  is a warning there and an error on the release branch: fix it in the owning branch before the release build
+  (`COSMYX_BRAND_REF=refs/heads/release/x just brand-check` on the integration tree shows them).
+- **Image table conflicts in the integration.** `just cosmo-integrate` (from `295b5cd6e4`) merges `logos.json` and
+  the other image tables as a union of rows keyed by `dest` (a row with `src` wins), then runs `brand-sync` and
+  `brand-table`. It stops on two different `src` for one `dest`, or on a side still in schema 1: every bundle-8
+  branch that carries image tables (engine, logos, product-name if it touches them) must be on the schema 2 engine.
 - **Known older-tag test gaps.** Script tests written for `DEV` that fail on the tag tree, expected, not a regression:
   - `test_package_names.WiringTest.test_hooks_sit_at_their_anchors` (product-name): asserts the per-arch PR steps
     `Create DMG ${{ inputs.arch }} without notary` and `Upload DMG ${{ inputs.arch }}` of `build_orca.yml`, which
@@ -51,6 +58,17 @@ on the release base, and the wxWidgets fork has `SetAppearance`); Linux unit tes
   foreground cpack); valid but slower. Only visible on a signed ref.
 
 ## Log
+
+### 2026-12 ci/cosmyx-branding-engine - dest/src image rows, no row status, no mode
+- Symptom: the integration recipe kept an image table only when no row lost its `validated` status, and the skill told
+  agents to build older tags in tolerant mode; the engine `51c894b6ae` has neither.
+- Cause: decision 0238 (user rules of 2026-12-04): image rows `{dest, src?, usage?}` in schema 2, replace / skip
+  (info) / report new OrcaSlicer images (release level), text rows `{file, old, new, count, reason?}` (stale: info,
+  other count: release level), no strict/tolerant mode, no validation command.
+- Resolution: `ci/cosmyx-integrate` `295b5cd6e4` merges conflicted image tables row by row (union keyed by `dest`, a
+  row with `src` wins, two `src` for one `dest` or a schema 1 side stops). Older log entries below that speak of row
+  statuses, overrides or tolerant mode describe the engine before 0238.
+- Commit: `51c894b6ae` (engine), `295b5cd6e4` (integrate).
 
 ### 2026-11 ci/cosmyx-arm64-pr-builds - dropped, superseded by the dev build
 - Symptom: integration builds through `build_all.yml` in pull request mode (#117, decision 0216) built a fixed matrix
@@ -91,10 +109,10 @@ on the release base, and the wxWidgets fork has `SetAppearance`); Linux unit tes
   sign and notarize macOS", identical to the old integration's file) and the install-paths, goldens and cloud-server
   unions. By hand: flatpak-off and raster-images unions (`CI-release` ... T15, T16a, T19; `GUI` ... T11f, T16, T18,
   T11g, the order of the markers in `CHANGELOG.md`), T19 line after T16a's. Tables: `git checkout --ours`, then
-  `just brand-sync` (0 added, 0 updated, 0 dropped) and `just brand-table`, in the merge commit; 571 rows `validated`
-  before and after (34 logos, 524 svg, 13 rasters), 3 logos `missing`. Checks: `run_script_tests.py` 961 OK (6
+  `just brand-sync` (0 added, 0 updated, 0 dropped) and `just brand-table`, in the merge commit; 571 replacement rows
+  before and after (34 logos, 524 svg, 13 rasters). Checks: `run_script_tests.py` 961 OK (6
   skipped, no pwsh), `just decisions` OK, `brand-check` 0 errors, `brand-apply` (571 overlays) then `brand-revert`,
-  tree clean. Lesson: in the integration, regenerate tables in the merge commit, and count `validated` rows.
+  tree clean. Lesson: in the integration, regenerate tables in the merge commit, and count the rows that carry a replacement.
 - Commit: integration tip `36b5a412b5`, build run 45374695673.
 
 ### 2026-11 several branches - v2.5.2 pass replays the v2.5.1 resolutions
@@ -174,7 +192,7 @@ on the release base, and the wxWidgets fork has `SetAppearance`); Linux unit tes
 ### 2026-11 feat/cosmyx-colours - literal row on a missing file
 - Symptom: G5 "cannot read" on `GLGizmoPaintedModifier.cpp` (absent from v2.5.1).
 - Cause: DEV-only file.
-- Resolution: `just brand-colour-literals` dropped only that row (114 rows); statuses unchanged.
+- Resolution: `just brand-colour-literals` dropped only that row (114 rows); mappings unchanged.
 - Commit: `2b46a70b77` (dry-run copy).
 
 ### 2026-11 ci/cosmyx-branding-engine - painted-modifier rows on v2.5.1
@@ -343,8 +361,8 @@ Found on the v2.5.1 dry run (2026-11-20); what `SKILL.md` and the sheets did not
 - Branding children are stacked: after an adaptation commit on the engine (or colours), every child must be rebased
   again onto the new parent tip, and the step order (rebase all, then adapt) should be "rebase and adapt each parent,
   then its children".
-- `brand-sync` does not drop a row that has an override; dropping an overlay row needs `git rm`, `brand-refresh
-  <path>`, then `brand-sync` (the previous expectation said `brand-sync` alone).
+- `brand-sync` never drops a row that has a `src`; dropping a replacement means removing the `src` from the row by
+  hand (the user's choice), then `brand-sync` (closed: engine of decision 0238).
 - Step 7 says every integration conflict is fixed in a feature branch, but union conflicts between siblings
   (slot lists, decision 0003, CHANGELOG neighbours, `GUI_App.cpp` include block) can only be resolved in the merge
   commit; `branches.md` now says so for the slot lists.

@@ -12,7 +12,10 @@ macOS app, Flatpak). Decision 0218 (supersedes the `build_all.yml` hook of decis
 ## Parent and dependencies
 
 - Parent: `chore/cosmyx-foundation` (PR #86). Range: `48911cb437` (workflow, script, test, decision, slot), `0b12ff3d84`
-  (changelog PR link).
+  (changelog PR link), `d45d1467ea` (`dev_build.py seal-app`: seal and strictly verify the repacked macOS app before
+  its DMG, else Gatekeeper reports it damaged), `1a03d4a90e` (sign and notarise the dev build's DMGs in the `macos_dmg`
+  job through the Cosmyx macOS signing action; skipped upstream, on MIXED, on fork PRs and on a tree without the
+  action; without secrets it ends with a notice and the ad-hoc DMG; decision 0218 amended).
 - Calls the base's own reusable workflows `build_check_cache.yml`, `build_orca.yml` (through it) and `unit_tests.yml`
   with the inputs `build_all.yml` passes; those inputs exist on `DEV` and on `v2.5.2`. The Cosmyx hooks the integration
   tree carries in `build_orca.yml` run as usual.

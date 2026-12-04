@@ -1,5 +1,10 @@
 # feat/cosmyx-colours (PR #102)
 
+> Bundle 9: not part of V8. This branch's tip still uses the schema 1 branding tables (row statuses, overlay hashes,
+> validation command), which the engine of decision 0238 (`51c894b6ae`) removed. The status and validation text below
+> describes that tip, not the current engine; the branch must merge the engine and convert its tables before it can be
+> integrated (`just cosmo-integrate` stops on a schema 1 table), and this sheet is rewritten then.
+
 ## Purpose
 
 Turns the Orca teal into the Cosmyx violets in the built app, without editing any upstream file in git. At build time the colour stage of the branding engine rewrites colours in the GUI sources (`src/slic3r/`) and the web dialogs (`resources/web/`), so buttons, links, selections, hovers, tints and dark-theme accents are violet instead of teal. The user's four colours are `#8000FF` (brand), `#A472F5` (brand on the dark screen `#1C1C1F`), `#382D43` (dark) and `#B4B9DD` (lavender); the other roles (hover, pressed, tints, off-by-one shades) are derived from them.
