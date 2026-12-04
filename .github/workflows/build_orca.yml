@@ -394,6 +394,23 @@ jobs:
         with: # Cosmyx
           stage: mac-app # Cosmyx
 
+      - name: Cosmyx sign and notarize macOS # Cosmyx
+        if: runner.os == 'macOS' && (inputs.macos-combine-only || github.event_name == 'pull_request') && github.repository != 'OrcaSlicer/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) # Cosmyx
+        timeout-minutes: 90 # Cosmyx
+        uses: ./.github/actions/cosmyx-sign-macos # Cosmyx
+        with: # Cosmyx
+          version: ${{ env.ver }} # Cosmyx
+          arch: ${{ inputs.macos-combine-only && 'universal' || inputs.arch }} # Cosmyx
+          apps-dir: ${{ !inputs.macos-combine-only && format('build/{0}/OrcaSlicer', inputs.arch) || '' }} # Cosmyx
+          self-hosted: ${{ vars.SELF_HOSTED }} # Cosmyx
+          certificate-base64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }} # Cosmyx
+          p12-password: ${{ secrets.P12_PASSWORD }} # Cosmyx
+          keychain-password: ${{ secrets.KEYCHAIN_PASSWORD }} # Cosmyx
+          certificate-id: ${{ secrets.MACOS_CERTIFICATE_ID }} # Cosmyx
+          apple-id: ${{ secrets.APPLE_DEV_ACCOUNT }} # Cosmyx
+          app-password: ${{ secrets.APP_PWD }} # Cosmyx
+          team-id: ${{ secrets.TEAM_ID }} # Cosmyx
+
       # Delete the per-arch bundles only after signing/DMG creation succeeded, so a
       # failed run keeps them available for a re-run instead of forcing a full rebuild.
       - name: Delete intermediate per-arch artifacts

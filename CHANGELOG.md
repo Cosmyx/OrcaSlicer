@@ -268,3 +268,18 @@ here; see the upstream release notes.
   are both accepted, and a build without the profile validator passes. Pull
   request: pending. Decisions: 0140, 0141, 0142, 0143, 0144, 0145, 0146, 0147, 0148,
   0149, 0234, 0235.
+
+<!-- cosmyx-slot: T15 -->
+- Sign every macOS build with the Cosmyx Developer ID certificate, on every
+  branch and event (MIXED, same-repository pull requests and the per-arch DMGs
+  of `cosmyx-dev-build` included; not pull requests from forks), notarise and staple
+  the apps and the DMGs, and verify them before upload; each DMG keeps the
+  name of the app it holds (`CosmoSlice_Mac_universal_<ver>.dmg` for
+  `CosmoSlice.app`, `CosmoSlice_Mac_arm64_<ver>.dmg` for a development
+  build). The artifact checks then
+  enforce Developer ID, team, notarisation and stapling on every DMG,
+  per-arch included, after every build. Uses
+  the repository's existing Apple signing secrets and is off without them;
+  the app-specific password never appears on a command line. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/105. Decisions: 0150, 0151, 0152, 0153, 0154, 0155, 0156, 0157, 0158,
+  0159, 0233.
