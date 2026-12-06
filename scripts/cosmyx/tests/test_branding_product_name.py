@@ -701,7 +701,10 @@ class RealTreeTest(unittest.TestCase):
             # upstream worded differently there is drift, a warning; nothing fails.
             self.assertEqual([line for line in self.lines if "G8" in line and not line.startswith(("info", "warning"))], [])
         else:
-            self.assertEqual([line for line in self.lines if "G8" in line], [])
+            # A row the tree lacks is skipped and reported as info, on every
+            # build (a release of an older upstream base too); only warnings
+            # and errors are residue.
+            self.assertEqual([line for line in self.lines if "G8" in line and not line.startswith("info")], [])
 
     def test_display_name_changes_and_the_app_key_stays(self) -> None:
         version = read(self.root, "version.inc").decode()
