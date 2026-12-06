@@ -177,6 +177,13 @@
       "reason": "default title of plugin message boxes and windows"
     },
     {
+      "file": "src/slic3r/plugin/PythonPluginBridge.cpp",
+      "old": "Request permissions while OrcaSlicer loads your module.",
+      "new": "Request permissions while CosmoSlice loads your module.",
+      "count": 1,
+      "reason": "first line of the request_permissions() docstring of the Python plugin API; a patch rather than a whole-text rename row because the docstring body differs between upstream releases"
+    },
+    {
       "file": "scripts/msix/AppxManifest.xml",
       "old": "<DisplayName>OrcaSlicer</DisplayName>",
       "new": "<DisplayName>CosmoSlice</DisplayName>",

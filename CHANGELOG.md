@@ -90,6 +90,9 @@ here; see the upstream release notes.
   Exception texts that upstream tests assert (the plugin host's "OrcaSlicer
   application is not initialized") are kept, and a test fails if the rename
   ever rewrites a text an upstream test asserts.
+  The Python plugin API help for request_permissions() is renamed by a patch
+  on its first line only, so it is renamed on every upstream base whatever
+  the wording of the rest.
   Rename, allowlist and inflection rows whose text the tree does not have
   at all (an older upstream base) are skipped and reported as info on every
   build, like the other stale branding rows. On an older base the
