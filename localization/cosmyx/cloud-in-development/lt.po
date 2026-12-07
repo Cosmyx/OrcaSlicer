@@ -1,0 +1,20 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: OrcaSlicer Cosmyx cloud-in-development\n"
+"Language: lt_LT\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && (n%100<11 || n%100>19) ? 0 : "
+"n%10>=2 && n%10<=9 && (n%100<11 || n%100>19) ? 1 : 2);\n"
+
+# AI Translated
+#. TRN Title of the message shown instead of the cloud login. "Cosmyx Cloud" is a product name: keep it in English.
+msgid "Cosmyx Cloud"
+msgstr "Cosmyx Cloud"
+
+# AI Translated
+#. TRN Message shown instead of the cloud login, which is not available yet.
+msgid ""
+"This feature is in development. It will be available in a future version."
+msgstr "Ši funkcija kuriama. Ji bus pasiekiama būsimoje versijoje."
