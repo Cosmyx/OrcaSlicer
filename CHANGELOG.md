@@ -22,6 +22,14 @@ here; see the upstream release notes.
   task, so parallel branches never edit the same lines. A task inserts its line
   directly under its own marker and never removes or moves a marker.
 
+## 2026-12
+
+### profiles
+
+- The Cosmyx Nova bed texture shows its markings in white, as drawn, instead
+  of black: its colours are set on each shape rather than in CSS, which the
+  in-app SVG renderer ignores. Cosmyx bundle 02.00.00.01.
+
 ## 2026-11
 
 ### repo
