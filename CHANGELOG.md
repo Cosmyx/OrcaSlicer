@@ -21,6 +21,15 @@ here; see the upstream release notes.
   task, so parallel branches never edit the same lines. A task inserts its line
   directly under its own marker and never removes or moves a marker.
 
+## 2026-12
+
+### GUI
+
+- The setup guide's first page shows the CosmoSlice logo instead of the Orca
+  one, and the About dialog banner shows the CosmoSlice wordmark instead of a
+  black box: the vendored SVGs no longer use clip paths, which the in-app SVG
+  renderer drew as solid black.
+
 ## 2026-11
 
 ### repo
