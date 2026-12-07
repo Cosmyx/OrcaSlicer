@@ -134,6 +134,14 @@ class BundleTests(unittest.TestCase):
             with self.subTest(file=path.name):
                 self.assertIsNone(pattern.search(text))
 
+    def test_svgs_use_only_what_nanosvg_draws(self) -> None:
+        # The bed is drawn with nanosvg, which ignores CSS (<style>, class), clip paths and masks:
+        # a class-coloured bed texture came out black instead of white.
+        unsupported = re.compile(r"<style\b|\sclass=\"|<clipPath\b|<mask\b|clip-path=\"url|mask=\"url")
+        for path in BUNDLE_DIR.rglob("*.svg"):
+            with self.subTest(file=path.name):
+                self.assertIsNone(unsupported.search(path.read_text(encoding="utf-8")))
+
 
 if __name__ == "__main__":
     unittest.main()
