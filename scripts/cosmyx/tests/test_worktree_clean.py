@@ -212,6 +212,16 @@ class PrepareActionTests(unittest.TestCase):
             with self.subTest(step=step.splitlines()[0]):
                 self.assertNotIn("safe.directory", step)
 
+    def test_self_hosted_runner_uses_its_own_python(self) -> None:
+        # setup-python's macOS builds need sudo and /Users/runner, which a
+        # self-hosted Mac does not grant, so self-hosted runners skip it.
+        action = REPO_ROOT / ".github" / "actions" / "cosmyx-prepare" / "action.yml"
+        steps = action.read_text(encoding="utf-8").split("    - name: ")[1:]
+        lookup = next(s for s in steps if s.startswith("Look for a container Python"))
+        setup = next(s for s in steps if "actions/setup-python" in s)
+        self.assertIn('"${RUNNER_ENVIRONMENT:-}" = self-hosted', lookup)
+        self.assertIn("steps.container.outputs.python == ''", setup)
+
 
 if __name__ == "__main__":
     unittest.main()
