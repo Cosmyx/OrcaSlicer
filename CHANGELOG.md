@@ -24,17 +24,22 @@ here; see the upstream release notes.
 
 ## 2026-12
 
-### CI-release
-
-- The Cosmyx prepare step uses the runner's own Python 3.9+ on self-hosted
-  runners, so macOS builds on the self-hosted Mac no longer fail installing
-  Python 3.12 (that install needs sudo and a `/Users/runner` folder).
 ### GUI
 
 - The setup guide's first page shows the CosmoSlice logo instead of the Orca
   one, and the About dialog banner shows the CosmoSlice wordmark instead of a
   black box: the vendored SVGs no longer use clip paths, which the in-app SVG
   renderer drew as solid black.
+### CI-release
+
+- The Cosmyx prepare step uses the runner's own Python 3.9+ on self-hosted
+  runners, so macOS builds on the self-hosted Mac no longer fail installing
+  Python 3.12 (that install needs sudo and a `/Users/runner` folder).
+### profiles
+
+- The Cosmyx Nova bed texture shows its markings in white, as drawn, instead
+  of black: its colours are set on each shape rather than in CSS, which the
+  in-app SVG renderer ignores. Cosmyx bundle 02.00.00.01.
 
 ## 2026-11
 
