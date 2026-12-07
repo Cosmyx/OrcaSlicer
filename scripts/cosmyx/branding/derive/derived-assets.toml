@@ -51,3 +51,10 @@ source = "cosmyx-src/branding/overlay/resources/images/OrcaSlicer.svg"
 output = "cosmyx-src/branding/overlay/scripts/msix/assets/StoreLogo.png"
 format = "png"
 size = 50
+
+# Setup guide page logo (web/guide/1/index.html).
+[[derived]]
+source = "cosmyx-src/branding/overlay/resources/images/OrcaSlicer.svg"
+output = "cosmyx-src/branding/overlay/resources/web/image/logo.png"
+format = "png"
+size = 154

@@ -29,6 +29,12 @@ here; see the upstream release notes.
 - The Cosmyx prepare step uses the runner's own Python 3.9+ on self-hosted
   runners, so macOS builds on the self-hosted Mac no longer fail installing
   Python 3.12 (that install needs sudo and a `/Users/runner` folder).
+### GUI
+
+- The setup guide's first page shows the CosmoSlice logo instead of the Orca
+  one, and the About dialog banner shows the CosmoSlice wordmark instead of a
+  black box: the vendored SVGs no longer use clip paths, which the in-app SVG
+  renderer drew as solid black.
 
 ## 2026-11
 

@@ -137,6 +137,7 @@
     },
     {
       "dest": "resources/web/image/logo.png",
+      "src": "overlay/resources/web/image/logo.png",
       "usage": "setup guide page logo (web/guide/1/index.html)"
     },
     {

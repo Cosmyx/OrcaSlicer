@@ -51,7 +51,6 @@ NOT_OVERLAID = {
     "resources/images/gcode.icns",
     "resources/images/stl.icns",
     "resources/images/studio_logo.svg",
-    "resources/web/image/logo.png",
 }
 
 
@@ -106,6 +105,17 @@ class LogoRowsTest(unittest.TestCase):
                 self.assertEqual("src" in row, row["dest"] not in EXPECTED_MISSING | NOT_OVERLAID)
                 if "src" in row:
                     self.assertTrue(manifest_module.src_path(REPO_ROOT, row["src"]).is_file())
+
+    def test_overlay_svgs_use_no_clip_or_mask(self) -> None:
+        # The app draws SVGs with nanosvg, which ignores <clipPath> and <mask> and paints their
+        # shapes as plain black fills: a clipped About banner came out as a black box hiding the
+        # wordmark. Every overlay SVG must render the same without them.
+        for dest in overlaid_paths():
+            if not dest.endswith(".svg"):
+                continue
+            with self.subTest(path=dest):
+                text = overlay_file(dest).read_text(encoding="utf-8")
+                self.assertIsNone(re.search(r"<clipPath\b|<mask\b|clip-path=\"url|mask=\"url", text))
 
     def test_every_overlay_image_replaces_an_existing_orca_file(self) -> None:
         for path in overlaid_paths():
