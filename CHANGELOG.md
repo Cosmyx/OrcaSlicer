@@ -21,6 +21,14 @@ here; see the upstream release notes.
   task, so parallel branches never edit the same lines. A task inserts its line
   directly under its own marker and never removes or moves a marker.
 
+## 2026-12
+
+### CI-release
+
+- The Cosmyx prepare step uses the runner's own Python 3.9+ on self-hosted
+  runners, so macOS builds on the self-hosted Mac no longer fail installing
+  Python 3.12 (that install needs sudo and a `/Users/runner` folder).
+
 ## 2026-11
 
 ### repo
