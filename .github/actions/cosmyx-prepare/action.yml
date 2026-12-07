@@ -24,12 +24,14 @@ runs:
 
     # setup-python ships Ubuntu builds only, so inside a job container (the
     # Flatpak job runs in a Fedora image) the container's own python3 is used
-    # when it is recent enough.
+    # when it is recent enough. A self-hosted runner uses its own python3 too:
+    # setup-python's macOS builds install through a .pkg that needs sudo and a
+    # fixed /Users/runner path, which a self-hosted Mac account does not have.
     - name: Look for a container Python
       id: container
       shell: bash
       run: |
-        if { [ -f /.dockerenv ] || [ -f /run/.containerenv ]; } \
+        if { [ -f /.dockerenv ] || [ -f /run/.containerenv ] || [ "${RUNNER_ENVIRONMENT:-}" = self-hosted ]; } \
           && command -v python3 >/dev/null 2>&1 \
           && python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))'; then
           echo "python=$(command -v python3)" >> "$GITHUB_OUTPUT"
