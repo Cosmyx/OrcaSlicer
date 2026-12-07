@@ -4,10 +4,7 @@
     <g transform="matrix(1,0,0,1,-4500,0)">
         <g id="Page-3" serif:id="Page 3" transform="matrix(4.16667,0,0,4.16667,4500,0)">
             <rect x="0" y="0" width="480" height="480" style="fill:none;"/>
-            <clipPath id="_clip1">
-                <rect x="0" y="0" width="480" height="480"/>
-            </clipPath>
-            <g clip-path="url(#_clip1)">
+            <g>
                 <g id="Logo-simple" serif:id="Logo simple">
                 </g>
                 <g id="Logo-CosmoSlice-darkmode" serif:id="Logo CosmoSlice darkmode">
