@@ -106,16 +106,16 @@ class LogoRowsTest(unittest.TestCase):
                 if "src" in row:
                     self.assertTrue(manifest_module.src_path(REPO_ROOT, row["src"]).is_file())
 
-    def test_overlay_svgs_use_no_clip_or_mask(self) -> None:
-        # The app draws SVGs with nanosvg, which ignores <clipPath> and <mask> and paints their
-        # shapes as plain black fills: a clipped About banner came out as a black box hiding the
-        # wordmark. Every overlay SVG must render the same without them.
+    def test_overlay_svgs_use_only_what_nanosvg_draws(self) -> None:
+        # The app draws SVGs with nanosvg, which ignores <clipPath>, <mask> and CSS (<style>, class):
+        # clip shapes are painted as plain black fills (a clipped About banner came out as a black
+        # box hiding the wordmark) and class colours fall back to black.
         for dest in overlaid_paths():
             if not dest.endswith(".svg"):
                 continue
             with self.subTest(path=dest):
                 text = overlay_file(dest).read_text(encoding="utf-8")
-                self.assertIsNone(re.search(r"<clipPath\b|<mask\b|clip-path=\"url|mask=\"url", text))
+                self.assertIsNone(re.search(r"<clipPath\b|<mask\b|clip-path=\"url|mask=\"url|<style\b|\sclass=\"", text))
 
     def test_every_overlay_image_replaces_an_existing_orca_file(self) -> None:
         for path in overlaid_paths():
