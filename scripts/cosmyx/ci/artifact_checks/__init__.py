@@ -3,7 +3,7 @@
 The package reads the artifacts of a finished build (Windows, macOS and Linux),
 collects facts about every binary they ship and turns those facts into check
 records (records.py). Policy lives in Python; only the Windows signature facts
-come from a PowerShell collector (facts_windows.ps1, decision 0142).
+come from a PowerShell collector (facts_windows.ps1, decision 0252).
 
 Entry point: cli.py. Documentation: wiki/cosmyx-ci/artifact-checks.md.
 """

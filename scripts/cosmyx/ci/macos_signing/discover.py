@@ -1,6 +1,6 @@
 """Find what to sign: the apps of the universal build (or of another folder,
 such as the staged app of a development build) and, inside each one,
-every Mach-O file and nested bundle, in inside-out order (decision 0152).
+every Mach-O file and nested bundle, in inside-out order (decision 0252).
 
 Mach-O files are found by their magic bytes (artifact_checks/binfmt.py), not by
 name or by `file`; symbolic links are never followed or signed (the relocated

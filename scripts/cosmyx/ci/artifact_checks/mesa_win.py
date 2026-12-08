@@ -1,4 +1,4 @@
-"""Pinned Mesa software OpenGL for the Windows runs (decision 0161).
+"""Pinned Mesa software OpenGL for the Windows runs (decision 0252).
 
 Hosted Windows runners have no GPU, and the default opengl32.dll only offers
 OpenGL 1.1. The app's Windows launcher (OrcaSlicer_app_msvc.cpp) then loads
