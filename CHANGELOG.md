@@ -37,6 +37,9 @@ here; see the upstream release notes.
   Python 3.12 (that install needs sudo and a `/Users/runner` folder).
 ### profiles
 
+- The Cosmyx PLN and TECTONIC CPE JAUNE and ROUGE filaments carry the ids
+  OrcaSlicer derives from their current name and type again, so the bundle
+  passes the OrcaSlicer profile check. Cosmyx bundle 02.00.00.03.
 - **Removed:** the "0.20mm Cosmyx Support W" process presets (Cosmyx Nova
   and Metal and Ceramics). User presets based on them keep their settings but
   lose their parent; pick another Cosmyx process for them. Cosmyx bundle
