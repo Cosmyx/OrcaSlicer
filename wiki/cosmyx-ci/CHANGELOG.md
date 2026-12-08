@@ -34,7 +34,9 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   a file we copy (now including `scripts/sign_windows.ps1`), lists the other
   `.github` changes, keeps one issue up to date and never holds DEV back; the
   `ack` recipe records a reviewed change on `ci/cosmyx` and the issue closes on
-  the next green run. Pull request: not opened yet. Decisions: 0247.
+  the next green run; a file upstream deleted stops being tracked only when
+  `ack` names it, since a heavily edited rename looks the same. Pull request:
+  not opened yet. Decisions: 0247.
 
 ### build
 
