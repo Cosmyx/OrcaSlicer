@@ -1,0 +1,70 @@
+# Cosmyx prepare: the build-time edits of the checked-out tree, right after the checkout
+# (wiki/cosmyx-ci/signing.md; the edits themselves belong to the feature branches,
+# decision 0243). prepare.py grafts the Cosmyx translations, applies the
+# branding and hides the edited files from git diff, each only when the built branch carries
+# its script: a dev build skips a missing one with a notice, a release build fails on it.
+name: Prepare Cosmyx sources
+description: >-
+  Apply the Cosmyx build-time edits (translations graft, branding) to the checked-out tree
+  before a build and hide them from git diff. Exports COSMYX_PYTHON for the later Cosmyx
+  steps. Works on Linux, macOS and Windows runners.
+
+inputs:
+  mode:
+    description: "Build mode: dev (a missing feature script is skipped) or release (it fails)."
+    required: false
+    default: dev
+
+runs:
+  using: composite
+  steps:
+    # In a job container the workspace belongs to another uid than the one that
+    # runs git, so git refuses it ("dubious ownership", exit 128). actions/checkout
+    # trusts the workspace for its own calls only, so it is trusted here for the job.
+    - name: Trust the workspace for git in a container
+      shell: bash
+      run: |
+        if { [ -f /.dockerenv ] || [ -f /run/.containerenv ]; } && command -v git >/dev/null 2>&1; then
+          git config --global --get-all safe.directory 2>/dev/null | grep -qxF "$GITHUB_WORKSPACE" \
+            || git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        fi
+
+    # setup-python ships Ubuntu builds only, so inside a job container the container's
+    # own python3 is used when it is recent enough. A self-hosted runner uses its own
+    # python3 too: setup-python's macOS builds install through a .pkg that needs sudo.
+    - name: Look for a container Python
+      id: container
+      shell: bash
+      run: |
+        if { [ -f /.dockerenv ] || [ -f /run/.containerenv ] || [ "${RUNNER_ENVIRONMENT:-}" = self-hosted ]; } \
+          && command -v python3 >/dev/null 2>&1 \
+          && python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))'; then
+          echo "python=$(command -v python3)" >> "$GITHUB_OUTPUT"
+        fi
+
+    # update-environment false: the Cosmyx scripts get their own interpreter and the
+    # build steps after this action keep the runner's python on PATH.
+    - name: Set up Python for the Cosmyx scripts
+      id: python
+      if: ${{ steps.container.outputs.python == '' }}
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.12'
+        update-environment: false
+
+    # COSMYX_PYTHON is exported to the job, so later Cosmyx steps use the same interpreter.
+    - name: Export the Cosmyx interpreter
+      shell: bash
+      env:
+        PYTHON_PATH: ${{ steps.container.outputs.python || steps.python.outputs.python-path }}
+      run: echo "COSMYX_PYTHON=$PYTHON_PATH" >> "$GITHUB_ENV"
+
+    # Runs the script directly, not through the justfile: this action runs right after
+    # the checkout, before any step installs just (decision 0252).
+    - name: Apply the Cosmyx build-time edits
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        PYTHONDONTWRITEBYTECODE: '1'
+        MODE: ${{ inputs.mode }}
+      run: '"$COSMYX_PYTHON" .github/actions/prepare/prepare.py --mode "$MODE"'

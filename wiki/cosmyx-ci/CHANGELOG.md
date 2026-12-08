@@ -55,10 +55,24 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 ### signing
 
 <!-- cosmyx-ci-slot: T5a -->
+- Sign the Cosmyx build by its mode: macOS is signed and notarized in dev and
+  release, Windows only in release. The build-time edits (`prepare`), the
+  CosmoSlice package names (`package-names`) and both signings
+  (`sign-macos`, `sign-windows`) are composite actions of the Cosmyx CI; a dev
+  build of a branch without the feature scripts skips them with a notice, a
+  release fails. **Migration:** the Azure federated credential must name the
+  "Cosmyx build" workflow, see `wiki/cosmyx-ci/signing.md`. Pull request: not
+  opened yet. Decisions: 0252.
 
 ### checks
 
 <!-- cosmyx-ci-slot: T5b -->
+- Check the packages in the same build run, per built OS: signatures by build
+  mode, payload, architectures, names, translations, models and the seven
+  required packages (`artifact-checks`), then a run of the app and a slice
+  (`smoke`). **Removed:** the separate artifact checks workflow and its
+  commit status; MSIX, PDB, Flatpak and profile validator packages are no
+  longer expected. Pull request: not opened yet. Decisions: 0252.
 
 ### notify
 
