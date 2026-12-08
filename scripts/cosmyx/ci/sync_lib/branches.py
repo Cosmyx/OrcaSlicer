@@ -9,10 +9,18 @@ DEV is rebased in a scratch working tree, rerere off, with `--rebase-merges`:
   is kept for rollback only;
 - a pull request stacked on another one (the open pull request whose old head
   is its nearest ancestor) is rebased after it, `--onto <parent new tip>
-  <parent old tip>`, and is left untouched when its parent could not be rebased;
+  <parent old tip>`, and is left untouched when its parent could not be rebased.
+  A parent whose rebase is empty (its change is already upstream) counts as
+  absent: its children go onto the parent's new base;
 - a history that merges a DEV into the branch (GitHub's "Update branch") or
   holds two different rename commits is never attempted: it needs a manual
   rebase.
+
+Rebases are deterministic: the committer is the bot and the committer date is
+the author date, so the same commits rebased onto the same DEV always get the
+same shas, whatever the run or the branch that carries them. A child rebased on
+its own therefore shares its parent's rebased commits, and a rerun after an
+interrupted run rebuilds exactly what the first run pushed.
 
 Any stop of the rebase is a conflict: the branch is left untouched and
 reported. A clean result is pushed with a lease on the tip that was rebased, so
@@ -24,12 +32,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
 
-from common import CosmyxCIError
+from common import BOT_EMAIL, BOT_NAME, CosmyxCIError
 from sync_lib import regenerate, replay_list, trailers
 from sync_lib.github import PullRequest
 from sync_lib.gitops import Remote, WorkRepo
 
 BASE_REF = "refs/cosmyx/base"
+
+# Fixed committer, whatever the runner's environment: part of the determinism rule.
+REBASE_ENV = {"GIT_COMMITTER_NAME": BOT_NAME, "GIT_COMMITTER_EMAIL": BOT_EMAIL}
 
 
 @dataclass(frozen=True)
@@ -122,8 +133,10 @@ def dev_base(repo: WorkRepo, head: str) -> DevBase:
 def _rebase(repo: WorkRepo, head: str, onto: str, cut: str) -> Tuple[bool, Tuple[str, ...]]:
     """Rebase `head` (detached) as `--onto onto cut`; (True, ()) when clean, else (False, conflicted files)."""
     repo.git(["checkout", "-q", "-f", "--detach", head])
+    # --committer-date-is-author-date (git 2.29+, merges included) with a fixed
+    # committer makes the result depend on the commits and `onto` only.
     completed = repo.git(["-c", "rerere.enabled=false", "rebase", "-q", "--rebase-merges",
-                          "--onto", onto, cut], check=False)
+                          "--committer-date-is-author-date", "--onto", onto, cut], check=False, env=REBASE_ENV)
     if completed.returncode == 0:
         return True, ()
     files = tuple(sorted(set(repo.out(["diff", "--name-only", "--diff-filter=U"], check=False).split("\n")) - {""}))
@@ -262,7 +275,10 @@ def rebase_pulls(repo: WorkRepo, origin: Remote, pulls: Sequence[PullRequest], r
         new = repo.rev("HEAD")
         assert new is not None
         if new == onto:
+            # Its change is already upstream: the branch counts as absent and
+            # its children go onto `onto` (DEV or the nearest non-empty parent).
             outcome.left.append((pull, f"no commit of its own on top of {base}; not pushed"))
+            new_tips[number] = new
             continue
         if not dry_run:
             ok, message = repo.push(origin, [f"{new}:refs/heads/{pull.branch}"],
