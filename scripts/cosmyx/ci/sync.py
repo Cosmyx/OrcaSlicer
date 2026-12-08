@@ -257,12 +257,25 @@ def cmd_regenerate(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 
 
-def _conflict_comment(conflict: branches_lib.Conflict, base: str, previous: str) -> str:
-    files = "".join(f"\n- `{f}`" for f in conflict.files) or "\n- (no file listed)"
-    return (f"The Cosmyx upstream sync regenerated `{base}` but could not rebase this branch onto it "
-            f"({conflict.reason}). The branch was left untouched.\n\nFiles in conflict:{files}\n\n"
-            f"Fix it by hand: `git rebase --rebase-merges --onto {base} {previous}` on this branch, resolve, "
-            f"then force-push with a lease.\n\nRun: {run_url()}")
+def _conflict_comment(conflict: branches_lib.Conflict, base: str) -> str:
+    head = (f"The Cosmyx upstream sync regenerated `{base}` but did not rebase this branch onto it "
+            f"({conflict.reason}). The branch was left untouched.")
+    if conflict.manual:
+        fix = ("Rebase it by hand"
+               + (f":\n\n```sh\ngit fetch origin\n{conflict.command}\n```\n\n" if conflict.command else ". ")
+               + "Keep only this pull request's own commits, resolve, then force-push with a lease. "
+               f"Never use GitHub's \"Update branch\" on this pull request: it merges `{base}` into the branch, "
+               "and the sync cannot rebase such a history.")
+        return f"{head}\n\n{fix}\n\nRun: {run_url()}"
+    files = ""
+    if conflict.files or conflict.command:
+        files = "\n\nFiles in conflict:" + ("".join(f"\n- `{f}`" for f in conflict.files) or "\n- (no file listed)")
+    if conflict.command:
+        fix = (f"Fix it by hand:\n\n```sh\ngit fetch origin\n{conflict.command}\n```\n\nresolve, then "
+               "force-push with a lease.")
+    else:
+        fix = "It is rebased by the next run once the cause above is gone."
+    return f"{head}{files}\n\n{fix}\n\nRun: {run_url()}"
 
 
 def cmd_branches(args: argparse.Namespace) -> int:
@@ -272,7 +285,8 @@ def cmd_branches(args: argparse.Namespace) -> int:
     github = make_github(args.repo)
     origin = origin_remote(args.origin)
     with WorkRepo.create(args.work_dir, bare=False) as repo:
-        pulls = github.open_pulls(args.base)
+        # Every open PR: stacked ones target another PR's branch.
+        pulls = github.open_pulls(None)
         outcome = branches_lib.rebase_pulls(repo, origin, pulls, args.repo, args.base, args.previous,
                                             args.dry_run)
     rebased = [p.number for p in outcome.rebased]
@@ -305,7 +319,7 @@ def cmd_branches(args: argparse.Namespace) -> int:
     try:
         for conflict in outcome.conflicts:
             github.upsert_marked_comment(conflict.pull.number, CONFLICT_MARKER,
-                                         _conflict_comment(conflict, args.base, args.previous))
+                                         _conflict_comment(conflict, args.base))
         if outcome.conflicts:
             body = (f"These pull requests to `{args.base}` could not be rebased onto the regenerated "
                     f"`{args.base}` and were left untouched (run {run_url()}):\n\n"

@@ -35,6 +35,8 @@ class PullRequest:
     branch: str
     sha: str
     head_repo: Optional[str]
+    # Branch the pull request targets; None when unknown (taken as the rebase base).
+    base: Optional[str] = None
 
 
 def run_url(environ: Optional[Dict[str, str]] = None) -> str:
@@ -75,12 +77,14 @@ class GitHub:
 
     # -- pull requests ------------------------------------------------------
 
-    def open_pulls(self, base: str) -> List[PullRequest]:
+    def open_pulls(self, base: Optional[str] = None) -> List[PullRequest]:
+        """Open pull requests targeting `base`, or every open pull request when `base` is None."""
         jq = ('.[] | {number, url: .html_url, branch: .head.ref, sha: .head.sha, '
-              'head_repo: .head.repo.full_name} | @json')
-        rows = self._lines(["--paginate", "-X", "GET", f"repos/{self.repo}/pulls",
-                            "-f", "state=open", "-f", f"base={base}", "-f", "per_page=100", "--jq", jq])
-        return [PullRequest(int(r["number"]), r["url"], r["branch"], r["sha"], r.get("head_repo"))
+              'head_repo: .head.repo.full_name, base: .base.ref} | @json')
+        query = ["-f", "state=open"] + (["-f", f"base={base}"] if base else [])
+        rows = self._lines(["--paginate", "-X", "GET", f"repos/{self.repo}/pulls", *query,
+                            "-f", "per_page=100", "--jq", jq])
+        return [PullRequest(int(r["number"]), r["url"], r["branch"], r["sha"], r.get("head_repo"), r.get("base"))
                 for r in rows]
 
     def upsert_marked_comment(self, number: int, marker: str, body: str) -> None:

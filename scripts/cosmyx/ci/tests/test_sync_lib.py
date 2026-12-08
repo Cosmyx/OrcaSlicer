@@ -168,6 +168,14 @@ class GitHubTest(unittest.TestCase):
         self.assertIn("--paginate", fake.calls[0])
         self.assertIn("base=DEV", fake.calls[0])
 
+    def test_open_pulls_without_base_lists_every_open_pull(self) -> None:
+        fake = FakeGh(pulls_pages=[[{"number": 1, "url": "u", "branch": "b", "sha": SHA_A, "head_repo": "O/R",
+                                     "base": "feat/parent"}]])
+        pulls = github.GitHub("O/R", fake).open_pulls(None)
+        self.assertFalse([a for a in fake.calls[0] if a.startswith("base=")])
+        self.assertIn("base: .base.ref", fake.calls[0][-1])
+        self.assertEqual(pulls[0].base, "feat/parent")
+
     def test_fork_pull_with_deleted_repo(self) -> None:
         fake = FakeGh(pulls_pages=[[{"number": 1, "url": "u", "branch": "b", "sha": SHA_A, "head_repo": None}]])
         self.assertIsNone(github.GitHub("O/R", fake).open_pulls("DEV")[0].head_repo)

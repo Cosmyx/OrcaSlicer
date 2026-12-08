@@ -20,7 +20,7 @@ from sync_lib.github import CONFLICT_MARKER, TITLE_CONFLICTS, PullRequest  # noq
 REPO = "Owner/Repo"
 
 
-class BranchesTest(SyncCase):
+class BranchesCase(SyncCase):
     def setUp(self) -> None:
         super().setUp()
         self.up1 = self.make_upstream()
@@ -37,11 +37,13 @@ class BranchesTest(SyncCase):
                               "--replay", str(self.replay_file()), *extra])
         self.assertEqual(code, 0)
 
-    def pr(self, number: int, branch: str, files, base=None, head_repo: str = REPO, author=None) -> str:
+    def pr(self, number: int, branch: str, files, base=None, head_repo: str = REPO, author=None,
+           target=None) -> str:
         self.checkout(base or self.old_dev, new_branch=branch)
         sha = self.commit(files, f"feat: pull request {number}", author=author)
         self.push(self.origin, sha, branch)
-        self.pulls.append(PullRequest(number, f"https://example.invalid/pull/{number}", branch, sha, head_repo))
+        self.pulls.append(PullRequest(number, f"https://example.invalid/pull/{number}", branch, sha, head_repo,
+                                      target))
         return sha
 
     def branches(self, *extra: str) -> int:
@@ -56,6 +58,8 @@ class BranchesTest(SyncCase):
         self.regenerate()
         return self.tip(self.origin, "DEV")
 
+
+class BranchesTest(BranchesCase):
     def test_clean_pr_is_rebased_and_pushed_keeping_author(self) -> None:
         old = self.pr(10, "feat/one", {"src/feature.txt": "f\n"},
                       author={"GIT_AUTHOR_NAME": "Zo\u00eb \u00d8stergaard", "GIT_AUTHOR_EMAIL": "zoe@example.invalid"})
@@ -195,6 +199,79 @@ class BranchesTest(SyncCase):
         self.move_upstream()
         self.assertEqual(self.branches(), 0, self.stdout)
         self.assertEqual(json.loads(self.outputs()["rebased"]), [14])
+
+
+class BranchesBaseTest(BranchesCase):
+    """Old base read from each branch, stacks and manual rebases (decision 0246)."""
+
+    def comment_for(self, number: int) -> str:
+        for call in self.fake.upsert_marked_comment.call_args_list:
+            if call[0][0] == number:
+                return call[0][2]
+        self.fail(f"no comment for #{number}")
+
+    def test_branch_skipped_by_a_failed_run_is_rebased_by_the_next(self) -> None:
+        """The PR is on DEV 1, DEV-previous is DEV 2: its own history gives its old base."""
+        self.pr(20, "feat/late", {"src/late.txt": "l\n"})
+        self.move_upstream({"src/c.txt": "c\n"})
+        dev3 = self.move_upstream({"src/d.txt": "d\n"})
+        self.assertNotEqual(self.tip(self.origin, "DEV-previous"), self.old_dev)
+        self.assertEqual(self.branches(), 0, self.stdout)
+        new = self.tip(self.origin, "feat/late")
+        self.assertEqual(self.run_git(["rev-parse", f"{new}^"], cwd=self.origin), dev3)
+        self.assertEqual(json.loads(self.outputs()["rebased"]), [20])
+
+    def test_update_branch_merge_needs_a_manual_rebase(self) -> None:
+        self.pr(21, "feat/updated", {"src/u.txt": "u\n"})
+        self.move_upstream({"src/c.txt": "c\n"})
+        self.checkout("feat/updated")
+        self.run_git(["merge", "-q", "--no-ff", "-m", "Merge branch 'DEV' into feat/updated",
+                      "refs/remotes/origin/DEV"], cwd=self.work)
+        merged = self.run_git(["rev-parse", "HEAD"], cwd=self.work)
+        self.push(self.origin, merged, "feat/updated")
+        self.move_upstream({"src/d.txt": "d\n"})
+        self.assertEqual(self.branches(), 0, self.stdout)
+        self.assertEqual(self.tip(self.origin, "feat/updated"), merged)
+        self.assertEqual(json.loads(self.outputs()["conflicts"]), [21])
+        body = self.comment_for(21)
+        self.assertIn(f"git rebase --rebase-merges --onto origin/DEV {self.old_dev} feat/updated", body)
+        self.assertIn("Update branch", body)
+        self.assertIn("manual rebase", self.summary())
+
+    def test_stack_by_base_branch_is_rebased_parent_first(self) -> None:
+        parent = self.pr(23, "feat/p", {"src/p.txt": "p\n"})
+        child = self.pr(22, "feat/c", {"src/c2.txt": "c\n"}, base=parent, target="feat/p")
+        self.move_upstream()
+        self.assertEqual(self.branches(), 0, self.stdout)
+        new_parent, new_child = self.tip(self.origin, "feat/p"), self.tip(self.origin, "feat/c")
+        self.assertNotEqual(new_child, child)
+        self.assertEqual(self.run_git(["rev-parse", f"{new_child}^"], cwd=self.origin), new_parent)
+        self.assertEqual(json.loads(self.outputs()["rebased"]), [22, 23])
+
+    def test_child_of_a_conflicting_parent_is_blocked(self) -> None:
+        parent = self.pr(24, "feat/bad-parent", {"src/a.txt": "mine\n"})
+        child = self.pr(25, "feat/child", {"src/c2.txt": "c\n"}, base=parent, target="feat/bad-parent")
+        self.move_upstream({"src/a.txt": "theirs\n"})
+        self.assertEqual(self.branches(), 0, self.stdout)
+        self.assertEqual(self.tip(self.origin, "feat/bad-parent"), parent)
+        self.assertEqual(self.tip(self.origin, "feat/child"), child)
+        self.assertEqual(json.loads(self.outputs()["conflicts"]), [24, 25])
+        self.assertIn("blocked by #24", self.comment_for(25))
+        self.assertIn("blocked by #24", self.summary())
+
+    def test_pull_request_to_another_base_is_ignored(self) -> None:
+        sha = self.pr(26, "feat/release", {"src/r.txt": "r\n"}, target="main")
+        self.move_upstream()
+        self.assertEqual(self.branches(), 0, self.stdout)
+        self.assertEqual(self.tip(self.origin, "feat/release"), sha)
+        self.assertNotIn("#26", self.summary())
+
+    def test_conflict_comment_gives_the_exact_command(self) -> None:
+        self.pr(27, "feat/clash", {"src/a.txt": "mine\n"})
+        self.move_upstream({"src/a.txt": "theirs\n"})
+        self.assertEqual(self.branches(), 0)
+        self.assertIn(f"git rebase --rebase-merges --onto origin/DEV {self.old_dev} feat/clash",
+                      self.comment_for(27))
 
 
 if __name__ == "__main__":
