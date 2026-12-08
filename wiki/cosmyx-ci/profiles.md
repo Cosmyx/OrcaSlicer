@@ -54,7 +54,7 @@ so OrcaSlicer never loads it: add it to the index; chain: X -> Cosmyx PLA base
 
 Locally, without a GitHub token: `profiles-check --latest-version none`.
 
-## Version stamp (`plan` and `app` jobs)
+## Version stamp (`plan` and `app-<os>` jobs)
 
 The file keeps `AA.BB`, set by hand for big changes. Every build writes `CC.DD`
 from the run number of `build.yml`: `CC = n // 100`, `DD = n % 100`, so every
@@ -65,7 +65,7 @@ per `AA.BB`. A re-run of the same run keeps the same number.
   `python3 scripts/cosmyx/ci/profiles.py compute --run-number N` prints it
   alone on stdout. It fails when `N` is outside 1..9999 or when the result is
   not greater than the latest recorded version.
-- Every OS job of `app` writes that same value before its preset cache is
+- Every `app-<os>` job writes that same value before its preset cache is
   generated: `just -f scripts/cosmyx/ci/justfile profiles-stamp --version V`.
   It rewrites only the `version` value (tabs, key order, line endings and a BOM
   are kept) and refuses a version whose `AA.BB` differs from the file's. The
