@@ -1,4 +1,4 @@
-"""Rebuild each app's DMG from the signed, stapled app (decision 0154).
+"""Rebuild each app's DMG from the signed, stapled app (decision 0252).
 
 "Create DMG without notary" already wrote the DMGs from the unsigned apps; they
 are rebuilt under the same names, `<app>_Mac_<arch>_<version>.dmg` in the

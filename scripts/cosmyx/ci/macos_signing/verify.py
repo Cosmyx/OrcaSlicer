@@ -1,4 +1,4 @@
-"""Verify the signed and notarised result; any problem fails the step (decision 0155).
+"""Verify the signed and notarised result; any problem fails the step (decision 0252).
 
 Per app: `codesign --verify --deep --strict`, then for every Mach-O file a
 Developer ID Application authority, our team, the hardened runtime, a secure
