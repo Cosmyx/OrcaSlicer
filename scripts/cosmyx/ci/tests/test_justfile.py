@@ -1,5 +1,5 @@
 """Tests for scripts/cosmyx/ci/justfile: every recipe of contract 1.4 (with the accepted
-build-plan and profiles-compute additions), documented."""
+build-plan, profiles-compute and artifact-checks-local additions), documented."""
 
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ EXPECTED = {
     "release-plan": "release.py plan",
     "release-publish": "release.py publish",
     "artifact-checks": "artifact_checks/cli.py check",
+    "artifact-checks-local": "artifact_checks/cli.py local",
     "smoke": "artifact_checks/cli.py smoke",
     "sign-macos": "macos_signing/cli.py",
 }
