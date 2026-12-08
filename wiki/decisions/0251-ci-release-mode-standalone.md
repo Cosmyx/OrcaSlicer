@@ -15,6 +15,15 @@ publish workflow is no longer active on the fork.
 
 ## Decision
 
+- Only the logins listed in the repository variable `RELEASE_PUBLISHER`
+  (comma-separated) may make a release. Its check is the first release step
+  of the `plan` job, before any push, signing or draft, and runs in dry runs
+  too, so the setting can be checked without releasing. An unset or empty
+  variable refuses everyone; dev builds are not restricted. Pushing a tag,
+  spending the signing quota and creating a draft are release actions, and
+  write access alone must not grant them.
+- A release starts from the dispatched branch: never a tag, never a
+  `release/*` branch.
 - `release.py plan` (the `plan` job, release mode) checks everything before
   it creates anything, so nothing is left behind for a release that cannot
   build:
@@ -57,5 +66,7 @@ publish workflow is no longer active on the fork.
 - One dispatch makes the branch, the tag, the signed build and the draft.
 - A release is only possible from a branch that carries the feature scripts
   (the integration branch).
+- The repository variable `RELEASE_PUBLISHER` must list the publishers
+  before the first release.
 - Removing it means deleting `release.py`, `release_lib/` and the release
   steps of `build.yml`.
