@@ -519,5 +519,52 @@ class CliTests(unittest.TestCase):
         self.assertIn(f"ref={self.base_sha}\n", target.read_text(encoding="utf-8"))
 
 
+
+class PublisherTests(unittest.TestCase):
+    """Only the logins in RELEASE_PUBLISHER may start a release (decision 0251)."""
+
+    def run_cli(self, *args: str) -> tuple[int, str]:
+        out = io.StringIO()
+        env = {key: value for key, value in os.environ.items() if key != "GITHUB_STEP_SUMMARY"}
+        with mock.patch.dict(os.environ, env, clear=True), redirect_stdout(out):
+            code = release.main(["publisher", *args])
+        return code, out.getvalue()
+
+    def test_listed_actor_passes(self) -> None:
+        for listed in ("alice", "bob,alice", " bob , alice ", "bob alice", "alice,,"):
+            with self.subTest(listed):
+                self.assertEqual(plan.check_publisher("alice", listed), "alice")
+
+    def test_unlisted_actor_is_refused(self) -> None:
+        for actor in ("mallory", "Alice", "ali", "alice2", "", "bob,alice"):
+            with self.subTest(actor):
+                with self.assertRaisesRegex(plan.ReleaseError, "may make a release"):
+                    plan.check_publisher(actor, "bob,alice")
+
+    def test_unset_or_empty_variable_refuses_everyone(self) -> None:
+        for listed in ("", " ", ",", " , ,"):
+            with self.subTest(listed):
+                with self.assertRaisesRegex(plan.ReleaseError, "RELEASE_PUBLISHER is not set"):
+                    plan.check_publisher("alice", listed)
+
+    def test_publishers_split_on_commas_and_spaces(self) -> None:
+        self.assertEqual(plan.publishers(" a, b\tc,,d "), ["a", "b", "c", "d"])
+        self.assertEqual(plan.publishers(""), [])
+
+    def test_cli_exit_codes(self) -> None:
+        code, out = self.run_cli("--actor=alice", "--publishers=bob,alice")
+        self.assertEqual(code, 0, out)
+        self.assertIn("@alice may make a release", out)
+        code, out = self.run_cli("--actor=mallory", "--publishers=bob,alice")
+        self.assertEqual(code, 1)
+        self.assertIn("only bob, alice may make a release (you are @mallory)", out)
+        code, out = self.run_cli("--actor=alice", "--publishers=")
+        self.assertEqual(code, 1)
+        self.assertIn("RELEASE_PUBLISHER is not set", out)
+
+    def test_cli_reads_values_starting_with_a_dash(self) -> None:
+        code, out = self.run_cli("--actor=alice", "--publishers=-x,alice")
+        self.assertEqual(code, 0, out)
+
 if __name__ == "__main__":
     unittest.main()
