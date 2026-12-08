@@ -2,8 +2,7 @@
 
 Collection (Windows runner only) unpacks every Windows artifact: the portable
 folder, the NSIS installer (7-Zip >= 23.01) and the uninstaller a silent
-install writes (x64 only), the profile validator and the MSIX package. Every
-PE found by its magic bytes goes to facts_windows.ps1, which reports facts and
+install writes (x64 only). Every PE found by its magic bytes goes to facts_windows.ps1, which reports facts and
 decides nothing (decision 0252). evaluate() turns the facts into records
 (decision 0252).
 """
@@ -14,7 +13,6 @@ import json
 import re
 import shutil
 import subprocess
-import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
@@ -40,7 +38,7 @@ class Item:
     artifact: str
     path: str  # shown in records, POSIX, relative to the artifact
     match_path: str  # path inside the app (NSIS prefixes stripped)
-    role: str  # portable, payload, installed, installer, validator, msix
+    role: str  # portable, payload, installed, installer
     arch: str = ""
     msvc: bool = False
     file: Path | None = None
@@ -190,10 +188,6 @@ def evaluate(items: list[Item], facts: dict[str, dict], mode: str, identity: Ide
     records = identity_records(identity, mode, list(facts.values()))
     unsigned = 0
     for item in items:
-        if item.role == "msix-package":
-            records.append(Record("windows", item.artifact, item.path, "signature", "pass",
-                                  "MSIX package unsigned by design (Store signs it)", {"info": True}))
-            continue
         fact = facts.get(str(item.file))
         if fact is None:
             records.append(Record("windows", item.artifact, item.path, "signature", "fail",
@@ -281,22 +275,6 @@ def collect(artifacts_dir: Path, artifacts: list[Artifact], work: Path, expectat
         if artifact.kind == "portable":
             out.items += _pe_items(root, artifact, "portable", "", prefixes)
             out.trees.append((artifact.name, root))
-        elif artifact.kind == "validator":
-            out.items += _pe_items(root, artifact, "validator", "", prefixes)
-        elif artifact.kind == "msix":
-            for package in sorted(root.glob("*.msix")):
-                target = work / artifact.name / package.stem
-                try:
-                    with zipfile.ZipFile(package) as archive:
-                        archive.extractall(target)
-                except (zipfile.BadZipFile, OSError, EOFError) as error:
-                    # A truncated or broken package is a finding for this
-                    # artifact, not a reason to drop every other record.
-                    out.records.append(Record("windows", artifact.name, package.name, "payload", "fail",
-                                              f"the MSIX package is not a readable zip ({error})"))
-                    continue
-                out.items.append(Item(artifact.name, package.name, package.name, "msix-package", artifact.arch, artifact.msvc))
-                out.items += _pe_items(target, artifact, "msix", f"{package.name}/", prefixes)
         elif artifact.kind == "installer":
             installers = sorted(root.glob("*.exe"))
             if not installers:

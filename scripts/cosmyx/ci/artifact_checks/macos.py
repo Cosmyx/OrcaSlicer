@@ -11,8 +11,8 @@ Enforced in every mode:
 bundle_sig, `codesign --verify --deep --strict` of each .app and its signature
 class, is reported only, unless the build was Developer ID signed (enforce
 mode, decision 0252: every build of this repository but a fork pull
-request, with the seven Apple secrets set; the universal, per-arch and
-profile validator DMGs alike). In
+request, with the seven Apple secrets set; the universal and per-arch DMGs
+alike). In
 enforce mode it must be Developer ID of the COSMYX_MAC_TEAM_ID team, and these
 are checked too:
 - macho_identity: every Mach-O file has a Developer ID authority, the team,
