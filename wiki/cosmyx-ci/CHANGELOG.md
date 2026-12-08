@@ -74,8 +74,10 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 <!-- cosmyx-ci-slot: T4b -->
 - Make releases from the Cosmyx build itself: version check against the
   published releases, notes, release branch and tag, then a draft release with
-  the 7 deliverables and the profile version. **Removed:** the `intro` text of
-  the notes. A re-dispatch reuses the tag of a failed run on the same base.
+  the 7 deliverables and the profile version. Only the logins in the
+  `RELEASE_PUBLISHER` repository variable may release, dry runs included.
+  **Removed:** the `intro` text of the notes. A re-dispatch reuses the tag of
+  a failed run on the same base.
   Pull request: not opened yet. Decisions: 0251.
 
 ### signing
