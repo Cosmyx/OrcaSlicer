@@ -226,7 +226,8 @@ here; see the upstream release notes.
   instead of OrcaSlicer's: macOS no longer asks to read OrcaSlicer's entry,
   and an OrcaSlicer installed on the same machine keeps its own session.
   **Migration:** a user signed in to the cloud signs in once more after the
-  update. Pull request: pending. Decisions: 0241.
+  update. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/137. Decisions: 0241.
 
 <!-- cosmyx-slot: T11f -->
 
