@@ -20,11 +20,12 @@ build is newer than every earlier one, up to 9999 builds per `AA.BB`.
 - `compute`: prints the version to stamp (its only stdout line).
 - `stamp`: rewrites the `version` value of Cosmyx.json, every other byte kept.
 
-The latest recorded version is the marker `<!-- cosmyx-profile-version: V -->`
-on the last non-blank line of the body of the latest published GitHub release,
-where `release.py publish` writes it (a marker quoted in the notes above it is
-never read); a release without it falls back to Cosmyx.json at that release's
-tag; no release means no lower bound. Without Cosmyx.json every command skips
+The latest recorded version is the last line of the body of the latest
+published GitHub release that is exactly the marker
+`<!-- cosmyx-profile-version: V -->` `release.py publish` writes (a marker
+quoted inside a line is never read, text below it is ignored). A release
+without it is an error: Cosmyx.json at its tag is unstamped. No release means
+no lower bound. Without Cosmyx.json every command skips
 with a notice and exits 0.
 """
 
@@ -62,14 +63,27 @@ SECTIONS = (("machine_list", "machine"), ("process_list", "process"), ("filament
 # ASCII digits only, two per part: Orca's strtol accepts other forms but
 # compares them wrongly (02.01.00.123 reads as patch 123, newer than 02.01.01.00).
 VERSION_RE = re.compile(r"([0-9]{2})\.([0-9]{2})\.([0-9]{2})\.([0-9]{2})", re.ASCII)
-MARKER_RE = re.compile(r"<!--\s*cosmyx-profile-version:\s*(\S+?)\s*-->")
+# The exact line `release.py publish` writes (release_lib/publish.py MARKER), alone on its line
+# with nothing before it. A CHANGELOG entry cannot produce it: the notes keep only bullets
+# and drop HTML comment lines, so a marker quoted in an entry is never on a line of its own.
+MARKER = "<!-- cosmyx-profile-version: {} -->"
+MARKER_RE = re.compile(re.escape(MARKER).replace(r"\{\}", r"(\S+)"))
 
 
 def body_marker(body: str) -> str | None:
-    """The version of the marker `publish` appends: the body's last non-blank line, alone."""
-    lines = [line.strip() for line in body.splitlines() if line.strip()]
-    match = MARKER_RE.fullmatch(lines[-1]) if lines else None
-    return match.group(1) if match else None
+    """The version of the last line of the body that is exactly the marker `publish` writes.
+
+    Text a person adds below it when publishing the draft (a footer, GitHub's
+    "Full Changelog" line) does not hide it.
+    """
+    found = None
+    for line in body.splitlines():
+        match = MARKER_RE.fullmatch(line.rstrip())
+        if match:
+            found = match.group(1)
+    return found
+
+
 MAX_RUN_NUMBER = 9999
 SUMMARY_LINE = "Cosmyx profile version: {}"
 
@@ -161,15 +175,12 @@ def latest_recorded_version(repo: str | None = None, run: GhRunner | None = None
     marker = body_marker(release.get("body") or "")
     if marker is not None:
         return parse_version(marker, f"the profile version recorded in release {tag}"), f"release {tag}"
-    shown = run(["api", f"repos/{repo}/contents/{INDEX.as_posix()}?ref={tag}",
-                 "-H", "Accept: application/vnd.github.raw+json"])
-    if shown.returncode != 0:
-        if _not_found(shown):
-            return None, f"release {tag} (no marker, no {INDEX.as_posix()} at its tag)"
-        raise ProfileError(f"cannot read {INDEX.as_posix()} at tag {tag}: {(shown.stderr or '').strip()}")
-    data = _loads(shown.stdout or "", f"{INDEX.as_posix()} at tag {tag}")
-    return (parse_version(data.get("version"), f"{INDEX.as_posix()} version at tag {tag}"),
-            f"release {tag} ({INDEX.as_posix()} at its tag)")
+    # Never fall back to Cosmyx.json at the tag: the stamp is not committed, so the file
+    # holds AA.BB.00.00 and the lower bound would silently drop.
+    raise ProfileError(
+        f"release {tag} has no line `{MARKER.format('AA.BB.CC.DD')}` in its body, so the profile version it"
+        " shipped is unknown: add that line, with the profile version that release shipped, to the release body on"
+        " GitHub, or pass --latest-version AA.BB.CC.DD to check without GitHub")
 
 
 def resolve_latest(option: str | None, repo: str | None = None, run: GhRunner | None = None
@@ -202,6 +213,7 @@ class Tree:
     # kind -> every listed preset, in listing order (Orca's install order).
     entries: dict[str, list[Preset]] = field(default_factory=dict)
     unlisted: dict[str, Preset] = field(default_factory=dict)  # name -> preset in a file not in the index
+    nameless: dict[str, Preset] = field(default_factory=dict)  # name -> preset of an index entry without name
     library: set[str] = field(default_factory=set)  # OrcaFilamentLibrary filament names
     errors: list[str] = field(default_factory=list)
 
@@ -265,6 +277,18 @@ def load_tree(root: Path) -> Tree:
                 tree.errors.append(f"{INDEX.as_posix()}: {section} entry {entry!r} has no sub_path")
                 continue
             path = vendor_dir / entry["sub_path"]
+            if not isinstance(entry.get("name"), str) or not entry["name"]:
+                # PresetBundle::parse_vendor_json (get_name_and_subpath) keeps an entry only
+                # with a non-empty string name and sub_path, and drops the others silently:
+                # the preset is never loaded, so a child inheriting it has no parent.
+                tree.errors.append(
+                    f"{INDEX.as_posix()}: {section} entry for {entry['sub_path']} has no name, so OrcaSlicer"
+                    " ignores it: add its name")
+                if path.is_file():
+                    preset = _preset_from_file(path, root, "", kind, [])
+                    if preset is not None and preset.name:
+                        tree.nameless.setdefault(preset.name, preset)
+                continue
             listed_files.add(path.resolve().as_posix())
             if not path.is_file():
                 tree.errors.append(
@@ -375,6 +399,9 @@ def _why_missing(tree: Tree, kind: str, parent: str) -> str:
         if other_kind != kind and parent in presets:
             return (f"which is a {other_kind} preset ({presets[parent].file}); a {kind} preset inherits only a"
                     f" {kind} preset")
+    if parent in tree.nameless:
+        return (f"whose entry in {INDEX.as_posix()} ({tree.nameless[parent].file}) has no name, so OrcaSlicer"
+                " never loads it: add its name to the index")
     if parent in tree.unlisted:
         return (f"which is in {tree.unlisted[parent].file} but not listed in {INDEX.as_posix()}, so OrcaSlicer"
                 " never loads it: add it to the index")

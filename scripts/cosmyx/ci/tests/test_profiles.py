@@ -167,22 +167,22 @@ class LatestRecordedVersionTests(unittest.TestCase):
         self.assertEqual(source, "release v2.5.2.9")
         self.assertEqual(fake.calls, [["api", "repos/Cosmyx/OrcaSlicer/releases/latest"]])
 
-    def test_without_marker_the_file_at_the_tag_is_read(self) -> None:
-        fake = FakeGh(release={"tag_name": "v2.5.2.8", "body": "no marker"},
-                      contents='\ufeff{\n\t"version": "02.00.00.03"\n}\n')
-        version, source = profiles.latest_recorded_version("Cosmyx/OrcaSlicer", fake)
-        self.assertEqual(str(version), "02.00.00.03")
-        self.assertIn("at its tag", source)
-        self.assertIn("contents/resources/profiles/Cosmyx.json?ref=v2.5.2.8", fake.calls[1][1])
+    def test_a_release_without_marker_is_an_error_never_the_file_at_the_tag(self) -> None:
+        # Cosmyx.json at the tag holds the unstamped AA.BB.00.00: falling back to it would
+        # silently drop the lower bound.
+        for body in ("no marker", None, "", "- Quoted: `<!-- cosmyx-profile-version: 02.00.00.09 -->`",
+                     "  <!-- cosmyx-profile-version: 02.00.00.09 -->", "<!-- cosmyx-profile-version:02.00.00.09 -->"):
+            with self.subTest(body=body):
+                fake = FakeGh(release={"tag_name": "v2.5.2.8", "body": body}, contents='{"version": "02.00.00.03"}')
+                with self.assertRaisesRegex(profiles.ProfileError, "release v2.5.2.8 has no line"):
+                    profiles.latest_recorded_version("o/r", fake)
+                self.assertEqual(len(fake.calls), 1)
 
-    def test_body_null_falls_back_too(self) -> None:
-        fake = FakeGh(release={"tag_name": "v1", "body": None}, contents='{"version": "02.00.00.03"}')
-        self.assertEqual(str(profiles.latest_recorded_version("o/r", fake)[0]), "02.00.00.03")
-
-    def test_a_release_without_marker_nor_file_gives_no_bound(self) -> None:
-        version, source = profiles.latest_recorded_version("o/r", FakeGh(release={"tag_name": "v1", "body": ""}))
-        self.assertIsNone(version)
-        self.assertIn("no marker", source)
+    def test_the_last_marker_line_wins_and_text_below_it_is_ignored(self) -> None:
+        body = ("<!-- cosmyx-profile-version: 99.99.99.99 -->\n- A note.\n\n"
+                "<!-- cosmyx-profile-version: 02.01.00.42 -->\r\n\nA footer.\n")
+        version, _ = profiles.latest_recorded_version("o/r", FakeGh(release={"tag_name": "v1", "body": body}))
+        self.assertEqual(str(version), "02.01.00.42")
 
     def test_no_release_at_all_gives_no_bound(self) -> None:
         self.assertEqual(profiles.latest_recorded_version("o/r", FakeGh()), (None, "no published release"))
