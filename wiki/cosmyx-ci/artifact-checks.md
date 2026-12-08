@@ -107,10 +107,14 @@ supersedes 0161.
 
 ## Checking a run by hand
 
-`scripts/cosmyx/ci/artifact_checks/cli.py local --run-id <id> --build-mode dev|release`
-downloads a finished run's artifacts for the host OS (read-only `gh` calls),
-takes the built commit's data files from the local git history and runs that
-OS's checks there (`build/cosmyx/artifacts/<id>/out/report.md`).
+```text
+just -f scripts/cosmyx/ci/justfile artifact-checks-local --run-id <id> --build-mode <dev|release>
+```
+
+runs `artifact_checks/cli.py local`: it downloads a finished run's artifacts
+for the host OS (read-only `gh` calls), takes the built commit's data files
+from the local git history and runs that OS's checks there
+(`build/cosmyx/artifacts/<id>/out/report.md`).
 `--build-mode` is the run's `mode` input and is required: the run object the
 API returns does not carry it, and the checks never guess it from the branch
 or the workflow name, so `local` and `resolve` without it stop with exit code
