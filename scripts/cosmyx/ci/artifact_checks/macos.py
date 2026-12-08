@@ -1,5 +1,5 @@
 """macOS artifacts: mount each DMG read-only and check its Mach-O files
-(decisions 0146, 0156).
+(decision 0252).
 
 Enforced in every mode:
 - arch: `lipo -archs` gives exactly the family's architectures (universal: arm64
@@ -10,7 +10,7 @@ Enforced in every mode:
 
 bundle_sig, `codesign --verify --deep --strict` of each .app and its signature
 class, is reported only, unless the build was Developer ID signed (enforce
-mode, decisions 0156 and 0233: every build of this repository but a fork pull
+mode, decision 0252: every build of this repository but a fork pull
 request, with the seven Apple secrets set; the universal, per-arch and
 profile validator DMGs alike). In
 enforce mode it must be Developer ID of the COSMYX_MAC_TEAM_ID team, and these
@@ -23,7 +23,7 @@ are checked too:
 In not-configured mode with strict, the missing signing is a failure.
 
 Then, while the image is mounted and the build may be run, the smoke run and
-the slice of smoke_native.py (decision 0160).
+the slice of smoke_native.py (decision 0252).
 """
 
 from __future__ import annotations
@@ -127,7 +127,7 @@ def bundle_records(artifact: Artifact, mount: Path, run: Runner, mode: str = sig
         else:
             why = "" if verify.returncode == 0 else f"; deep verify: {_last_line(verify)}"
             records.append(Record("macos", artifact.name, rel, "bundle_sig", "warn",
-                                  f"not Developer-ID signed (expected, 0146): {klass}{why}", details))
+                                  f"not Developer-ID signed (expected, decision 0252): {klass}{why}", details))
     return records
 
 
@@ -209,15 +209,15 @@ def check(artifacts_dir: Path, artifacts: list[Artifact], work: Path, allow: All
     records = []
     enforce = mode == signing_policy.ENFORCE
     if mode == signing_policy.REPORT and reason:
-        # Decision 0233: a build that cannot sign says why, as an explicit skip.
+        # Decision 0252: a build that cannot sign says why, as an explicit skip.
         records.append(Record("macos", "signing", "", "bundle_sig", "skip",
                               f"macOS signatures reported, not enforced: {reason}", {"by_design": True}))
     if enforce and not team:
         records.append(Record("macos", "signing", "", "macho_identity", "fail",
-                              "COSMYX_MAC_TEAM_ID is empty: the check job needs the TEAM_ID secret (0156)"))
+                              "COSMYX_MAC_TEAM_ID is empty: the check job needs the TEAM_ID secret (decision 0252)"))
     if mode == signing_policy.NOT_CONFIGURED and strict:
         records.append(Record("macos", "signing", "", "bundle_sig", "fail",
-                              "macOS signing is not configured: the Apple signing secrets are not all set (0151)"))
+                              "macOS signing is not configured: the Apple signing secrets are not all set (decision 0252)"))
     for index, artifact in enumerate(artifacts):
         dmgs = sorted((artifacts_dir / artifact.name).glob("*.dmg"))
         if not dmgs:
@@ -231,7 +231,7 @@ def check(artifacts_dir: Path, artifacts: list[Artifact], work: Path, allow: All
             records.append(Record("macos", artifact.name, dmgs[0].name, "arch", "fail",
                                   f"hdiutil attach failed: {_last_line(attach)}"))
             continue
-        # Every family with developer_id (all the DMGs, decision 0233) gets the
+        # Every family with developer_id (all the DMGs, decision 0252) gets the
         # run's mode; any other family is reported only.
         own_mode = mode if artifact.spec.get("developer_id") else signing_policy.REPORT
         try:

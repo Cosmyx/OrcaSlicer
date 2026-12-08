@@ -1,4 +1,4 @@
-"""The reviewed list of binaries that are not ours (decision 0145).
+"""The reviewed list of binaries that are not ours (decision 0252).
 
 data/allowlist.json, read from the trusted checkout only:
 

@@ -1,7 +1,7 @@
 """macos_signing: discovery and signing order, notarisation retries, DMG names,
 verification rules and secret redaction with a fake runner; and a real ad-hoc
 signing of a compiled app on macOS (cc and codesign), with a byte flip that
-verification must catch (decision 0158)."""
+verification must catch (decision 0252)."""
 
 from __future__ import annotations
 
@@ -464,7 +464,7 @@ class CliTests(TempCase):
 
 class PerArchTests(TempCase):
     """A development build signs the staged app of one arch and ships
-    <app>_Mac_<arch>_<ver>.dmg (decision 0150): --arch and --apps-dir."""
+    <app>_Mac_<arch>_<ver>.dmg (decision 0252): --arch and --apps-dir."""
 
     def stage(self) -> Path:
         stage = self.root / "stage"
@@ -505,7 +505,7 @@ class PerArchTests(TempCase):
 class CosmoSliceAppTests(TempCase):
     """The renamed app (CosmoSlice.app, executable still OrcaSlicer) is signed,
     notarised and shipped under its own name: nothing in the signing code is
-    tied to OrcaSlicer.app (package names plan, decision 0154)."""
+    tied to OrcaSlicer.app (decision 0252)."""
 
     def test_discovered_planned_and_named_after_the_app(self) -> None:
         app = make_app(self.root, "CosmoSlice", executable="OrcaSlicer")

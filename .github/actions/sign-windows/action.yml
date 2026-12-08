@@ -186,7 +186,7 @@ runs:
         ./scripts/sign_windows.ps1 -Path $paths
 
     # Same checks as upstream's "Verify Windows signatures", except that a missing installer fails
-    # the step unless require-installer is 'false' (decision 0099). Any product prefix matches, so
+    # the step unless require-installer is 'false' (decision 0252). Any product prefix matches, so
     # OrcaSlicer_ and CosmoSlice_ installers both pass.
     - name: Verify Windows signatures
       if: inputs.mode == 'verify'

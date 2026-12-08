@@ -1,4 +1,4 @@
-"""Which signing rules apply to a build run (decisions 0098, 0144, 0156, 0232, 0233, 0252).
+"""Which signing rules apply to a build run (decision 0252).
 
 The Cosmyx build (`.github/workflows/build.yml`, decision 0252) signs by its
 `mode` input: dev signs and notarizes macOS and leaves Windows unsigned by
@@ -23,8 +23,8 @@ The mode values:
   The other Windows checks (payload, names, required set) still apply;
 - report: a run of the upstream repository; signatures are reported only.
 
-macOS has its own seven Apple secrets (decision 0151) and no signing quota:
-every build of this repository signs macOS (decision 0233), any mode, event
+macOS has its own seven Apple secrets (decision 0252) and no signing quota:
+every build of this repository signs macOS (decision 0252), any mode, event
 and branch. `mac_mode` is `enforce` or `not-configured` (the same secrets
 rule), and `report` only for the upstream repository and a pull request from a fork, which gets no
 secrets and cannot sign (`MAC_REPORT_REASONS` says which).
@@ -40,20 +40,20 @@ BUILD_MODES = ("dev", "release")
 ENFORCE, NOT_CONFIGURED, REPORT = "enforce", "not-configured", "report"
 UNSIGNED_BY_DESIGN = "unsigned-by-design"
 MODES = (ENFORCE, NOT_CONFIGURED, UNSIGNED_BY_DESIGN, REPORT)
-NOTICE = "Windows signing not configured (0098): reported, not enforced"
-BY_DESIGN_NOTICE = "Windows unsigned by design (not a release build, decision 0232)"
+NOTICE = "Windows signing not configured (decision 0252): reported, not enforced"
+BY_DESIGN_NOTICE = "Windows unsigned by design (not a release build, decision 0252)"
 SIGNING_SECRETS = (
     "AZURE_CLIENT_ID", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID",
     "AZURE_TRUSTED_SIGNING_ENDPOINT", "AZURE_CODE_SIGNING_NAME", "AZURE_CERT_PROFILE_NAME",
 )
-MAC_NOTICE = "macOS signing not configured (0151): reported, not enforced"
+MAC_NOTICE = "macOS signing not configured (decision 0252): reported, not enforced"
 MAC_SIGNING_SECRETS = (
     "BUILD_CERTIFICATE_BASE64", "P12_PASSWORD", "KEYCHAIN_PASSWORD", "MACOS_CERTIFICATE_ID",
     "APPLE_DEV_ACCOUNT", "APP_PWD", "TEAM_ID",
 )
 MAC_REPORT_REASONS = {
-    "upstream": "upstream repository, never signed by Cosmyx (decision 0233)",
-    "fork": "pull request from a fork: GitHub gives it no secrets, it cannot sign (decision 0233)",
+    "upstream": "upstream repository, never signed by Cosmyx (decision 0252)",
+    "fork": "pull request from a fork: GitHub gives it no secrets, it cannot sign (decision 0252)",
 }
 SECRET_ENV_PREFIX = "COSMYX_HAS_"
 
@@ -90,7 +90,7 @@ def mac_report_reason(run: dict) -> str:
 
 
 def mac_mode_for_run(run: dict, secrets: Mapping[str, bool]) -> str:
-    """The mode of the macOS checks (decision 0233)."""
+    """The mode of the macOS checks (decision 0252)."""
     if mac_report_reason(run):
         return REPORT
     return NOT_CONFIGURED if missing_secrets(secrets, MAC_SIGNING_SECRETS) else ENFORCE
@@ -98,7 +98,7 @@ def mac_mode_for_run(run: dict, secrets: Mapping[str, bool]) -> str:
 
 def exec_ok(run: dict) -> bool:
     """Binaries of a build are run only when they were built from this repository
-    (never a fork pull request, decision 0141)."""
+    (never a fork pull request, decision 0252)."""
     head = (run.get("head_repository") or {}).get("full_name")
     return head is not None and head == run["repository"]["full_name"]
 

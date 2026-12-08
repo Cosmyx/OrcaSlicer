@@ -94,7 +94,7 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(sig["OrcaSlicer.app/Contents/MacOS/helper"], "skip")
         bundle = next(r for r in records if r.check == "bundle_sig")
         self.assertEqual(bundle.status, "warn")
-        self.assertIn("0146", bundle.reason)
+        self.assertIn("0252", bundle.reason)
         verify = next(c for c in tools.calls if c[:2] == ["codesign", "--verify"] and "--strict" in c and "--arch" in c)
         self.assertEqual(verify[2:5], ["--strict", "--arch", "arm64"])
 
@@ -176,7 +176,7 @@ class SignedTools(FakeTools):
 
 
 class EnforceTests(unittest.TestCase):
-    """Decision 0156: Developer ID rules once the build is signed."""
+    """Decision 0252: Developer ID rules once the build is signed."""
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -249,7 +249,7 @@ class EnforceTests(unittest.TestCase):
         checks = self.by_check(self.check(enforce))
         self.assertIn("dmg_sig", checks)
         self.assertIn("notarization", checks)
-        # Decision 0233: the per-arch DMGs are Developer ID signed and enforced too.
+        # Decision 0252: the per-arch DMGs are Developer ID signed and enforced too.
         for name in (f"CosmoSlice_Mac_arm64_{TAG}", f"OrcaSlicer_Mac_x86_64_{TAG}"):
             per_arch = self.by_check(self.check(enforce, name=name))
             self.assertIn("dmg_sig", per_arch)

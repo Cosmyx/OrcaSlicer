@@ -136,5 +136,5 @@ that call them.
 
 ## Decisions
 
-0252 signing in dev and release; earlier: 0090-0099 (Windows signing), 0150-0159
-(macOS signing), 0210 (package names), 0232-0233 (which builds sign).
+0252: signing in dev and release, the package names, and the rules the Windows
+and macOS signing keep.
