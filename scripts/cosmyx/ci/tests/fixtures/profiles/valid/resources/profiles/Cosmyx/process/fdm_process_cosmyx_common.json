@@ -1,0 +1,5 @@
+{
+	"type": "process",
+	"name": "fdm_process_cosmyx_common",
+	"instantiation": "false"
+}
