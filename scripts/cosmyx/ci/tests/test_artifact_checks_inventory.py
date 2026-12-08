@@ -147,6 +147,17 @@ class RequiredTests(unittest.TestCase):
         names = [n.replace("CosmoSlice_", "OrcaSlicer_", 1) if "_Mac_" in n else n for n in SEVEN]
         self.assertEqual(sorted(self.statuses(run(), names).values()), ["pass"] * 7)
 
+    def test_two_packages_in_one_slot_fail_naming_both(self) -> None:
+        orca = f"OrcaSlicer_Windows_{TAG}_x64_portable"
+        names = SEVEN + [orca]
+        found = inventory.inventory(api(names), EXPECTATIONS)
+        records = inventory.required_records(run(), found, EXPECTATIONS)
+        failed = [r for r in records if r.status == "fail"]
+        self.assertEqual([r.artifact for r in failed], ["windows-portable x64"])
+        self.assertIn(orca, failed[0].reason)
+        self.assertIn(f"CosmoSlice_Windows_{TAG}_x64_portable", failed[0].reason)
+        self.assertEqual(sorted(r.status for r in records if r is not failed[0]), ["pass"] * 6)
+
     def test_msvc_installer_does_not_count(self) -> None:
         names = [n for n in SEVEN if n != f"CosmoSlice_Windows_{TAG}_x64"] + [f"CosmoSlice_Windows_{TAG}_x64_msvc"]
         self.assertEqual(self.statuses(run(), names)["windows-installer x64"], "fail")

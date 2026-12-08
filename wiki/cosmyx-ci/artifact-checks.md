@@ -58,7 +58,10 @@ secure timestamp, be notarized, stapled and accepted by Gatekeeper.
 
 - **Required set**: every package of the checked OS: Windows x64 and arm64
   portable and installer, the universal DMG, the Linux x86_64 and aarch64
-  AppImages. MSIX, PDB, Flatpak and the profile validators are not built.
+  AppImages, exactly one package each (seven for `os=all`). A slot holding
+  two packages (for example an `OrcaSlicer_` and a `CosmoSlice_` portable)
+  fails and names both. MSIX, PDB, Flatpak and the profile validators are not
+  built.
 - **Windows**: every PE file of the portable folders, the installer, its
   payload (7-Zip 23.01 or newer) and the uninstaller a silent install writes
   (x64); the payload matches the portable folder file for file.
@@ -104,11 +107,15 @@ supersedes 0161.
 
 ## Checking a run by hand
 
-`scripts/cosmyx/ci/artifact_checks/cli.py local --run-id <id> [--build-mode dev|release]`
+`scripts/cosmyx/ci/artifact_checks/cli.py local --run-id <id> --build-mode dev|release`
 downloads a finished run's artifacts for the host OS (read-only `gh` calls),
 takes the built commit's data files from the local git history and runs that
-OS's checks there (`build/cosmyx/artifacts/<id>/out/report.md`). It cannot
-read the secrets: set `COSMYX_HAS_<SECRET>=true` for the secrets the run had.
+OS's checks there (`build/cosmyx/artifacts/<id>/out/report.md`).
+`--build-mode` is the run's `mode` input and is required: the run object the
+API returns does not carry it, and the checks never guess it from the branch
+or the workflow name, so `local` and `resolve` without it stop with exit code
+2. It cannot read the secrets: set `COSMYX_HAS_<SECRET>=true` for the secrets
+the run had.
 
 ## Code
 
