@@ -84,8 +84,23 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("problem: guard-upstream-changed", self.text)
         self.assertEqual(self.text.count("!inputs.dry_run"), 3)
 
+    def test_any_failed_or_cancelled_job_notifies(self) -> None:
+        block = job_block(self.text, "notify")
+        self.assertRegex(block, r"(?m)^    needs: \[detect, regenerate, branches, guard\]$")
+        self.assertIn("(failure() || cancelled()) && !inputs.dry_run", block)
+        for job in ("detect", "regenerate", "branches", "guard"):
+            self.assertIn(f"contains(fromJSON('[\"failure\",\"cancelled\"]'), needs.{job}.result)", block)
+            self.assertIn(f"needs.{job}.result", block.split("summary:", 1)[1])
+        self.assertIn("uses: ./.github/actions/notify", block)
+        self.assertIn("problem: ${{ needs.regenerate.outputs.problem || 'sync-replay-failed' }}", block)
+        # The regeneration problem reaches the notify job through job outputs.
+        regenerate = job_block(self.text, "regenerate")
+        for name in ("problem", "notify_summary"):
+            self.assertIn(f"{name}: ${{{{ steps.regenerate.outputs.{name} }}}}", regenerate)
+        self.assertNotIn("uses: ./.github/actions/notify", regenerate)
+
     def test_checkout_never_keeps_credentials_in_sync_jobs(self) -> None:
-        for job in ("detect", "regenerate", "branches"):
+        for job in ("detect", "regenerate", "branches", "notify"):
             self.assertIn("persist-credentials: false", job_block(self.text, job))
 
 
