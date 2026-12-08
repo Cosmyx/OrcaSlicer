@@ -15,13 +15,15 @@ build is newer than every earlier one, up to 9999 builds per `AA.BB`.
   greater than the one recorded with the latest GitHub release, and every
   `inherits` of a Cosmyx preset resolves to a preset Orca loads (present in a
   file and listed in Cosmyx.json, or an OrcaFilamentLibrary filament), up to
-  a root, without a cycle.
+  a root, without a cycle. As in PresetBundle::install_vendor_entries, a
+  parent must be listed before its child, and a name is listed only once.
 - `compute`: prints the version to stamp (its only stdout line).
 - `stamp`: rewrites the `version` value of Cosmyx.json, every other byte kept.
 
 The latest recorded version is the marker `<!-- cosmyx-profile-version: V -->`
-in the body of the latest published GitHub release (written by `release.py
-publish`); a release without it falls back to Cosmyx.json at that release's
+on the last non-blank line of the body of the latest published GitHub release,
+where `release.py publish` writes it (a marker quoted in the notes above it is
+never read); a release without it falls back to Cosmyx.json at that release's
 tag; no release means no lower bound. Without Cosmyx.json every command skips
 with a notice and exits 0.
 """
@@ -61,6 +63,13 @@ SECTIONS = (("machine_list", "machine"), ("process_list", "process"), ("filament
 # compares them wrongly (02.01.00.123 reads as patch 123, newer than 02.01.01.00).
 VERSION_RE = re.compile(r"([0-9]{2})\.([0-9]{2})\.([0-9]{2})\.([0-9]{2})", re.ASCII)
 MARKER_RE = re.compile(r"<!--\s*cosmyx-profile-version:\s*(\S+?)\s*-->")
+
+
+def body_marker(body: str) -> str | None:
+    """The version of the marker `publish` appends: the body's last non-blank line, alone."""
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+    match = MARKER_RE.fullmatch(lines[-1]) if lines else None
+    return match.group(1) if match else None
 MAX_RUN_NUMBER = 9999
 SUMMARY_LINE = "Cosmyx profile version: {}"
 
@@ -149,9 +158,9 @@ def latest_recorded_version(repo: str | None = None, run: GhRunner | None = None
         )
     release = json.loads(result.stdout or "{}")
     tag = release.get("tag_name") or "?"
-    marker = MARKER_RE.search(release.get("body") or "")
-    if marker:
-        return parse_version(marker.group(1), f"the profile version recorded in release {tag}"), f"release {tag}"
+    marker = body_marker(release.get("body") or "")
+    if marker is not None:
+        return parse_version(marker, f"the profile version recorded in release {tag}"), f"release {tag}"
     shown = run(["api", f"repos/{repo}/contents/{INDEX.as_posix()}?ref={tag}",
                  "-H", "Accept: application/vnd.github.raw+json"])
     if shown.returncode != 0:
@@ -188,7 +197,10 @@ class Preset:
 @dataclass
 class Tree:
     index: dict
-    listed: dict[str, dict[str, Preset]] = field(default_factory=dict)  # kind -> name -> preset
+    # kind -> name -> first listed preset of that name, the one Orca keeps.
+    listed: dict[str, dict[str, Preset]] = field(default_factory=dict)
+    # kind -> every listed preset, in listing order (Orca's install order).
+    entries: dict[str, list[Preset]] = field(default_factory=dict)
     unlisted: dict[str, Preset] = field(default_factory=dict)  # name -> preset in a file not in the index
     library: set[str] = field(default_factory=set)  # OrcaFilamentLibrary filament names
     errors: list[str] = field(default_factory=list)
@@ -243,6 +255,7 @@ def load_tree(root: Path) -> Tree:
     listed_files: set[str] = set()
     for section, kind in SECTIONS:
         names = tree.listed.setdefault(kind, {})
+        ordered = tree.entries.setdefault(kind, [])
         entries = index.get(section) or []
         if not isinstance(entries, list):
             tree.errors.append(f"{INDEX.as_posix()}: {section} must be a list")
@@ -259,8 +272,15 @@ def load_tree(root: Path) -> Tree:
                     " not exist")
                 continue
             preset = _preset_from_file(path, root, str(entry.get("name") or ""), kind, tree.errors)
-            if preset is not None:
-                names[preset.name] = preset
+            if preset is None:
+                continue
+            first = names.setdefault(preset.name, preset)
+            if first is not preset:
+                tree.errors.append(
+                    f"{preset.file}: preset '{preset.name}' is already listed in {INDEX.as_posix()} with"
+                    f" {first.file}; OrcaSlicer keeps only the first and refuses to install the vendor:"
+                    " rename one of them")
+            ordered.append(preset)
     # Files of the vendor folder the index does not list: Orca never loads them,
     # but naming them turns "not found" into the fix the reader needs.
     if vendor_dir.is_dir():
@@ -300,8 +320,9 @@ def load_library(root: Path) -> set[str]:
 
 
 def check_inheritance(tree: Tree) -> list[str]:
-    """One error per broken link or cycle, with its file and the longest chain that reaches it."""
+    """One error per broken link, cycle or parent listed after its child, with its file and chain."""
     found: dict[tuple[str, str], tuple[int, str]] = {}
+    in_cycle: set[str] = set()
 
     def report(key: tuple[str, str], length: int, message: str) -> None:
         if key not in found or length > found[key][0]:
@@ -309,7 +330,8 @@ def check_inheritance(tree: Tree) -> list[str]:
 
     for kind in sorted(tree.listed):
         presets = tree.listed[kind]
-        for start in sorted(presets.values(), key=lambda p: (p.file, p.name)):
+        # Every listed file is walked, duplicates included: Orca resolves each one.
+        for start in sorted(tree.entries.get(kind, []), key=lambda p: (p.file, p.name)):
             chain = [start]
             current = start
             while current.inherits is not None:
@@ -317,6 +339,7 @@ def check_inheritance(tree: Tree) -> list[str]:
                 names = [p.name for p in chain]
                 if parent in names:
                     cycle = names[names.index(parent):] + [parent]
+                    in_cycle.update(p.file for p in chain[names.index(parent):])
                     report(("cycle", "|".join(sorted(set(cycle)))), len(cycle),
                            f"{current.file}: inherits '{parent}', which closes a cycle; chain: " + " -> ".join(cycle))
                     break
@@ -330,6 +353,20 @@ def check_inheritance(tree: Tree) -> list[str]:
                        f"{current.file}: inherits '{parent}', {_why_missing(tree, kind, parent)}; chain: "
                        + " -> ".join([*names, parent]))
                 break
+        # PresetBundle::install_vendor_entries installs a list in order and finds a
+        # parent only among the presets installed before the child. A cycle is
+        # already reported above, so its members are not reported again here.
+        position: dict[str, int] = {}
+        for index, preset in enumerate(tree.entries.get(kind, [])):
+            position.setdefault(preset.name, index)
+        for index, preset in enumerate(tree.entries.get(kind, [])):
+            parent = preset.inherits
+            if parent is None or preset.file in in_cycle or position.get(parent, -1) <= index:
+                continue
+            report((preset.file, parent), 1,
+                   f"{preset.file}: inherits '{parent}', which is listed after it in {INDEX.as_posix()}"
+                   f" ({presets[parent].file}); OrcaSlicer installs the presets in listing order and cannot find"
+                   " a parent listed later: move the parent above its child in the index")
     return [message for _, message in sorted(found.values(), key=lambda item: item[1])]
 
 
@@ -417,8 +454,11 @@ def stamp_text(text: str, version: ProfileVersion) -> str:
 
 def read_index_text(root: Path) -> str:
     # newline="" keeps CRLF as it is; a BOM stays in the text and is written back.
-    with open(root / INDEX, encoding="utf-8", newline="") as handle:
-        return handle.read()
+    try:
+        with open(root / INDEX, encoding="utf-8", newline="") as handle:
+            return handle.read()
+    except UnicodeDecodeError:
+        raise ProfileError(f"{INDEX.as_posix()} is not UTF-8") from None
 
 
 def write_index_text(root: Path, text: str) -> None:
@@ -490,7 +530,7 @@ def cmd_check(args: argparse.Namespace, run: GhRunner | None = None) -> int:
         tree = load_tree(root)
         broken = tree.errors + check_inheritance(tree)
         problems += broken
-        count = sum(len(p) for p in tree.listed.values())
+        count = sum(len(p) for p in tree.entries.values())
         lines.append(f"- Inheritance: {count} presets, {len(broken)} problem(s).")
     except ProfileError as error:
         problems.append(str(error))
