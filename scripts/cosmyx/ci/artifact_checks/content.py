@@ -155,4 +155,3 @@ def tree_records(os_name: str, artifact: str, tree: Path, tools: Path, subject: 
                 for check in ("translations", "models")]
     return translation_records(os_name, artifact, resources, tools, subject) + \
         model_records(os_name, artifact, resources, subject)
-
