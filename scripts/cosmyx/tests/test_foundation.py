@@ -100,8 +100,18 @@ class ChangelogTests(unittest.TestCase):
                 self.assertEqual(lines[index - 1], "")
 
     def test_areas_are_in_order(self) -> None:
-        areas = re.findall(r"^### (.+)$", self.text, flags=re.MULTILINE)
-        self.assertEqual(areas[:5], ["repo", "libslic3r", "GUI", "i18n", "CI-release"])
+        # Every period lists its areas in the rule order; a later period only has
+        # the areas its changes touch. The period holding the slot markers has them all.
+        order = ["repo", "libslic3r", "GUI", "i18n", "CI-release"]
+        periods = re.split(r"^## (?=\d{4}-\d{2}$)", self.text, flags=re.MULTILINE)[1:]
+        self.assertTrue(periods)
+        for period in periods:
+            areas = re.findall(r"^### (.+)$", period, flags=re.MULTILINE)
+            known = [area for area in areas if area in order]
+            with self.subTest(period=period.splitlines()[0]):
+                self.assertEqual(known, sorted(known, key=order.index))
+                if "<!-- cosmyx-slot:" in period:
+                    self.assertEqual(areas[:5], order)
 
     def test_slots_sit_in_their_area(self) -> None:
         expected = SLOTS_BY_AREA
