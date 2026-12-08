@@ -75,7 +75,7 @@ class JustfileTests(unittest.TestCase):
 SLOTS_BY_AREA = {
     "repo": ["T0", "T17", "T20", "T27"],
     "libslic3r": ["T1", "T2", "T3", "T4"],
-    "GUI": ["T5", "T6", "T7", "T11b", "T11c", "T11d", "T11e", "T11f", "T28", "T33", "T34", "T26"],
+    "GUI": ["T5", "T6", "T7", "T11b", "T11c", "T11d", "T11e", "T11f", "T28", "T33", "T34", "T26", "T37"],
     "i18n": ["T8"],
     "CI-release": ["T9", "T10", "T11a", "T13", "T15", "T16a", "T19", "T22", "T23", "T32", "T35", "T36"],
     "profiles": ["T30"],
