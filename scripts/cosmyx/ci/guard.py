@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import posixpath
 import re
 import sys
 import tempfile
@@ -88,29 +89,59 @@ def dump_state(state: dict[str, Any]) -> str:
     return json.dumps(state, indent=2, sort_keys=True) + "\n"
 
 
+def canonical_path(name: str) -> str:
+    """The upstream path a user-given name stands for: `/` separators, no leading `./`."""
+    return posixpath.normpath(name.replace("\\", "/"))
+
+
+def is_canonical_key(name: str) -> bool:
+    """A state key is spelled exactly as git names the upstream path."""
+    return (bool(name) and not name.startswith("/") and "\\" not in name
+            and posixpath.normpath(name) == name and ".." not in name.split("/"))
+
+
+class _DuplicateKey(Exception):
+    pass
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """json object hook: a repeated key would silently drop an entry, so refuse it."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise _DuplicateKey(key)
+        result[key] = value
+    return result
+
+
 def load_state(path: Path) -> dict[str, Any]:
     """Read and validate the state file; any defect is a refusal (exit 1)."""
+    def bad(reason: str) -> CosmyxCIError:
+        return CosmyxCIError(f"{path} is malformed: {reason}; fix or restore it from git")
+
     try:
         raw = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         raise CosmyxCIError(f"{path} does not exist: the guard needs its reviewed state") from None
     except UnicodeDecodeError:
         raise CosmyxCIError(f"{path} is not UTF-8 text: restore it from git") from None
+    except OSError as error:
+        raise CosmyxCIError(f"{path} cannot be read ({error.strerror}): pass the state file") from None
     try:
-        state = json.loads(raw)
+        state = json.loads(raw, object_pairs_hook=_unique_object)
     except json.JSONDecodeError as error:
         raise CosmyxCIError(
             f"{path} is not valid JSON (line {error.lineno}: {error.msg}): fix or restore it from git"
         ) from None
-
-    def bad(reason: str) -> CosmyxCIError:
-        return CosmyxCIError(f"{path} is malformed: {reason}; fix or restore it from git")
+    except _DuplicateKey as error:
+        raise bad(f"key {error.args[0]!r} appears more than once") from None
 
     if not isinstance(state, dict):
         raise bad("the top level must be an object")
     if set(state) != STATE_KEYS:
         raise bad(f"keys must be exactly {', '.join(sorted(STATE_KEYS))}")
-    if state["schema"] != SCHEMA:
+    # bool is an int subclass and 1.0 == 1: only the integer 1 is schema 1.
+    if type(state["schema"]) is not int or state["schema"] != SCHEMA:
         raise bad(f"schema must be {SCHEMA}")
     upstream = state["upstream"]
     if not (isinstance(upstream, dict) and set(upstream) == {"repository", "branch"}
@@ -123,8 +154,8 @@ def load_state(path: Path) -> dict[str, Any]:
     if not isinstance(files, dict):
         raise bad("files must be an object")
     for name, entry in files.items():
-        if not name or name.startswith("/") or "\\" in name:
-            raise bad(f"file key {name!r} must be a repository-relative path with /")
+        if not is_canonical_key(name):
+            raise bad(f"file key {name!r} must be a normalised repository-relative path with /")
         if not (isinstance(entry, dict) and set(entry) == {"blob", "copies"}):
             raise bad(f"{name} must be {{blob, copies}}")
         if not (isinstance(entry["blob"], str) and HEX40.match(entry["blob"])):
@@ -173,8 +204,24 @@ def github_tree(commit: str, cwd: Path) -> str:
     return git(["rev-parse", spec], cwd=cwd).stdout.strip()
 
 
+def rename_base(old_path: str, reviewed_commit: str, commit: str, cwd: Path) -> str:
+    """The upstream commit just before `old_path` left the tree.
+
+    The reviewed commit is not enough: a partial `ack` may move it past the
+    rename of another tracked file, which then looks like a deletion.
+    """
+    done = git(["log", "-1", "--format=%H", commit, "--", old_path], cwd=cwd, check=False)
+    removal = done.stdout.strip()
+    if done.returncode == 0 and HEX40.match(removal):
+        parent = git(["rev-parse", "--verify", "--quiet", f"{removal}^1"], cwd=cwd, check=False).stdout.strip()
+        if HEX40.match(parent):
+            return parent
+    return reviewed_commit
+
+
 def find_rename(old_blob: str, old_path: str, reviewed_commit: str, commit: str, cwd: Path) -> str | None:
     """New path of a file upstream renamed, or None."""
+    reviewed_commit = rename_base(old_path, reviewed_commit, commit, cwd)
     # An exact rename keeps the blob: look for it in the new tree.
     listing = git(["ls-tree", "-r", "-z", commit], cwd=cwd).stdout
     for record in listing.split("\0"):
@@ -357,12 +404,27 @@ def _gh_run(args: Sequence[str]) -> str:
     return gh(list(args)).stdout
 
 
+def _gh_list(run: GhRunner, args: Sequence[str]) -> list[dict[str, Any]]:
+    """A gh `--json` list answer; anything else (a warning, an error page) is a refusal."""
+    out = run(args)
+    try:
+        items = json.loads(out or "[]")
+    except json.JSONDecodeError:
+        items = None
+    if not (isinstance(items, list) and all(isinstance(i, dict) for i in items)):
+        raise CosmyxCIError(f"gh {' '.join(args[:2])} did not answer a JSON list: {out[:200]!r}")
+    return items
+
+
 def find_issue(run: GhRunner) -> int | None:
-    out = run(["issue", "list", "--state", "open", "--label", ISSUE_LABEL, "--limit", "100",
-               "--json", "number,title"])
-    for issue in json.loads(out or "[]"):
+    issues = _gh_list(run, ["issue", "list", "--state", "open", "--label", ISSUE_LABEL, "--limit", "100",
+                            "--json", "number,title"])
+    for issue in issues:
         if issue.get("title") == ISSUE_TITLE:
-            return int(issue["number"])
+            number = issue.get("number")
+            if type(number) is not int:
+                raise CosmyxCIError(f"gh issue list gave an issue without a number: {issue!r}")
+            return number
     return None
 
 
@@ -387,7 +449,18 @@ def ack_commit(state_path: Path, cwd: Path) -> str | None:
     """The last commit that changed the state file (the acknowledgement)."""
     done = git(["log", "-1", "--format=%H", "--", str(state_path)], cwd=cwd, check=False)
     sha = done.stdout.strip()
-    return sha if HEX40.match(sha) else None
+    if not HEX40.match(sha):
+        return None
+    # In a shallow clone the boundary commit seems to add every file: it proves nothing.
+    shallow = git(["rev-parse", "--git-path", "shallow"], cwd=cwd, check=False).stdout.strip()
+    if shallow:
+        try:
+            boundary = (cwd / shallow).read_text(encoding="utf-8").split()
+        except OSError:
+            boundary = []
+        if sha in boundary:
+            return None
+    return sha
 
 
 def sync_issue(result: GuardResult, body: str, state_path: Path, cwd: Path, run: GhRunner = _gh_run) -> str:
@@ -421,8 +494,8 @@ def sync_issue(result: GuardResult, body: str, state_path: Path, cwd: Path, run:
 
 
 def _label_exists(run: GhRunner) -> bool:
-    out = run(["label", "list", "--search", ISSUE_LABEL, "--limit", "100", "--json", "name"])
-    return any(label.get("name") == ISSUE_LABEL for label in json.loads(out or "[]"))
+    labels = _gh_list(run, ["label", "list", "--search", ISSUE_LABEL, "--limit", "100", "--json", "name"])
+    return any(label.get("name") == ISSUE_LABEL for label in labels)
 
 
 # ---------------------------------------------------------------------------
@@ -443,7 +516,10 @@ def cmd_check(args: argparse.Namespace, cwd: Path, run: GhRunner = _gh_run) -> i
     report = render_report(state, result, cwd)
     body = truncate_body(report, compare_url)
     if args.report:
-        Path(args.report).write_text(report, encoding="utf-8", newline="\n")
+        try:
+            Path(args.report).write_text(report, encoding="utf-8", newline="\n")
+        except OSError as error:
+            raise UsageError(f"--report {args.report} cannot be written ({error.strerror})") from None
 
     copied = [c.path for c in result.copied]
     set_output("copied_changed", json.dumps(copied))
@@ -465,11 +541,17 @@ def cmd_check(args: argparse.Namespace, cwd: Path, run: GhRunner = _gh_run) -> i
 
 def default_upstream_ref(state: dict[str, Any], cwd: Path) -> str:
     """`<remote>/<branch>` of the local remote that points to the upstream repository."""
-    wanted = state["upstream"]["repository"].lower()
+    wanted = state["upstream"]["repository"].lower().split("/")
     remotes = git(["remote", "-v"], cwd=cwd).stdout.splitlines()
     for line in remotes:
         parts = line.split()
-        if len(parts) >= 2 and parts[1].lower().rstrip("/").removesuffix(".git").endswith(wanted):
+        if len(parts) < 2:
+            continue
+        url = parts[1].lower().rstrip("/")
+        if url.endswith(".git"):
+            url = url[: -len(".git")]
+        # owner/name must match whole: `https://host/owner/name` or `git@host:owner/name`.
+        if re.split(r"[/:]", url)[-len(wanted):] == wanted:
             return f"{parts[0]}/{state['upstream']['branch']}"
     raise UsageError(
         f"no git remote points to {state['upstream']['repository']}: add and fetch it, or pass --upstream-ref"
@@ -481,14 +563,21 @@ def cmd_ack(args: argparse.Namespace, cwd: Path) -> int:
     state = load_state(state_path)
     ref = args.upstream_ref or default_upstream_ref(state, cwd)
     commit = resolve_commit(ref, cwd)
+    reviewed = state["reviewed_commit"]
+    if commit != reviewed and object_type(f"{reviewed}^{{commit}}", cwd) == "commit" and git(
+            ["merge-base", "--is-ancestor", commit, reviewed], cwd=cwd, check=False).returncode == 0:
+        raise CosmyxCIError(f"upstream {commit} is older than the reviewed commit {reviewed}: "
+                            "fetch upstream and ack against its current tip")
     files = state["files"]
-    unknown = [f for f in args.files if f not in files]
+    # Accept the spellings a shell completes on any OS (`.\a\b`, `./a/b`).
+    named = [canonical_path(f) for f in args.files]
+    unknown = [f for f, n in zip(args.files, named) if n not in files]
     if unknown:
         raise UsageError(f"not tracked in {STATE_RELPATH}: {', '.join(unknown)} "
                          f"(tracked: {', '.join(sorted(files))})")
     result = compare(state, commit, cwd)
     flagged = {c.path: c for c in result.copied}
-    targets = list(dict.fromkeys(args.files)) if args.files else sorted(flagged)
+    targets = list(dict.fromkeys(named)) if named else sorted(flagged)
     for path in targets:
         change = flagged.get(path)
         if change is None:
@@ -509,7 +598,10 @@ def cmd_ack(args: argparse.Namespace, cwd: Path) -> int:
             print(f"{path}: deleted upstream, no longer tracked (copies kept: {', '.join(change.copies)})")
     state["reviewed_commit"] = commit
     state["reviewed_tree"] = github_tree(commit, cwd)
-    state_path.write_text(dump_state(state), encoding="utf-8", newline="\n")
+    try:
+        state_path.write_text(dump_state(state), encoding="utf-8", newline="\n")
+    except OSError as error:
+        raise CosmyxCIError(f"{state_path} cannot be written ({error.strerror})") from None
     print(f"Reviewed upstream {commit}. Commit {STATE_RELPATH} with the copy changes on ci/cosmyx.")
     return EXIT_OK
 

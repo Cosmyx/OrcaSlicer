@@ -23,7 +23,9 @@ file outside `.github` (copied whole, with the Azure dispatch line, into
 `.github/actions/sign-windows/sign_windows.ps1`).
 
 The file is canonical JSON: keys sorted, 2-space indent, LF, trailing newline.
-`ack` writes it that way; never reformat it by hand.
+`ack` writes it that way; never reformat it by hand. Keys are spelled as git
+names the upstream path (`/` separators, no `./`, `..` or `//`), and each key
+appears once; a file that breaks any of these rules is refused as malformed.
 
 ## The check
 
@@ -50,7 +52,8 @@ With `--issue` (not in a dry run) the check keeps one issue in step, label
 `cosmyx-ci`, title `Cosmyx upstream sync: upstream .github changed`: opened
 when red, body replaced and one comment per run while red, closed when green
 again with a link to the last `ci/cosmyx` commit that changed the state file
-(the acknowledgement). A report longer than GitHub's 65 536 characters is cut
+(the acknowledgement). In a shallow clone that commit may be out of reach; the
+comment then says "unknown commit" rather than naming the shallow boundary. A report longer than GitHub's 65 536 characters is cut
 and links to the full upstream comparison.
 
 ## Acknowledging a change ("seen, fixed")
@@ -69,9 +72,13 @@ On `ci/cosmyx`, with upstream fetched:
    `ack` writes the current upstream blob of each file, and the reviewed
    commit and tree (which also marks the other listed changes as seen). The
    upstream commit is `--upstream-ref`, or by default `<remote>/main` of the
-   local remote that points to `OrcaSlicer/OrcaSlicer`. A file upstream renamed
-   moves to its new path; a file upstream deleted leaves the list (our copy
-   stays). A file that is not tracked is refused (exit 2).
+   local remote whose URL ends with the whole `OrcaSlicer/OrcaSlicer` (a fork
+   such as `MyOrcaSlicer/OrcaSlicer` does not count). An upstream commit older
+   than the reviewed one is refused (exit 1): fetch upstream first. Files may be
+   given with the host's spelling (`.\.github\workflows\build_orca.yml`,
+   `./.github/...`). A file upstream renamed moves to its new path, even when
+   another file was acked after the rename; a file upstream deleted leaves the
+   list (our copy stays). A file that is not tracked is refused (exit 2).
 4. Commit `upstream-github.json` together with the copy change, in one
    `ci(guard)` commit, so the ack and the fix are reviewed together. A file
    acked without a copy change is a recorded "seen, nothing to port".
@@ -80,6 +87,8 @@ On `ci/cosmyx`, with upstream fetched:
 
 ## Exit codes
 
-`0` green (also with other changes listed), `1` a copied file changed or the
-state file is malformed, `2` usage error (unknown upstream revision, file not
-tracked, no upstream remote for `ack`).
+`0` green (also with other changes listed), `1` a copied file changed, the
+state file is malformed or unreadable, `ack` was given an upstream commit older
+than the reviewed one, or `gh` gave an answer that is not JSON, `2` usage error
+(unknown upstream revision, file not tracked, no upstream remote for `ack`,
+`--report` path that cannot be written).
