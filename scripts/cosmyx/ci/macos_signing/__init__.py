@@ -1,5 +1,5 @@
 """Cosmyx macOS signing: Developer ID signing, notarisation and stapling of the
-universal macOS build (wiki/cosmyx-ci/signing.md, decisions 0150-0158).
+universal macOS build (wiki/cosmyx-ci/signing.md, decision 0252).
 
 The composite action .github/actions/sign-macos prepares a keychain and
 runs cli.py, which signs every .app of build/universal/OrcaSlicer inside out,

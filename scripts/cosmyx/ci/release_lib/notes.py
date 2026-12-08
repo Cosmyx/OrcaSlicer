@@ -1,4 +1,4 @@
-"""Release notes from CHANGELOG.md (decision 0251, ported from decision 0236).
+"""Release notes from CHANGELOG.md (decision 0251).
 
 The notes list the CHANGELOG entries present on the release base and absent
 from the CHANGELOG of the previous release tag: an entry is compared as a

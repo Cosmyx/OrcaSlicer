@@ -182,7 +182,7 @@ class ReportModeTests(unittest.TestCase):
 
 
 class UnsignedByDesignTests(unittest.TestCase):
-    """Decision 0232: only release builds are signed; any other build is not, and every
+    """Decision 0252: only release builds are signed; any other build is not, and every
     signature record is an explicit by-design skip, never a pass, and the other
     Windows checks still run."""
 
@@ -194,7 +194,7 @@ class UnsignedByDesignTests(unittest.TestCase):
             self.assertEqual(record.status, "skip")
             self.assertTrue(record.by_design)
             self.assertIn("unsigned by design", record.reason)
-            self.assertIn("0232", record.reason)
+            self.assertIn("0252", record.reason)
         summary = next(r for r in records if r.artifact == "summary")
         self.assertEqual((summary.status, summary.details["unchecked"]), ("skip", 2))
         self.assertTrue(summary.by_design)
@@ -218,7 +218,7 @@ class UnsignedByDesignTests(unittest.TestCase):
 
     def test_report_names_the_skip(self) -> None:
         text = report.markdown([], UNSIGNED_BY_DESIGN, False)
-        self.assertIn("Windows unsigned by design (not a release build, decision 0232)", text)
+        self.assertIn("Windows unsigned by design (not a release build, decision 0252)", text)
         self.assertNotIn("unsigned by design", report.markdown([], ENFORCE, False))
 
 

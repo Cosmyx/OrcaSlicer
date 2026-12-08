@@ -22,7 +22,7 @@ class NotaryPasswordTests(unittest.TestCase):
         Actual: every submit, wait and log call passes `--password <APP_PWD>`,
         readable by any process of the runner (ps, /proc) for the up to 40
         minutes a wait lasts, which matters on the persistent self-hosted
-        macOS runners decision 0157 supports."""
+        macOS runner (decision 0252)."""
         with tempfile.TemporaryDirectory() as tmp:
             handlers, _ = notary_handlers([])
             runner = FakeRunner(handlers)

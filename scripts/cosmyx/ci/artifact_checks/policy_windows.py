@@ -4,8 +4,8 @@ Collection (Windows runner only) unpacks every Windows artifact: the portable
 folder, the NSIS installer (7-Zip >= 23.01) and the uninstaller a silent
 install writes (x64 only), the profile validator and the MSIX package. Every
 PE found by its magic bytes goes to facts_windows.ps1, which reports facts and
-decides nothing (decision 0142). evaluate() turns the facts into records
-(decision 0143).
+decides nothing (decision 0252). evaluate() turns the facts into records
+(decision 0252).
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ class Collected:
 
 def identity_records(identity: Identity, mode: str, facts: list[dict] | None = None) -> list[Record]:
     """Problems with the identity pins, and what the signatures carry when no
-    pin is set (decision 0099)."""
+    pin is set (decision 0252)."""
     if mode != ENFORCE:
         return []
     if identity.eku and not TRUSTED_SIGNING_EKU.fullmatch(identity.eku):
@@ -92,7 +92,7 @@ def identity_records(identity: Identity, mode: str, facts: list[dict] | None = N
 
 def is_ours(fact: dict, identity: Identity) -> bool:
     """Our certificate: Artifact Signing and code signing EKUs, plus the pins
-    that are set (decision 0099)."""
+    that are set (decision 0252)."""
     ekus = set(fact.get("signer_ekus") or [])
     if not (ARTIFACT_SIGNING_EKU in ekus and CODE_SIGNING_EKU in ekus):
         return False
@@ -151,7 +151,7 @@ def report_record(item: Item, fact: dict) -> Record:
 
 def payload_records(items: list[Item], facts: dict[str, dict]) -> list[Record]:
     """Every PE of the portable folder is in the installer payload with the same
-    hash (decision 0143). Checked in every mode."""
+    hash (decision 0252). Checked in every mode."""
     def hashes(role: str, arch: str, msvc: bool) -> dict[str, str]:
         found = {}
         for item in items:
@@ -202,7 +202,7 @@ def evaluate(items: list[Item], facts: dict[str, dict], mode: str, identity: Ide
         if mode == ENFORCE:
             records.append(enforce_record(item, fact, identity, allow, own_names))
         elif mode == UNSIGNED_BY_DESIGN:
-            # Decision 0232: an explicit skip, never a pass, so the report shows
+            # Decision 0252: an explicit skip, never a pass, so the report shows
             # that the signature was not checked and why.
             records.append(Record("windows", item.artifact, item.path, "signature", "skip", BY_DESIGN_NOTICE,
                                   {"by_design": True}))

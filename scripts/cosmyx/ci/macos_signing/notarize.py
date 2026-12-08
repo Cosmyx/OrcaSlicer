@@ -1,4 +1,4 @@
-"""Notarise with notarytool and staple the tickets (decisions 0153, 0159).
+"""Notarise with notarytool and staple the tickets (decision 0252).
 
 Every file of a round is submitted first, then waited for, so Apple's queue
 works on them together. A tool error (network, service) is retried 3 times;
@@ -38,7 +38,7 @@ def store_profile(ctx: Context) -> str:
 
     notarytool store-credentials prompts for the app-specific password when
     --password is left out; the answer goes to its stdin, so the password is
-    never on a command line (decision 0159). The profile dies with the keychain
+    never on a command line (decision 0252). The profile dies with the keychain
     in the action's clean-up step."""
     s = ctx.settings
     if not s.keychain:

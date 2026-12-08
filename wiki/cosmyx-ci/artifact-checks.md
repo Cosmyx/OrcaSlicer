@@ -1,11 +1,11 @@
 # Artifact checks and smoke run
 
-The `checks` job of the Cosmyx build (`.github/workflows/build.yml`) inspects
-the packages the same run built, one leg per built OS, after they are
+The `checks-<os>` jobs of the Cosmyx build (`.github/workflows/build.yml`) inspects
+the packages the same run built, one job per built OS, after they are
 uploaded: signatures, installer payload, architectures, ELF files, the build
 tag in the names, the shipped translations and models, the required set; then
-it runs the app and slices a sample model. A failure fails the run. Decisions
-0140-0149, 0156, 0160, 0161 (the checks), 0252 (same run, signing by mode).
+it runs the app and slices a sample model. A failure fails the run. Decision
+0252: same run, signing by mode, and the rules the checks keep.
 
 ## Commands
 
@@ -45,7 +45,7 @@ Environment the leg passes: `COSMYX_HAS_<SECRET>` set to
 
 | Build mode | Windows | macOS |
 |---|---|---|
-| `dev` | `unsigned-by-design`: every signature record is an explicit skip naming decision 0232; the other Windows checks still apply | `enforce` when the seven Apple secrets are set, else `not-configured` |
+| `dev` | `unsigned-by-design`: every signature record is an explicit skip naming decision 0252; the other Windows checks still apply | `enforce` when the seven Apple secrets are set, else `not-configured` |
 | `release` | `enforce`; secrets missing: the check fails | `enforce`; secrets missing: the check fails |
 
 In `enforce` mode Windows files must be signed by our Artifact Signing
@@ -81,7 +81,7 @@ secure timestamp, be notarized, stapled and accepted by Gatekeeper.
 `smoke` runs `<app> --help` (60 s) and slices the shipped
 `cosmyx/models/cosmyx_cube.3mf` (300 s, G-code header, config block, feature
 types and at least 100 `G1` moves): the x64 portable folder on Windows with the
-pinned Mesa software OpenGL (decision 0161), the app of the mounted universal
+pinned Mesa software OpenGL (decision 0252), the app of the mounted universal
 DMG on macOS, the unpacked x86_64 AppImage under `xvfb-run` on Linux. A crash is
 named from its signal or NTSTATUS code. The arm64 and aarch64 packages are not
 run on the x64 runners (skipped by design). A package the checks could not
@@ -90,7 +90,7 @@ open fails the smoke run with that reason, never a silent pass.
 ## Allowlist
 
 `scripts/cosmyx/ci/artifact_checks/data/allowlist.json` lists the binaries
-that are not ours (decision 0145): `vendor` entries (path glob and publisher
+that are not ours (decision 0252): `vendor` entries (path glob and publisher
 subject), `unsigned-ok` for an unsigned file the build cannot sign,
 `arch-exempt` for a macOS file with fewer architectures, each with a reason
 and an optional `expires` date. Stale entries fail in `enforce` mode. It
@@ -103,7 +103,7 @@ The pin is `mesa_win` in `data/expectations.json`: `version`, `url` of the
 SHA-256 of each file taken from the archive. Pick a release at least two weeks
 old with no OpenGL regression reported for the MSVC x64 build, hash the
 archive and the three files, update the pin and record a decision that
-supersedes 0161.
+updates the Mesa rule of 0252.
 
 ## Checking a run by hand
 

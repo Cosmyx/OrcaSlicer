@@ -1,5 +1,5 @@
 """codesign every Mach-O file and bundle of an app, inside out, then the app
-(decision 0152). Never `--deep`: it is deprecated and cannot sign the
+(decision 0252). Never `--deep`: it is deprecated and cannot sign the
 relocated Python runtime, so each nested file is signed explicitly with the
 hardened runtime, a secure timestamp and the shared entitlements
 (scripts/disable_validation.entitlements, the same file upstream signs with).

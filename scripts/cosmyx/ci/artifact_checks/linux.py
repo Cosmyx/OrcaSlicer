@@ -1,4 +1,4 @@
-"""Linux artifacts: unpack the AppImage, check its ELF files, run it (decision 0147).
+"""Linux artifacts: unpack the AppImage, check its ELF files, run it (decision 0252).
 
 - x86_64 AppImage: unpacked (`--appimage-extract` when the build may be run,
   else `unsquashfs` at the runtime's end, so a fork build is never executed),
@@ -137,7 +137,7 @@ def check(artifacts_dir: Path, artifacts: list[Artifact], work: Path, subject: P
         if not exec_ok:
             for check_name in ("smoke", "slice"):
                 records.append(Record("linux", artifact.name, "", check_name, "skip",
-                                      "built from a fork: never executed (0141)", {"by_design": True}))
+                                      "built from a fork: never executed (decision 0252)", {"by_design": True}))
             continue
         app_run = root / "AppRun"
         records.append(smoke(artifact.name, app_run, settings["smoke_timeout"], run, xvfb))
