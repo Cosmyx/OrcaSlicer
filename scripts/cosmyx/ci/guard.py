@@ -60,7 +60,10 @@ STATE_RELPATH = ".github/cosmyx/upstream-github.json"
 SCHEMA = 1
 STATE_KEYS = {"schema", "upstream", "reviewed_commit", "reviewed_tree", "files"}
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-HEX40 = re.compile(r"^[0-9a-f]{40}$")
+# \Z, not $: `$` also matches before a trailing newline.
+HEX40 = re.compile(r"^[0-9a-f]{40}\Z")
+# GitHub owner/name: both parts required, so a bare name cannot match any fork.
+REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
 
 ISSUE_LABEL = "cosmyx-ci"
 ISSUE_TITLE = "Cosmyx upstream sync: upstream .github changed"
@@ -147,6 +150,8 @@ def load_state(path: Path) -> dict[str, Any]:
     if not (isinstance(upstream, dict) and set(upstream) == {"repository", "branch"}
             and all(isinstance(v, str) and v for v in upstream.values())):
         raise bad("upstream must be {repository, branch}")
+    if not REPOSITORY.match(upstream["repository"]):
+        raise bad("upstream.repository must be owner/name")
     for key in ("reviewed_commit", "reviewed_tree"):
         if not (isinstance(state[key], str) and HEX40.match(state[key])):
             raise bad(f"{key} must be a 40-character lowercase hex sha")
@@ -219,24 +224,11 @@ def rename_base(old_path: str, reviewed_commit: str, commit: str, cwd: Path) -> 
     return reviewed_commit
 
 
-def find_rename(old_blob: str, old_path: str, reviewed_commit: str, commit: str, cwd: Path) -> str | None:
-    """New path of a file upstream renamed, or None."""
-    reviewed_commit = rename_base(old_path, reviewed_commit, commit, cwd)
-    # An exact rename keeps the blob: look for it in the new tree.
-    listing = git(["ls-tree", "-r", "-z", commit], cwd=cwd).stdout
-    for record in listing.split("\0"):
-        if not record:
-            continue
-        meta, _, path = record.partition("\t")
-        parts = meta.split()
-        if len(parts) == 3 and parts[1] == "blob" and parts[2] == old_blob:
-            # A same-content file that already existed is a twin, not the renamed one.
-            if blob_at(reviewed_commit, path, cwd) != old_blob:
-                return path
-    # A rename with edits: let git's rename detection pair the paths.
-    if object_type(f"{reviewed_commit}^{{commit}}", cwd) != "commit":
+def paired_rename(old_path: str, base: str, commit: str, cwd: Path) -> str | None:
+    """Where git's rename detection moves `old_path` between `base` and `commit`, or None."""
+    if object_type(f"{base}^{{commit}}", cwd) != "commit":
         return None
-    out = git(["diff-tree", "-r", "-M", "--name-status", "-z", reviewed_commit, commit], cwd=cwd, check=False).stdout
+    out = git(["diff-tree", "-r", "-M", "--name-status", "-z", base, commit], cwd=cwd, check=False).stdout
     fields = out.split("\0")
     index = 0
     while index < len(fields):
@@ -250,6 +242,30 @@ def find_rename(old_blob: str, old_path: str, reviewed_commit: str, commit: str,
         else:
             index += 2
     return None
+
+
+def find_rename(old_blob: str, old_path: str, reviewed_commit: str, commit: str, cwd: Path) -> str | None:
+    """New path of a file upstream renamed, or None."""
+    # Over the whole reviewed range first: a rename split over two commits (copy,
+    # then delete) is paired there, while the commit before the deletion already
+    # holds the new file and would make it look like a twin.
+    paired = paired_rename(old_path, reviewed_commit, commit, cwd)
+    if paired:
+        return paired
+    reviewed_commit = rename_base(old_path, reviewed_commit, commit, cwd)
+    # An exact rename keeps the blob: look for it in the new tree.
+    listing = git(["ls-tree", "-r", "-z", commit], cwd=cwd).stdout
+    for record in listing.split("\0"):
+        if not record:
+            continue
+        meta, _, path = record.partition("\t")
+        parts = meta.split()
+        if len(parts) == 3 and parts[1] == "blob" and parts[2] == old_blob:
+            # A same-content file that already existed is a twin, not the renamed one.
+            if blob_at(reviewed_commit, path, cwd) != old_blob:
+                return path
+    # A rename with edits: let git's rename detection pair the paths.
+    return paired_rename(old_path, reviewed_commit, commit, cwd)
 
 
 def changed_github_paths(reviewed_tree: str, commit: str, cwd: Path) -> list[str] | None:
@@ -552,7 +568,8 @@ def default_upstream_ref(state: dict[str, Any], cwd: Path) -> str:
             url = url[: -len(".git")]
         # owner/name must match whole: `https://host/owner/name` or `git@host:owner/name`.
         if re.split(r"[/:]", url)[-len(wanted):] == wanted:
-            return f"{parts[0]}/{state['upstream']['branch']}"
+            # The full remote-tracking ref: a local branch named `<remote>/<branch>` would shadow it.
+            return f"refs/remotes/{parts[0]}/{state['upstream']['branch']}"
     raise UsageError(
         f"no git remote points to {state['upstream']['repository']}: add and fetch it, or pass --upstream-ref"
     )
