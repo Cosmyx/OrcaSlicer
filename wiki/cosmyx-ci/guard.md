@@ -25,7 +25,9 @@ file outside `.github` (copied whole, with the Azure dispatch line, into
 The file is canonical JSON: keys sorted, 2-space indent, LF, trailing newline.
 `ack` writes it that way; never reformat it by hand. Keys are spelled as git
 names the upstream path (`/` separators, no `./`, `..` or `//`), and each key
-appears once; a file that breaks any of these rules is refused as malformed.
+appears once. Shas are exactly 40 lowercase hex characters and
+`upstream.repository` is `owner/name`; a file that breaks any of these rules is
+refused as malformed.
 
 ## The check
 
@@ -71,13 +73,15 @@ On `ci/cosmyx`, with upstream fetched:
 
    `ack` writes the current upstream blob of each file, and the reviewed
    commit and tree (which also marks the other listed changes as seen). The
-   upstream commit is `--upstream-ref`, or by default `<remote>/main` of the
+   upstream commit is `--upstream-ref`, or by default
+   `refs/remotes/<remote>/main` (never a local branch of that name) of the
    local remote whose URL ends with the whole `OrcaSlicer/OrcaSlicer` (a fork
    such as `MyOrcaSlicer/OrcaSlicer` does not count). An upstream commit older
    than the reviewed one is refused (exit 1): fetch upstream first. Files may be
    given with the host's spelling (`.\.github\workflows\build_orca.yml`,
    `./.github/...`). A file upstream renamed moves to its new path, even when
-   another file was acked after the rename; a file upstream deleted leaves the
+   the rename spans several commits (copy, then delete) or another file was
+   acked after the rename; a file upstream deleted leaves the
    list (our copy stays). A file that is not tracked is refused (exit 2).
 4. Commit `upstream-github.json` together with the copy change, in one
    `ci(guard)` commit, so the ack and the fix are reviewed together. A file
