@@ -67,7 +67,7 @@ through unchanged. `just -f scripts/cosmyx/ci/justfile --list` shows them all.
 | `guard`, `ack` | `guard.py check`, `guard.py ack` |
 | `build-plan` | `build_plan.py` (plan, versions, feature tests, failed jobs; see [build.md](build.md)) |
 | `profiles-check`, `profiles-compute`, `profiles-stamp` | `profiles.py check`, `profiles.py compute`, `profiles.py stamp` |
-| `release-plan`, `release-publish` | `release.py plan`, `release.py publish` |
+| `release-publisher`, `release-plan`, `release-publish` | `release.py publisher`, `release.py plan`, `release.py publish` |
 | `artifact-checks`, `artifact-checks-local`, `smoke` | `artifact_checks/cli.py check`, `local` (a finished run, by hand; see [artifact-checks.md](artifact-checks.md)), `smoke` |
 | `sign-macos` | `macos_signing/cli.py` |
 

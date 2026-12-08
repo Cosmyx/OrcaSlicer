@@ -59,6 +59,10 @@ profiles-stamp *args:
 profiles-compute *args:
     {{python}} {{ci}}/profiles.py compute "$@"
 
+# Release: refuse an actor not listed in RELEASE_PUBLISHER (release.py publisher)
+release-publisher *args:
+    {{python}} {{ci}}/release.py publisher "$@"
+
 # Release: check the version and prepare notes, branch and tag (release.py plan)
 release-plan *args:
     {{python}} {{ci}}/release.py plan "$@"
