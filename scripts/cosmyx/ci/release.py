@@ -90,7 +90,7 @@ def branding_gate(root: Path, branch: str, run: ScriptRunner, env: Mapping[str, 
     """Run the branding check as the release build will (on the release ref); raise on any error.
 
     On a release ref the engine raises its release-level findings to errors
-    and exits non-zero (decision 0238). Checking first means no tag is pushed
+    and exits non-zero (decision 0251). Checking first means no tag is pushed
     for a release whose build would fail on branding.
     """
     cli = _require(root, BRANDING_CLI)

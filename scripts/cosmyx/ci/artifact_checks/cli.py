@@ -227,7 +227,7 @@ def cmd_macos(args, run=subprocess.run) -> int:
     manifests: dict = {}
     if args.mode == signing_policy.NOT_CONFIGURED and os.environ.get("GITHUB_ACTIONS") == "true":
         print(f"::notice::{signing_policy.MAC_NOTICE}")
-    # The macOS leg gets the macOS mode (decision 0156) and the TEAM_ID secret,
+    # The macOS leg gets the macOS mode (decision 0252) and the TEAM_ID secret,
     # masked by GitHub, as COSMYX_MAC_TEAM_ID.
     records += macos.check(artifacts_dir, artifacts, work, allow, run, tree_hook("macos", Path(args.tools), Path(args.subject)),
                            manifests, enforce_stale=args.mode == signing_policy.ENFORCE, mode=args.mode,

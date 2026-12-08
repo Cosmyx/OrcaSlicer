@@ -2,11 +2,12 @@
 
 ## Status
 
-Accepted. Takes over the RELEASE mode of decision 0236 for the Cosmyx build.
+Accepted. Takes over the RELEASE mode of the earlier dispatcher workflow for
+the Cosmyx build.
 
 ## Context
 
-The RELEASE mode of decision 0236 prepared the release (version check, notes,
+The earlier dispatcher's RELEASE mode prepared the release (version check, notes,
 branch and tag), then dispatched "Build all", and a separate, hooked copy of
 upstream's `publish_release.yml` created the draft. With one Cosmyx build
 workflow (decision 0248) the whole release runs in one run, and upstream's
@@ -14,13 +15,29 @@ publish workflow is no longer active on the fork.
 
 ## Decision
 
-- `release.py plan` (the `plan` job, release mode) keeps the behaviour of
-  0236: version from `cosmyx_version.py` (no bump), a suffixed base refused,
-  branding checked on the release ref, notes from `CHANGELOG.md` since the
-  previous release, branch `release/<version>_<YYYYMMDD>` and annotated tag
-  `v<version>` on the notes commit, pushed in one atomic push. New: a version
-  already published, or not newer than the newest published release, is
-  refused.
+- `release.py plan` (the `plan` job, release mode) checks everything before
+  it creates anything, so nothing is left behind for a release that cannot
+  build:
+  - the version comes from `cosmyx_version.py`, never bumped: display
+    `2.5.2-8` gives `2.5.2.8`, tag `v2.5.2.8`, branch
+    `release/2.5.2.8_<YYYYMMDD>` (UTC). A base with an upstream suffix
+    (`-dev-8`, `-beta`) is refused: the tag has no room for it and the
+    update check would offer it as a final release. A version already
+    published, or not newer than the newest published release, is refused.
+  - the branding check runs as the release build will, on the release ref,
+    where the engine raises its release-level findings to errors: any error
+    refuses the release with the findings, info findings never do. A base
+    without the branding engine passes with a notice.
+  - the notes are the `CHANGELOG.md` entries of the base absent from the
+    `CHANGELOG.md` of the previous release (the newest `v*` tag below this
+    version, compared by version, since a release branch is never merged
+    back). Entries are compared whole, so a rewritten entry comes back; slot
+    markers and the Rules section are dropped; entries flagged
+    **Breaking:**, **Removed:** or **Migration:** come first in their own
+    section, the rest is grouped by area.
+  - the notes are committed on the new release branch and the annotated tag
+    `v<version>` is put on that commit; branch and tag go in one atomic push,
+    so neither exists without the other.
 - No `intro` input: the notes come from the changelog only. A `dry_run`
   input pushes nothing and creates no draft.
 - A failed run leaves its branch and tag. A re-dispatch on the same base

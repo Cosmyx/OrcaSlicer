@@ -1,15 +1,15 @@
-"""Smoke run and slice on Windows and macOS (decision 0160).
+"""Smoke run and slice on Windows and macOS (decision 0252).
 
-The same two runs as on Linux (decision 0147), from the shipped app:
+The same two runs as on Linux (decision 0252), from the shipped app:
 - macOS: the app of the read-only mounted disk image, its executable taken
   from Info.plist (CFBundleExecutable); run when the runner's architecture is
   one of the family's;
 - Windows: a temporary copy of the x64 portable folder, with the pinned Mesa
-  in its mesa/ folder (mesa_win.py, decision 0161).
+  in its mesa/ folder (mesa_win.py, decision 0252).
 
 `<app> --help` within the smoke timeout, then a slice of the shipped cube
 judged by slice.py on result.json and plate_*.gcode. Nothing runs for a fork
-build (0141). A crash is named from its signal (macOS) or its NTSTATUS
+build (decision 0252). A crash is named from its signal (macOS) or its NTSTATUS
 exit code (Windows).
 """
 
@@ -169,7 +169,7 @@ def app_executable(app: Path) -> Path:
 def macos_records(artifact: Artifact, mount: Path, subject: Path, work: Path, expectations: dict, exec_ok: bool,
                   run: Runner = subprocess.run, host_arch: str | None = None) -> list[Record]:
     if not exec_ok:
-        return skipped("macos", artifact.name, "built from a fork: never executed (0141)", True)
+        return skipped("macos", artifact.name, "built from a fork: never executed (decision 0252)", True)
     host_arch = host_arch or host_mac_arch()
     archs = artifact.spec.get("mac_archs", [])
     if host_arch not in archs:
@@ -204,7 +204,7 @@ def windows_records(artifact: Artifact, portable: Path, subject: Path, work: Pat
                     seven_zip: str | None = None, pause: float = 5.0) -> list[Record]:
     settings = expectations["windows"]
     if not exec_ok:
-        return skipped("windows", artifact.name, "built from a fork: never executed (0141)", True)
+        return skipped("windows", artifact.name, "built from a fork: never executed (decision 0252)", True)
     if artifact.arch not in settings["run_archs"]:
         return skipped("windows", artifact.name, f"{artifact.arch} app is not run on the x64 runner", True)
     exe_name = windows_exe(portable, settings["app_exe"])
