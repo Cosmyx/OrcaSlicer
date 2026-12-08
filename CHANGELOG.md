@@ -103,7 +103,7 @@ here; see the upstream release notes.
 - The package-name wiring tests treat a local checkout of a release branch
   as its CI run does (tolerant of the older upstream base's workflows), so
   `just test-scripts` no longer fails on a release checkout. Pull request:
-  pending.
+  https://github.com/Cosmyx/OrcaSlicer/pull/139.
 
 <!-- cosmyx-slot: T11f -->
 
