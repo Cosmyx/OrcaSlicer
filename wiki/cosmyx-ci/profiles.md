@@ -34,6 +34,11 @@ just -f scripts/cosmyx/ci/justfile profiles-check [--latest-version V|none] [--r
    OrcaSlicer loads before every vendor. The chain goes up to a root preset
    with no `inherits`, without a cycle. A preset's name is the `name` of its
    file, as OrcaSlicer reads it.
+3. Listing order and names: OrcaSlicer installs each list of the index in
+   order and finds a parent only among the presets installed before its child
+   (`PresetBundle::install_vendor_entries`), so a parent listed after its child
+   is an error. A name listed twice in one list is an error too: OrcaSlicer
+   keeps only the first, and every listed file is still checked.
 
 Each error names the file, the broken link and the chain that reaches it, for
 example:
@@ -71,7 +76,9 @@ fix is to raise `BB` once.
 ## Latest recorded version
 
 The latest published GitHub release records the profile version it shipped in
-a marker at the end of its body, written by `release.py publish`:
+a marker on the last non-blank line of its body, written by `release.py
+publish`. Only that line is read: a marker quoted in the notes above it never
+counts.
 
 ```text
 <!-- cosmyx-profile-version: 02.01.00.42 -->
