@@ -1,4 +1,4 @@
-"""Checks of the signing actions (decisions 0150-0159, 0093-0099, 0252):
+"""Checks of the signing actions (decision 0252):
 .github/actions/sign-macos, .github/actions/sign-windows and the copy of
 upstream's scripts/sign_windows.ps1 that the build installs.
 
