@@ -26,6 +26,13 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 ### sync
 
 <!-- cosmyx-ci-slot: T1 -->
+- Add the Cosmyx upstream sync (`upstream-sync.yml`, 23:00 and 11:00 UTC):
+  DEV is regenerated as upstream + rename commit + the replay list and
+  force-pushed with a lease, the old tip kept as `DEV-previous`; the open pull
+  requests to DEV are rebased onto it while `rebase_prs` is true, conflicts
+  reported on the pull request, in one issue and to n8n. **Removed:** the
+  `mirror`, `mixed` and `workflow-policy` jobs, so `MIXED` and `Orca-Upstream`
+  are no longer updated. Pull request: not opened yet. Decisions: 0245, 0246.
 
 ### guard
 
