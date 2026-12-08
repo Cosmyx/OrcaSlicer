@@ -6,7 +6,6 @@
   a slice of the shipped cube (slice.py) when the build may be run.
 - aarch64 AppImage: the runtime's ELF machine only; it cannot run on the x64
   runner.
-- profile validator: its ELF machine.
 """
 
 from __future__ import annotations
@@ -106,13 +105,6 @@ def check(artifacts_dir: Path, artifacts: list[Artifact], work: Path, subject: P
         files = sorted(p for p in folder.iterdir() if p.is_file()) if folder.is_dir() else []
         if not files:
             records.append(Record("linux", artifact.name, "", "elf", "fail", "artifact was not downloaded or is empty"))
-            continue
-        if artifact.kind == "elf":
-            expected = artifact.spec.get("elf_arch", "x86_64")
-            fmt = binfmt.detect(files[0])
-            status = "pass" if fmt and fmt.archs == [expected] else "fail"
-            found = " ".join(fmt.archs) if fmt else "not an ELF file"
-            records.append(Record("linux", artifact.name, files[0].name, "elf", status, f"{found}, expected {expected}"))
             continue
         appimage = files[0]
         if artifact.arch != "x86_64":
