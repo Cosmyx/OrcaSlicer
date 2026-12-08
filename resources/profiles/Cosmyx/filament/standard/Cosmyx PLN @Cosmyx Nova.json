@@ -2,8 +2,8 @@
     "type": "filament",
     "name": "Cosmyx PLN @Cosmyx Nova",
     "inherits": "Cosmyx PLA Basic @Cosmyx Nova",
-    "setting_id": "FNL2VVhHClfK8seh",
-    "filament_id": "OFENSqHm",
+    "setting_id": "qvWeA2BQdGWFXyMk",
+    "filament_id": "OFJW5tVl",
     "instantiation": "true",
     "filament_type": [
         "PLN"
