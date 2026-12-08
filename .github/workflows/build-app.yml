@@ -337,6 +337,7 @@ jobs:
           path: ${{ github.workspace }}/OrcaSlicer_Mac_bundle_${{ inputs.arch }}_${{ github.sha }}.tar.gz
           # Intermediate: deleted by the universal job once it succeeds. # Cosmyx
           retention-days: 1 # Cosmyx
+          overwrite: true # Cosmyx
 
       - name: Download macOS app bundles
         if: runner.os == 'macOS' && inputs.macos-combine-only
@@ -536,6 +537,7 @@ jobs:
           name: ${{ steps.names_mac.outputs.dmg_name || format('OrcaSlicer_Mac_universal_{0}', env.ver) }} # Cosmyx
           path: ${{ steps.names_mac.outputs.dmg_path || format('{0}/OrcaSlicer_Mac_universal_{1}.dmg', github.workspace, env.ver) }} # Cosmyx
           retention-days: ${{ inputs.retention-days }} # Cosmyx
+          overwrite: true # Cosmyx
           if-no-files-found: error # Cosmyx
 
 # Windows
@@ -836,6 +838,7 @@ jobs:
           name: ${{ steps.names_win.outputs.portable_name || format('OrcaSlicer_Windows_{0}{1}_portable', env.ver, env.ARCH_SUFFIX) }} # Cosmyx
           path: ${{ steps.names_win.outputs.portable_path || format('{0}/{1}/OrcaSlicer', github.workspace, env.BUILD_DIR) }} # Cosmyx
           retention-days: ${{ inputs.retention-days }} # Cosmyx
+          overwrite: true # Cosmyx
           if-no-files-found: error # Cosmyx
 
       - name: Upload artifacts Win installer
@@ -845,6 +848,7 @@ jobs:
           name: ${{ steps.names_win.outputs.installer_name || format('OrcaSlicer_Windows_{0}{1}', env.ver, env.ARCH_SUFFIX) }} # Cosmyx
           path: ${{ steps.names_win.outputs.installer_path || format('{0}/{1}/OrcaSlicer*.exe', github.workspace, env.BUILD_DIR) }} # Cosmyx
           retention-days: ${{ inputs.retention-days }} # Cosmyx
+          overwrite: true # Cosmyx
           if-no-files-found: error # Cosmyx
 
       - name: Check exception throw info Win
@@ -871,10 +875,13 @@ jobs:
           # build it only on request.
           ORCA_EXTRA_BUILD_ARGS: -DSLIC3R_GLIBCXX_ASSERTIONS=ON
         run: |
-          # Compile the slicer and the unit tests (-t) on both Linux legs so each arch # Cosmyx
-          # (x86_64 + aarch64) is tested by the step below. # Cosmyx
-          # No -i or -P here: the preset caches and the AppImage come after Catch2. # Cosmyx
-          ./build_linux.sh -strlL # Cosmyx
+          # Compile the unit tests (-t) and the slicer on both Linux legs so each arch # Cosmyx
+          # (x86_64 + aarch64) is tested by the step below. No -s or -i here: either # Cosmyx
+          # one makes build_linux.sh assemble the package, which must happen once, # Cosmyx
+          # after Catch2. The slicer targets are built directly instead, so the # Cosmyx
+          # packaging call below finds them up to date and recompiles nothing. # Cosmyx
+          ./build_linux.sh -trlL # Cosmyx
+          cmake --build build --config Release --target OrcaSlicer OrcaSlicer_profile_validator generate_system_cache # Cosmyx
 
       # Catch2, on the runner that built it (upstream unit_tests.yml). # Cosmyx
       - name: Run unit tests Linux # Cosmyx
@@ -883,13 +890,17 @@ jobs:
         shell: bash # Cosmyx
         run: scripts/run_unit_tests.sh build/tests Release # Cosmyx
 
-      # Packs the compiled build: -P ships the system preset caches into the # Cosmyx
-      # package before the AppImage is packed from it; nothing is recompiled. # Cosmyx
+      # Upstream's single call, once Catch2 passed: -s finds the slicer up to # Cosmyx
+      # date and runs the translations, then the package is assembled once, # Cosmyx
+      # -P shipping the system preset caches before -i packs the AppImage. # Cosmyx
+      # Same flags and extra cmake args as the build, so nothing is recompiled. # Cosmyx
       - name: Package Linux AppImage # Cosmyx
         if: runner.os == 'Linux' # Cosmyx
         shell: bash # Cosmyx
+        env: # Cosmyx
+          ORCA_EXTRA_BUILD_ARGS: -DSLIC3R_GLIBCXX_ASSERTIONS=ON # Cosmyx
         run: | # Cosmyx
-          ./build_linux.sh -irP # Cosmyx
+          ./build_linux.sh -isrlLP # Cosmyx
           ./scripts/check_appimage_libs.sh ./build/package ./build/package/bin/orca-slicer
           appimage="./build/OrcaSlicer_Linux_AppImage$(printenv ubuntu-ver-str)${arch_suffix}_${ver}.AppImage" # Cosmyx
           mv -n "./build/OrcaSlicer_Linux_V${ver_pure}.AppImage" "$appimage" # Cosmyx
@@ -920,6 +931,7 @@ jobs:
           name: ${{ steps.names_linux.outputs.appimage_name || format('OrcaSlicer_Linux_ubuntu_{0}{1}_{2}', env['ubuntu-ver'], env.arch_suffix, env.ver) }} # Cosmyx
           path: ${{ steps.names_linux.outputs.appimage_path || format('./build/OrcaSlicer_Linux_AppImage{0}{1}_{2}.AppImage', env['ubuntu-ver-str'], env.arch_suffix, env.ver) }} # Cosmyx
           retention-days: ${{ inputs.retention-days }} # Cosmyx
+          overwrite: true # Cosmyx
           if-no-files-found: error # Cosmyx
 
       # The build has just touched everything it can use, so an object
