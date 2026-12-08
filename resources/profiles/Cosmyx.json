@@ -1,7 +1,7 @@
 {
 	"name": "Cosmyx",
 	"url": "http://www.cosmyx.com/Parameters/vendor/Cosmyx.json",
-	"version": "02.00.00.01",
+	"version": "02.00.00.02",
 	"force_update": "0",
 	"description": "Cosmyx configurations",
 	"machine_model_list": [
@@ -202,14 +202,6 @@
 		{
 			"name": "0.18mm Standard @Metal and Ceramics 0.6 nozzle",
 			"sub_path": "process/ceramics/0.18mm Standard @Metal and Ceramics 0.6 nozzle.json"
-		},
-		{
-			"name": "0.20mm Cosmyx Support W @Cosmyx Nova",
-			"sub_path": "process/global/0.20mm Cosmyx Support W @Cosmyx Nova.json"
-		},
-		{
-			"name": "0.20mm Cosmyx Support W @Metal and Ceramics",
-			"sub_path": "process/ceramics/0.20mm Cosmyx Support W @Metal and Ceramics.json"
 		},
 		{
 			"name": "0.20mm Standard @Cosmyx Common",

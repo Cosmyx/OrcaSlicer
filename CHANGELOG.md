@@ -37,6 +37,10 @@ here; see the upstream release notes.
   Python 3.12 (that install needs sudo and a `/Users/runner` folder).
 ### profiles
 
+- **Removed:** the "0.20mm Cosmyx Support W" process presets (Cosmyx Nova
+  and Metal and Ceramics). User presets based on them keep their settings but
+  lose their parent; pick another Cosmyx process for them. Cosmyx bundle
+  02.00.00.02.
 - The Cosmyx Nova bed texture shows its markings in white, as drawn, instead
   of black: its colours are set on each shape rather than in CSS, which the
   in-app SVG renderer ignores. Cosmyx bundle 02.00.00.01.
