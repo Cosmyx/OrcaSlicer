@@ -189,6 +189,27 @@ class WindowsActionPolicyTests(unittest.TestCase):
         self.assertTrue((CI_DIR / "sign_windows_azure.ps1").is_file())
 
 
+class AzureScriptTokenTests(unittest.TestCase):
+    """Every Artifact Signing token is masked before use (no token in a log):
+    the first one in the sign-windows action, every renewed one in
+    sign_windows_azure.ps1, before it is stored for Jsign."""
+
+    def test_first_token_is_masked_before_use(self) -> None:
+        text = WIN_ACTION.read_text(encoding="utf-8")
+        mask = text.index('Write-Host "::add-mask::$($fresh.token)"')
+        self.assertLess(mask, text.index("$env:COSMYX_SIGN_TOKEN = $fresh.token"))
+        self.assertLess(mask, text.index('"COSMYX_SIGN_TOKEN=$($fresh.token)"'))
+
+    def test_renewed_token_is_masked_before_use(self) -> None:
+        text = (CI_DIR / "sign_windows_azure.ps1").read_text(encoding="utf-8")
+        body = re.search(r"function Update-Token \{(.*?)\n\}", text, re.S)
+        self.assertIsNotNone(body, "Update-Token not found")
+        body = body.group(1)
+        self.assertEqual(body.count("$fresh.token"), 3, "a new use of the renewed token: check it is masked first")
+        mask = body.index('Write-Host "::add-mask::$($fresh.token)"')
+        self.assertLess(mask, body.index("$env:COSMYX_SIGN_TOKEN = $fresh.token"))
+
+
 class HookCopyTests(unittest.TestCase):
     """The copy is upstream's scripts/sign_windows.ps1 whole, plus the one
     Cosmyx line after the anchor (decision 0252). When upstream changes the
