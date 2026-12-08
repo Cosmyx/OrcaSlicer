@@ -1,4 +1,4 @@
-"""signing_policy: the 0098 truth table and the fork rule."""
+"""signing_policy: the signing truth table (decision 0252) and the fork rule."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ class ModeTests(unittest.TestCase):
                 self.assertFalse(hasattr(sp, name), f"signing_policy.{name} guesses the build mode")
 
     def test_sign_all_refs_is_retired(self) -> None:
-        """Decision 0235: the variable no longer exists for the checks."""
+        """Decision 0252: the variable no longer exists for the checks."""
         source = (Path(sp.__file__).parent / "cli.py").read_text(encoding="utf-8")
         self.assertNotIn("COSMYX_SIGN_ALL_REFS", source)
         self.assertNotIn("COSMYX_SIGN_ALL_REFS", Path(sp.__file__).read_text(encoding="utf-8").split('"""', 2)[2])
@@ -39,7 +39,7 @@ class ModeTests(unittest.TestCase):
         self.assertEqual(sp.missing_secrets(sp.secrets_from_env({})), list(sp.SIGNING_SECRETS))
 
     def test_by_design_notice_names_the_decision(self) -> None:
-        self.assertIn("0232", sp.BY_DESIGN_NOTICE)
+        self.assertIn("0252", sp.BY_DESIGN_NOTICE)
         self.assertIn("unsigned by design", sp.BY_DESIGN_NOTICE)
         self.assertIn("not a release build", sp.BY_DESIGN_NOTICE)
 
@@ -48,7 +48,7 @@ MAC_ALL = {name: True for name in sp.MAC_SIGNING_SECRETS}
 
 
 class MacModeTests(unittest.TestCase):
-    """Decision 0233: macOS signs every build of this repository (any workflow,
+    """Decision 0252: macOS signs every build of this repository (any workflow,
     event and branch, MIXED included) but a fork pull request."""
 
     def run_of(self, event: str, branch: str, repository: str = OURS, head: str | None = OURS,

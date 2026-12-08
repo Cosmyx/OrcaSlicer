@@ -1,4 +1,4 @@
-"""What the shipped app carries from the Cosmyx sources (decision 0148).
+"""What the shipped app carries from the Cosmyx sources (decision 0252).
 
 - translations (T8): every translated, non-fuzzy entry of
   localization/cosmyx/<feature>/<lang>.po of the built commit reads the same
