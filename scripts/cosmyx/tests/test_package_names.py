@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import re
 import shlex
 import shutil
@@ -24,7 +23,7 @@ import package_names as pn  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from upstream_base import RELEASE_REF_PREFIXES, off_dev  # noqa: E402
+from upstream_base import off_dev, on_release_ref  # noqa: E402
 
 ACTION = REPO_ROOT / ".github" / "actions" / "cosmyx-package-names" / "action.yml"
 BUILD_ORCA = REPO_ROOT / ".github" / "workflows" / "build_orca.yml"
@@ -37,7 +36,7 @@ BUILD_ALL = REPO_ROOT / ".github" / "workflows" / "build_all.yml"
 # keeps failing on it. A release ref is tolerant too: it is cut from an
 # integration/<tag> branch and keeps that base's workflows (upstream v2.5.2
 # has a CRLF build_all.yml and no per-arch DMG step).
-TOLERANT = off_dev(REPO_ROOT) or os.environ.get("COSMYX_BRAND_REF", os.environ.get("GITHUB_REF", "")).startswith(RELEASE_REF_PREFIXES)
+TOLERANT = off_dev(REPO_ROOT) or on_release_ref(REPO_ROOT)
 DEV_TAG = "2.6.0-dev-8_aa9dac8"
 
 

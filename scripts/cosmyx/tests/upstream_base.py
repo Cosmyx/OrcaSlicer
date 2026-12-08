@@ -20,6 +20,15 @@ INTEGRATION_REF_PREFIX = "refs/heads/integration/"
 RELEASE_REF_PREFIXES = ("refs/tags/", "refs/heads/release/")
 
 
+def on_release_ref(root: Path, env: dict | None = None) -> bool:
+    """True when building a release branch or tag: from the CI ref, or from the
+    branch checked out at `root`, so a local run of a release checkout sees what
+    its CI run sees."""
+    env = os.environ if env is None else env
+    ref = env.get("COSMYX_BRAND_REF", env.get("GITHUB_REF", ""))
+    return ref.startswith(RELEASE_REF_PREFIXES) or local_ref(root).startswith(RELEASE_REF_PREFIXES)
+
+
 def local_ref(root: Path) -> str:
     """The full ref checked out at `root` when `root` is the top of a git
     worktree, else "" (detached HEAD, no git, a folder inside another repository)."""

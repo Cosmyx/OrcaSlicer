@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from upstream_base import local_ref, off_dev  # noqa: E402
+from upstream_base import local_ref, off_dev, on_release_ref  # noqa: E402
 
 
 class OffDevTest(unittest.TestCase):
@@ -56,6 +56,21 @@ class OffDevTest(unittest.TestCase):
 
     def test_no_git_is_not_off_dev(self) -> None:
         self.assertEqual(local_ref(self.root / "missing"), "")
+
+    def test_a_release_ref_from_ci(self) -> None:
+        self.assertTrue(on_release_ref(self.root, {"GITHUB_REF": "refs/heads/release/2.5.2.8_20261206"}))
+        self.assertTrue(on_release_ref(self.root, {"COSMYX_BRAND_REF": "refs/tags/v2.5.2.8"}))
+        self.assertFalse(on_release_ref(self.root, {"GITHUB_REF": "refs/heads/feat/x"}))
+        self.assertFalse(on_release_ref(self.root, {}))
+
+    def test_a_local_release_checkout_is_a_release_ref(self) -> None:
+        # A local run of a release checkout must judge the tree as its CI run does.
+        self.repo_on("release/2.5.2.8_20261206")
+        self.assertTrue(on_release_ref(self.root, {}))
+
+    def test_a_local_feature_checkout_is_not_a_release_ref(self) -> None:
+        self.repo_on("feat/cosmyx-x")
+        self.assertFalse(on_release_ref(self.root, {}))
 
 
 if __name__ == "__main__":

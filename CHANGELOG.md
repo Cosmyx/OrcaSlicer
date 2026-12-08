@@ -100,6 +100,10 @@ here; see the upstream release notes.
   the plugin hub fall back to CosmoCloud (orca-cloud.cosmyx3d.fr) instead of
   cloud.orcaslicer.com. Pull request: pending.
   Decisions: 0132, 0133, 0134, 0135, 0201, 0210, 0211, 0212.
+- The package-name wiring tests treat a local checkout of a release branch
+  as its CI run does (tolerant of the older upstream base's workflows), so
+  `just test-scripts` no longer fails on a release checkout. Pull request:
+  pending.
 
 <!-- cosmyx-slot: T11f -->
 
