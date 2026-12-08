@@ -218,6 +218,26 @@ Describe 'Cosmyx Azure signing' {
                 Remove-Item -Path Function:\az -ErrorAction SilentlyContinue
             }
         }
+
+        It 'masks a refreshed token before it is used' {
+            $env:COSMYX_SIGN_DRYRUN = $null
+            $env:COSMYX_SIGN_TOKEN = 'old-token'
+            $env:COSMYX_SIGN_TOKEN_EXPIRES = '1'
+            function global:az {
+                $global:LASTEXITCODE = 0
+                '{"token": "fresh-token-value", "expires": "4102444800"}'
+            }
+            function global:java { $global:LASTEXITCODE = 0 }
+            try {
+                $out = Invoke-Captured $AzureScript @{ Path = @($App) }
+                $out | Should -Match '::add-mask::fresh-token-value'
+                $out.IndexOf('::add-mask::fresh-token-value') | Should -BeLessThan $out.IndexOf('Refreshed the Artifact Signing access token')
+                $env:COSMYX_SIGN_TOKEN | Should -Be 'fresh-token-value'
+            } finally {
+                Remove-Item -Path Function:\az -ErrorAction SilentlyContinue
+                Remove-Item -Path Function:\java -ErrorAction SilentlyContinue
+            }
+        }
     }
 
     Context 'sign_windows_azure.ps1 -Verify' {
