@@ -187,6 +187,7 @@ jobs: # Cosmyx
           name: cosmyx-release-notes # Cosmyx
           path: ${{ steps.release.outputs.notes }} # Cosmyx
           retention-days: 1 # Cosmyx
+          overwrite: true # Cosmyx
           if-no-files-found: error # Cosmyx
 
   # One chain of jobs per OS (deps -> app -> checks), each matrix leg # Cosmyx
