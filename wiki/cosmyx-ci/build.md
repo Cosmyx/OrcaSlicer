@@ -1,0 +1,71 @@
+# Cosmyx build
+
+`Cosmyx build` (`.github/workflows/build.yml`) builds, tests, checks and, in
+release mode, publishes CosmoSlice. It is started by hand from the Actions tab
+on the branch to build. Decision: `wiki/decisions/0248-ci-single-build-entry-point.md`.
+
+## Inputs
+
+| Input | Values | Effect |
+|---|---|---|
+| `os` | `all` (default), `macos`, `windows`, `linux` | OS built. A release refuses anything but `all`. |
+| `mode` | `dev` (default), `release` | `dev`: packages kept 7 days, Windows unsigned. `release`: release branch and tag, Windows signed, draft release. |
+| `dry_run` | `false` (default) | Release only: everything except pushing the branch and tag and creating the draft. |
+
+## Jobs
+
+| Job | Runs on | Does |
+|---|---|---|
+| `tests` | Ubuntu, Windows | `just -f scripts/cosmyx/ci/justfile test`, the feature script tests when present, `profiles-check` (Ubuntu). |
+| `plan` | Ubuntu | Matrix and settings (`build_plan.py plan`), profile version (`profiles.py compute`), display version; release: `release-plan`. |
+| `deps` | each leg | `build-deps.yml`: deps cache lookup, build on a miss. |
+| `app` | each leg | `build-app.yml`: stamp, prepare, build, Catch2, preset cache, packaging, package names, signing, upload. |
+| `app-macos-universal` | macOS runner | Combines the two macOS legs, signs and notarizes, uploads the DMG. |
+| `checks` | each OS | `artifact-checks` and `smoke` on this run's packages. |
+| `publish` | Ubuntu | Release only: `release-publish` makes the draft release. |
+| `notify` | Ubuntu | On failure: `build-failed` or `release-failed` with the failed jobs. |
+
+Legs: Linux x64 (`ubuntu-24.04`), Linux aarch64 (`ubuntu-24.04-arm`), Windows
+x64 (`windows-latest`), Windows arm64 (`windows-11-vs2026-arm`), macOS arm64 and
+x86_64 (variable `COSMYX_MACOS_RUNNER`, else `macos-15`).
+
+## Inside a build leg
+
+1. Checkout of `plan.outputs.ref`.
+2. Profile version stamped into `resources/profiles/Cosmyx.json` (workspace
+   only), so every OS generates its preset cache with the same version.
+3. Release: the Cosmyx `sign_windows.ps1` copied over the workspace copy.
+4. `prepare` action (branding, catalogues), then the deps cache restore.
+5. Build, then Catch2 (`scripts/run_unit_tests.sh`) on the build runner.
+6. Preset cache, packaging, `package-names`, signing, upload.
+
+## Artifacts
+
+Seven for `all`, the same in both modes: macOS universal DMG; Windows x64
+installer and portable; Windows arm64 installer and portable; Linux x64 and
+aarch64 AppImage. Named by `package-names` when the branch has
+`scripts/cosmyx/package_names.py`, else by upstream's names. Kept 7 days in
+dev; the repository default in release.
+
+## Signing
+
+| Mode | macOS | Windows |
+|---|---|---|
+| dev | signed and notarized | unsigned |
+| release | signed and notarized | signed (Azure) |
+
+A missing Apple secret fails every build; a missing Azure secret fails a
+release.
+
+Windows release signing logs in to Azure with OIDC: the federated credential
+of the Entra application must name the workflow `Cosmyx build`, or the login
+fails with AADSTS70021.
+
+## Editing the copies
+
+`build-deps.yml` and `build-app.yml` are copies of upstream files kept in
+`.github_from_upstream/`. Upstream lines stay as written; every Cosmyx line
+ends with `# Cosmyx`, so `diff .github_from_upstream/workflows/build_orca.yml
+.github/workflows/build-app.yml` shows only our changes. The static tests in
+`scripts/cosmyx/ci/tests/test_build_workflows.py` enforce the markers, the job
+graph, the inputs, the seven uploads and the signing matrix.
