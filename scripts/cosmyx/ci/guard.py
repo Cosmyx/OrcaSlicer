@@ -24,7 +24,9 @@ last changed the state file (the acknowledgement).
 `ack` records the reviewed state: the current upstream blob of each named file
 (every flagged file when none is named) and the reviewed commit and tree. A
 file upstream renamed moves to its new path; a file upstream deleted leaves
-the list. A name that is not tracked is a usage error (exit 2).
+the list. A flagged file left unacknowledged keeps its own `reviewed_commit`,
+from which its renames are detected. A name that is not tracked is a usage
+error (exit 2).
 """
 
 from __future__ import annotations
@@ -161,10 +163,11 @@ def load_state(path: Path) -> dict[str, Any]:
     for name, entry in files.items():
         if not is_canonical_key(name):
             raise bad(f"file key {name!r} must be a normalised repository-relative path with /")
-        if not (isinstance(entry, dict) and set(entry) == {"blob", "copies"}):
-            raise bad(f"{name} must be {{blob, copies}}")
-        if not (isinstance(entry["blob"], str) and HEX40.match(entry["blob"])):
-            raise bad(f"{name}: blob must be a 40-character lowercase hex sha")
+        if not (isinstance(entry, dict) and set(entry) - {"reviewed_commit"} == {"blob", "copies"}):
+            raise bad(f"{name} must be {{blob, copies}}, with an optional reviewed_commit")
+        for key in ("blob", "reviewed_commit"):
+            if key in entry and not (isinstance(entry[key], str) and HEX40.match(entry[key])):
+                raise bad(f"{name}: {key} must be a 40-character lowercase hex sha")
         copies = entry["copies"]
         if not (isinstance(copies, list) and copies and all(isinstance(c, str) and c for c in copies)):
             raise bad(f"{name}: copies must be a non-empty list of paths")
@@ -209,23 +212,24 @@ def github_tree(commit: str, cwd: Path) -> str:
     return git(["rev-parse", spec], cwd=cwd).stdout.strip()
 
 
-def rename_base(old_path: str, reviewed_commit: str, commit: str, cwd: Path) -> str:
-    """The upstream commit just before `old_path` left the tree.
+def file_reviewed_commit(state: dict[str, Any], path: str) -> str:
+    """The upstream commit at which a tracked file was last reviewed.
 
-    The reviewed commit is not enough: a partial `ack` may move it past the
-    rename of another tracked file, which then looks like a deletion.
+    Usually the state's reviewed commit. A partial `ack` moves that commit
+    past changes it leaves unacknowledged, so the file keeps its own
+    `reviewed_commit` until it is acked.
     """
-    done = git(["log", "-1", "--format=%H", commit, "--", old_path], cwd=cwd, check=False)
-    removal = done.stdout.strip()
-    if done.returncode == 0 and HEX40.match(removal):
-        parent = git(["rev-parse", "--verify", "--quiet", f"{removal}^1"], cwd=cwd, check=False).stdout.strip()
-        if HEX40.match(parent):
-            return parent
-    return reviewed_commit
+    return state["files"][path].get("reviewed_commit", state["reviewed_commit"])
 
 
-def paired_rename(old_path: str, base: str, commit: str, cwd: Path) -> str | None:
-    """Where git's rename detection moves `old_path` between `base` and `commit`, or None."""
+def find_rename(old_path: str, base: str, commit: str, cwd: Path) -> str | None:
+    """New path of a file upstream renamed between `base` and `commit`, or None.
+
+    git's rename detection over the whole range pairs an exact rename, a rename
+    with edits and a rename split over several commits (copy, then delete),
+    while a same-content file that already existed at `base` is not an added
+    file, so never a candidate.
+    """
     if object_type(f"{base}^{{commit}}", cwd) != "commit":
         return None
     out = git(["diff-tree", "-r", "-M", "--name-status", "-z", base, commit], cwd=cwd, check=False).stdout
@@ -233,39 +237,13 @@ def paired_rename(old_path: str, base: str, commit: str, cwd: Path) -> str | Non
     index = 0
     while index < len(fields):
         status = fields[index]
-        if status.startswith("R") and index + 2 < len(fields):
-            if fields[index + 1] == old_path:
+        if status.startswith(("R", "C")) and index + 2 < len(fields):
+            if status.startswith("R") and fields[index + 1] == old_path:
                 return fields[index + 2]
-            index += 3
-        elif status.startswith("C") and index + 2 < len(fields):
             index += 3
         else:
             index += 2
     return None
-
-
-def find_rename(old_blob: str, old_path: str, reviewed_commit: str, commit: str, cwd: Path) -> str | None:
-    """New path of a file upstream renamed, or None."""
-    # Over the whole reviewed range first: a rename split over two commits (copy,
-    # then delete) is paired there, while the commit before the deletion already
-    # holds the new file and would make it look like a twin.
-    paired = paired_rename(old_path, reviewed_commit, commit, cwd)
-    if paired:
-        return paired
-    reviewed_commit = rename_base(old_path, reviewed_commit, commit, cwd)
-    # An exact rename keeps the blob: look for it in the new tree.
-    listing = git(["ls-tree", "-r", "-z", commit], cwd=cwd).stdout
-    for record in listing.split("\0"):
-        if not record:
-            continue
-        meta, _, path = record.partition("\t")
-        parts = meta.split()
-        if len(parts) == 3 and parts[1] == "blob" and parts[2] == old_blob:
-            # A same-content file that already existed is a twin, not the renamed one.
-            if blob_at(reviewed_commit, path, cwd) != old_blob:
-                return path
-    # A rename with edits: let git's rename detection pair the paths.
-    return paired_rename(old_path, reviewed_commit, commit, cwd)
 
 
 def changed_github_paths(reviewed_tree: str, commit: str, cwd: Path) -> list[str] | None:
@@ -298,6 +276,8 @@ class CopiedChange:
     new_blob: str | None
     copies: list[str]
     renamed_to: str | None = None
+    # Blob at the new path of a renamed file: what the diff shows and ack records.
+    renamed_blob: str | None = None
 
     @property
     def kind(self) -> str:
@@ -327,7 +307,9 @@ def compare(state: dict[str, Any], commit: str, cwd: Path) -> GuardResult:
             continue
         change = CopiedChange(path, entry["blob"], new_blob, list(entry["copies"]))
         if new_blob is None:
-            change.renamed_to = find_rename(entry["blob"], path, state["reviewed_commit"], commit, cwd)
+            change.renamed_to = find_rename(path, file_reviewed_commit(state, path), commit, cwd)
+            if change.renamed_to:
+                change.renamed_blob = blob_at(commit, change.renamed_to, cwd)
         result.copied.append(change)
     other = changed_github_paths(state["reviewed_tree"], commit, cwd)
     result.other = None if other is None else [p for p in other if p not in state["files"]]
@@ -372,7 +354,8 @@ def render_report(state: dict[str, Any], result: GuardResult, cwd: Path) -> str:
             if change.renamed_to:
                 heading += f" to `{change.renamed_to}`"
             lines += [heading, "", "Cosmyx copies: " + ", ".join(f"`{c}`" for c in change.copies), ""]
-            diff = blob_diff(change.old_blob, change.new_blob, cwd)
+            # A renamed file diffs against its new path, so the edits made with the rename show.
+            diff = blob_diff(change.old_blob, change.new_blob or change.renamed_blob, cwd)
             if diff is None:
                 lines += [
                     f"The recorded blob `{change.old_blob}` is not in this clone; see "
@@ -595,19 +578,27 @@ def cmd_ack(args: argparse.Namespace, cwd: Path) -> int:
     result = compare(state, commit, cwd)
     flagged = {c.path: c for c in result.copied}
     targets = list(dict.fromkeys(named)) if named else sorted(flagged)
+    # A flagged file left unacked keeps the commit it was reviewed at: rename
+    # detection runs from there, not from the new reviewed commit.
+    for path in flagged.keys() - set(targets):
+        files[path].setdefault("reviewed_commit", reviewed)
+    for path in files.keys() - flagged.keys():
+        files[path].pop("reviewed_commit", None)
     for path in targets:
         change = flagged.get(path)
         if change is None:
             print(f"{path}: unchanged upstream")
         elif change.new_blob is not None:
             files[path]["blob"] = change.new_blob
+            files[path].pop("reviewed_commit", None)
             print(f"{path}: recorded {change.new_blob}")
         elif change.renamed_to:
             entry = files.pop(path)
             if change.renamed_to in files:
                 raise CosmyxCIError(f"{path} was renamed to {change.renamed_to}, which is already tracked: "
                                     f"merge the two entries in {STATE_RELPATH} by hand")
-            entry["blob"] = blob_at(commit, change.renamed_to, cwd)
+            entry["blob"] = change.renamed_blob
+            entry.pop("reviewed_commit", None)
             files[change.renamed_to] = entry
             print(f"{path}: renamed upstream, now tracked as {change.renamed_to}")
         else:
