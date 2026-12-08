@@ -125,6 +125,10 @@ class BundleTests(unittest.TestCase):
         printer = "Cosmyx SuperNova Double Tete 0.4 nozzle"
         self.assertEqual(resolve(self.presets, printer, "default_print_profile"), "0.20mm Standard @Cosmyx Common")
 
+    def test_no_support_w_process(self) -> None:
+        # The "Support W" processes were withdrawn from the bundle.
+        self.assertEqual([name for name in self.presets if "Support W" in name], [])
+
     def test_no_ip_address_in_the_bundle(self) -> None:
         # Bundle versions (NN.NN.NN.NN) are dotted quads too, so the version
         # value is left out of the scan.
