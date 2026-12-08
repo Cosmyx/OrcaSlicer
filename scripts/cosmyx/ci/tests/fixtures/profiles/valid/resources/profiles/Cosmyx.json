@@ -1,0 +1,47 @@
+{
+	"name": "Cosmyx",
+	"url": "https://example.invalid/Cosmyx.json",
+	"version": "02.01.00.00",
+	"force_update": "0",
+	"description": "Synthetic Cosmyx bundle for the CI tests",
+	"machine_model_list": [
+		{
+			"name": "Cosmyx Nova",
+			"sub_path": "machine/Cosmyx_Nova_model.json"
+		}
+	],
+	"process_list": [
+		{
+			"name": "fdm_process_cosmyx_common",
+			"sub_path": "process/fdm_process_cosmyx_common.json"
+		},
+		{
+			"name": "0.20mm Standard @Cosmyx Nova",
+			"sub_path": "process/0.20mm_Standard_Cosmyx_Nova.json"
+		}
+	],
+	"filament_list": [
+		{
+			"name": "Cosmyx PLA base",
+			"sub_path": "filament/Cosmyx_PLA_base.json"
+		},
+		{
+			"name": "Cosmyx PLA @Cosmyx Nova",
+			"sub_path": "filament/Cosmyx_PLA_Cosmyx_Nova.json"
+		},
+		{
+			"name": "Cosmyx PETG @Cosmyx Nova",
+			"sub_path": "filament/Cosmyx_PETG_Cosmyx_Nova.json"
+		}
+	],
+	"machine_list": [
+		{
+			"name": "fdm_machine_cosmyx_common",
+			"sub_path": "machine/fdm_machine_cosmyx_common.json"
+		},
+		{
+			"name": "Cosmyx Nova 0.4 nozzle",
+			"sub_path": "machine/Cosmyx_Nova_0.4_nozzle.json"
+		}
+	]
+}
