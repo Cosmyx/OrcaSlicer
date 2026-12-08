@@ -20,8 +20,10 @@ just -f scripts/cosmyx/ci/justfile release-plan --ref refs/heads/<branch> [--wri
 4. The branding check runs as the release build will, on the release ref
    (`COSMYX_BRAND_REF=refs/heads/release/...`); any error refuses the release
    before anything is pushed.
-5. The notes are the `CHANGELOG.md` entries added since the previous release
-   tag (the newest convention tag below this version), breaking changes,
+5. The notes are the `CHANGELOG.md` entries added since the previous release:
+   the newest published GitHub release (not a draft, not a pre-release) whose
+   convention tag is below this version. A tag that was never published, such
+   as one left by an abandoned run, is never the previous release. Breaking changes,
    removals and migrations first, the rest grouped by area.
 6. `--push` (which implies `--write`) commits the notes as
    `cosmyx-src/release-notes/v<version>.md` on the new release branch, tags that
@@ -45,7 +47,9 @@ that base or to the notes commit made on it, a commit whose only parent is
 the base and whose only change is the tag's notes file (`reused=true`, same `ref`, the
 branch of the first run). A tag on any other commit, or a release branch that
 does not match the tag, is refused with what to delete by hand. The CI never
-deletes a tag.
+deletes a tag. Bumping `patch_version` instead leaves the old tag behind; it
+is never published, so the next notes still start from the last published
+release.
 
 ## Publish (`publish` job)
 

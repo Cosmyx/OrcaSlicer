@@ -149,8 +149,9 @@ class NameTests(unittest.TestCase):
 class RefusalTests(unittest.TestCase):
     def test_make_plan(self) -> None:
         tags = {t: "c" * 40 for t in ("v3.0", "v4.0", "v2.5.2.7", "v2.5.1.9", "v2.5.2.10")}
-        made = plan.make_plan("2.5.2-8", "refs/heads/integration/v2.5.2", remote(tags, {"DEV": BASE}), [],
-                              DAY, BASE, no_parent)
+        # The previous release is the newest published one below the version: v2.5.2.7.
+        made = plan.make_plan("2.5.2-8", "refs/heads/integration/v2.5.2", remote(tags, {"DEV": BASE}),
+                              ["v3.0", "v2.5.2.7", "v2.5.1.9"], DAY, BASE, no_parent)
         self.assertEqual((made.version, made.tag, made.branch, made.base_branch, made.previous_tag,
                           made.reuse_commit),
                          ("2.5.2.8", "v2.5.2.8", "release/2.5.2.8_20261202", "integration/v2.5.2", "v2.5.2.7", None))
@@ -215,6 +216,23 @@ class RefusalTests(unittest.TestCase):
             with self.subTest(branches=branches), self.assertRaisesRegex(plan.ReleaseError, "by hand"):
                 plan.make_plan("2.5.2-8", "refs/heads/DEV", remote({"v2.5.2.8": notes_commit}, branches), [],
                                DAY, BASE, lambda tag, commit: BASE)
+
+    def test_a_tag_never_published_is_not_the_previous_release(self) -> None:
+        tags = {t: "c" * 40 for t in ("v2.5.2.7", "v2.5.2.8")}
+        made = plan.make_plan("2.5.2-9", "refs/heads/DEV", remote(tags, {"DEV": BASE}), [], DAY, BASE, no_parent)
+        self.assertIsNone(made.previous_tag)
+
+    def test_the_refusal_does_not_advise_leaving_a_tag_as_the_next_base(self) -> None:
+        state = remote({"v2.5.2.8": "f" * 40}, {"release/2.5.2.8_20261130": "f" * 40})
+        with self.assertRaises(plan.ReleaseError) as caught:
+            plan.make_plan("2.5.2-8", "refs/heads/DEV", state, [], DAY, BASE, lambda tag, commit: "a" * 40)
+        self.assertNotIn("or bump patch_version", str(caught.exception))
+        self.assertIn("never published", str(caught.exception))
+
+    def test_published_tags_skip_drafts_and_prereleases(self) -> None:
+        fake = FakeReleases(["v2.5.2.7"])
+        self.assertEqual(release.published_tags("o/r", fake), ["v2.5.2.7"])
+        self.assertIn("select((.draft or .prerelease) | not)", fake.calls[0][4])
 
     def test_previous_release_ignores_old_and_newer_tags(self) -> None:
         self.assertIsNone(plan.previous_release(["v3.0", "v4.0", "v2.5.2.8", "2.5.2.7"], "2.5.2.8"))
@@ -360,7 +378,8 @@ class CliTests(unittest.TestCase):
 
     def test_dry_run_plans_and_pushes_nothing(self) -> None:
         before = self.remote_refs()
-        code, text, values = self.run_cli("--date", "20261202")
+        # v2.5.2.8 is a published release (the notes start there), not only a tag.
+        code, text, values = self.run_cli("--date", "20261202", published=["v2.5.2.8"])
         self.assertEqual(code, 0, text)
         self.assertIn("Release 2.5.2-9: tag v2.5.2.9, branch release/2.5.2.9_20261202, from integration/v2.5.2",
                       text)
