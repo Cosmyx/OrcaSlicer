@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "rebase_prs": false,
+  "entries": [
+    { "branch": "ci/cosmyx" }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "files": {
+    ".github/actions/apt-install-deps/action.yml": {
+      "blob": "c850d0ea10ad31667e6e6c7b7eda481e3f9a1923",
+      "copies": [
+        ".github/actions/apt-install-deps/action.yml"
+      ]
+    },
+    ".github/workflows/build_all.yml": {
+      "blob": "c2c38a4ebade805d1a59598871fc7e566e14a026",
+      "copies": [
+        ".github/workflows/build.yml"
+      ]
+    },
+    ".github/workflows/build_check_cache.yml": {
+      "blob": "b7fdbcdc3d33220f3fa96a57f1177274b105ecae",
+      "copies": [
+        ".github/workflows/build.yml"
+      ]
+    },
+    ".github/workflows/build_deps.yml": {
+      "blob": "3c778d03e67e158e44bab3be43d09296baf0e8c0",
+      "copies": [
+        ".github/workflows/build-deps.yml"
+      ]
+    },
+    ".github/workflows/build_orca.yml": {
+      "blob": "891e984983d10375046277b502718ecacf9ee04c",
+      "copies": [
+        ".github/workflows/build-app.yml"
+      ]
+    },
+    ".github/workflows/publish_release.yml": {
+      "blob": "78d06046e4865ae95aff3637f953605970607d00",
+      "copies": [
+        ".github/workflows/build.yml"
+      ]
+    },
+    ".github/workflows/unit_tests.yml": {
+      "blob": "df9375c9a3877180c76be1ba875bccedc403854c",
+      "copies": [
+        ".github/workflows/build-app.yml"
+      ]
+    }
+  },
+  "reviewed_commit": "8f7fe7b54be74effac0cad498dbeb4c604940c57",
+  "reviewed_tree": "1b243df930c142858ea45e04853b3b985759b0a6",
+  "schema": 1,
+  "upstream": {
+    "branch": "main",
+    "repository": "OrcaSlicer/OrcaSlicer"
+  }
+}
