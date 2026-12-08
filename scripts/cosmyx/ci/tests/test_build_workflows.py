@@ -276,6 +276,35 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(step["env"]["PUSH"], "${{ !inputs.dry_run && '--push' || '' }}")
         self.assertIn("release-plan", step["run"])
 
+    def test_release_publisher_gate_comes_first(self) -> None:
+        # Only RELEASE_PUBLISHER may release (decision 0251): the check runs in
+        # every release run, dry runs included, never in dev, before any other
+        # release step; every job but the tests waits for the plan job.
+        names = step_names(self.wf, "plan")
+        gate = find(self.wf, "plan", "Restrict to the release publishers")
+        self.assertEqual(gate["if"], "inputs.mode == 'release'")
+        self.assertEqual(gate["env"], {"ACTOR": "${{ github.actor }}", "PUBLISHERS": "${{ vars.RELEASE_PUBLISHER }}"})
+        self.assertIn("$JUST release-publisher", gate["run"])
+        self.assertIn('--actor="$ACTOR"', gate["run"])
+        self.assertIn('--publishers="$PUBLISHERS"', gate["run"])
+        index = names.index("Restrict to the release publishers")
+        for step in steps(self.wf, "plan")[:index]:
+            self.assertNotIn("release", str(step.get("if", "")) + step.get("run", ""))
+        self.assertLess(index, names.index("Plan the release"))
+        self.assertEqual(self.jobs["plan"]["needs"], "tests")
+        self.assertNotIn("needs", self.jobs["tests"])
+
+        def upstream_of(job_id: str) -> set[str]:
+            found: set[str] = set()
+            for parent in needs(self.jobs[job_id]):
+                found |= {parent} | upstream_of(parent)
+            return found
+
+        for job_id in self.jobs:
+            if job_id not in ("tests", "plan"):
+                with self.subTest(job_id):
+                    self.assertIn("plan", upstream_of(job_id))
+
     def test_publish_is_release_only_and_dry_run_creates_no_draft(self) -> None:
         self.assertEqual(self.jobs["publish"]["if"], "inputs.mode == 'release'")
         step = find(self.wf, "publish", "Create the draft release")
