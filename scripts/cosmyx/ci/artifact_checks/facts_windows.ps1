@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Part of the Cosmyx artifact checks (wiki/cosmyx-ci/artifact-checks.md). This script decides
-    nothing: the rules live in policy_windows.py (decision 0142). For every file it writes:
+    nothing: the rules live in policy_windows.py (decision 0252). For every file it writes:
 
       path, sha256, signtool_exit, signtool_tail, auth_status, signer_subject, signer_ekus,
       signer_thumbprint, timestamp_subject

@@ -1,4 +1,4 @@
-"""Slice the shipped Cosmyx cube with the built app (decisions 0147, 0160).
+"""Slice the shipped Cosmyx cube with the built app (decision 0252).
 
 Used for the Linux x64 AppImage, the Windows x64 portable folder and the macOS
 app of the disk image.
