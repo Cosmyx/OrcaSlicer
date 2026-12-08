@@ -71,6 +71,10 @@ release-publish *args:
 artifact-checks *args:
     {{python}} {{ci}}/artifact_checks/cli.py check "$@"
 
+# Checks: download a finished run's artifacts and check them here; needs --run-id and --build-mode (artifact_checks/cli.py local)
+artifact-checks-local *args:
+    {{python}} {{ci}}/artifact_checks/cli.py local "$@"
+
 # Checks: launch the built app and slice a sample (artifact_checks/cli.py smoke)
 smoke *args:
     {{python}} {{ci}}/artifact_checks/cli.py smoke "$@"
