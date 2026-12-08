@@ -24,9 +24,18 @@ build needs its own workflows.
   (decision 0250).
 - One run, jobs in this order: `tests` (Cosmyx CI script tests with Pester on
   Windows, the feature script tests when `scripts/cosmyx/run_script_tests.py`
-  is on the branch, the profile checks), `plan`, `deps`, `app`,
-  `app-macos-universal`, `checks` (artifact checks and run-and-slice smoke),
-  `publish` (release only) and `notify` (on failure, decision 0244).
+  is on the branch, the profile checks), `plan`, then one chain per OS:
+  `deps-<os>`, `app-<os>` (and `app-macos-universal` for macOS),
+  `checks-<os>` (artifact checks and run-and-slice smoke); then `publish`
+  (release only) and `notify` (on a failed or cancelled job, timeouts
+  included, decision 0244). A job needs only `plan` and the jobs of its own
+  OS, and every matrix runs with `fail-fast: false`, so a failed or skipped
+  OS never skips another OS's packages or checks. YAML anchors keep the three
+  chains identical.
+- Workflows call the recipes of `scripts/cosmyx/ci/justfile` (`build-plan`
+  among them), never the scripts, and no `run:` script holds a `${{ }}`
+  expression: every value, branch names and inputs included, reaches the
+  shell through `env:`.
 - `plan` turns the inputs into the matrix with `scripts/cosmyx/ci/build_plan.py`.
   A release always builds the three OS; a single OS is refused. It also
   computes the profile version once, the display version and, in release
@@ -35,7 +44,9 @@ build needs its own workflows.
 - `build-deps.yml` is upstream `build_deps.yml` with the cache lookup of
   `build_check_cache.yml` inlined; `build-app.yml` is upstream
   `build_orca.yml` with `unit_tests.yml` inlined: Catch2 runs on the build
-  runner right after the compile (macOS arm64 only, as upstream). Copied lines
+  runner right after the compile, before the preset caches and packaging
+  (on Linux the compile and the AppImage packaging are two `build_linux.sh`
+  calls around Catch2). Copied lines
   stay as upstream wrote them; every Cosmyx line ends with `# Cosmyx`.
 - Uploads: exactly 7 packages for `all` (macOS universal DMG; Windows x64 and
   arm64, installer and portable each; Linux x64 and aarch64 AppImage), the
@@ -60,8 +71,7 @@ build needs its own workflows.
 - An upstream change to the copied files is caught by the guard
   (`.github/cosmyx/upstream-github.json`) and ported by hand into the copies;
   the `# Cosmyx` markers keep that diff readable.
-- `app` waits for every `deps` leg, since the two are separate matrix jobs.
-- `build_plan.py` is run directly by the workflow until a `build-plan` recipe
-  is added to `scripts/cosmyx/ci/justfile`, which only its owner edits.
+- `app-<os>` waits for every `deps-<os>` leg of its OS, since the two are
+  separate matrix jobs.
 - Removing this means restoring upstream's `Build all` with Cosmyx hooks, the
   way the fork built before.

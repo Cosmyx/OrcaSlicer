@@ -110,10 +110,11 @@ jobs:
         env: # Cosmyx
           cache-os: ${{ (runner.os == 'macOS' || startsWith(inputs.os, 'macos-')) && format('{0}-{1}', inputs.os, inputs.arch) || (runner.os == 'Windows' && format('windows-{0}-{1}', inputs.arch, env.COMPILER) || format('linux-clang{0}', inputs.arch && format('-{0}', inputs.arch) || '')) }} # Cosmyx
           dep-folder-name: ${{ (runner.os == 'macOS' || startsWith(inputs.os, 'macos-')) && format('/{0}', inputs.arch) || (runner.os == 'Windows' && inputs.arch == 'arm64') && '-arm64/OrcaSlicer_dep' || '/OrcaSlicer_dep' }} # Cosmyx
-          output-cmd: ${{ runner.os == 'Windows' && '$env:GITHUB_OUTPUT' || '"$GITHUB_OUTPUT"'}} # Cosmyx
+          deps-hash: ${{ hashFiles('deps/**') }} # Cosmyx
+        shell: bash # Cosmyx
         run: | # Cosmyx
-          echo cache-key=${{ env.cache-os }}-cache-orcaslicer_deps-build-${{ hashFiles('deps/**') }} >> ${{ env.output-cmd }} # Cosmyx
-          echo cache-path=deps/build${{ env.dep-folder-name }} >> ${{ env.output-cmd }} # Cosmyx
+          echo "cache-key=$(printenv cache-os)-cache-orcaslicer_deps-build-$(printenv deps-hash)" >> "$GITHUB_OUTPUT" # Cosmyx
+          echo "cache-path=deps/build$(printenv dep-folder-name)" >> "$GITHUB_OUTPUT" # Cosmyx
 
       - name: load cached deps
         if: ${{ !(runner.os == 'macOS' && inputs.macos-combine-only) }}
@@ -138,10 +139,13 @@ jobs:
       - name: Name the compiler cache leg
         if: ${{ !inputs.macos-combine-only && !(runner.os == 'Windows' && env.COMPILER != 'clang') }} # Cosmyx
         shell: bash
+        env: # Cosmyx
+          ARCH: ${{ inputs.arch || 'amd64' }} # Cosmyx
         run: |
-          leg="${{ runner.os }}-${{ inputs.arch || 'amd64' }}${{ runner.os == 'Windows' && format('-{0}', env.COMPILER) || '' }}" # Cosmyx
+          leg="$RUNNER_OS-$ARCH" # Cosmyx
+          if [ "$RUNNER_OS" = Windows ]; then leg="$leg-$COMPILER"; fi # Cosmyx
           echo "CCACHE_LEG=$leg" >> "$GITHUB_ENV"
-          echo "CCACHE_ENTRY=ccache-$leg-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_ENV"
+          echo "CCACHE_ENTRY=ccache-$leg-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV" # Cosmyx
 
       # The action only installs and configures ccache. Restore and save go
       # through actions/cache with one path string, since the cache service
@@ -187,11 +191,15 @@ jobs:
 
       - name: Get the version and date on Ubuntu and macOS
         if: runner.os != 'Windows'
+        env: # Cosmyx
+          PR_NUMBER: ${{ github.event.number }} # Cosmyx
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }} # Cosmyx
+          ARCH: ${{ inputs.arch }} # Cosmyx
         run: |
           ver_pure=$(grep 'set(SoftFever_VERSION' version.inc | cut -d '"' -f2)
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            ver="PR-${{ github.event.number }}"
-            git_commit_hash="${{ github.event.pull_request.head.sha }}"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then # Cosmyx
+            ver="PR-$PR_NUMBER" # Cosmyx
+            git_commit_hash="$PR_HEAD_SHA" # Cosmyx
           else
             ver=V$ver_pure
             git_commit_hash=""
@@ -202,22 +210,25 @@ jobs:
           echo "git_commit_hash=$git_commit_hash" >> $GITHUB_ENV
           # Per-arch Linux AppImage naming: amd64 keeps the historical unsuffixed
           # name (arch_suffix empty). Unused on macOS/Windows.
-          if [ '${{ inputs.arch }}' = 'aarch64' ]; then
+          if [ "$ARCH" = 'aarch64' ]; then # Cosmyx
             echo "arch_suffix=_aarch64" >> $GITHUB_ENV
           fi
         shell: bash
 
       - name: Get the version and date on Windows
         if: runner.os == 'Windows'
+        # Event values come from env: nothing is pasted into the script. # Cosmyx
+        env: # Cosmyx
+          PR_NUMBER: ${{ github.event.number }} # Cosmyx
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }} # Cosmyx
         run: |
           $date = Get-Date -Format 'yyyyMMdd'
-          $ref = "${{ github.ref }}"
-          $eventName = "${{ github.event_name }}"
-          $prNumber = "${{ github.event.number }}"
+          $eventName = $env:GITHUB_EVENT_NAME # Cosmyx
+          $prNumber = $env:PR_NUMBER # Cosmyx
 
           if ($eventName -eq 'pull_request') {
               $ver = "PR" + $prNumber
-              $git_commit_hash = "${{ github.event.pull_request.head.sha }}"
+              $git_commit_hash = $env:PR_HEAD_SHA # Cosmyx
           } else {
               $versionContent = Get-Content version.inc -Raw
               if ($versionContent -match 'set\(SoftFever_VERSION "(.*?)"\)') {
@@ -230,7 +241,7 @@ jobs:
           echo "ver=$ver" | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
           echo "date=$date" | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
           echo "git_commit_hash=$git_commit_hash" | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
-          echo "date: ${{ env.date }} version: ${{ env.ver }}"
+          echo "date: $date version: $ver" # Cosmyx
         shell: pwsh
 
       # Names every build file and artifact after the Cosmyx display version # Cosmyx
@@ -253,12 +264,15 @@ jobs:
 #   Mac
       - name: Install tools mac
         if: runner.os == 'macOS' && !inputs.macos-combine-only
+        env: # Cosmyx
+          SELF_HOSTED: ${{ vars.SELF_HOSTED }} # Cosmyx
+          ARCH: ${{ inputs.arch }} # Cosmyx
         run: |
-          if [ -z "${{ vars.SELF_HOSTED }}" ] && [ "${{ runner.environment }}" != self-hosted ]; then # Cosmyx
+          if [ -z "$SELF_HOSTED" ] && [ "$RUNNER_ENVIRONMENT" != self-hosted ]; then # Cosmyx
             brew install libtool
             brew list
           fi
-          mkdir -p ${{ github.workspace }}/deps/build/${{ inputs.arch }}
+          mkdir -p "$GITHUB_WORKSPACE/deps/build/$ARCH" # Cosmyx
 
       - name: Free disk space
         if: runner.os == 'macOS' && !inputs.macos-combine-only && !vars.SELF_HOSTED && runner.environment != 'self-hosted' # Cosmyx
@@ -283,8 +297,11 @@ jobs:
         # arm64 only: build the tests here; the step below runs them. # Cosmyx
         env:
           ORCA_TESTS_BUILD_ONLY: ${{ inputs.arch == 'arm64' && '1' || '' }}
+          JOBS: ${{ !vars.SELF_HOSTED && '-j 3' || '' }} # Cosmyx
+          TESTS: ${{ inputs.arch == 'arm64' && '-T' || '' }} # Cosmyx
+          ARCH: ${{ inputs.arch }} # Cosmyx
         run: |
-          ./build_release_macos.sh -s -n -x ${{ !vars.SELF_HOSTED && '-j 3' || '' }} -a ${{ inputs.arch }} -t 10.15 ${{ inputs.arch == 'arm64' && '-T' || '' }}
+          ./build_release_macos.sh -s -n -x $JOBS -a "$ARCH" -t 10.15 $TESTS # Cosmyx
 
       # Catch2, on the runner that built it (upstream unit_tests.yml). Only the # Cosmyx
       # arm64 leg builds the tests: the x86_64 build cannot run natively here. # Cosmyx
@@ -300,13 +317,17 @@ jobs:
         shell: bash
         # The bundle was already packed from resources/, so the caches have to be
         # installed into it here; the source tree keeps its JSONs for later jobs.
-        run: ./scripts/build_preset_cache.sh -b build/${{ inputs.arch }} build/${{ inputs.arch }}/OrcaSlicer/OrcaSlicer.app/Contents/Resources/profiles
+        env: # Cosmyx
+          ARCH: ${{ inputs.arch }} # Cosmyx
+        run: ./scripts/build_preset_cache.sh -b "build/$ARCH" "build/$ARCH/OrcaSlicer/OrcaSlicer.app/Contents/Resources/profiles" # Cosmyx
 
       - name: Pack macOS app bundle ${{ inputs.arch }}
         if: runner.os == 'macOS' && !inputs.macos-combine-only && github.event_name != 'pull_request'
         working-directory: ${{ github.workspace }}
+        env: # Cosmyx
+          ARCH: ${{ inputs.arch }} # Cosmyx
         run: |
-          tar -czvf OrcaSlicer_Mac_bundle_${{ inputs.arch }}_${{ github.sha }}.tar.gz -C build/${{ inputs.arch }} OrcaSlicer
+          tar -czvf "OrcaSlicer_Mac_bundle_${ARCH}_${GITHUB_SHA}.tar.gz" -C "build/$ARCH" OrcaSlicer # Cosmyx
 
       - name: Upload macOS app bundle ${{ inputs.arch }}
         if: runner.os == 'macOS' && !inputs.macos-combine-only && github.event_name != 'pull_request'
@@ -329,16 +350,18 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: |
           mkdir -p build/arm64 build/x86_64
-          arm_bundle=$(find "${{ github.workspace }}/mac_bundles/OrcaSlicer_Mac_bundle_arm64_${{ github.sha }}" -name '*.tar.gz' -print -quit)
-          x86_bundle=$(find "${{ github.workspace }}/mac_bundles/OrcaSlicer_Mac_bundle_x86_64_${{ github.sha }}" -name '*.tar.gz' -print -quit)
-          tar -xzvf "$arm_bundle" -C "${{ github.workspace }}/build/arm64"
-          tar -xzvf "$x86_bundle" -C "${{ github.workspace }}/build/x86_64"
+          arm_bundle=$(find "$GITHUB_WORKSPACE/mac_bundles/OrcaSlicer_Mac_bundle_arm64_$GITHUB_SHA" -name '*.tar.gz' -print -quit) # Cosmyx
+          x86_bundle=$(find "$GITHUB_WORKSPACE/mac_bundles/OrcaSlicer_Mac_bundle_x86_64_$GITHUB_SHA" -name '*.tar.gz' -print -quit) # Cosmyx
+          tar -xzvf "$arm_bundle" -C "$GITHUB_WORKSPACE/build/arm64" # Cosmyx
+          tar -xzvf "$x86_bundle" -C "$GITHUB_WORKSPACE/build/x86_64" # Cosmyx
 
       - name: Build universal mac app bundle
         if: runner.os == 'macOS' && inputs.macos-combine-only
         working-directory: ${{ github.workspace }}
+        env: # Cosmyx
+          JOBS: ${{ !vars.SELF_HOSTED && '-j 3' || '' }} # Cosmyx
         run: |
-          ./build_release_macos.sh -u -x ${{ !vars.SELF_HOSTED && '-j 3' || '' }} -a universal -t 10.15
+          ./build_release_macos.sh -u -x $JOBS -a universal -t 10.15 # Cosmyx
 
       # xcrun stapler fetches the notarization ticket over HTTP/3 (UDP 443),
       # which GitHub-hosted macOS runners drop, failing with Error 68
@@ -445,21 +468,21 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: |
           # Load the `retry` and `create_dmg` helpers.
-          source ${{ github.workspace }}/scripts/retry.sh
-          source ${{ github.workspace }}/scripts/create_dmg.sh
-          mkdir -p ${{ github.workspace }}/build/universal/OrcaSlicer_dmg
-          rm -rf ${{ github.workspace }}/build/universal/OrcaSlicer_dmg/*
-          cp -R ${{ github.workspace }}/build/universal/OrcaSlicer/OrcaSlicer.app ${{ github.workspace }}/build/universal/OrcaSlicer_dmg/
-          ln -sfn /Applications ${{ github.workspace }}/build/universal/OrcaSlicer_dmg/Applications
-          create_dmg "OrcaSlicer" ${{ github.workspace }}/build/universal/OrcaSlicer_dmg OrcaSlicer_Mac_universal_${{ env.ver }}.dmg
+          source $GITHUB_WORKSPACE/scripts/retry.sh # Cosmyx
+          source $GITHUB_WORKSPACE/scripts/create_dmg.sh # Cosmyx
+          mkdir -p $GITHUB_WORKSPACE/build/universal/OrcaSlicer_dmg # Cosmyx
+          rm -rf $GITHUB_WORKSPACE/build/universal/OrcaSlicer_dmg/* # Cosmyx
+          cp -R $GITHUB_WORKSPACE/build/universal/OrcaSlicer/OrcaSlicer.app $GITHUB_WORKSPACE/build/universal/OrcaSlicer_dmg/ # Cosmyx
+          ln -sfn /Applications $GITHUB_WORKSPACE/build/universal/OrcaSlicer_dmg/Applications # Cosmyx
+          create_dmg "OrcaSlicer" $GITHUB_WORKSPACE/build/universal/OrcaSlicer_dmg OrcaSlicer_Mac_universal_${ver}.dmg # Cosmyx
           
           # Create separate OrcaSlicer_profile_validator DMG if the app exists
-          if [ -f "${{ github.workspace }}/build/universal/OrcaSlicer/OrcaSlicer_profile_validator.app/Contents/MacOS/OrcaSlicer_profile_validator" ]; then
-            mkdir -p ${{ github.workspace }}/build/universal/OrcaSlicer_profile_validator_dmg
-            rm -rf ${{ github.workspace }}/build/universal/OrcaSlicer_profile_validator_dmg/*
-            cp -R ${{ github.workspace }}/build/universal/OrcaSlicer/OrcaSlicer_profile_validator.app ${{ github.workspace }}/build/universal/OrcaSlicer_profile_validator_dmg/
-            ln -sfn /Applications ${{ github.workspace }}/build/universal/OrcaSlicer_profile_validator_dmg/Applications
-            create_dmg "OrcaSlicer Profile Validator" ${{ github.workspace }}/build/universal/OrcaSlicer_profile_validator_dmg OrcaSlicer_profile_validator_Mac_universal_${{ env.ver }}.dmg
+          if [ -f "$GITHUB_WORKSPACE/build/universal/OrcaSlicer/OrcaSlicer_profile_validator.app/Contents/MacOS/OrcaSlicer_profile_validator" ]; then # Cosmyx
+            mkdir -p $GITHUB_WORKSPACE/build/universal/OrcaSlicer_profile_validator_dmg # Cosmyx
+            rm -rf $GITHUB_WORKSPACE/build/universal/OrcaSlicer_profile_validator_dmg/* # Cosmyx
+            cp -R $GITHUB_WORKSPACE/build/universal/OrcaSlicer/OrcaSlicer_profile_validator.app $GITHUB_WORKSPACE/build/universal/OrcaSlicer_profile_validator_dmg/ # Cosmyx
+            ln -sfn /Applications $GITHUB_WORKSPACE/build/universal/OrcaSlicer_profile_validator_dmg/Applications # Cosmyx
+            create_dmg "OrcaSlicer Profile Validator" $GITHUB_WORKSPACE/build/universal/OrcaSlicer_profile_validator_dmg OrcaSlicer_profile_validator_Mac_universal_${ver}.dmg # Cosmyx
           fi
 
       - name: Cosmyx package names mac-app # Cosmyx
@@ -519,8 +542,10 @@ jobs:
       - name: Set Windows build variables
         if: runner.os == 'Windows'
         shell: pwsh
+        env: # Cosmyx
+          ARCH: ${{ inputs.arch }} # Cosmyx
         run: |
-          if ("${{ inputs.arch }}" -eq "arm64") {
+          if ($env:ARCH -eq "arm64") { # Cosmyx
             "BUILD_DIR=build-arm64"  | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
             $suffix = "_arm64"
           } else {
@@ -528,7 +553,7 @@ jobs:
             $suffix = "_x64"
           }
           # The clang build ships under the plain names; a cl build's artifacts say so.
-          if ("${{ env.COMPILER }}" -ne "clang") { $suffix += "_msvc" } # Cosmyx
+          if ($env:COMPILER -ne "clang") { $suffix += "_msvc" } # Cosmyx
           "ARCH_SUFFIX=$suffix"      | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
 
       - name: setup MSVC
@@ -637,13 +662,16 @@ jobs:
         if: runner.os == 'Windows'
         working-directory: ${{ github.workspace }}
         # --tests builds the unit tests too; the step below runs them. # Cosmyx
+        env: # Cosmyx
+          CACHE_PATH: ${{ steps.deps_key.outputs.cache-path }} # Cosmyx
+          ARCH: ${{ inputs.arch }} # Cosmyx
         run: |
           # cache-path is the install directory inside the deps build directory.
-          $deps = (Split-Path "${{ github.workspace }}/${{ steps.deps_key.outputs.cache-path }}").Replace('\', '/') # Cosmyx
+          $deps = (Split-Path "$env:GITHUB_WORKSPACE/$env:CACHE_PATH").Replace('\', '/') # Cosmyx
           # -l compiles with Visual Studio's clang-cl and -x builds with Ninja; --msvc --msbuild is cl under the Visual Studio generator.
           # The clang build is the one that ships: a cl build packs and uploads under _msvc names, and only the clang build is tested, checked and deployed.
-          $flags = if ("${{ env.COMPILER }}" -eq "clang") { "-l", "-x" } else { "--msvc", "--msbuild" } # Cosmyx
-          .\build_win.bat -s --tests -i --arch ${{ inputs.arch }} --build-dir $env:BUILD_DIR --deps-dir $deps @flags
+          $flags = if ($env:COMPILER -eq "clang") { "-l", "-x" } else { "--msvc", "--msbuild" } # Cosmyx
+          .\build_win.bat -s --tests -i --arch $env:ARCH --build-dir $env:BUILD_DIR --deps-dir $deps @flags # Cosmyx
         shell: pwsh
 
       # Catch2, on the runner that built it (upstream unit_tests.yml). # Cosmyx
@@ -740,7 +768,7 @@ jobs:
         if: runner.os == 'Windows'
         working-directory: ${{ github.workspace }}/${{ env.BUILD_DIR }}
         shell: cmd
-        run: '"C:/Program Files/7-Zip/7z.exe" a -tzip OrcaSlicer_Windows_${{ env.ver }}${{ env.ARCH_SUFFIX }}_portable.zip ${{ github.workspace }}/${{ env.BUILD_DIR }}/OrcaSlicer'
+        run: '"C:/Program Files/7-Zip/7z.exe" a -tzip "OrcaSlicer_Windows_%ver%%ARCH_SUFFIX%_portable.zip" "%GITHUB_WORKSPACE%/%BUILD_DIR%/OrcaSlicer"' # Cosmyx
 
       # Also after a failed pack step, so cpack's log is still shown.
       - name: Finish installer Win
@@ -843,16 +871,10 @@ jobs:
           # build it only on request.
           ORCA_EXTRA_BUILD_ARGS: -DSLIC3R_GLIBCXX_ASSERTIONS=ON
         run: |
-          # Build + tar the unit tests (-t) on both Linux legs so each arch
+          # Compile the slicer and the unit tests (-t) on both Linux legs so each arch # Cosmyx
           # (x86_64 + aarch64) is tested by the step below. # Cosmyx
-          # -P ships the system preset caches into the package before the AppImage is packed from it.
-          ./build_linux.sh -istrlLP
-          ./scripts/check_appimage_libs.sh ./build/package ./build/package/bin/orca-slicer
-          appimage=./build/OrcaSlicer_Linux_AppImage${{ env.ubuntu-ver-str }}${{ env.arch_suffix }}_${{ env.ver }}.AppImage
-          mv -n ./build/OrcaSlicer_Linux_V${{ env.ver_pure }}.AppImage "$appimage"
-          chmod +x "$appimage"
-          # CMakeFiles holds only object files and precompiled headers, which ctest never reads.
-          tar -cf build_tests.tar --exclude='*/CMakeFiles' build/tests
+          # No -i or -P here: the preset caches and the AppImage come after Catch2. # Cosmyx
+          ./build_linux.sh -strlL # Cosmyx
 
       # Catch2, on the runner that built it (upstream unit_tests.yml). # Cosmyx
       - name: Run unit tests Linux # Cosmyx
@@ -861,15 +883,27 @@ jobs:
         shell: bash # Cosmyx
         run: scripts/run_unit_tests.sh build/tests Release # Cosmyx
 
+      # Packs the compiled build: -P ships the system preset caches into the # Cosmyx
+      # package before the AppImage is packed from it; nothing is recompiled. # Cosmyx
+      - name: Package Linux AppImage # Cosmyx
+        if: runner.os == 'Linux' # Cosmyx
+        shell: bash # Cosmyx
+        run: | # Cosmyx
+          ./build_linux.sh -irP # Cosmyx
+          ./scripts/check_appimage_libs.sh ./build/package ./build/package/bin/orca-slicer
+          appimage="./build/OrcaSlicer_Linux_AppImage$(printenv ubuntu-ver-str)${arch_suffix}_${ver}.AppImage" # Cosmyx
+          mv -n "./build/OrcaSlicer_Linux_V${ver_pure}.AppImage" "$appimage" # Cosmyx
+          chmod +x "$appimage"
+
       - name: Run external slicer regression tests
         if: runner.os == 'Linux' && inputs.arch != 'aarch64'
         timeout-minutes: 20
         shell: bash
         run: |
-          test_repo_dir="${{ runner.temp }}/orca-test-repo"
+          test_repo_dir="$RUNNER_TEMP/orca-test-repo" # Cosmyx
           rm -rf "$test_repo_dir"
           git clone --depth 1 https://github.com/OrcaSlicer/orca-test-repo.git "$test_repo_dir"
-          python3 "$test_repo_dir/run_test.py" "${{ github.workspace }}/build/package/bin/orca-slicer"
+          python3 "$test_repo_dir/run_test.py" "$GITHUB_WORKSPACE/build/package/bin/orca-slicer" # Cosmyx
 
       - name: Cosmyx package names linux # Cosmyx
         id: names_linux # Cosmyx
