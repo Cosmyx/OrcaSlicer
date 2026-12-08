@@ -1,0 +1,45 @@
+# Cosmyx notify: tell the n8n webhook that a CI run needs a human.
+# The caller checks out the repository first and passes the two secrets as
+# step env (COSMYX_WEBHOOK_URL, COSMYX_WEB_CREDENTIALS). The secrets and the
+# inputs reach the script through the environment only, never through the
+# command line. This action never fails the job.
+name: Cosmyx notify
+description: Send one problem notification to the Cosmyx n8n webhook.
+
+inputs:
+  problem:
+    description: >-
+      One of sync-replay-failed, sync-safety-refused, guard-upstream-changed,
+      prs-in-conflict, build-failed, release-failed.
+    required: true
+  items:
+    description: JSON array of {kind, id, url}; kind is pr, file, job or commit.
+    required: false
+    default: "[]"
+  summary:
+    description: One line shown in the notification.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install just
+      uses: taiki-e/install-action@v2
+      continue-on-error: true
+      with:
+        tool: just@1.40.0
+
+    - name: Send notification
+      shell: bash
+      continue-on-error: true
+      env:
+        NOTIFY_PROBLEM: ${{ inputs.problem }}
+        NOTIFY_ITEMS: ${{ inputs.items }}
+        NOTIFY_SUMMARY: ${{ inputs.summary }}
+      run: |
+        just -f scripts/cosmyx/ci/justfile notify \
+          --problem "$NOTIFY_PROBLEM" \
+          --items-json "$NOTIFY_ITEMS" \
+          --summary "$NOTIFY_SUMMARY" \
+          || echo "::warning::Cosmyx notify could not run; the job result is unchanged."

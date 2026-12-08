@@ -1,0 +1,72 @@
+# Cosmyx CI recipes. Run from anywhere with:
+#   just -f scripts/cosmyx/ci/justfile <recipe> [args...]
+# Every recipe runs from the repository root and forwards its arguments
+# unchanged (quoted) to the script behind it. The workflows call these
+# recipes, never the scripts directly.
+
+set positional-arguments
+set working-directory := "../../.."
+
+# Windows runners ship `python`, the others `python3`; COSMYX_PYTHON overrides both.
+python := env("COSMYX_PYTHON", if os_family() == "windows" { "python" } else { "python3" })
+ci := "scripts/cosmyx/ci"
+
+# List the recipes
+default:
+    @just -f "{{justfile()}}" --list
+
+# Run the CI script tests (unittest, then Pester; COSMYX_REQUIRE_PESTER=1 requires Pester)
+test *args:
+    {{python}} {{ci}}/run_tests.py "$@"
+
+# Send a problem notification to the n8n webhook (notify.py send)
+notify *args:
+    {{python}} {{ci}}/notify.py send "$@"
+
+# Sync: tell whether upstream or a replayed branch moved (sync.py detect)
+sync-detect *args:
+    {{python}} {{ci}}/sync.py detect "$@"
+
+# Sync: rebuild DEV as upstream + rename + replay list (sync.py regenerate)
+sync-regenerate *args:
+    {{python}} {{ci}}/sync.py regenerate "$@"
+
+# Sync: rebase the open pull requests onto the new DEV (sync.py branches)
+sync-branches *args:
+    {{python}} {{ci}}/sync.py branches "$@"
+
+# Guard: compare upstream .github with the last reviewed state (guard.py check)
+guard *args:
+    {{python}} {{ci}}/guard.py check "$@"
+
+# Guard: record the reviewed upstream .github files (guard.py ack)
+ack *files:
+    {{python}} {{ci}}/guard.py ack "$@"
+
+# Profiles: version form and inheritance checks (profiles.py check)
+profiles-check *args:
+    {{python}} {{ci}}/profiles.py check "$@"
+
+# Profiles: write the computed version into Cosmyx.json (profiles.py stamp)
+profiles-stamp *args:
+    {{python}} {{ci}}/profiles.py stamp "$@"
+
+# Release: check the version and prepare notes, branch and tag (release.py plan)
+release-plan *args:
+    {{python}} {{ci}}/release.py plan "$@"
+
+# Release: create the draft release with its assets (release.py publish)
+release-publish *args:
+    {{python}} {{ci}}/release.py publish "$@"
+
+# Checks: inspect the built packages (artifact_checks/cli.py check)
+artifact-checks *args:
+    {{python}} {{ci}}/artifact_checks/cli.py check "$@"
+
+# Checks: launch the built app and slice a sample (artifact_checks/cli.py smoke)
+smoke *args:
+    {{python}} {{ci}}/artifact_checks/cli.py smoke "$@"
+
+# Signing: sign, notarize and verify the macOS app (macos_signing/cli.py)
+sign-macos *args:
+    {{python}} {{ci}}/macos_signing/cli.py "$@"
