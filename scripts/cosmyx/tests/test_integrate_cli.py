@@ -1147,7 +1147,8 @@ class BranchListTests(unittest.TestCase):
             "ci/cosmyx-artifact-checks", "ci/cosmyx-macos-signing", "ci/cosmyx-exec-smoke", "ci/cosmyx-flatpak-off",
             "ci/cosmyx-integrate", "ci/cosmyx-mac-retry", "ci/cosmyx-dev-build", "ci/cosmyx-cache-trim",
             "docs/cosmyx-changelogs",
-            "docs/cosmyx-rebase-skill", "ci/cosmyx-mac-runner", "ci/cosmyx-release"})
+            "docs/cosmyx-rebase-skill", "ci/cosmyx-mac-runner", "ci/cosmyx-release",
+            "feat/cosmyx-keychain-name", "feat/cosmyx-vendor-first"})
         self.assertEqual(len(cli.load_branches(bundle=9)[1]), len(cli.load_branches()[1]))
 
     def write_list(self, rows: list[dict]) -> Path:

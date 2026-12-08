@@ -269,6 +269,18 @@
       "bundle": 8
     },
     {
+      "name": "feat/cosmyx-keychain-name",
+      "pr": 137,
+      "parent": "feat/cosmyx-product-name",
+      "bundle": 8
+    },
+    {
+      "name": "feat/cosmyx-vendor-first",
+      "pr": 138,
+      "parent": "chore/cosmyx-foundation",
+      "bundle": 8
+    },
+    {
       "name": "docs/cosmyx-rebase-skill",
       "pr": 111,
       "parent": "DEV",
