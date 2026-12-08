@@ -100,6 +100,29 @@ def base_branch(ref: str) -> str:
     return name
 
 
+def publishers(listed: str) -> list[str]:
+    """Logins of the RELEASE_PUBLISHER variable: separated by commas or whitespace, empty items dropped."""
+    return [login for login in re.split(r"[,\s]+", listed or "") if login]
+
+
+def check_publisher(actor: str, listed: str) -> str:
+    """Refuse a release by anyone not listed in RELEASE_PUBLISHER (exact login match); return the actor.
+
+    Creating the release branch and tag, spending the signing quota and
+    creating the draft are release actions: only the listed accounts may start
+    them, whatever their access to the repository. An unset or empty list
+    refuses everyone.
+    """
+    allowed = publishers(listed)
+    if not allowed:
+        raise ReleaseError("the repository variable RELEASE_PUBLISHER is not set: list the logins allowed to make"
+                           " a release (comma-separated) in Settings > Secrets and variables > Actions > Variables")
+    if not actor or actor not in allowed:
+        raise ReleaseError(f"only {', '.join(allowed)} may make a release (you are @{actor or '?'}):"
+                           " ask one of them, or have your login added to RELEASE_PUBLISHER")
+    return actor
+
+
 def version_key(tag: str) -> tuple[int, ...] | None:
     match = TAG.fullmatch(tag)
     return tuple(int(part) for part in match.groups()) if match else None
