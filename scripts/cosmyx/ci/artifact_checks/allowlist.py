@@ -14,7 +14,7 @@ data/allowlist.json, read from the trusted checkout only:
 
 An unknown key, a missing reason or an expired entry makes the list invalid.
 "unsigned-ok" never covers a file the build signs by name (installer,
-uninstaller, the app and the validator).
+uninstaller and the app).
 """
 
 from __future__ import annotations
