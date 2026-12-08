@@ -5798,6 +5798,7 @@ std::string GUI_App::handle_web_request(std::string cmd)
 
 void GUI_App::open_orca_cloud(const std::string& next)
 {
+    if (Cosmyx::block_cloud_pane()) return; // Cosmyx: cloud pane in development (decision 0240)
     // Remembered so a login while the pane is open re-seeds the same page rather than the default.
     m_cloud_open_path = next;
     // Deferred: set_cloud_mode() may create the second native webview, so this must not run inside

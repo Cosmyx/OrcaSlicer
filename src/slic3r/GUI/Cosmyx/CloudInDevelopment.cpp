@@ -9,6 +9,7 @@
 #include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/MainFrame.hpp"
 #include "slic3r/GUI/MsgDialog.hpp"
+#include "slic3r/GUI/WebViewDialog.hpp"
 
 namespace Slic3r {
 namespace GUI {
@@ -36,6 +37,20 @@ bool show_cloud_in_development(bool deferred)
         wxGetApp().CallAfter([] { show_message(); });
     else
         show_message();
+    return true;
+}
+
+bool block_cloud_pane()
+{
+    if (!cloud_login_in_development())
+        return false;
+    wxGetApp().CallAfter([] {
+        // GotoMenu leaves the page's cloud mode and selects the board, so the cloud entry
+        // does not stay highlighted over an empty pane.
+        if (WebViewPanel* home = WebViewPanel::if_built())
+            home->RunScript("GotoMenu('recent')");
+        show_message();
+    });
     return true;
 }
 
