@@ -60,7 +60,8 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   CosmoSlice package names (`package-names`) and both signings
   (`sign-macos`, `sign-windows`) are composite actions of the Cosmyx CI; a dev
   build of a branch without the feature scripts skips them with a notice, a
-  release fails. **Migration:** the Azure federated credential must name the
+  release fails. Every Artifact Signing token, renewed ones included, is
+  masked in the logs. **Migration:** the Azure federated credential must name the
   "Cosmyx build" workflow, see `wiki/cosmyx-ci/signing.md`. Pull request: not
   opened yet. Decisions: 0252.
 
@@ -69,10 +70,13 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 <!-- cosmyx-ci-slot: T5b -->
 - Check the packages in the same build run, per built OS: signatures by build
   mode, payload, architectures, names, translations, models and the seven
-  required packages (`artifact-checks`), then a run of the app and a slice
-  (`smoke`). **Removed:** the separate artifact checks workflow and its
-  commit status; MSIX, PDB, Flatpak and profile validator packages are no
-  longer expected. Pull request: not opened yet. Decisions: 0252.
+  required packages, exactly one per slot (`artifact-checks`), then a run of
+  the app and a slice (`smoke`). **Removed:** the separate artifact checks
+  workflow and its commit status; MSIX, PDB, Flatpak and profile validator
+  packages are no longer expected; the "Build all" signing rules.
+  **Breaking:** checking a run by hand (`cli.py local` or `resolve`) needs
+  `--build-mode dev|release`, never guessed. Pull request: not opened yet.
+  Decisions: 0252.
 
 ### notify
 

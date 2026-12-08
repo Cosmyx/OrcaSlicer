@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -98,7 +98,7 @@ class CliTests(unittest.TestCase):
     def test_resolve(self) -> None:
         run = {"conclusion": "success", "event": "workflow_dispatch", "head_branch": "release/2.5.2.8_20261202", "head_sha": SHA,
                "html_url": "https://example.invalid/run", "repository": {"full_name": "Cosmyx/OrcaSlicer"},
-               "head_repository": {"full_name": "Cosmyx/OrcaSlicer"}, "name": "Build all"}
+               "head_repository": {"full_name": "Cosmyx/OrcaSlicer"}, "name": "Cosmyx build"}
         names = [f"OrcaSlicer_Windows_{TAG}_x64_portable", f"OrcaSlicer_Mac_bundle_arm64_{SHA}",
                  f"OrcaSlicer_Linux_ubuntu_2404_{TAG}", f"{SHA}-tests-linux-x86_64"]
         (self.root / "run.json").write_text(json.dumps(run), encoding="utf-8")
@@ -106,8 +106,8 @@ class CliTests(unittest.TestCase):
         (self.root / "list.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
         output = self.root / "github_output"
         code, _ = self.run_cli("resolve", "--run", str(self.root / "run.json"), "--artifacts-list",
-                               str(self.root / "list.jsonl"), "--out", str(self.root / "out"),
-                               "--github-output", str(output))
+                               str(self.root / "list.jsonl"), "--build-mode", "release",
+                               "--out", str(self.root / "out"), "--github-output", str(output))
         self.assertEqual(code, 0)
         values = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
         self.assertEqual(values["skip"], "false")
@@ -119,18 +119,18 @@ class CliTests(unittest.TestCase):
         self.assertEqual(values["checked_oses"], "windows linux")
         self.assertIn(values["mode"], ("enforce", "not-configured"))
         self.assertIn(values["mac_mode"], ("enforce", "not-configured"))
-        self.assertEqual(values["workflow"], "Build all")
+        self.assertEqual(values["workflow"], "Cosmyx build")
         records = {r.artifact: r.status for r in read_jsonl(self.root / "out" / "report-resolve.jsonl")}
         self.assertEqual(records["windows-installer x64"], "fail")
         # The run built no macOS artifact: macOS was not asked for at dispatch.
         self.assertEqual(records["mac-universal"], "skip")
 
     def test_resolve_dev_build(self) -> None:
-        """Decision 0234: a Cosmyx dev build run is checked like "Build all": its
-        artifact names are found, and Windows is unsigned by design (0232)."""
+        """Decision 0252: a dev build run: its artifact names are found, and
+        Windows is unsigned by design."""
         run = {"conclusion": "success", "event": "pull_request", "head_branch": "integration/v2.5.2", "head_sha": SHA,
                "html_url": "https://example.invalid/run", "repository": {"full_name": "Cosmyx/OrcaSlicer"},
-               "head_repository": {"full_name": "Cosmyx/OrcaSlicer"}, "name": "Cosmyx dev build"}
+               "head_repository": {"full_name": "Cosmyx/OrcaSlicer"}, "name": "Cosmyx build"}
         names = [f"CosmoSlice_Windows_{TAG}_x64_portable", f"CosmoSlice_Windows_{TAG}_x64",
                  f"CosmoSlice_Mac_arm64_{TAG}", f"CosmoSlice_Mac_x86_64_{TAG}", f"OrcaSlicer_Mac_bundle_arm64_{SHA}",
                  f"CosmoSlice_Linux_ubuntu_2404_{TAG}", f"CosmoSlice_Linux_ubuntu_2404_aarch64_{TAG}",
@@ -140,12 +140,12 @@ class CliTests(unittest.TestCase):
         (self.root / "list.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
         output = self.root / "github_output"
         code, _ = self.run_cli("resolve", "--run", str(self.root / "run.json"), "--artifacts-list",
-                               str(self.root / "list.jsonl"), "--out", str(self.root / "out"),
-                               "--github-output", str(output))
+                               str(self.root / "list.jsonl"), "--build-mode", "dev",
+                               "--out", str(self.root / "out"), "--github-output", str(output))
         self.assertEqual(code, 0)
         values = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
         self.assertEqual(values["mode"], "unsigned-by-design")
-        self.assertEqual(values["workflow"], "Cosmyx dev build")
+        self.assertEqual(values["workflow"], "Cosmyx build")
         matrix = {m["os"]: m["names"] for m in json.loads(values["matrix"])}
         self.assertEqual(sorted(matrix), ["linux", "macos", "windows"])
         self.assertEqual(matrix["macos"], [f"CosmoSlice_Mac_arm64_{TAG}", f"CosmoSlice_Mac_x86_64_{TAG}"])
@@ -155,8 +155,35 @@ class CliTests(unittest.TestCase):
     def test_resolve_skips_cancelled_runs(self) -> None:
         run = {"conclusion": "cancelled", "event": "push", "head_branch": "DEV", "head_sha": SHA,
                "repository": {"full_name": "Cosmyx/OrcaSlicer"}, "head_repository": None}
-        outputs, _ = cli.resolve(run, [], {}, {}, False, cli.inventory.load_expectations())
+        outputs, _ = cli.resolve(run, [], {}, {}, False, cli.inventory.load_expectations(), "dev")
         self.assertEqual((outputs["skip"], outputs["exec_ok"], outputs["matrix"]), ("true", "false", "[]"))
+
+    def test_fork_pull_request_reports_macos(self) -> None:
+        run = {"conclusion": "success", "event": "pull_request", "head_branch": "x", "head_sha": SHA,
+               "repository": {"full_name": "Cosmyx/OrcaSlicer"}, "head_repository": {"full_name": "someone/OrcaSlicer"}}
+        everything = {name: True for name in cli.signing_policy.SIGNING_SECRETS + cli.signing_policy.MAC_SIGNING_SECRETS}
+        outputs, _ = cli.resolve(run, [], {}, everything, False, cli.inventory.load_expectations(), "dev")
+        self.assertEqual((outputs["mode"], outputs["mac_mode"]), ("unsigned-by-design", "report"))
+        self.assertIn("fork", outputs["mac_reason"])
+
+    def test_build_mode_is_never_guessed(self) -> None:
+        """The run object carries no mode input: resolve refuses without one,
+        and resolve and local exit 2 (usage error) without --build-mode."""
+        run = {"conclusion": "success", "event": "workflow_dispatch", "head_branch": "release/2.5.3",
+               "head_sha": SHA, "repository": {"full_name": "Cosmyx/OrcaSlicer"},
+               "head_repository": {"full_name": "Cosmyx/OrcaSlicer"}, "name": "Cosmyx build"}
+        with self.assertRaisesRegex(ValueError, "--build-mode"):
+            cli.resolve(run, [], {}, {}, False, cli.inventory.load_expectations())
+        (self.root / "run.json").write_text(json.dumps(run), encoding="utf-8")
+        (self.root / "list.jsonl").write_text("", encoding="utf-8")
+        for argv in (["resolve", "--run", str(self.root / "run.json"), "--artifacts-list",
+                      str(self.root / "list.jsonl"), "--out", str(self.root / "out")],
+                     ["local", "--run-id", "1", "--gh", "missing-gh"]):
+            with self.subTest(command=argv[0]), redirect_stderr(io.StringIO()) as err:
+                with self.assertRaises(SystemExit) as raised:
+                    cli.main(argv)
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("--build-mode", err.getvalue())
 
     def test_content_and_report(self) -> None:
         artifacts = self.root / "artifacts"

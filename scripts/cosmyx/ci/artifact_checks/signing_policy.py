@@ -7,49 +7,36 @@ that build apply, from the mode and which secrets are set. A release whose
 secrets are missing is a failure (`release_unsigned_records`), never a quiet
 unsigned release.
 
-The run-based rules below are kept for checking runs of the older workflows
-("Build all", "Cosmyx dev build") with `cli.py local`:
-
-The build signs Windows when the 0232 predicate holds: not the upstream
-repository, a "Build all" run, not a pull request, on a release/* branch or a
-v* tag (what "Cosmyx build" in RELEASE mode builds, decision 0236), and the
-six Azure secrets are set. Azure Artifact Signing counts every signature
-against a monthly quota, so every other build (DEV, MIXED, feature branches,
-the Cosmyx dev build, pull requests) stays unsigned on purpose. The secrets cannot be read back from the build
-run, so the check job reads whether they are set itself (they are repository
-secrets, the same for both workflows). The checks mirror the predicate:
+There is no run-based Windows rule: the run object of a "Cosmyx build" does
+not carry its mode input, and guessing it from the branch or the workflow
+name could pass a release whose Windows packages are unsigned. A check of a
+build run (`cli.py resolve` or `local`) is therefore always given the mode.
+The mode values:
 
 - enforce: the build was signed, every rule is a failure when broken;
-- not-configured: a run that would be signed, but the secrets are not all set,
-  so the build is unsigned on purpose; reported with a notice (a failure in
-  strict mode);
-- unsigned-by-design: not a release build; every signature
+- not-configured: a build that should be signed, but the secrets are not all
+  set; reported with a notice (a failure in strict mode, and a release whose
+  secrets are missing always fails, `release_unsigned_reason`);
+- unsigned-by-design: a dev build, Windows is never signed (Azure Artifact
+  Signing counts every signature against a monthly quota); every signature
   check is an explicit skip that names this decision, never a silent pass.
   The other Windows checks (payload, names, required set) still apply;
 - report: a run of the upstream repository; signatures are reported only.
 
 macOS has its own seven Apple secrets (decision 0151) and no signing quota:
-every build of this repository signs macOS (decision 0233), "Build all" or the
-Cosmyx dev build, any event and branch, MIXED included. `mac_mode` is
-`enforce` or `not-configured` (the same secrets rule), and `report` only for
-the upstream repository and a pull request from a fork, which gets no
+every build of this repository signs macOS (decision 0233), any mode, event
+and branch. `mac_mode` is `enforce` or `not-configured` (the same secrets
+rule), and `report` only for the upstream repository and a pull request from a fork, which gets no
 secrets and cannot sign (`MAC_REPORT_REASONS` says which).
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 
 UPSTREAM_REPOSITORY = "OrcaSlicer/OrcaSlicer"
-BUILD_ALL = "Build all"
-DEV_BUILD = "Cosmyx dev build"
 COSMYX_BUILD = "Cosmyx build"
 BUILD_MODES = ("dev", "release")
-# A run's head_branch is the branch name, or the tag name for a tag run: the
-# build hook tests the full refs refs/heads/release/* and refs/tags/v*.
-RELEASE_BRANCH_PREFIX = "release/"
-RELEASE_TAG = re.compile(r"v[0-9]")
 ENFORCE, NOT_CONFIGURED, REPORT = "enforce", "not-configured", "report"
 UNSIGNED_BY_DESIGN = "unsigned-by-design"
 MODES = (ENFORCE, NOT_CONFIGURED, UNSIGNED_BY_DESIGN, REPORT)
@@ -85,31 +72,6 @@ def missing_secrets(secrets: Mapping[str, bool], names: tuple[str, ...] = SIGNIN
 def workflow_of(run: dict) -> str:
     """The workflow name of a build run (the API's `name`)."""
     return run.get("name") or ""
-
-
-def is_release_ref(head_branch: str) -> bool:
-    """A release/* branch or a v* tag, as a run's head_branch names them."""
-    return head_branch.startswith(RELEASE_BRANCH_PREFIX) or bool(RELEASE_TAG.match(head_branch))
-
-
-def would_sign(repository: str, event: str, head_branch: str, workflow: str = BUILD_ALL) -> bool:
-    """The 0232 predicate without the secrets."""
-    return (repository != UPSTREAM_REPOSITORY and workflow == BUILD_ALL and event != "pull_request"
-            and is_release_ref(head_branch))
-
-
-def mode(repository: str, event: str, head_branch: str, secrets: Mapping[str, bool],
-         workflow: str = BUILD_ALL) -> str:
-    if repository == UPSTREAM_REPOSITORY:
-        return REPORT
-    if not would_sign(repository, event, head_branch, workflow):
-        return UNSIGNED_BY_DESIGN
-    return NOT_CONFIGURED if missing_secrets(secrets) else ENFORCE
-
-
-def mode_for_run(run: dict, secrets: Mapping[str, bool]) -> str:
-    return mode(run["repository"]["full_name"], run.get("event", ""), run.get("head_branch") or "", secrets,
-                workflow_of(run))
 
 
 def from_fork(run: dict) -> bool:
