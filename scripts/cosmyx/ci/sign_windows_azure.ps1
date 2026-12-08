@@ -256,6 +256,8 @@ function Update-Token {
     if (-not $fresh.token) {
         throw 'COSMYX_SIGN_TOKEN has expired and could not be refreshed with the Azure CLI.'
     }
+    # Mask the renewed token before any use, like the first one (no token in a log).
+    Write-Host "::add-mask::$($fresh.token)"
     $env:COSMYX_SIGN_TOKEN = $fresh.token
     $env:COSMYX_SIGN_TOKEN_EXPIRES = "$($fresh.expires)"
     Write-Host 'Refreshed the Artifact Signing access token.'
