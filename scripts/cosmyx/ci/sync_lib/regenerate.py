@@ -123,23 +123,69 @@ class UpstreamPaths:
         return any(str(parent) in self.files for parent in PurePosixPath(folded).parents)
 
 
+def log_records(repo: WorkRepo, revs: Sequence[str]) -> List[Tuple[str, List[str], str]]:
+    """[(sha, parents, message)] of `git log --topo-order <revs>`, newest first."""
+    out = repo.git(["log", "--topo-order", "--format=%H%x00%P%x00%B%x1e", *revs]).stdout
+    records = []
+    for record in out.split("\x1e"):
+        record = record.lstrip("\n")
+        if not record:
+            continue
+        sha, parents, message = record.split("\0", 2)
+        records.append((sha, parents.split(), message))
+    return records
+
+
+def _has_sync_trailer(message: str) -> bool:
+    return any(name.startswith("Cosmyx-") for name, _ in trailers.parse(message))
+
+
+def is_valid_rename(repo: WorkRepo, commit: str, parents: Sequence[str], message: str) -> bool:
+    """True when `commit` is a rename commit, not just a commit carrying its trailer (contract 1.5).
+
+    The trailer counts only on a commit with one parent that is an upstream
+    commit and whose tree is exactly the computed rename of that parent. An
+    upstream commit is one that carries no `Cosmyx-*` trailer and whose tree has
+    neither `.github_from_upstream` nor the replay list. A replayed commit (it
+    carries `Cosmyx-Replayed-From`) is never the rename commit.
+    """
+    if not trailers.is_rename(message) or trailers.values(message, trailers.REPLAYED_FROM):
+        return False
+    if len(parents) != 1:
+        return False
+    parent = parents[0]
+    parent_info = repo.git(["log", "-1", "--format=%B", parent], check=False)
+    if parent_info.returncode != 0 or _has_sync_trailer(parent_info.stdout):
+        return False
+    if repo.git(["cat-file", "-e", f"{parent}:{replay_list.REPLAY_PATH}"], check=False).returncode == 0:
+        return False
+    try:
+        expected = rename_tree(repo, parent)
+    except CosmyxCIError:
+        return False
+    return expected == repo.out(["rev-parse", f"{commit}^{{tree}}"])
+
+
 def replay_range(repo: WorkRepo, branch: str, tip: str, upstream: str) -> List[str]:
-    """Commits of `branch` to replay, oldest first (contract 1.5)."""
+    """Commits of `branch` to replay, oldest first (contract 1.5).
+
+    Everything up to the newest valid rename commit belongs to upstream or to
+    an older DEV (an upstream force-push moves the merge base below it), so the
+    range is sliced there first; only the sliced range must be free of merges.
+    """
     base = repo.git(["merge-base", tip, upstream], check=False).stdout.strip()
     if not base:
         raise _failed(f"{branch} shares no history with upstream; it cannot be replayed.")
-    merges = repo.out(["rev-list", "--merges", f"{base}..{tip}"])
+    start = base
+    for commit, parents, message in log_records(repo, [f"{base}..{tip}"]):
+        if trailers.is_rename(message) and is_valid_rename(repo, commit, parents, message):
+            start = commit
+            break
+    merges = repo.out(["rev-list", "--merges", f"{start}..{tip}"])
     if merges:
         raise _failed(f"{branch} has merge commits ({', '.join(m[:12] for m in merges.split())}); DEV replays "
                       f"linear history only. Rebase {branch} onto its upstream base without merges.")
-    commits = repo.out(["rev-list", "--reverse", "--topo-order", f"{base}..{tip}"]).split()
-    # Everything up to the newest rename commit belongs to upstream or to an
-    # older DEV (an upstream force-push moves the merge base below it).
-    start = 0
-    for index, commit in enumerate(commits):
-        if trailers.is_rename(_commit_dates(repo, commit)[4]):
-            start = index + 1
-    return commits[start:]
+    return repo.out(["rev-list", "--reverse", "--topo-order", f"{start}..{tip}"]).split()
 
 
 def _changes(repo: WorkRepo, parent: str, commit: str) -> List[Change]:
