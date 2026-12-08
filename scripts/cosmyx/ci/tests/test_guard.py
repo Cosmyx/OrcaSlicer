@@ -495,13 +495,37 @@ class AckTest(GuardTestCase):
         self.assertEqual(files[new]["copies"], [".github/workflows/build.yml"])
         self.assertEqual(self.check(head)[0], 0)
 
-    def test_ack_drops_a_deleted_file(self) -> None:
+    def test_ack_drops_a_deleted_file_named_explicitly(self) -> None:
         head = self.repo.upstream_commit("delete", lambda r: (r.path / COPIED).unlink())
-        code, stdout = self.run_cli("ack", "--upstream-ref", head)
+        code, stdout = self.run_cli("ack", COPIED, "--upstream-ref", head)
         self.assertEqual(code, 0)
-        self.assertIn("deleted upstream", stdout)
+        self.assertIn("deleted upstream, no longer tracked", stdout)
         self.assertNotIn(COPIED, self.repo.state()["files"])
         self.assertEqual(self.check(head)[0], 0)
+
+    def test_ack_without_files_keeps_a_deleted_file(self) -> None:
+        # A rename edited below git's similarity threshold looks like a deletion:
+        # only an explicit name may stop watching the file.
+        head = self.repo.upstream_commit("delete", lambda r: (r.path / COPIED).unlink())
+        reviewed = self.repo.state()["reviewed_commit"]
+        code, stdout = self.run_cli("ack", "--upstream-ref", head)
+        self.assertEqual(code, 0)
+        self.assertIn(f"{COPIED}: deleted upstream, still tracked", stdout)
+        self.assertIn(f"ack {COPIED}", stdout)
+        entry = self.repo.state()["files"][COPIED]
+        self.assertEqual(entry["reviewed_commit"], reviewed)
+        self.assertEqual(self.check(head)[0], 1)
+        self.assertEqual(self.run_cli("ack", COPIED, "--upstream-ref", head)[0], 0)
+        self.assertNotIn(COPIED, self.repo.state()["files"])
+        self.assertEqual(self.check(head)[0], 0)
+
+    def test_report_tells_how_to_drop_a_deleted_file(self) -> None:
+        head = self.repo.upstream_commit("delete", lambda r: (r.path / COPIED).unlink())
+        report = self.tmp / "report.md"
+        self.check(head, "--report", str(report))
+        text = report.read_text(encoding="utf-8")
+        self.assertIn("50% similarity", text)
+        self.assertIn(f"ack {COPIED}`", text)
 
     def test_ack_defaults_to_the_upstream_remote(self) -> None:
         head = self.edit_both()
