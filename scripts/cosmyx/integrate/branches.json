@@ -281,6 +281,12 @@
       "bundle": 8
     },
     {
+      "name": "fix/cosmyx-local-release-tolerance",
+      "pr": 139,
+      "parent": "feat/cosmyx-product-name",
+      "bundle": 9
+    },
+    {
       "name": "docs/cosmyx-rebase-skill",
       "pr": 111,
       "parent": "DEV",
