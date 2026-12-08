@@ -1,4 +1,5 @@
-"""Tests for scripts/cosmyx/ci/justfile: every recipe of contract 1.4, documented."""
+"""Tests for scripts/cosmyx/ci/justfile: every recipe of contract 1.4 (with the accepted
+build-plan and profiles-compute additions), documented."""
 
 from __future__ import annotations
 
@@ -21,7 +22,9 @@ EXPECTED = {
     "sync-branches": "sync.py branches",
     "guard": "guard.py check",
     "ack": "guard.py ack",
+    "build-plan": "build_plan.py",
     "profiles-check": "profiles.py check",
+    "profiles-compute": "profiles.py compute",
     "profiles-stamp": "profiles.py stamp",
     "release-plan": "release.py plan",
     "release-publish": "release.py publish",

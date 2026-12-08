@@ -8,7 +8,10 @@
 
 `plan` turns the two dispatch inputs into the build matrix and the per-mode
 settings every later job reads. A release always builds the three OS: a single
-OS is refused. The other subcommands call the feature-owned scripts
+OS is refused. The workflow runs one chain of jobs per OS (deps, app, checks),
+so a failed OS never skips another: `has_<os>` says whether the OS is built and
+`<os>_matrix` always holds that OS's legs, so a skipped job never sees an empty
+matrix. The other subcommands call the feature-owned scripts
 (`scripts/cosmyx/cosmyx_version.py`, `scripts/cosmyx/run_script_tests.py`) and
 T4's `profiles.py compute` by subprocess, after a presence check: absent in dev
 mode is a notice and a skip, absent in release mode is a failure (contract 1.3).
@@ -60,7 +63,7 @@ LEGS: dict[str, list[dict[str, str]]] = {
     ],
 }
 
-# Runners of the checks job, one per OS.
+# Runners of the checks jobs, one per OS (macOS: the planned macOS runner).
 CHECK_RUNNERS = {"linux": "ubuntu-24.04", "windows": "windows-latest", "macos": ""}
 
 # The seven artifacts a run of os=all uploads (plan section 2). Patterns cover
@@ -126,32 +129,37 @@ def build_plan(os_input: str, mode: str, macos_runner: str = "") -> dict[str, st
         )
     runner = macos_runner.strip() or DEFAULT_MACOS_RUNNER
     families = list(FAMILIES) if os_input == "all" else [os_input]
-    legs = []
-    for family in families:
-        for leg in LEGS[family]:
-            leg = dict(leg)
-            if family == "macos":
-                leg["os"] = runner
-            legs.append(leg)
-    checks = [
-        {"family": family, "runner": CHECK_RUNNERS[family] or runner} for family in families
-    ]
+    legs_of = {
+        family: [dict(leg, os=runner) if family == "macos" else dict(leg) for leg in LEGS[family]]
+        for family in FAMILIES
+    }
+    legs = [leg for family in families for leg in legs_of[family]]
+    checks = {family: CHECK_RUNNERS[family] or runner for family in FAMILIES}
     expected = [kind for family in families for kind in ARTIFACT_KINDS[family]]
     release = mode == "release"
-    return {
+    outputs = {
         "matrix": json.dumps({"include": legs}, separators=(",", ":")),
-        "checks_matrix": json.dumps({"include": checks}, separators=(",", ":")),
+        "checks_runners": json.dumps(checks, separators=(",", ":")),
         "oses": json.dumps(families, separators=(",", ":")),
-        "has_macos": "true" if "macos" in families else "false",
         "macos_runner": runner,
         "sign_windows": "true" if release else "false",
         "retention_days": "0" if release else "7",
         "artifact_count": str(len(expected)),
     }
+    for family in FAMILIES:
+        outputs[f"{family}_matrix"] = json.dumps({"include": legs_of[family]}, separators=(",", ":"))
+        outputs[f"has_{family}"] = "true" if family in families else "false"
+    return outputs
 
 
 def read_upstream_version(root: Path) -> str:
-    text = (root / "version.inc").read_text(encoding="utf-8")
+    try:
+        text = (root / "version.inc").read_text(encoding="utf-8")
+    except OSError as error:
+        raise CosmyxCIError(
+            f"Cannot read version.inc at the repository root ({error.strerror or error}); "
+            "check out a full OrcaSlicer tree."
+        ) from None
     match = UPSTREAM_VERSION_RE.search(text)
     if not match:
         raise CosmyxCIError("version.inc has no SoftFever_VERSION line")
