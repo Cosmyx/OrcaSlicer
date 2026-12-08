@@ -1,8 +1,8 @@
 # Cosmyx build: the one entry point for every Cosmyx build (decision 0248). # Cosmyx
 # # Cosmyx
 # Dispatch it from the Actions tab ("Cosmyx build", Run workflow) on the # Cosmyx
-# branch to build. One run goes tests -> plan -> deps -> app -> checks, then # Cosmyx
-# publish in release mode. The jobs replace upstream build_all.yml, # Cosmyx
+# branch to build. One run goes tests -> plan, then deps -> app -> checks # Cosmyx
+# once per OS, then publish in release mode. The jobs replace upstream build_all.yml, # Cosmyx
 # build_check_cache.yml and publish_release.yml; build-deps.yml and # Cosmyx
 # build-app.yml are the copies of build_deps.yml and build_orca.yml. # Cosmyx
 # # Cosmyx
@@ -106,7 +106,7 @@ jobs: # Cosmyx
         env: # Cosmyx
           COSMYX_REQUIRE_PESTER: ${{ runner.os == 'Windows' && '1' || '0' }} # Cosmyx
           COSMYX_REQUIRE_GETTEXT: ${{ runner.os == 'Linux' && '1' || '0' }} # Cosmyx
-        run: python scripts/cosmyx/ci/build_plan.py feature-tests --mode "$BUILD_MODE" # Cosmyx
+        run: $JUST build-plan feature-tests --mode "$BUILD_MODE" # Cosmyx
 
       - name: Check the Cosmyx profiles # Cosmyx
         if: runner.os == 'Linux' # Cosmyx
@@ -125,8 +125,13 @@ jobs: # Cosmyx
       contents: write # Cosmyx
     outputs: # Cosmyx
       matrix: ${{ steps.plan.outputs.matrix }} # Cosmyx
-      checks_matrix: ${{ steps.plan.outputs.checks_matrix }} # Cosmyx
+      linux_matrix: ${{ steps.plan.outputs.linux_matrix }} # Cosmyx
+      windows_matrix: ${{ steps.plan.outputs.windows_matrix }} # Cosmyx
+      macos_matrix: ${{ steps.plan.outputs.macos_matrix }} # Cosmyx
+      has_linux: ${{ steps.plan.outputs.has_linux }} # Cosmyx
+      has_windows: ${{ steps.plan.outputs.has_windows }} # Cosmyx
       has_macos: ${{ steps.plan.outputs.has_macos }} # Cosmyx
+      checks_runners: ${{ steps.plan.outputs.checks_runners }} # Cosmyx
       macos_runner: ${{ steps.plan.outputs.macos_runner }} # Cosmyx
       sign_windows: ${{ steps.plan.outputs.sign_windows }} # Cosmyx
       retention_days: ${{ steps.plan.outputs.retention_days }} # Cosmyx
@@ -150,17 +155,17 @@ jobs: # Cosmyx
         env: # Cosmyx
           OS_INPUT: ${{ inputs.os }} # Cosmyx
           MACOS_RUNNER: ${{ vars.COSMYX_MACOS_RUNNER }} # Cosmyx
-        run: python3 scripts/cosmyx/ci/build_plan.py plan --os "$OS_INPUT" --mode "$BUILD_MODE" --macos-runner "$MACOS_RUNNER" --github-output "$GITHUB_OUTPUT" # Cosmyx
+        run: $JUST build-plan plan --os "$OS_INPUT" --mode "$BUILD_MODE" --macos-runner "$MACOS_RUNNER" --github-output "$GITHUB_OUTPUT" # Cosmyx
 
       - name: Compute the profile version # Cosmyx
         id: profile # Cosmyx
         env: # Cosmyx
           GH_TOKEN: ${{ github.token }} # Cosmyx
-        run: python3 scripts/cosmyx/ci/build_plan.py profile-version --mode "$BUILD_MODE" --run-number "$GITHUB_RUN_NUMBER" --github-output "$GITHUB_OUTPUT" # Cosmyx
+        run: $JUST build-plan profile-version --mode "$BUILD_MODE" --run-number "$GITHUB_RUN_NUMBER" --github-output "$GITHUB_OUTPUT" # Cosmyx
 
       - name: Read the display version # Cosmyx
         id: display # Cosmyx
-        run: python3 scripts/cosmyx/ci/build_plan.py display-version --mode "$BUILD_MODE" --github-output "$GITHUB_OUTPUT" # Cosmyx
+        run: $JUST build-plan display-version --mode "$BUILD_MODE" --github-output "$GITHUB_OUTPUT" # Cosmyx
 
       # Version check, notes from CHANGELOG.md, release branch and annotated # Cosmyx
       # tag in one atomic push (not in a dry run). # Cosmyx
@@ -184,35 +189,65 @@ jobs: # Cosmyx
           retention-days: 1 # Cosmyx
           if-no-files-found: error # Cosmyx
 
-  deps: # Cosmyx
+  # One chain of jobs per OS (deps -> app -> checks), each matrix leg # Cosmyx
+  # fail-fast false: a failed or skipped OS never skips another OS's jobs, # Cosmyx
+  # its universal DMG or its checks. A job only needs its own OS's jobs. # Cosmyx
+  # The YAML anchors keep the three chains identical. # Cosmyx
+  deps-linux: # Cosmyx
     name: Deps ${{ matrix.name }} # Cosmyx
     needs: plan # Cosmyx
+    if: needs.plan.outputs.has_linux == 'true' # Cosmyx
     strategy: # Cosmyx
       fail-fast: false # Cosmyx
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }} # Cosmyx
-    permissions: # Cosmyx
+      matrix: ${{ fromJSON(needs.plan.outputs.linux_matrix) }} # Cosmyx
+    permissions: &deps-permissions # Cosmyx
       contents: read # Cosmyx
     uses: ./.github/workflows/build-deps.yml # Cosmyx
-    with: # Cosmyx
+    with: &deps-with # Cosmyx
       os: ${{ matrix.os }} # Cosmyx
       arch: ${{ matrix.arch }} # Cosmyx
       force-build: false # Cosmyx
     secrets: inherit # Cosmyx
 
-  app: # Cosmyx
-    name: App ${{ matrix.name }} # Cosmyx
-    needs: [plan, deps] # Cosmyx
+  deps-windows: # Cosmyx
+    name: Deps ${{ matrix.name }} # Cosmyx
+    needs: plan # Cosmyx
+    if: needs.plan.outputs.has_windows == 'true' # Cosmyx
     strategy: # Cosmyx
       fail-fast: false # Cosmyx
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }} # Cosmyx
+      matrix: ${{ fromJSON(needs.plan.outputs.windows_matrix) }} # Cosmyx
+    permissions: *deps-permissions # Cosmyx
+    uses: ./.github/workflows/build-deps.yml # Cosmyx
+    with: *deps-with # Cosmyx
+    secrets: inherit # Cosmyx
+
+  deps-macos: # Cosmyx
+    name: Deps ${{ matrix.name }} # Cosmyx
+    needs: plan # Cosmyx
+    if: needs.plan.outputs.has_macos == 'true' # Cosmyx
+    strategy: # Cosmyx
+      fail-fast: false # Cosmyx
+      matrix: ${{ fromJSON(needs.plan.outputs.macos_matrix) }} # Cosmyx
+    permissions: *deps-permissions # Cosmyx
+    uses: ./.github/workflows/build-deps.yml # Cosmyx
+    with: *deps-with # Cosmyx
+    secrets: inherit # Cosmyx
+
+  app-linux: # Cosmyx
+    name: App ${{ matrix.name }} # Cosmyx
+    needs: [plan, deps-linux] # Cosmyx
+    if: needs.plan.outputs.has_linux == 'true' # Cosmyx
+    strategy: # Cosmyx
+      fail-fast: false # Cosmyx
+      matrix: ${{ fromJSON(needs.plan.outputs.linux_matrix) }} # Cosmyx
     # actions: write drops older compiler cache entries; id-token: write is # Cosmyx
     # the Azure OIDC login of Windows signing. # Cosmyx
-    permissions: # Cosmyx
+    permissions: &app-permissions # Cosmyx
       contents: read # Cosmyx
       actions: write # Cosmyx
       id-token: write # Cosmyx
     uses: ./.github/workflows/build-app.yml # Cosmyx
-    with: # Cosmyx
+    with: &app-with # Cosmyx
       os: ${{ matrix.os }} # Cosmyx
       arch: ${{ matrix.arch }} # Cosmyx
       ref: ${{ needs.plan.outputs.ref }} # Cosmyx
@@ -223,17 +258,38 @@ jobs: # Cosmyx
       retention-days: ${{ fromJSON(needs.plan.outputs.retention_days) }} # Cosmyx
     secrets: inherit # Cosmyx
 
+  app-windows: # Cosmyx
+    name: App ${{ matrix.name }} # Cosmyx
+    needs: [plan, deps-windows] # Cosmyx
+    if: needs.plan.outputs.has_windows == 'true' # Cosmyx
+    strategy: # Cosmyx
+      fail-fast: false # Cosmyx
+      matrix: ${{ fromJSON(needs.plan.outputs.windows_matrix) }} # Cosmyx
+    permissions: *app-permissions # Cosmyx
+    uses: ./.github/workflows/build-app.yml # Cosmyx
+    with: *app-with # Cosmyx
+    secrets: inherit # Cosmyx
+
+  app-macos: # Cosmyx
+    name: App ${{ matrix.name }} # Cosmyx
+    needs: [plan, deps-macos] # Cosmyx
+    if: needs.plan.outputs.has_macos == 'true' # Cosmyx
+    strategy: # Cosmyx
+      fail-fast: false # Cosmyx
+      matrix: ${{ fromJSON(needs.plan.outputs.macos_matrix) }} # Cosmyx
+    permissions: *app-permissions # Cosmyx
+    uses: ./.github/workflows/build-app.yml # Cosmyx
+    with: *app-with # Cosmyx
+    secrets: inherit # Cosmyx
+
   app-macos-universal: # Cosmyx
     name: App macOS universal # Cosmyx
-    needs: [plan, app] # Cosmyx
+    needs: [plan, app-macos] # Cosmyx
     if: needs.plan.outputs.has_macos == 'true' # Cosmyx
-    permissions: # Cosmyx
-      contents: read # Cosmyx
-      actions: write # Cosmyx
-      id-token: write # Cosmyx
+    permissions: *app-permissions # Cosmyx
     uses: ./.github/workflows/build-app.yml # Cosmyx
     with: # Cosmyx
-      os: ${{ vars.COSMYX_MACOS_RUNNER || 'macos-15' }} # Cosmyx
+      os: ${{ needs.plan.outputs.macos_runner }} # Cosmyx
       arch: universal # Cosmyx
       ref: ${{ needs.plan.outputs.ref }} # Cosmyx
       mode: ${{ inputs.mode }} # Cosmyx
@@ -243,23 +299,20 @@ jobs: # Cosmyx
       retention-days: ${{ fromJSON(needs.plan.outputs.retention_days) }} # Cosmyx
     secrets: inherit # Cosmyx
 
-  # Artifact checks and the run-and-slice smoke test, per OS, on the packages # Cosmyx
-  # this run uploaded. # Cosmyx
-  checks: # Cosmyx
-    name: Checks ${{ matrix.family }} # Cosmyx
-    needs: [plan, app, app-macos-universal] # Cosmyx
-    if: ${{ !cancelled() && needs.app.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.app-macos-universal.result) }} # Cosmyx
-    strategy: # Cosmyx
-      fail-fast: false # Cosmyx
-      matrix: ${{ fromJSON(needs.plan.outputs.checks_matrix) }} # Cosmyx
-    runs-on: ${{ matrix.runner }} # Cosmyx
+  # Artifact checks and the run-and-slice smoke test of one OS, on the # Cosmyx
+  # packages this run uploaded. # Cosmyx
+  checks-linux: # Cosmyx
+    name: Checks linux # Cosmyx
+    needs: [plan, app-linux] # Cosmyx
+    if: needs.plan.outputs.has_linux == 'true' # Cosmyx
+    runs-on: ${{ fromJSON(needs.plan.outputs.checks_runners).linux }} # Cosmyx
     timeout-minutes: 90 # Cosmyx
-    permissions: # Cosmyx
+    permissions: &checks-permissions # Cosmyx
       contents: read # Cosmyx
       actions: read # Cosmyx
     env: # Cosmyx
-      OS_NAME: ${{ matrix.family }} # Cosmyx
-    steps: # Cosmyx
+      OS_NAME: linux # Cosmyx
+    steps: &checks-steps # Cosmyx
       - uses: actions/checkout@v7 # Cosmyx
         with: # Cosmyx
           lfs: 'false' # Cosmyx
@@ -293,7 +346,7 @@ jobs: # Cosmyx
       - name: Download the packages # Cosmyx
         uses: actions/download-artifact@v8 # Cosmyx
         with: # Cosmyx
-          pattern: ${{ matrix.family == 'macos' && '*_Mac_universal_*' || matrix.family == 'windows' && '*_Windows_*' || '*_Linux_*' }} # Cosmyx
+          pattern: ${{ env.OS_NAME == 'macos' && '*_Mac_universal_*' || env.OS_NAME == 'windows' && '*_Windows_*' || '*_Linux_*' }} # Cosmyx
           path: artifacts # Cosmyx
 
       - name: Check the packages # Cosmyx
@@ -302,7 +355,7 @@ jobs: # Cosmyx
           GH_TOKEN: ${{ github.token }} # Cosmyx
           COSMYX_SIGN_SUBJECT: ${{ vars.COSMYX_SIGN_SUBJECT }} # Cosmyx
           COSMYX_SIGN_EKU: ${{ vars.COSMYX_SIGN_EKU }} # Cosmyx
-          COSMYX_MAC_TEAM_ID: ${{ matrix.family == 'macos' && secrets.TEAM_ID || '' }} # Cosmyx
+          COSMYX_MAC_TEAM_ID: ${{ env.OS_NAME == 'macos' && secrets.TEAM_ID || '' }} # Cosmyx
           # Only whether each signing secret is set, never its value. # Cosmyx
           COSMYX_HAS_AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID != '' }} # Cosmyx
           COSMYX_HAS_AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID != '' }} # Cosmyx
@@ -325,10 +378,32 @@ jobs: # Cosmyx
           COSMYX_MESA_CACHE: ${{ runner.temp }}/cosmyx-mesa # Cosmyx
         run: $JUST smoke --os "$OS_NAME" --artifacts artifacts --out out # Cosmyx
 
+  checks-windows: # Cosmyx
+    name: Checks windows # Cosmyx
+    needs: [plan, app-windows] # Cosmyx
+    if: needs.plan.outputs.has_windows == 'true' # Cosmyx
+    runs-on: ${{ fromJSON(needs.plan.outputs.checks_runners).windows }} # Cosmyx
+    timeout-minutes: 90 # Cosmyx
+    permissions: *checks-permissions # Cosmyx
+    env: # Cosmyx
+      OS_NAME: windows # Cosmyx
+    steps: *checks-steps # Cosmyx
+
+  checks-macos: # Cosmyx
+    name: Checks macos # Cosmyx
+    needs: [plan, app-macos-universal] # Cosmyx
+    if: needs.plan.outputs.has_macos == 'true' # Cosmyx
+    runs-on: ${{ fromJSON(needs.plan.outputs.checks_runners).macos }} # Cosmyx
+    timeout-minutes: 90 # Cosmyx
+    permissions: *checks-permissions # Cosmyx
+    env: # Cosmyx
+      OS_NAME: macos # Cosmyx
+    steps: *checks-steps # Cosmyx
+
   # Release only: draft GitHub release with the notes and the 7 packages. # Cosmyx
   publish: # Cosmyx
     name: Publish # Cosmyx
-    needs: [plan, checks] # Cosmyx
+    needs: [plan, checks-linux, checks-windows, checks-macos] # Cosmyx
     if: inputs.mode == 'release' # Cosmyx
     runs-on: ubuntu-latest # Cosmyx
     permissions: # Cosmyx
@@ -374,8 +449,9 @@ jobs: # Cosmyx
 
   notify: # Cosmyx
     name: Notify # Cosmyx
-    needs: [tests, plan, deps, app, app-macos-universal, checks, publish] # Cosmyx
-    if: failure() # Cosmyx
+    needs: [tests, plan, deps-linux, deps-windows, deps-macos, app-linux, app-windows, app-macos, app-macos-universal, checks-linux, checks-windows, checks-macos, publish] # Cosmyx
+    # A job past its timeout-minutes ends cancelled, not failed. # Cosmyx
+    if: failure() || cancelled() # Cosmyx
     runs-on: ubuntu-latest # Cosmyx
     permissions: # Cosmyx
       contents: read # Cosmyx
@@ -384,11 +460,16 @@ jobs: # Cosmyx
         with: # Cosmyx
           lfs: 'false' # Cosmyx
 
+      - name: Install just # Cosmyx
+        uses: taiki-e/install-action@v2 # Cosmyx
+        with: # Cosmyx
+          tool: just@1.40.0 # Cosmyx
+
       - name: List the failed jobs # Cosmyx
         id: failed # Cosmyx
         env: # Cosmyx
           NEEDS_JSON: ${{ toJSON(needs) }} # Cosmyx
-        run: python3 scripts/cosmyx/ci/build_plan.py failed-jobs --mode "$BUILD_MODE" --github-output "$GITHUB_OUTPUT" # Cosmyx
+        run: $JUST build-plan failed-jobs --mode "$BUILD_MODE" --github-output "$GITHUB_OUTPUT" # Cosmyx
 
       - name: Notify # Cosmyx
         uses: ./.github/actions/notify # Cosmyx

@@ -65,7 +65,8 @@ through unchanged. `just -f scripts/cosmyx/ci/justfile --list` shows them all.
 | `notify` | `notify.py send` (see [notify.md](notify.md)) |
 | `sync-detect`, `sync-regenerate`, `sync-branches` | `sync.py detect`, `regenerate`, `branches` |
 | `guard`, `ack` | `guard.py check`, `guard.py ack` |
-| `profiles-check`, `profiles-stamp` | `profiles.py check`, `profiles.py stamp` |
+| `build-plan` | `build_plan.py` (plan, versions, feature tests, failed jobs; see [build.md](build.md)) |
+| `profiles-check`, `profiles-compute`, `profiles-stamp` | `profiles.py check`, `profiles.py compute`, `profiles.py stamp` |
 | `release-plan`, `release-publish` | `release.py plan`, `release.py publish` |
 | `artifact-checks`, `smoke` | `artifact_checks/cli.py check`, `artifact_checks/cli.py smoke` |
 | `sign-macos` | `macos_signing/cli.py` |
