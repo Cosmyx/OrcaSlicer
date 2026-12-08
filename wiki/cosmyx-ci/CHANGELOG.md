@@ -51,6 +51,12 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 ### build
 
 <!-- cosmyx-ci-slot: T3 -->
+- Add `Cosmyx build`, the one build entry point: tests, plan, deps, app,
+  checks and, in release mode, a draft release in one run, from the
+  `os`, `mode` and `dry_run` inputs. It uploads the 7 packages only, kept
+  7 days in dev, signs macOS in every mode and Windows in release mode.
+  **Removed:** Flatpak, MSIX, PDB and profile validator uploads.
+  Pull request: not opened yet. Decisions: 0248.
 
 ### profiles
 
