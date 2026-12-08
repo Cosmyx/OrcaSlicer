@@ -99,6 +99,16 @@ class WorkflowTest(unittest.TestCase):
             self.assertIn(f"{name}: ${{{{ steps.regenerate.outputs.{name} }}}}", regenerate)
         self.assertNotIn("uses: ./.github/actions/notify", regenerate)
 
+    def test_every_job_has_a_name_and_a_timeout(self) -> None:
+        # A job without timeout-minutes runs up to 6 h and holds the concurrency group that long.
+        for job in re.findall(r"(?m)^  ([a-z][\w-]*):\n", self.text.split("\njobs:\n", 1)[1]):
+            with self.subTest(job=job):
+                block = job_block(self.text, job)
+                self.assertRegex(block, r"(?m)^    name: \S")
+                minutes = re.search(r"(?m)^    timeout-minutes: (\d+)$", block)
+                self.assertTrue(minutes, f"{job} has no timeout-minutes")
+                self.assertIn(int(minutes.group(1)), (15, 60))
+
     def test_checkout_never_keeps_credentials_in_sync_jobs(self) -> None:
         for job in ("detect", "regenerate", "branches", "notify"):
             self.assertIn("persist-credentials: false", job_block(self.text, job))

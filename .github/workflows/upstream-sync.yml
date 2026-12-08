@@ -194,8 +194,10 @@ jobs:
 
   # Owned by the guard (decision 0247): lines below are kept as the guard task wrote them.
   guard:
+    name: Guard the upstream .github
     needs: detect
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       copied_changed: ${{ steps.guard.outputs.copied_changed }}
       other_changed: ${{ steps.guard.outputs.other_changed }}
