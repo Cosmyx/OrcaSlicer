@@ -31,13 +31,32 @@ same inputs always give the same DEV sha.
 |---|---|---|
 | `detect` | compares the rename commit's trailers with the upstream tip and the replayed branch tips | `changed`, `upstream_sha`, `replay` (`{branch: sha}`) |
 | `regenerate` | builds DEV in a scratch repository, checks it, pushes it atomically: DEV with a lease, `DEV-previous` = old tip | `dev_sha`, `previous_sha` |
-| `branches` | rebases the open pull requests to DEV (`--rebase-merges --onto DEV DEV-previous`), only while `rebase_prs` is true | `rebased`, `conflicts` |
+| `branches` | rebases the open pull requests to DEV, stacks included (see below), only while `rebase_prs` is true | `rebased`, `conflicts` |
 | `guard` | compares upstream's `.github` with the reviewed state ([guard](guard.md)); never holds DEV back | `copied_changed`, `other_changed` |
+| `notify` | runs when any job above failed or was cancelled (`failure() \|\| cancelled()`, as in the build workflow) and sends one notification; not in a dry run | |
+
+## The rename commit
+
+A commit counts as a rename commit only when it carries the
+`Cosmyx-Generated: rename` trailer **and**:
+
+- it has one parent, an upstream commit: no `Cosmyx-*` trailer, and a tree
+  with neither `.github_from_upstream` nor `.github/cosmyx/dev-replay.json`;
+- its tree is exactly the computed rename of that parent (every path moved
+  from `.github/` to `.github_from_upstream/`, nothing else);
+- it is not a replayed commit (no `Cosmyx-Replayed-From`).
+
+Any other commit carrying the trailer (a commit that documents it, say) is
+replayed like any other commit. This refines contract 1.5, which skipped every
+commit carrying the trailer. `detect` reads the same rule on DEV's first
+parents.
 
 ## What a replayed branch may contain
 
-Only commits, oldest first, from the branch's merge base with upstream (after
-its newest rename commit), with:
+The range of a branch runs from its merge base with upstream, cut after its
+newest valid rename commit (after an upstream force-push the merge base drops
+below it, and the abandoned upstream commits, merges included, are cut off).
+In what is left:
 
 - no merge commit;
 - only paths under `.github/`, `scripts/cosmyx/ci/`, `wiki/cosmyx-ci/` or
@@ -51,14 +70,52 @@ Anything else stops the run before any push: DEV stays as it was, the issue
 `.github/cosmyx/dev-replay.json` is refused with exit 3
 (`sync-safety-refused`). The issue is closed by the next good run.
 
+## How the pull requests are rebased
+
+The job lists every open pull request whose base is DEV or the branch of
+another listed pull request, from this repository and not replayed on DEV.
+It does nothing until `DEV-previous` exists (only one regenerated DEV so far).
+
+- **Old base**: read from the branch itself, never from `DEV-previous`: the
+  newest DEV commit it contains that is not on the current DEV (a valid rename
+  commit, or a replayed commit on top of one). The branch is rebased with
+  `git rebase --rebase-merges --onto DEV <old base>`. A branch a failed run
+  skipped is therefore rebased by the next run, whatever DEV it was on.
+  `DEV-previous` is kept for rollback only.
+- **Stacks**: the parent of a pull request is the open pull request whose old
+  head is the nearest ancestor of its old head, read from git (not from the
+  base GitHub shows). Parents are rebased first; a child is rebased with
+  `--onto <parent new tip> <parent old tip>`. When the parent is in conflict,
+  the child is left untouched and reported as `blocked by #<parent>`.
+- **Manual rebase**: a branch that merges a DEV into itself (GitHub's
+  "Update branch") or holds two different rename commits is never attempted.
+  Its comment gives the exact command,
+  `git rebase --rebase-merges --onto origin/DEV <old base> <branch>`, and says
+  never to use "Update branch" on these pull requests.
+
+Conflicts, blocked children and manual rebases are each reported the same way:
+one comment on the pull request (updated, not repeated), the issue
+`Cosmyx upstream sync: pull requests in rebase conflict`, and n8n gets
+`prs-in-conflict`.
+
+## Notifications
+
+The notification list is closed (contract 1.8). The `notify` job sends the
+regeneration's own problem (`sync-replay-failed` or `sync-safety-refused`)
+when it has one, else `sync-replay-failed`, with the result of every job in
+the summary. A guard failure on a changed copied file is notified by the
+guard itself (`guard-upstream-changed`); pull requests in conflict are
+notified by the `branches` job (`prs-in-conflict`).
+
 ## When something goes wrong
 
 - **Replay refused**: fix the commit on the replayed branch (rebase it onto its
   upstream base without merges, move the path), then start the sync by hand.
 - **Lease refused**: DEV was pushed during the run; start the sync again.
 - **Pull request in conflict**: the branch is untouched; its comment lists the
-  files. On the branch run `git rebase --rebase-merges --onto DEV DEV-previous`,
-  resolve, then `git push --force-with-lease`.
+  files and the exact command (`git rebase --rebase-merges --onto origin/DEV
+  <old base> <branch>`, or onto the parent branch for a stacked one); resolve,
+  then `git push --force-with-lease`.
 - **Roll back DEV**: `DEV-previous` is the tip before the last regeneration.
 
 ## Running it by hand

@@ -14,16 +14,31 @@ gone.
 
 ## Decision
 
-- After each regeneration, the `branches` job lists the open pull requests to
-  `DEV` and rebases each one with
-  `git rebase --rebase-merges --onto DEV DEV-previous`, in a scratch working
-  tree with rerere off, so merge commits inside a branch are kept and no
-  recorded resolution is ever reused.
+- After each regeneration, the `branches` job lists the open pull requests
+  whose base is `DEV` or the branch of another listed pull request, and
+  rebases each one with `--rebase-merges` in a scratch working tree with
+  rerere off, so merge commits inside a branch are kept and no recorded
+  resolution is ever reused.
+- The old base of a branch is read from its own history: the newest DEV commit
+  it contains that is not on the current `DEV` (a valid rename commit, or a
+  replayed commit on top of one). The rebase is
+  `git rebase --rebase-merges --onto DEV <old base>`, so a branch skipped by a
+  failed run is rebased by the next one. `DEV-previous` is kept for rollback
+  only; the job does nothing until it exists.
+- Stacked pull requests are read from git: the parent of a pull request is the
+  open pull request whose old head is the nearest ancestor of its old head.
+  Parents are rebased first, and a child with
+  `--onto <parent new tip> <parent old tip>`. A child whose parent is in
+  conflict is left untouched and reported as blocked by its parent.
+- A branch that merges a `DEV` into itself (GitHub's "Update branch") or holds
+  two different rename commits is never attempted: it is reported as needing a
+  manual rebase, with the exact command, and its comment says never to use
+  "Update branch" on these pull requests.
 - Left alone: branches listed in `dev-replay.json` (they are replayed, not
   rebased), branches of another repository (forks), branches that already
   contain `DEV`, and branches with no commit of their own after the rebase.
-- Any stop of the rebase is a conflict, as is a branch that does not contain
-  `DEV-previous` (it missed an earlier rebase): the branch is left untouched,
+- Any stop of the rebase is a conflict, as is a branch based on no regenerated
+  `DEV`: the branch is left untouched,
   the pull request gets one comment (updated, never repeated, marker
   `<!-- cosmyx-ci:rebase-conflict -->`) with the files and the command to run,
   one issue `Cosmyx upstream sync: pull requests in rebase conflict` lists
