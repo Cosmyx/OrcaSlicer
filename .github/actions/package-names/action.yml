@@ -1,0 +1,83 @@
+# Cosmyx package names: the packages of the build are named CosmoSlice (decision 0210,
+# wiki/cosmyx-ci/signing.md). scripts/cosmyx/package_names.py, which belongs to a feature
+# branch, renames the files of one stage; this action only runs it and passes on the names
+# and paths of the packages it made. The build uploads them itself (decision 0248).
+# A branch without the script keeps the upstream names: a dev build skips the step with a
+# notice and every output stays empty; a release build fails and names the missing file.
+name: Cosmyx package names
+description: Rename the packages of one build stage to CosmoSlice and output their names and paths.
+
+inputs:
+  stage:
+    description: "mac-app (after the universal DMG is made, before signing), windows or linux."
+    required: true
+  mode:
+    description: "Build mode: dev (a missing package_names.py is skipped) or release (it fails)."
+    required: false
+    default: dev
+
+outputs:
+  dmg_name:
+    description: Artifact name of the macOS DMG (mac-app).
+    value: ${{ steps.names.outputs.dmg_name }}
+  dmg_path:
+    description: Path of the macOS DMG; signing rebuilds it under the same path (mac-app).
+    value: ${{ steps.names.outputs.dmg_path }}
+  portable_name:
+    description: Artifact name of the Windows portable folder (windows).
+    value: ${{ steps.names.outputs.portable_name }}
+  portable_path:
+    description: Path of the Windows portable folder (windows).
+    value: ${{ steps.names.outputs.portable_path }}
+  installer_name:
+    description: Artifact name of the Windows installer (windows).
+    value: ${{ steps.names.outputs.installer_name }}
+  installer_path:
+    description: Path of the Windows installer (windows).
+    value: ${{ steps.names.outputs.installer_path }}
+  appimage_name:
+    description: Artifact name of the AppImage (linux).
+    value: ${{ steps.names.outputs.appimage_name }}
+  appimage_path:
+    description: Path of the AppImage (linux).
+    value: ${{ steps.names.outputs.appimage_path }}
+
+runs:
+  using: composite
+  steps:
+    # The mac-app stage also runs the script's mac-upload stage, which only names the DMG
+    # the first one made: the signing that follows rebuilds it under that name. The script
+    # writes the outputs to $GITHUB_OUTPUT itself. COSMYX_PYTHON comes from the prepare
+    # action; the macOS combine job runs without it and uses the runner's python3.
+    - name: Rename the packages
+      id: names
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        PYTHONDONTWRITEBYTECODE: '1'
+        COSMYX_PKG_VER: ${{ env.ver }}
+        COSMYX_PKG_ARCH: ${{ inputs.stage == 'windows' && env.ARCH_SUFFIX || env.arch_suffix }}
+        COSMYX_PKG_BUILD_DIR: ${{ env.BUILD_DIR }}
+        COSMYX_PKG_UBUNTU: ${{ env['ubuntu-ver'] }}
+        COSMYX_PKG_UBUNTU_STR: ${{ env['ubuntu-ver-str'] }}
+        STAGE: ${{ inputs.stage }}
+        MODE: ${{ inputs.mode }}
+      run: |
+        script=scripts/cosmyx/package_names.py
+        case "$STAGE" in
+          mac-app) stages="mac-app mac-upload" ;;
+          windows|linux) stages="$STAGE" ;;
+          *) echo "::error::Unknown stage '$STAGE': use mac-app, windows or linux."; exit 2 ;;
+        esac
+        if [ ! -f "$script" ]; then
+          if [ "$MODE" = release ]; then
+            echo "::error::$script is not on this branch, and a release build needs it: build a branch that carries it (the integration branch)."
+            exit 1
+          fi
+          echo "::notice::Skipped: $script is not on this branch"
+          echo "Skipped: $script is not on this branch" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          exit 0
+        fi
+        for stage in $stages; do
+          "${COSMYX_PYTHON:-python3}" "$script" "$stage"
+        done
