@@ -5,12 +5,14 @@ into one folder (one subfolder per artifact) and calls `release.py publish`:
 
 - the assets are assembled: the macOS DMG, the Windows installers, each
   Windows portable folder zipped, the AppImages; exactly 1 DMG, 2 installers,
-  2 portables and 2 AppImages, otherwise nothing is published;
+  2 portables and 2 AppImages, otherwise nothing is published (an empty
+  portable folder counts as missing);
 - the body is the notes committed at the tag, followed by the marker
   `<!-- cosmyx-profile-version: V -->` that `profiles.py` reads back as the
   latest recorded profile version;
 - the draft is created on the existing tag (never a new tag), or an existing
-  draft of that tag gets the new body and assets. A published release or a
+  draft of that tag gets the new body and assets, and loses every asset that
+  is not one of them, so it holds exactly the 7. A published release or a
   pre-release of that tag is refused.
 """
 
@@ -68,6 +70,10 @@ def check_assets(assets: Sequence[Asset]) -> None:
         counts[asset.kind] = counts.get(asset.kind, 0) + 1
     wrong = [f"{kind}: {counts.get(kind, 0)} (expected {count})" for kind, count in EXPECTED.items()
              if counts.get(kind, 0) != count]
+    empty = sorted(asset.name for asset in assets
+                   if asset.source.is_dir() and not any(p.is_file() for p in asset.source.rglob("*")))
+    if empty:
+        wrong.append(f"empty portable folder: {', '.join(empty)}")
     names = [asset.name for asset in assets]
     duplicates = sorted({name for name in names if names.count(name) > 1})
     if duplicates:
@@ -120,7 +126,7 @@ def publish(tag: str, repo: str, body_file: Path, files: Sequence[Path], run: Ru
         raise ReleaseError(
             f"tag {tag} does not exist on GitHub: the release plan pushes it (it was a dry run, or the plan"
             " failed); start the release again")
-    view = run(["release", "view", tag, *_repo_args(repo), "--json", "isDraft,isPrerelease"])
+    view = run(["release", "view", tag, *_repo_args(repo), "--json", "isDraft,isPrerelease,assets"])
     paths = [str(path) for path in files]
     if view.returncode == 0:
         state = json.loads(view.stdout or "{}")
@@ -135,6 +141,15 @@ def publish(tag: str, repo: str, body_file: Path, files: Sequence[Path], run: Ru
         uploaded = run(["release", "upload", tag, *paths, *_repo_args(repo), "--clobber"])
         if uploaded.returncode != 0:
             raise _failed(uploaded, f"uploading the assets of {tag}")
+        # An earlier publish of the same tag may hold files of another build that
+        # --clobber does not replace (another name): remove them.
+        keep = {Path(path).name for path in paths}
+        stale = sorted({str(asset.get("name")) for asset in state.get("assets") or []
+                        if isinstance(asset, dict) and asset.get("name") and asset.get("name") not in keep})
+        for name in stale:
+            deleted = run(["release", "delete-asset", tag, name, *_repo_args(repo), "--yes"])
+            if deleted.returncode != 0:
+                raise _failed(deleted, f"deleting the stale asset {name} of {tag}")
         return f"updated draft release {tag}"
     created = run(["release", "create", tag, *paths, *_repo_args(repo), "--draft", "--verify-tag",
                    "--title", release_title(tag), "--notes-file", str(body_file)])
