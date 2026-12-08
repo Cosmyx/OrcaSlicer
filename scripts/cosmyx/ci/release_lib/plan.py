@@ -106,7 +106,11 @@ def version_key(tag: str) -> tuple[int, ...] | None:
 
 
 def previous_release(tags: Iterable[str], version: str) -> str | None:
-    """The newest convention tag below `version` (old tags like v3.0 are ignored)."""
+    """The newest convention tag below `version` (old tags like v3.0 are ignored).
+
+    `tags` are the published releases: a tag left by a failed or abandoned run was
+    never shipped, and starting the notes there would drop the entries users never got.
+    """
     current = tuple(int(part) for part in version.split("."))
     older = [(key, tag) for tag in tags if (key := version_key(tag)) is not None and key < current]
     return max(older)[1] if older else None
@@ -149,8 +153,9 @@ def parse_ls_remote(output: str) -> RemoteState:
 
 def _manual_cleanup(tag: str, branches: Iterable[str]) -> str:
     names = ", ".join(sorted(branches)) or "none"
-    return (f"delete tag {tag} and its release branch ({names}) by hand, or bump patch_version, then start the"
-            " release again; the CI never deletes a tag")
+    return (f"delete tag {tag} and its release branch ({names}) by hand, then start the release again; the CI"
+            " never deletes a tag. Bumping patch_version instead leaves them behind: they are never published,"
+            " so the next notes still start from the last published release")
 
 
 def make_plan(display: str, ref: str, remote: RemoteState, published: Iterable[str], today: dt.date,
@@ -161,13 +166,14 @@ def make_plan(display: str, ref: str, remote: RemoteState, published: Iterable[s
     check_published(version, published)
     prefix = f"{RELEASE_BRANCH_PREFIX}{version}_"
     taken = {name: sha for name, sha in remote.branches.items() if name.startswith(prefix)}
-    previous = previous_release(remote.tags, version)
+    published = list(published)
+    previous = previous_release(published, version)
     tagged = remote.tags.get(tag)
     if tagged is None:
         if taken:
             raise ReleaseError(
-                f"release branch {', '.join(sorted(taken))} exists without tag {tag}: delete it by hand, or bump"
-                " patch_version, then start the release again")
+                f"release branch {', '.join(sorted(taken))} exists without tag {tag}: delete it by hand, then start"
+                " the release again")
         return Plan(display, version, tag, branch_name(version, today), base, previous, None)
     if tagged != base_sha and parent_of(tag, tagged) != base_sha:
         raise ReleaseError(
