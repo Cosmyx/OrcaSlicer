@@ -1,0 +1,13 @@
+{
+	"name": "OrcaFilamentLibrary",
+	"version": "02.04.00.26",
+	"filament_list": [
+		{
+			"name": "Generic PLA @System",
+			"sub_path": "filament/Generic_PLA_System.json"
+		}
+	],
+	"process_list": [],
+	"machine_model_list": [],
+	"machine_list": []
+}
