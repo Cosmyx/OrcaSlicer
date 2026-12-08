@@ -30,7 +30,8 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   DEV is regenerated as upstream + rename commit + the replay list and
   force-pushed with a lease, the old tip kept as `DEV-previous`; the open pull
   requests to DEV are rebased onto it while `rebase_prs` is true (each from
-  the DEV it contains, stacked ones after their parent), conflicts reported on
+  the DEV it contains, stacked ones after their parent, with deterministic
+  shas), conflicts reported on
   the pull request, in one issue and to n8n; any failed or cancelled job is
   notified. **Removed:** the
   `mirror`, `mixed` and `workflow-policy` jobs, so `MIXED` and `Orca-Upstream`

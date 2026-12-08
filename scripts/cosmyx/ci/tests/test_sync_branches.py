@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import sys
+import time
 import unittest
 from contextlib import redirect_stdout
 from typing import List
@@ -15,6 +16,9 @@ from test_sync_support import CI_DIR, SyncCase, replay_json
 sys.path.insert(0, str(CI_DIR))
 
 import sync  # noqa: E402
+from common import BOT_EMAIL, BOT_NAME  # noqa: E402
+from sync_lib import branches as branches_lib  # noqa: E402
+from sync_lib.gitops import WorkRepo  # noqa: E402
 from sync_lib.github import CONFLICT_MARKER, TITLE_CONFLICTS, PullRequest  # noqa: E402
 
 REPO = "Owner/Repo"
@@ -272,6 +276,73 @@ class BranchesBaseTest(BranchesCase):
         self.assertEqual(self.branches(), 0)
         self.assertIn(f"git rebase --rebase-merges --onto origin/DEV {self.old_dev} feat/clash",
                       self.comment_for(27))
+
+
+
+class DeterministicRebaseTest(BranchesCase):
+    """Same commits rebased onto the same DEV give the same shas (decision 0246, determinism rule)."""
+
+    def test_rebase_stamps_the_bot_and_the_author_date(self) -> None:
+        self.pr(50, "feat/stamp", {"src/s.txt": "s\n"})
+        self.move_upstream()
+        with mock.patch.dict("os.environ", {"GIT_COMMITTER_NAME": "Someone", "GIT_COMMITTER_EMAIL": "s@x.invalid"}):
+            self.assertEqual(self.branches(), 0, self.stdout)
+        fields = self.run_git(["log", "-1", "--format=%cn|%ce|%ad|%cd", "--date=raw", "feat/stamp"],
+                              cwd=self.origin).split("|")
+        self.assertEqual(fields[:2], [BOT_NAME, BOT_EMAIL])
+        self.assertEqual(fields[2], fields[3])
+
+    def test_rebasing_twice_gives_the_same_shas(self) -> None:
+        sha = self.pr(51, "feat/twice", {"src/t.txt": "t\n"})
+        self.move_upstream()
+        self.assertEqual(self.branches(), 0, self.stdout)
+        first = self.tip(self.origin, "feat/twice")
+        self.push(self.origin, sha, "feat/twice")
+        time.sleep(1.1)
+        self.assertEqual(self.branches(), 0, self.stdout)
+        self.assertEqual(self.tip(self.origin, "feat/twice"), first)
+
+    def test_rerun_pushes_nothing(self) -> None:
+        self.pr(52, "feat/again", {"src/a2.txt": "a\n"})
+        self.move_upstream()
+        self.assertEqual(self.branches(), 0, self.stdout)
+        first = self.tip(self.origin, "feat/again")
+        with mock.patch.object(WorkRepo, "push", side_effect=AssertionError("pushed on a rerun")):
+            self.assertEqual(self.branches(), 0, self.stdout)
+        self.assertEqual(self.tip(self.origin, "feat/again"), first)
+        self.assertEqual(json.loads(self.outputs()["rebased"]), [])
+
+    def test_child_rebased_alone_shares_its_parents_rebased_commits(self) -> None:
+        """A child branched before the parent's review fix is a stack root, yet its parent commit has the same sha."""
+        first = self.pr(53, "feat/par", {"src/par.txt": "p1\n"})
+        self.pr(54, "feat/chi", {"src/chi.txt": "c\n"}, base=first, target="feat/par")
+        self.checkout(first, new_branch="feat/par")
+        self.push(self.origin, self.commit({"src/par.txt": "p2\n"}, "fix: review of the parent"), "feat/par")
+        self.move_upstream()
+        real_rebase = branches_lib._rebase
+
+        def later_rebase(*args, **kwargs):
+            time.sleep(1.1)
+            return real_rebase(*args, **kwargs)
+
+        with mock.patch.object(branches_lib, "_rebase", later_rebase):
+            self.assertEqual(self.branches(), 0, self.stdout)
+        new_parent, new_child = self.tip(self.origin, "feat/par"), self.tip(self.origin, "feat/chi")
+        self.assertEqual(self.run_git(["rev-parse", f"{new_child}^"], cwd=self.origin),
+                         self.run_git(["rev-parse", f"{new_parent}^"], cwd=self.origin))
+
+    def test_parent_emptied_by_upstream_sends_the_grandchild_through(self) -> None:
+        """grandparent (upstreamed) <- parent <- child: the parent goes onto DEV, the child onto the parent."""
+        grand = self.pr(55, "feat/g", {"src/g.txt": "g\n"})
+        parent = self.pr(56, "feat/gp", {"src/gp.txt": "p\n"}, base=grand, target="feat/g")
+        self.pr(57, "feat/gc", {"src/gc.txt": "c\n"}, base=parent, target="feat/gp")
+        dev = self.move_upstream({"src/g.txt": "g\n"})
+        self.assertEqual(self.branches(), 0, self.stdout)
+        self.assertEqual(self.tip(self.origin, "feat/g"), grand)
+        new_parent, new_child = self.tip(self.origin, "feat/gp"), self.tip(self.origin, "feat/gc")
+        self.assertEqual(self.run_git(["rev-parse", f"{new_parent}^"], cwd=self.origin), dev)
+        self.assertEqual(self.run_git(["rev-parse", f"{new_child}^"], cwd=self.origin), new_parent)
+        self.assertEqual(json.loads(self.outputs()["rebased"]), [56, 57])
 
 
 if __name__ == "__main__":
