@@ -4,7 +4,7 @@ The Cosmyx build (`.github/workflows/build.yml`, decision 0252) signs by its
 `mode` input: dev signs and notarizes macOS and leaves Windows unsigned by
 design; release signs both. `build_modes` gives the two modes the checks of
 that build apply, from the mode and which secrets are set. A release whose
-secrets are missing is a failure (`release_unsigned_records`), never a quiet
+secrets are missing is a failure (`release_unsigned_reason`), never a quiet
 unsigned release.
 
 There is no run-based Windows rule: the run object of a "Cosmyx build" does

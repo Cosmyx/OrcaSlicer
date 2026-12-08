@@ -71,6 +71,14 @@ def read_artifact_list(path: Path) -> list[dict]:
 # resolve
 
 
+def unsigned_release_records(build_mode: str, os_names, secrets: dict) -> list[Record]:
+    """A failure for each OS of a release build whose signing secrets are
+    missing (signing_policy.release_unsigned_reason): a release ships signed
+    packages only, in strict and non-strict mode alike."""
+    reasons = ((os_name, signing_policy.release_unsigned_reason(build_mode, os_name, secrets)) for os_name in os_names)
+    return [Record(os_name, "settings", "", "signature", "fail", reason) for os_name, reason in reasons if reason]
+
+
 def resolve(run: dict, artifacts: list[dict], variables: dict, secrets: dict, strict: bool,
             expectations: dict, build_mode: str = "") -> tuple[dict, list[Record]]:
     """The plan of a check run (its outputs) and the records known up front.
@@ -116,6 +124,7 @@ def resolve(run: dict, artifacts: list[dict], variables: dict, secrets: dict, st
             if artifact.expired:
                 records.append(Record(artifact.os, artifact.name, "", "required", "skip",
                                       "artifact expired (90-day retention), not checked"))
+    records += unsigned_release_records(build_mode, [os_name for os_name, items in found.items() if items], secrets)
     return outputs, records
 
 
@@ -309,9 +318,7 @@ def cmd_check(args, run=subprocess.run) -> int:
     os_mode = mac_mode if os_name == "macos" else windows_mode
     artifacts = downloaded(Path(args.artifacts), os_name, expectations)
     records = inventory.required_for_os(os_name, artifacts, expectations)
-    unsigned = signing_policy.release_unsigned_reason(args.mode, os_name, secrets)
-    if unsigned:
-        records.append(Record(os_name, "settings", "", "signature", "fail", unsigned))
+    records += unsigned_release_records(args.mode, [os_name], secrets)
     write_jsonl(out / f"report-required-{os_name}.jsonl", records)
     common = argparse.Namespace(tools=args.tools, subject=args.subject, artifacts=args.artifacts, mode=os_mode,
                                 strict="true" if args.strict else "false", exec_ok="false", out=str(out),
