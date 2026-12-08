@@ -124,6 +124,14 @@ are restated here so that the register holds them with the code.
   lives in Python and is tested on any OS from fact records or a fake runner.
   Tests that need a real tool run on the OS that has it and skip elsewhere
   with their reason.
+- A build whose head repository is not this repository, or is unknown, is
+  never executed: the AppImage is unpacked with `unsquashfs` at its runtime's
+  end instead of `--appimage-extract`, and there is no run and no slice.
+  Those checks are skipped by design (`signing_policy.exec_ok`).
+- Strict mode (`--strict`) turns every skipped check into a failure, except
+  the skips by design: a binary that cannot run on the runner, a fork build,
+  no required set for the run, signatures a dev build leaves out on purpose.
+  Without that exception a build with an arm64 package could never pass.
 - Everything read from an artifact is data: file names, reasons and tool
   output are escaped before they reach the summary and `junit.xml`, and a
   package that cannot be opened is a failure record, so a hostile file name
