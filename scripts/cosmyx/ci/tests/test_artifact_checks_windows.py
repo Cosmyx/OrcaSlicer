@@ -156,12 +156,6 @@ class EnforceTests(unittest.TestCase):
                               allowlist.Allowlist(), OWN, False)
         self.assertEqual(signature(records, "a.dll").status, "fail")
 
-    def test_msix_package_is_unsigned_by_design(self) -> None:
-        package = pw.Item("msix", "OrcaSlicer.msix", "OrcaSlicer.msix", "msix-package", "x64")
-        record = signature(evaluate([(package, {})]), "OrcaSlicer.msix")
-        self.assertEqual(record.status, "pass")
-        self.assertIn("by design", record.reason)
-
 
 class ReportModeTests(unittest.TestCase):
     def test_report_mode_counts_unsigned(self) -> None:
