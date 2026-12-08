@@ -706,6 +706,13 @@ class RealTreeTest(unittest.TestCase):
             # and errors are residue.
             self.assertEqual([line for line in self.lines if "G8" in line and not line.startswith("info")], [])
 
+    def test_keychain_entry_has_its_own_name(self) -> None:
+        # Decision 0241: the cloud session must not share OrcaSlicer's keychain entry,
+        # which macOS will not let another app read without asking.
+        agent = read(self.root, "src/slic3r/Utils/OrcaCloudServiceAgent.cpp").decode()
+        self.assertIn('SECRET_STORE_SERVICE = "CosmoSlice/Auth";', agent)
+        self.assertNotIn('"OrcaSlicer/Auth"', agent)
+
     def test_display_name_changes_and_the_app_key_stays(self) -> None:
         version = read(self.root, "version.inc").decode()
         self.assertIn('set(SLIC3R_APP_NAME "CosmoSlice")', version)
