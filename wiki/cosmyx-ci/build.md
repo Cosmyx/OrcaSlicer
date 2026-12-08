@@ -17,7 +17,7 @@ on the branch to build. Decision: `wiki/decisions/0248-ci-single-build-entry-poi
 | Job | Runs on | Does |
 |---|---|---|
 | `tests` | Ubuntu, Windows | `just -f scripts/cosmyx/ci/justfile test`, the feature script tests when present (`build-plan feature-tests`), `profiles-check` (Ubuntu). |
-| `plan` | Ubuntu | Matrices and settings (`build-plan plan`), profile version (`build-plan profile-version`, through `profiles.py compute`), display version; release: `release-plan`. |
+| `plan` | Ubuntu | Matrices and settings (`build-plan plan`), profile version (`build-plan profile-version`, through `profiles.py compute`), display version; release: `release-publisher` (only `RELEASE_PUBLISHER` may release), then `release-plan`. |
 | `deps-<os>` | each leg of the OS | `build-deps.yml`: deps cache lookup, build on a miss. |
 | `app-<os>` | each leg of the OS | `build-app.yml`: stamp, prepare, build, Catch2, preset cache, packaging, package names, signing, upload. |
 | `app-macos-universal` | planned macOS runner | Combines the two macOS legs, signs and notarizes, uploads the DMG. |

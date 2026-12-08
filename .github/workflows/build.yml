@@ -150,6 +150,15 @@ jobs: # Cosmyx
         with: # Cosmyx
           tool: just@1.40.0 # Cosmyx
 
+      # First release step, dry runs included: only the logins listed in the # Cosmyx
+      # RELEASE_PUBLISHER variable may tag, sign and draft (decision 0251). # Cosmyx
+      - name: Restrict to the release publishers # Cosmyx
+        if: inputs.mode == 'release' # Cosmyx
+        env: # Cosmyx
+          ACTOR: ${{ github.actor }} # Cosmyx
+          PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }} # Cosmyx
+        run: $JUST release-publisher --actor="$ACTOR" --publishers="$PUBLISHERS" # Cosmyx
+
       - name: Plan the legs # Cosmyx
         id: plan # Cosmyx
         env: # Cosmyx

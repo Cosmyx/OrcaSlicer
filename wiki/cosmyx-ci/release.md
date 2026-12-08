@@ -4,6 +4,19 @@
 of the version already in the code; the release never bumps it. The script is
 `scripts/cosmyx/ci/release.py`; decision 0251.
 
+## Who may release
+
+Only the logins listed in the repository variable `RELEASE_PUBLISHER`
+(Settings > Secrets and variables > Actions > Variables, comma-separated) may
+make a release. The `plan` job checks it first, before anything is pushed,
+signed or drafted, in every release run including dry runs, so a dry run is
+how to check the setting. An unset or empty variable refuses everyone. Dev
+builds are not restricted.
+
+```sh
+just -f scripts/cosmyx/ci/justfile release-publisher --actor=<login> --publishers=<RELEASE_PUBLISHER>
+```
+
 ## Plan (`plan` job)
 
 ```sh

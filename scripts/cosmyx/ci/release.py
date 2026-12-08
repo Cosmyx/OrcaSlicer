@@ -1,9 +1,14 @@
 """Release mode of the Cosmyx build (decision 0251).
 
+    release.py publisher --actor LOGIN --publishers LIST
     release.py plan    --ref REF [--date YYYYMMDD] [--write] [--push]
                        [--github-output PATH] [--remote origin] [--repo OWNER/NAME]
     release.py publish --tag TAG --assets-dir DIR --notes PATH --profile-version V
                        [--repo OWNER/NAME] [--dry-run]
+
+`publisher` (build.yml `plan` job, first release step, dry runs included)
+refuses any actor not listed in the repository variable RELEASE_PUBLISHER
+(logins separated by commas); an unset or empty list refuses everyone.
 
 `plan` (build.yml `plan` job, release mode) reads the version in the code
 (`scripts/cosmyx/cosmyx_version.py`), refuses a development base, a version
@@ -244,6 +249,13 @@ def cmd_plan(args: argparse.Namespace, gh_run: GhRunner, script_run: ScriptRunne
     return EXIT_OK
 
 
+def cmd_publisher(args: argparse.Namespace) -> int:
+    actor = plan.check_publisher(args.actor, args.publishers)
+    print(f"@{actor} may make a release")
+    write_summary(f"- Release publisher: @{actor} is listed in RELEASE_PUBLISHER.")
+    return EXIT_OK
+
+
 def cmd_publish(args: argparse.Namespace, gh_run: GhRunner) -> int:
     plan.tag_display_version(args.tag)
     version = profiles.parse_version(args.profile_version, "--profile-version")
@@ -273,6 +285,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--root", type=Path, default=repo_root(), help="repository root (default: this checkout)")
     sub = parser.add_subparsers(dest="command", required=True)
     repo_default = os.environ.get("GITHUB_REPOSITORY", "")
+    r = sub.add_parser("publisher", help="refuse an actor not listed in RELEASE_PUBLISHER")
+    r.add_argument("--actor", required=True, help="login that started the run ($GITHUB_ACTOR)")
+    r.add_argument("--publishers", required=True, help="the RELEASE_PUBLISHER variable (comma-separated logins)")
     p = sub.add_parser("plan", help="check the version, render the notes, push branch and tag with --push")
     p.add_argument("--ref", help="full ref of the base branch (default: the branch checked out)")
     p.add_argument("--date", help="release date YYYYMMDD (default: today, UTC)")
@@ -298,6 +313,8 @@ def main(argv: Iterable[str] | None = None, gh_run: GhRunner | None = None,
 
     def body() -> int:
         try:
+            if args.command == "publisher":
+                return cmd_publisher(args)
             if args.command == "plan":
                 return cmd_plan(args, gh_run or _default_gh, script_run or _default_script)
             return cmd_publish(args, gh_run or _default_gh)
