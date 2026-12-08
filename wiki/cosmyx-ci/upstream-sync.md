@@ -86,7 +86,17 @@ It does nothing until `DEV-previous` exists (only one regenerated DEV so far).
   head is the nearest ancestor of its old head, read from git (not from the
   base GitHub shows). Parents are rebased first; a child is rebased with
   `--onto <parent new tip> <parent old tip>`. When the parent is in conflict,
-  the child is left untouched and reported as `blocked by #<parent>`.
+  the child is left untouched and reported as `blocked by #<parent>`. A parent
+  whose rebase is empty (its change is already upstream) is left alone and
+  counts as absent: its children go onto DEV, or onto the nearest ancestor
+  that still has commits of its own.
+- **Determinism**: every rebase runs with the bot as committer and
+  `--committer-date-is-author-date` (git 2.29 or later, merges included), so
+  the same commits rebased onto the same DEV always get the same shas. A child
+  rebased on its own (branched before its parent's last commit, or left behind
+  by an interrupted run that already pushed the parent) rebuilds its copy of
+  the parent's commits with the parent's new shas, and so stays stacked on it.
+  A rerun pushes nothing for a branch already on DEV.
 - **Manual rebase**: a branch that merges a DEV into itself (GitHub's
   "Update branch") or holds two different rename commits is never attempted.
   Its comment gives the exact command,
