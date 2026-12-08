@@ -199,6 +199,9 @@ class CosmyxConfigFilesTest(unittest.TestCase):
             ".github/workflows/build_deps.yml", ".github/workflows/build_orca.yml",
             ".github/workflows/unit_tests.yml", ".github/workflows/publish_release.yml",
             ".github/actions/apt-install-deps/action.yml",
+            # Outside .github: the Windows signing script the build replaces
+            # by its copy (orchestrator decision on open issue 3).
+            "scripts/sign_windows.ps1",
         }
         self.assertEqual(set(data["files"]), expected)
         for path, entry in data["files"].items():
