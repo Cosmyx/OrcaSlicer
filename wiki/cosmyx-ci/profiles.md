@@ -33,7 +33,10 @@ just -f scripts/cosmyx/ci/justfile profiles-check [--latest-version V|none] [--r
    index. A filament may also inherit an `OrcaFilamentLibrary` filament, which
    OrcaSlicer loads before every vendor. The chain goes up to a root preset
    with no `inherits`, without a cycle. A preset's name is the `name` of its
-   file, as OrcaSlicer reads it.
+   file, as OrcaSlicer reads it. An index entry without a `name` is an error:
+   OrcaSlicer drops it silently (`get_name_and_subpath` keeps an entry only
+   with both a `name` and a `sub_path`), so its preset is never loaded and a
+   child inheriting it is reported with a missing parent.
 3. Listing order and names: OrcaSlicer installs each list of the index in
    order and finds a parent only among the presets installed before its child
    (`PresetBundle::install_vendor_entries`), so a parent listed after its child
@@ -75,14 +78,20 @@ fix is to raise `BB` once.
 
 ## Latest recorded version
 
-The latest published GitHub release records the profile version it shipped in
-a marker on the last non-blank line of its body, written by `release.py
-publish`. Only that line is read: a marker quoted in the notes above it never
-counts.
+The latest published GitHub release (not a draft, not a pre-release) records
+the profile version it shipped in a marker line of its body, written by
+`release.py publish`. Only a line that is exactly the marker counts, with
+nothing before it on the line; the last such line wins, and text added below
+it when the draft is published (a footer, GitHub's "Full Changelog" line) is
+ignored. The notes keep only bullets and drop HTML comment lines, so a marker
+quoted in a `CHANGELOG.md` entry never forms such a line.
 
 ```text
 <!-- cosmyx-profile-version: 02.01.00.42 -->
 ```
 
-A release without the marker falls back to `resources/profiles/Cosmyx.json` at
-that release's tag. No published release means no lower bound.
+A published release without the marker line fails the check: the
+`Cosmyx.json` committed at its tag holds the unstamped `AA.BB.00.00`, so
+reading it would silently lower the bound. Add the line, with the version that
+release shipped, to its body on GitHub, or pass `--latest-version` to check
+without GitHub. No published release means no lower bound.

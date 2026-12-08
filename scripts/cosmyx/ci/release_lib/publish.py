@@ -25,9 +25,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
 
+from profiles import MARKER  # the line profiles.py reads back, defined once
 from release_lib.plan import PRODUCT, ReleaseError, tag_display_version
 
-MARKER = "<!-- cosmyx-profile-version: {} -->"
 # Expected count of each kind of asset in a release (3 OS, plan section 2).
 EXPECTED = {"macOS DMG": 1, "Windows installer": 2, "Windows portable": 2, "Linux AppImage": 2}
 PORTABLE_SUFFIX = "_portable"
