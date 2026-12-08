@@ -106,7 +106,27 @@ class PlanTest(unittest.TestCase):
         plan = build_plan.build_plan("macos", "dev", "cosmyx-mac")
         self.assertEqual(plan["macos_runner"], "cosmyx-mac")
         self.assertEqual({leg["os"] for leg in json.loads(plan["matrix"])["include"]}, {"cosmyx-mac"})
-        self.assertEqual(json.loads(plan["checks_matrix"])["include"], [{"family": "macos", "runner": "cosmyx-mac"}])
+        self.assertEqual(
+            json.loads(plan["checks_runners"]),
+            {"linux": "ubuntu-24.04", "windows": "windows-latest", "macos": "cosmyx-mac"},
+        )
+        self.assertEqual({leg["os"] for leg in json.loads(plan["macos_matrix"])["include"]}, {"cosmyx-mac"})
+
+    def test_per_os_outputs(self) -> None:
+        # One job chain per OS: has_<os> selects it, <os>_matrix is never empty.
+        for os_input in ("all", "linux", "windows", "macos"):
+            plan = build_plan.build_plan(os_input, "dev")
+            for family in ("linux", "windows", "macos"):
+                with self.subTest((os_input, family)):
+                    selected = os_input in ("all", family)
+                    self.assertEqual(plan[f"has_{family}"], "true" if selected else "false")
+                    legs = json.loads(plan[f"{family}_matrix"])["include"]
+                    self.assertEqual(len(legs), 2)
+                    self.assertEqual({leg["family"] for leg in legs}, {family})
+        everything = build_plan.build_plan("all", "dev")
+        joined = [leg for family in ("linux", "windows", "macos")
+                  for leg in json.loads(everything[f"{family}_matrix"])["include"]]
+        self.assertEqual(joined, json.loads(everything["matrix"])["include"])
 
     def test_bad_inputs_are_usage_errors(self) -> None:
         for os_input, mode in (("solaris", "dev"), ("all", "nightly"), ("ALL", "dev"), ("", "dev")):

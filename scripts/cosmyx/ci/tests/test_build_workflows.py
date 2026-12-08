@@ -155,8 +155,15 @@ class MarkersTest(unittest.TestCase):
             self.assertNotIn("\\ " + MARK, path.read_text(encoding="utf-8"), path.name)
 
 
+OSES = ("linux", "windows", "macos")
+# Steps gated on the upstream repository never run on the fork.
+UPSTREAM_ONLY = "github.repository == 'OrcaSlicer/OrcaSlicer'"
+
+
 class BuildTest(unittest.TestCase):
-    JOBS = {"tests", "plan", "deps", "app", "app-macos-universal", "checks", "publish", "notify"}
+    JOBS = {"tests", "plan", "app-macos-universal", "publish", "notify"} | {
+        f"{kind}-{os_name}" for kind in ("deps", "app", "checks") for os_name in OSES
+    }
 
     def setUp(self) -> None:
         self.wf = load(BUILD)
@@ -182,27 +189,84 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(set(self.jobs), self.JOBS)
         self.assertEqual(needs(self.jobs["tests"]), set())
         self.assertEqual(needs(self.jobs["plan"]), {"tests"})
-        self.assertIn("plan", needs(self.jobs["deps"]))
-        self.assertIn("deps", needs(self.jobs["app"]))
-        self.assertIn("app", needs(self.jobs["app-macos-universal"]))
-        self.assertTrue({"app", "app-macos-universal"} <= needs(self.jobs["checks"]))
-        self.assertIn("checks", needs(self.jobs["publish"]))
+        self.assertEqual(needs(self.jobs["publish"]), {"plan"} | {f"checks-{os_name}" for os_name in OSES})
         self.assertEqual(needs(self.jobs["notify"]), self.JOBS - {"notify"})
-        self.assertEqual(self.jobs["notify"]["if"], "failure()")
+        # A job past its timeout ends cancelled: notify reports it too.
+        self.assertEqual(self.jobs["notify"]["if"], "failure() || cancelled()")
+
+    def test_each_os_chain_needs_only_its_own_os(self) -> None:
+        # One OS's failed or skipped leg must never skip another OS's jobs:
+        # every job after plan needs plan and jobs of its own OS only, and the
+        # implicit success() of its condition then only sees its own chain.
+        chain = {
+            "linux": [("deps-linux", {"plan"}), ("app-linux", {"plan", "deps-linux"}),
+                      ("checks-linux", {"plan", "app-linux"})],
+            "windows": [("deps-windows", {"plan"}), ("app-windows", {"plan", "deps-windows"}),
+                        ("checks-windows", {"plan", "app-windows"})],
+            "macos": [("deps-macos", {"plan"}), ("app-macos", {"plan", "deps-macos"}),
+                      ("app-macos-universal", {"plan", "app-macos"}),
+                      ("checks-macos", {"plan", "app-macos-universal"})],
+        }
+        for os_name, jobs in chain.items():
+            for job_id, expected in jobs:
+                job = self.jobs[job_id]
+                with self.subTest(job_id):
+                    self.assertEqual(needs(job), expected)
+                    self.assertEqual(job["if"], f"needs.plan.outputs.has_{os_name} == 'true'")
+                    if "strategy" in job:
+                        self.assertIs(job["strategy"]["fail-fast"], False)
+                        self.assertEqual(
+                            job["strategy"]["matrix"], f"${{{{ fromJSON(needs.plan.outputs.{os_name}_matrix) }}}}"
+                        )
+
+    def test_a_failed_os_skips_only_its_own_chain(self) -> None:
+        # Walk the graph as GitHub does (implicit success(): a job runs only
+        # when every job it needs succeeded), failing one OS's job each time.
+        def results(failed: str) -> dict[str, str]:
+            done: dict[str, str] = {"tests": "success", "plan": "success"}
+            pending = [job for job in self.jobs if job not in done and job != "notify"]
+            while pending:
+                for job_id in list(pending):
+                    deps = needs(self.jobs[job_id])
+                    if not deps <= set(done):
+                        continue
+                    pending.remove(job_id)
+                    if any(done[dep] != "success" for dep in deps):
+                        done[job_id] = "skipped"
+                    else:
+                        done[job_id] = "failure" if job_id == failed else "success"
+            return done
+
+        for failed, os_name in (("deps-linux", "linux"), ("app-windows", "windows"), ("app-macos", "macos"),
+                                ("app-macos-universal", "macos")):
+            with self.subTest(failed):
+                done = results(failed)
+                for job_id, result in done.items():
+                    own = job_id.endswith(os_name) or (os_name == "macos" and job_id == "app-macos-universal")
+                    if job_id in ("tests", "plan") or not own:
+                        if job_id != "publish":
+                            self.assertEqual(result, "success", job_id)
+                self.assertEqual(done["publish"], "skipped")
+        # The failed OS is what notify reports.
+        items = build_plan.failed_items({"app-windows": {"result": "failure"}, "app-linux": {"result": "success"},
+                                         "checks-macos": {"result": "success"}, "checks-windows": {"result": "skipped"}})
+        self.assertEqual([item["id"] for item in items], ["app-windows: failure"])
 
     def test_tests_job(self) -> None:
         job = self.jobs["tests"]
         self.assertEqual(job["strategy"]["matrix"]["os"], ["ubuntu-latest", "windows-latest"])
         runs = " ".join(step.get("run", "") for step in job["steps"])
         self.assertIn("$JUST test", runs)
-        self.assertIn("build_plan.py feature-tests", runs)
+        self.assertIn("$JUST build-plan feature-tests", runs)
         self.assertIn("$JUST profiles-check", runs)
         pester = find(self.wf, "tests", "Run the Cosmyx CI script tests")["env"]["COSMYX_REQUIRE_PESTER"]
         self.assertIn("Windows", pester)
 
     def test_plan_outputs(self) -> None:
         outputs = set(self.jobs["plan"]["outputs"])
-        for name in ("matrix", "ref", "version", "profile_version", "sign_windows", "retention_days", "tag"):
+        for name in ("matrix", "ref", "version", "profile_version", "sign_windows", "retention_days", "tag",
+                     "macos_runner", "checks_runners", *(f"{os_name}_matrix" for os_name in OSES),
+                     *(f"has_{os_name}" for os_name in OSES)):
             self.assertIn(name, outputs)
         self.assertEqual(self.jobs["plan"]["runs-on"], "ubuntu-latest")
 
@@ -219,7 +283,8 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(step["env"]["DRY_RUN"], "${{ inputs.dry_run && '--dry-run' || '' }}")
 
     def test_app_jobs_call_build_app_with_the_contract_inputs(self) -> None:
-        for job_id, combine in (("app", False), ("app-macos-universal", True)):
+        legs = [(f"app-{os_name}", False) for os_name in OSES]
+        for job_id, combine in (*legs, ("app-macos-universal", True)):
             job = self.jobs[job_id]
             with self.subTest(job_id):
                 self.assertEqual(job["uses"], "./.github/workflows/build-app.yml")
@@ -228,21 +293,34 @@ class BuildTest(unittest.TestCase):
                 self.assertIs(job["with"]["macos-combine-only"], combine)
                 self.assertEqual(job["with"]["ref"], "${{ needs.plan.outputs.ref }}")
                 self.assertEqual(job["permissions"].get("id-token"), "write")
-        self.assertEqual(self.jobs["app"]["with"]["sign-windows"], "${{ needs.plan.outputs.sign_windows == 'true' }}")
+        for os_name in OSES:
+            with self.subTest(os_name):
+                self.assertEqual(self.jobs[f"app-{os_name}"]["with"]["os"], "${{ matrix.os }}")
+                self.assertEqual(
+                    self.jobs[f"app-{os_name}"]["with"]["sign-windows"], "${{ needs.plan.outputs.sign_windows == 'true' }}"
+                )
         self.assertIs(self.jobs["app-macos-universal"]["with"]["sign-windows"], False)
-        self.assertEqual(self.jobs["app-macos-universal"]["with"]["os"], "${{ vars.COSMYX_MACOS_RUNNER || 'macos-15' }}")
+        self.assertEqual(self.jobs["app-macos-universal"]["with"]["os"], "${{ needs.plan.outputs.macos_runner }}")
 
-    def test_deps_job(self) -> None:
-        job = self.jobs["deps"]
-        self.assertEqual(job["uses"], "./.github/workflows/build-deps.yml")
-        self.assertEqual(set(job["with"]), {"os", "arch", "force-build"})
+    def test_deps_jobs(self) -> None:
+        for os_name in OSES:
+            job = self.jobs[f"deps-{os_name}"]
+            with self.subTest(os_name):
+                self.assertEqual(job["uses"], "./.github/workflows/build-deps.yml")
+                self.assertEqual(set(job["with"]), {"os", "arch", "force-build"})
 
     def test_run_blocks_take_no_expression(self) -> None:
-        # Values reach the shell through env, never pasted into the script.
-        for job_id, job in self.jobs.items():
-            for step in job.get("steps", []):
-                with self.subTest((job_id, step.get("name"))):
-                    self.assertNotIn("${{", step.get("run", ""))
+        # Values reach the shell through env, never pasted into the script:
+        # an expression is substituted before the shell parses it, so a branch
+        # name or input holding quotes or $(...) would run as code. Steps gated
+        # on the upstream repository never run on the fork.
+        for path in (BUILD, DEPS, APP):
+            for job_id, job in load(path)["jobs"].items():
+                for step in job.get("steps", []):
+                    if UPSTREAM_ONLY in str(step.get("if", "")):
+                        continue
+                    with self.subTest((path.name, job_id, step.get("name"))):
+                        self.assertNotIn("${{", step.get("run", ""))
 
     def test_only_intermediate_uploads(self) -> None:
         for job_id, job in self.jobs.items():
@@ -261,9 +339,21 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(set(step["with"]), {"problem", "items", "summary"})
 
     def test_checks_call_the_recipes(self) -> None:
-        runs = " ".join(step.get("run", "") for step in steps(self.wf, "checks"))
-        self.assertIn("$JUST artifact-checks --os", runs)
-        self.assertIn("$JUST smoke --os", runs)
+        for os_name in OSES:
+            job = self.jobs[f"checks-{os_name}"]
+            with self.subTest(os_name):
+                self.assertEqual(job["env"]["OS_NAME"], os_name)
+                self.assertEqual(job["runs-on"], f"${{{{ fromJSON(needs.plan.outputs.checks_runners).{os_name} }}}}")
+                runs = " ".join(step.get("run", "") for step in job["steps"])
+                self.assertIn("$JUST artifact-checks --os", runs)
+                self.assertIn("$JUST smoke --os", runs)
+                self.assertNotIn("matrix.", json.dumps(job))
+
+    def test_workflow_calls_recipes_not_scripts(self) -> None:
+        for job_id, job in self.jobs.items():
+            for step in job.get("steps", []):
+                with self.subTest((job_id, step.get("name"))):
+                    self.assertNotRegex(step.get("run", ""), r"\bpython3?\s+[\w./-]+\.py\b")
 
 
 class DepsTest(unittest.TestCase):
@@ -274,13 +364,14 @@ class DepsTest(unittest.TestCase):
     def test_cache_key_matches_build_app(self) -> None:
         deps = find(load(DEPS), "check_cache", "set outputs")
         app = find(load(APP), "build_orca", "Name the deps cache")
-        for key in ("cache-os", "dep-folder-name", "output-cmd"):
+        for key in ("cache-os", "dep-folder-name", "deps-hash"):
             self.assertEqual(deps["env"][key], app["env"][key], key)
         def first_line(run: str) -> str:
             line = run.split("\n")[0]
             return line[: -len(MARK)].rstrip() if line.endswith(MARK) else line
 
         self.assertEqual(first_line(deps["run"]), first_line(app["run"]))
+        self.assertEqual(deps["shell"], app["shell"])
 
     def test_build_runs_only_on_miss_or_force(self) -> None:
         job = load(DEPS)["jobs"]["build_deps"]
