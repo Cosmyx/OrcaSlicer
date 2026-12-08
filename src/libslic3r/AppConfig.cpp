@@ -108,6 +108,7 @@ std::string AppConfig::get_hms_host()
 
 bool AppConfig::get_stealth_mode()
 {
+    return true; // Cosmyx: stealth mode forced on (decision 0070)
     // always return true when user did not finish setup wizard yet
     if (!get_bool("firstguide","finish")) {
         return true;
@@ -117,6 +118,7 @@ bool AppConfig::get_stealth_mode()
 
 bool AppConfig::get_hide_login_side_panel()
 {
+    return true; // Cosmyx: login side panel hidden while the cloud is in development (decision 0240)
     return get_bool("hide_login_side_panel");
 }
 
