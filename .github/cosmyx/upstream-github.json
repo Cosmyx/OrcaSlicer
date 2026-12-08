@@ -41,6 +41,12 @@
       "copies": [
         ".github/workflows/build-app.yml"
       ]
+    },
+    "scripts/sign_windows.ps1": {
+      "blob": "fb2ecf481b4f2f46ae3bf6e79c7d15dad567d45b",
+      "copies": [
+        ".github/actions/sign-windows/sign_windows.ps1"
+      ]
     }
   },
   "reviewed_commit": "8f7fe7b54be74effac0cad498dbeb4c604940c57",

@@ -1,0 +1,85 @@
+# Upstream `.github` guard
+
+Some Cosmyx CI files are copies of upstream files: the build workflows, the
+apt action and the Windows signing script. When upstream changes one of them,
+our copy may need the same change. The guard says so, without ever holding
+`DEV` back (decision 0247).
+
+## Reviewed state
+
+`.github/cosmyx/upstream-github.json` records what we last reviewed:
+
+- `reviewed_commit` and `reviewed_tree`: the upstream commit, and its
+  `.github` tree, last reviewed as a whole;
+- `files`: for each upstream file we copy (keys are upstream paths), the
+  upstream `blob` our copies are up to date with and the Cosmyx `copies`
+  concerned.
+
+Tracked files: `build_all.yml`, `build_check_cache.yml` and
+`publish_release.yml` (copied into `build.yml`), `build_deps.yml`
+(`build-deps.yml`), `build_orca.yml` and `unit_tests.yml` (`build-app.yml`),
+`actions/apt-install-deps/action.yml`, and `scripts/sign_windows.ps1`, the one
+file outside `.github` (copied whole, with the Azure dispatch line, into
+`.github/actions/sign-windows/sign_windows.ps1`).
+
+The file is canonical JSON: keys sorted, 2-space indent, LF, trailing newline.
+`ack` writes it that way; never reformat it by hand.
+
+## The check
+
+The `guard` job of the Cosmyx upstream sync runs on every sync, whether DEV
+moved or not, on the `ci/cosmyx` commit the sync replays:
+
+```sh
+just -f scripts/cosmyx/ci/justfile guard --upstream-ref <upstream sha> [--report PATH] [--issue]
+```
+
+- A tracked file whose upstream blob changed, or that upstream deleted or
+  renamed: **red** (exit 1). The report gives, per file, the upstream diff since
+  the recorded blob and our copies concerned.
+- Any other change under upstream's `.github` since `reviewed_tree`: listed
+  only, the guard stays green.
+
+Outputs: `copied_changed` and `other_changed` (JSON lists of upstream paths),
+`notify_items` and `notify_summary` (for the `guard-upstream-changed`
+notification). The guard job is never a dependency of `regenerate` or
+`branches`: a red guard turns the run red, opens the issue and notifies n8n,
+while DEV is regenerated and the pull requests are rebased as usual.
+
+With `--issue` (not in a dry run) the check keeps one issue in step, label
+`cosmyx-ci`, title `Cosmyx upstream sync: upstream .github changed`: opened
+when red, body replaced and one comment per run while red, closed when green
+again with a link to the last `ci/cosmyx` commit that changed the state file
+(the acknowledgement). A report longer than GitHub's 65 536 characters is cut
+and links to the full upstream comparison.
+
+## Acknowledging a change ("seen, fixed")
+
+On `ci/cosmyx`, with upstream fetched:
+
+1. Read the issue: the upstream diff of each copied file.
+2. Port what matters into our copies, or decide nothing needs porting.
+3. Record it:
+
+   ```sh
+   just -f scripts/cosmyx/ci/justfile ack .github/workflows/build_orca.yml
+   just -f scripts/cosmyx/ci/justfile ack            # every flagged file
+   ```
+
+   `ack` writes the current upstream blob of each file, and the reviewed
+   commit and tree (which also marks the other listed changes as seen). The
+   upstream commit is `--upstream-ref`, or by default `<remote>/main` of the
+   local remote that points to `OrcaSlicer/OrcaSlicer`. A file upstream renamed
+   moves to its new path; a file upstream deleted leaves the list (our copy
+   stays). A file that is not tracked is refused (exit 2).
+4. Commit `upstream-github.json` together with the copy change, in one
+   `ci(guard)` commit, so the ack and the fix are reviewed together. A file
+   acked without a copy change is a recorded "seen, nothing to port".
+5. Once `ci/cosmyx` moves, the next sync (or one started by hand) is green and
+   closes the issue.
+
+## Exit codes
+
+`0` green (also with other changes listed), `1` a copied file changed or the
+state file is malformed, `2` usage error (unknown upstream revision, file not
+tracked, no upstream remote for `ack`).

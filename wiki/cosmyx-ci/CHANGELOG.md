@@ -30,6 +30,11 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 ### guard
 
 <!-- cosmyx-ci-slot: T2 -->
+- Add the upstream `.github` guard: each sync fails only when upstream changes
+  a file we copy (now including `scripts/sign_windows.ps1`), lists the other
+  `.github` changes, keeps one issue up to date and never holds DEV back; the
+  `ack` recipe records a reviewed change on `ci/cosmyx` and the issue closes on
+  the next green run. Pull request: not opened yet. Decisions: 0247.
 
 ### build
 
