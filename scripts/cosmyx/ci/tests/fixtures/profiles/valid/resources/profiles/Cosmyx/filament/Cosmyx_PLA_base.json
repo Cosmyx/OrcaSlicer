@@ -1,0 +1,6 @@
+{
+	"type": "filament",
+	"name": "Cosmyx PLA base",
+	"inherits": "Generic PLA @System",
+	"instantiation": "false"
+}

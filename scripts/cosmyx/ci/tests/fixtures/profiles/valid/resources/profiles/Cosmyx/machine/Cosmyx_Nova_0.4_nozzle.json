@@ -1,0 +1,6 @@
+{
+	"type": "machine",
+	"name": "Cosmyx Nova 0.4 nozzle",
+	"inherits": "fdm_machine_cosmyx_common",
+	"instantiation": "true"
+}
