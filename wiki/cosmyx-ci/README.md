@@ -68,7 +68,7 @@ through unchanged. `just -f scripts/cosmyx/ci/justfile --list` shows them all.
 | `build-plan` | `build_plan.py` (plan, versions, feature tests, failed jobs; see [build.md](build.md)) |
 | `profiles-check`, `profiles-compute`, `profiles-stamp` | `profiles.py check`, `profiles.py compute`, `profiles.py stamp` |
 | `release-plan`, `release-publish` | `release.py plan`, `release.py publish` |
-| `artifact-checks`, `smoke` | `artifact_checks/cli.py check`, `artifact_checks/cli.py smoke` |
+| `artifact-checks`, `artifact-checks-local`, `smoke` | `artifact_checks/cli.py check`, `local` (a finished run, by hand; see [artifact-checks.md](artifact-checks.md)), `smoke` |
 | `sign-macos` | `macos_signing/cli.py` |
 
 `COSMYX_PYTHON` overrides the Python used (`python` on Windows, `python3`
