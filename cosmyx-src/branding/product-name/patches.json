@@ -378,6 +378,13 @@
       "new": "<div>Cosmyx Cloud</div>",
       "count": 1,
       "reason": "homepage navigation entry of the cloud pane (not translated)"
+    },
+    {
+      "file": "src/slic3r/Utils/OrcaCloudServiceAgent.cpp",
+      "old": "constexpr const char* SECRET_STORE_SERVICE = \"OrcaSlicer/Auth\";",
+      "new": "constexpr const char* SECRET_STORE_SERVICE = \"CosmoSlice/Auth\";",
+      "count": 1,
+      "reason": "keychain entry of the cloud session: its own name, so the session is not shared with an installed OrcaSlicer and macOS does not ask to read OrcaSlicer's entry"
     }
   ]
 }

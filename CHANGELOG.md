@@ -222,6 +222,11 @@ here; see the upstream release notes.
   the plugin hub fall back to CosmoCloud (orca-cloud.cosmyx3d.fr) instead of
   cloud.orcaslicer.com. Pull request: pending.
   Decisions: 0132, 0133, 0134, 0135, 0201, 0210, 0211, 0212.
+- Keep the cloud session in its own system keychain entry (CosmoSlice/Auth)
+  instead of OrcaSlicer's: macOS no longer asks to read OrcaSlicer's entry,
+  and an OrcaSlicer installed on the same machine keeps its own session.
+  **Migration:** a user signed in to the cloud signs in once more after the
+  update. Pull request: pending. Decisions: 0241.
 
 <!-- cosmyx-slot: T11f -->
 
