@@ -1,4 +1,4 @@
-# Cosmyx package names: the packages of the build are named CosmoSlice (decision 0210,
+# Cosmyx package names: the packages of the build are named CosmoSlice (decision 0252,
 # wiki/cosmyx-ci/signing.md). scripts/cosmyx/package_names.py, which belongs to a feature
 # branch, renames the files of one stage; this action only runs it and passes on the names
 # and paths of the packages it made. The build uploads them itself (decision 0248).
