@@ -15,6 +15,13 @@ namespace Cosmyx {
 // the same.
 bool show_cloud_in_development(bool deferred = false);
 
+// When the cloud login is in development, keeps the embedded cloud pane closed:
+// takes the homepage back to its Recent board (the page has already switched to
+// cloud mode when it asks for the pane), shows the message and returns true.
+// Otherwise does nothing and returns false. Always deferred, as the pane is
+// opened from WebView message handlers.
+bool block_cloud_pane();
+
 } // namespace Cosmyx
 } // namespace GUI
 } // namespace Slic3r

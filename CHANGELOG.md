@@ -245,6 +245,10 @@ here; see the upstream release notes.
   that asks for a cloud login now show a "feature in development" message
   instead of the login dialog. Pull request:
   https://github.com/Cosmyx/OrcaSlicer/pull/134. Decisions: 0229.
+- The home page Cloud entry no longer opens the OrcaCloud sign-in page: it
+  shows the same "feature in development" message, and the login side panel
+  of the home page stays hidden whatever the preference says. Pull request:
+  https://github.com/Cosmyx/OrcaSlicer/pull/134. Decisions: 0240.
 
 <!-- cosmyx-slot: T26 -->
 - The update check (at startup and from Help > Check for Updates) now looks
