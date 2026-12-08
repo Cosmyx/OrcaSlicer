@@ -126,13 +126,25 @@ def fetch_tag(root: Path, remote: str, tag: str, depth: int) -> bool:
 
 
 def parent_of(root: Path, remote: str) -> Callable[[str, str], str | None]:
-    """First parent of the commit a remote tag points to (fetched with depth 2)."""
+    """Base of the notes commit a remote tag points to (fetched with depth 2), else None.
+
+    A notes commit has one parent and changes only the tag's notes file, as
+    push_release makes it; any other commit on top of a base is not one.
+    """
 
     def lookup(tag: str, commit: str) -> str | None:
         if not fetch_tag(root, remote, tag, 2):
             raise plan.ReleaseError(f"cannot fetch tag {tag} from {remote}")
-        result = git(["rev-parse", "--verify", "-q", f"{commit}^1"], cwd=root, check=False)
-        return result.stdout.strip() if result.returncode == 0 else None
+        parents = git(["rev-list", "--parents", "-n", "1", commit], cwd=root, check=False)
+        shas = parents.stdout.split() if parents.returncode == 0 else []
+        if len(shas) != 2:
+            return None
+        changed = git(["diff-tree", "--no-commit-id", "--name-only", "-r", "--no-renames", shas[1], commit],
+                      cwd=root, check=False)
+        notes_path = f"{plan.NOTES_DIR}/{tag}.md"
+        if changed.returncode != 0 or changed.stdout.splitlines() != [notes_path]:
+            return None
+        return shas[1]
 
     return lookup
 
