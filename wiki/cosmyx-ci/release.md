@@ -41,7 +41,8 @@ base in a dry run) and `reused`.
 
 The tag and the branch are pushed before the build, so a failed build leaves
 them. Dispatching again on the same base reuses them when the tag points to
-that base or to the notes commit made on it (`reused=true`, same `ref`, the
+that base or to the notes commit made on it, a commit whose only parent is
+the base and whose only change is the tag's notes file (`reused=true`, same `ref`, the
 branch of the first run). A tag on any other commit, or a release branch that
 does not match the tag, is refused with what to delete by hand. The CI never
 deletes a tag.
@@ -56,11 +57,12 @@ just -f scripts/cosmyx/ci/justfile release-publish --tag v2.5.2.8 --assets-dir a
 - The assets folder holds the run's artifacts, one subfolder each. The release
   gets the macOS DMG, the two Windows installers, the two Windows portable
   folders zipped, and the two AppImages: exactly these 7, otherwise nothing is
-  published.
+  published. An empty portable folder counts as missing.
 - The body is the notes followed by the marker
   `<!-- cosmyx-profile-version: V -->`, which the profile checks read back.
 - The draft is created on the existing tag; an existing draft of that tag gets
-  the new body and assets. A published release or a pre-release of the tag is
+  the new body and assets, and every other asset on it is deleted, so it holds
+  exactly the 7. A published release or a pre-release of the tag is
   refused. Publishing the draft stays a manual step on GitHub.
 - `--dry-run` checks the inputs and lists the assets, and calls nothing on
   GitHub. The `dry_run` input of `build.yml` skips this job and the push of the
