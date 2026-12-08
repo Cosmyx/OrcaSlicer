@@ -79,6 +79,8 @@ jobs:
     outputs:
       dev_sha: ${{ steps.regenerate.outputs.dev_sha }}
       previous_sha: ${{ steps.regenerate.outputs.previous_sha }}
+      problem: ${{ steps.regenerate.outputs.problem }}
+      notify_summary: ${{ steps.regenerate.outputs.notify_summary }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -105,16 +107,6 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then args="$args --dry-run"; fi
           if [ "$FORCE" = "true" ]; then args="$args --force"; fi
           just -f scripts/cosmyx/ci/justfile sync-regenerate $args
-
-      - name: Notify
-        if: failure() && steps.regenerate.outputs.problem != '' && !inputs.dry_run
-        uses: ./.github/actions/notify
-        env:
-          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
-          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
-        with:
-          problem: ${{ steps.regenerate.outputs.problem }}
-          summary: ${{ steps.regenerate.outputs.notify_summary }}
 
   branches:
     name: Rebase the open pull requests
@@ -159,6 +151,46 @@ jobs:
           problem: prs-in-conflict
           items: ${{ steps.branches.outputs.notify_items }}
           summary: ${{ steps.branches.outputs.notify_summary }}
+
+  # Any job that fails or is cancelled (a job past its timeout ends cancelled)
+  # sends one notification, as the build workflow does. The problem list is
+  # closed (notify.py): a regeneration failure sends its own problem, any other
+  # failure sends sync-replay-failed with the result of every job in the
+  # summary. A guard failure on a changed copied file is left to the guard's
+  # own notification.
+  notify:
+    name: Notify
+    needs: [detect, regenerate, branches, guard]
+    if: >-
+      (failure() || cancelled()) && !inputs.dry_run && (
+      contains(fromJSON('["failure","cancelled"]'), needs.detect.result) ||
+      contains(fromJSON('["failure","cancelled"]'), needs.regenerate.result) ||
+      contains(fromJSON('["failure","cancelled"]'), needs.branches.result) ||
+      (contains(fromJSON('["failure","cancelled"]'), needs.guard.result) &&
+      (needs.guard.outputs.copied_changed == '' || needs.guard.outputs.copied_changed == '[]')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github
+            scripts/cosmyx/ci
+          persist-credentials: false
+
+      - name: Notify
+        uses: ./.github/actions/notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          problem: ${{ needs.regenerate.outputs.problem || 'sync-replay-failed' }}
+          summary: >-
+            ${{ format('{0}Jobs: detect {1}, regenerate {2}, branches {3}, guard {4}.',
+            needs.regenerate.outputs.notify_summary && format('{0} ', needs.regenerate.outputs.notify_summary) || '',
+            needs.detect.result, needs.regenerate.result, needs.branches.result, needs.guard.result) }}
 
   # Owned by the guard (decision 0247): lines below are kept as the guard task wrote them.
   guard:
