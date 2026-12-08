@@ -9,15 +9,15 @@ The Cosmyx build checks its own packages, in the same run (decision 0252):
 payload, architectures, ELF files, names, translations, models, the required
 set) and `smoke` runs the app and slices the sample model. Each writes
 report-*.jsonl, junit.xml and report.md under DIR/check or DIR/smoke and
-exits 1 when a check fails. The building blocks, also used to check a run of
-the older workflows by hand:
+exits 1 when a check fails. The building blocks, also used to check a build
+run by hand (the mode is always given, never guessed):
 
-    cli.py resolve  --run RUN.json --artifacts-list LIST.jsonl --out DIR [--github-output FILE]
+    cli.py resolve  --run RUN.json --artifacts-list LIST.jsonl --build-mode dev|release --out DIR [--github-output FILE]
     cli.py windows|macos|linux --tools T --subject S --artifacts A --mode M --strict B --exec-ok B --out DIR
     cli.py content  --os OS --tools T --subject S --artifacts A --head-sha SHA --out DIR
     cli.py report   --in DIR --out DIR --mode M --strict B [--job OS=RESULT ...] [--step-summary FILE]
     cli.py download --run-id ID --repo OWNER/NAME --names JSON --dest DIR
-    cli.py local    --run-id ID [--repo OWNER/NAME] [--build-mode dev|release]
+    cli.py local    --run-id ID --build-mode dev|release [--repo OWNER/NAME]
 
 The CI runs it with `python -I`, so this file puts its parent folder on
 sys.path itself. OS jobs exit 0 once their records are written: the report
@@ -74,14 +74,17 @@ def read_artifact_list(path: Path) -> list[dict]:
 def resolve(run: dict, artifacts: list[dict], variables: dict, secrets: dict, strict: bool,
             expectations: dict, build_mode: str = "") -> tuple[dict, list[Record]]:
     """The plan of a check run (its outputs) and the records known up front.
-    build_mode (dev or release) gives the signing modes of a Cosmyx build run,
-    whose mode the run object does not carry."""
+    build_mode (dev or release) gives the signing modes of the Cosmyx build
+    run. The run object does not carry that input, so it is never guessed:
+    without it this raises ValueError (exit 2 on the command line)."""
+    if build_mode not in signing_policy.BUILD_MODES:
+        raise ValueError(f"the build mode of run {run.get('id', '?')} is needed to check its signatures: "
+                         f"pass --build-mode {'|'.join(signing_policy.BUILD_MODES)} (the run's mode input)")
     conclusion = run.get("conclusion")
     found = inventory.inventory(artifacts, expectations)
-    if build_mode:
-        windows_mode, mac_mode = signing_policy.build_modes(build_mode, secrets, run["repository"]["full_name"])
-    else:
-        windows_mode, mac_mode = signing_policy.mode_for_run(run, secrets), signing_policy.mac_mode_for_run(run, secrets)
+    windows_mode, mac_mode = signing_policy.build_modes(build_mode, secrets, run["repository"]["full_name"])
+    if signing_policy.mac_report_reason(run):
+        mac_mode = signing_policy.REPORT
     outputs = {
         "skip": "true" if conclusion in ("cancelled", "skipped", None, "") else "false",
         "head_sha": run.get("head_sha", ""),
@@ -121,7 +124,8 @@ def cmd_resolve(args) -> int:
     artifacts = read_artifact_list(Path(args.artifacts_list))
     variables = {name: os.environ.get(name, "") for name in SIGN_VARIABLES}
     secrets = signing_policy.secrets_from_env(os.environ)
-    outputs, records = resolve(run, artifacts, variables, secrets, boolean(args.strict), inventory.load_expectations())
+    outputs, records = resolve(run, artifacts, variables, secrets, boolean(args.strict), inventory.load_expectations(),
+                               args.build_mode)
     missing = signing_policy.missing_secrets(secrets)
     if outputs["mode"] == signing_policy.NOT_CONFIGURED and len(missing) < len(signing_policy.SIGNING_SECRETS):
         print(f"::warning::Windows signing secrets partly set; missing: {', '.join(missing)}")
@@ -469,6 +473,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--strict", default="false")
     p.add_argument("--out", required=True)
     p.add_argument("--github-output", default="")
+    p.add_argument("--build-mode", required=True, choices=signing_policy.BUILD_MODES,
+                   help="the mode input of the Cosmyx build run (its signing rules), never guessed")
     for name in ("windows", "macos", "linux"):
         p = sub.add_parser(name, help=f"check the {name} artifacts")
         for option in ("--tools", "--subject", "--artifacts", "--out"):
@@ -503,8 +509,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--dest", default="")
     p.add_argument("--gh", default="")
     p.add_argument("--strict", action="store_true")
-    p.add_argument("--build-mode", default="", choices=("",) + signing_policy.BUILD_MODES,
-                   help="the mode input of a Cosmyx build run (its signing rules)")
+    p.add_argument("--build-mode", required=True, choices=signing_policy.BUILD_MODES,
+                   help="the mode input of the Cosmyx build run (its signing rules), never guessed")
     p = sub.add_parser("check", help="check the packages of one OS built by this run")
     p.add_argument("--os", required=True, choices=OSES)
     p.add_argument("--mode", required=True, choices=signing_policy.BUILD_MODES, help="the build mode")
