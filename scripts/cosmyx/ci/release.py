@@ -8,7 +8,9 @@
 `plan` (build.yml `plan` job, release mode) reads the version in the code
 (`scripts/cosmyx/cosmyx_version.py`), refuses a development base, a version
 already published or older than the newest published release, checks the
-branding as the release build will, and renders the notes from CHANGELOG.md.
+branding as the release build will, and renders the notes from CHANGELOG.md
+since the newest published release (not draft, not prerelease; a tag left by
+an abandoned run is never one).
 `--write` writes the notes file; `--push` (implies `--write`) commits it on
 the new branch `release/<version>_<YYYYMMDD>`, tags that commit `v<version>`
 (annotated) and pushes both in one atomic push. Without `--push` it is a dry
@@ -106,7 +108,7 @@ def branding_gate(root: Path, branch: str, run: ScriptRunner, env: Mapping[str, 
 
 def published_tags(repo: str, run: GhRunner) -> list[str]:
     result = run(["api", "--paginate", f"repos/{repo or '{owner}/{repo}'}/releases",
-                  "--jq", ".[] | select(.draft | not) | .tag_name"])
+                  "--jq", ".[] | select((.draft or .prerelease) | not) | .tag_name"])
     if result.returncode != 0:
         raise plan.ReleaseError(f"cannot list the GitHub releases: {(result.stderr or '').strip()}")
     return [line.strip() for line in (result.stdout or "").splitlines() if line.strip()]
