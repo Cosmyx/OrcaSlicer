@@ -90,11 +90,12 @@ def dev_built_from(origin: Remote, dev: str) -> Optional[BuiltFrom]:
     with WorkRepo.create() as repo:
         for depth in DETECT_DEPTHS:
             repo.fetch(origin, [f"+refs/heads/{dev}:{DEV_REF}"], depth=depth)
-            out = repo.git(["log", "--first-parent", "--format=%H%x00%B%x1e", DEV_REF]).stdout
-            records = [r.strip("\n") for r in out.split("\x1e") if r.strip()]
-            for record in records:
-                _, _, message = record.partition("\0")
-                if trailers.is_rename(message):
+            records = regen.log_records(repo, ["--first-parent", DEV_REF])
+            for sha, parents, message in records:
+                # A replayed commit may carry the rename trailer too: only the
+                # real rename commit counts (its parent is outside a shallow
+                # history at the depth limit, so a deeper fetch finds it).
+                if trailers.is_rename(message) and regen.is_valid_rename(repo, sha, parents, message):
                     return trailers.built_from(message)
             if len(records) < depth:
                 return None

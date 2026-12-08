@@ -17,6 +17,7 @@ sys.path.insert(0, str(CI_DIR))
 import sync  # noqa: E402
 from sync_lib import regenerate as regen  # noqa: E402
 from sync_lib import trailers  # noqa: E402
+from sync_lib.gitops import WorkRepo  # noqa: E402
 
 
 class RegenerateCase(SyncCase):
@@ -300,6 +301,62 @@ class FailureIssueTest(RegenerateCase):
             self.sync("regenerate", "--repo", "Owner/Repo", "--dry-run", "--force")
         fake.report_issue.assert_not_called()
         fake.close_issue.assert_not_called()
+
+
+class RenameValidityTest(RegenerateCase):
+    """Contract 1.5 as amended: the rename trailer counts only on the real rename commit."""
+
+    FORGED = "ci: explain the trailer\n\nCosmyx-Generated: rename"
+
+    def valid(self, commit: str) -> bool:
+        repo = WorkRepo(self.origin, lambda: None)
+        parents = self.run_git(["rev-list", "--parents", "-n", "1", commit], cwd=self.origin).split()[1:]
+        message = self.run_git(["log", "-1", "--format=%B", commit], cwd=self.origin)
+        return regen.is_valid_rename(repo, commit, parents, message)
+
+    def test_hand_made_rename_is_valid(self) -> None:
+        rename = self.run_git(["rev-parse", f"{self.ci1}~2"], cwd=self.origin)
+        self.assertTrue(self.valid(rename))
+
+    def test_trailer_on_a_feature_commit_is_not_valid(self) -> None:
+        forged = self.ci_commit({"scripts/cosmyx/ci/doc.py": "d\n"}, self.FORGED)
+        self.assertFalse(self.valid(forged))
+
+    def test_rename_with_an_extra_change_is_not_valid(self) -> None:
+        self.checkout(self.up1, new_branch="other")
+        self.run_git(["mv", ".github", ".github_from_upstream"], cwd=self.work)
+        sha = self.commit({"src/extra.txt": "x\n"}, self.FORGED)
+        self.push(self.origin, sha, "other")
+        self.assertFalse(self.valid(sha))
+
+    def test_empty_trailer_commit_on_a_cosmyx_commit_is_not_valid(self) -> None:
+        # Upstream without .github: the rename changes nothing, so an empty
+        # commit looks like one; only the parent check tells it is not upstream.
+        up2 = self.upstream_commit({".github/workflows/build_all.yml": None})
+        self.make_ci(up2, branch="ci/bare")
+        self.assertTrue(self.valid(self.run_git(["rev-parse", "ci/bare~2"], cwd=self.origin)))
+        forged = self.ci_commit({}, self.FORGED, branch="ci/bare")
+        self.assertFalse(self.valid(forged))
+
+    def test_forged_trailer_is_replayed_and_detect_is_not_fooled(self) -> None:
+        self.ci_commit({"scripts/cosmyx/ci/doc.py": "d\n"}, self.FORGED)
+        self.assertEqual(self.sync("regenerate"), 0, self.stdout)
+        dev = self.tip(self.origin, "DEV")
+        self.assertTrue(self.exists(self.origin, dev, "scripts/cosmyx/ci/doc.py"))
+        self.assertTrue(self.exists(self.origin, dev, "scripts/cosmyx/ci/tool.py"))
+        # The replayed forged commit is DEV's tip; detect reads the real rename below it.
+        self.assertEqual(self.sync("detect"), 0)
+        self.assertEqual(self.outputs()["changed"], "false")
+
+    def test_merge_after_the_rename_is_still_refused(self) -> None:
+        self.checkout(self.ci1, new_branch="side")
+        side = self.commit({"scripts/cosmyx/ci/side.py": "x\n"}, "side")
+        self.checkout(self.ci1, new_branch="ci/cosmyx")
+        self.commit({"scripts/cosmyx/ci/main.py": "y\n"}, "main")
+        self.run_git(["merge", "-q", "--no-ff", "-m", "merge side", side], cwd=self.work)
+        self.push(self.origin, self.run_git(["rev-parse", "HEAD"], cwd=self.work), "ci/cosmyx")
+        self.assertEqual(self.sync("regenerate"), 1)
+        self.assertIn("merge commits", self.stdout)
 
 
 if __name__ == "__main__":
