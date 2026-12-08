@@ -24,7 +24,9 @@ last changed the state file (the acknowledgement).
 `ack` records the reviewed state: the current upstream blob of each named file
 (every flagged file when none is named) and the reviewed commit and tree. A
 file upstream renamed moves to its new path; a file upstream deleted leaves
-the list. A flagged file left unacknowledged keeps its own `reviewed_commit`,
+the list, but only when it is named: `ack` with no file keeps a deleted
+entry flagged, so a rename git cannot pair (edited below its 50% similarity)
+never stops being watched by accident. A flagged file left unacknowledged keeps its own `reviewed_commit`,
 from which its renames are detected. A name that is not tracked is a usage
 error (exit 2).
 """
@@ -222,27 +224,53 @@ def file_reviewed_commit(state: dict[str, Any], path: str) -> str:
     return state["files"][path].get("reviewed_commit", state["reviewed_commit"])
 
 
+def _tree_of(entries: Sequence[tuple[str, str]], cwd: Path) -> str:
+    """Write a tree holding `entries` (path, blob) through a throwaway index."""
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {"GIT_INDEX_FILE": os.path.join(tmp, "index")}
+        info = "".join(f"100644 {blob}\t{path}\0" for path, blob in entries)
+        git(["update-index", "-z", "--index-info"], cwd=cwd, input_text=info, env=env)
+        return git(["write-tree"], cwd=cwd, env=env).stdout.strip()
+
+
 def find_rename(old_path: str, base: str, commit: str, cwd: Path) -> str | None:
     """New path of a file upstream renamed between `base` and `commit`, or None.
 
-    git's rename detection over the whole range pairs an exact rename, a rename
-    with edits and a rename split over several commits (copy, then delete),
-    while a same-content file that already existed at `base` is not an added
-    file, so never a candidate.
+    git's rename detection runs between two trees built for the purpose: one
+    holding only `old_path` as it was at `base`, one holding only the files
+    added over the whole range. It pairs an exact rename, a rename with edits
+    and a rename split over several commits (copy, then delete). A file that
+    already existed at `base` is not an added file, so never a candidate. With
+    a single source the comparison costs one pass over the added files, so the
+    unlimited rename limit (-l0) is safe, and unrelated changes elsewhere in
+    the repository (deletions, or more added files than git's default
+    renameLimit) never decide whether the rename is seen.
     """
     if object_type(f"{base}^{{commit}}", cwd) != "commit":
         return None
-    out = git(["diff-tree", "-r", "-M", "--name-status", "-z", base, commit], cwd=cwd, check=False).stdout
+    old_blob = blob_at(base, old_path, cwd)
+    if old_blob is None:
+        return None
+    out = git(["diff-tree", "-r", "--no-renames", "--diff-filter=A", "-z", base, commit],
+              cwd=cwd, check=False).stdout
     fields = out.split("\0")
-    index = 0
-    while index < len(fields):
-        status = fields[index]
-        if status.startswith(("R", "C")) and index + 2 < len(fields):
-            if status.startswith("R") and fields[index + 1] == old_path:
-                return fields[index + 2]
-            index += 3
-        else:
-            index += 2
+    added = []
+    # Raw records: ":<modes> <shas> A" then the path.
+    for meta, path in zip(fields[0::2], fields[1::2]):
+        parts = meta.split()
+        # Only regular files: a submodule or symlink is never a renamed copy.
+        if len(parts) == 5 and parts[1] in ("100644", "100755"):
+            added.append((path, parts[3]))
+    if not added:
+        return None
+    source = _tree_of([(old_path, old_blob)], cwd)
+    destination = _tree_of(added, cwd)
+    out = git(["diff-tree", "-r", "-M", "-l0", "--name-status", "-z", source, destination],
+              cwd=cwd, check=False).stdout
+    fields = out.split("\0")
+    for index, status in enumerate(fields):
+        if status.startswith("R") and index + 2 < len(fields) and fields[index + 1] == old_path:
+            return fields[index + 2]
     return None
 
 
@@ -354,6 +382,13 @@ def render_report(state: dict[str, Any], result: GuardResult, cwd: Path) -> str:
             if change.renamed_to:
                 heading += f" to `{change.renamed_to}`"
             lines += [heading, "", "Cosmyx copies: " + ", ".join(f"`{c}`" for c in change.copies), ""]
+            if change.kind == "deleted":
+                lines += [
+                    "A rename edited past git's 50% similarity also shows as a deletion, with the new path under "
+                    f"the other changes below. `{ACK_RECIPE}` alone keeps this entry: run "
+                    f"`{ACK_RECIPE} {change.path}` to stop tracking it.",
+                    "",
+                ]
             # A renamed file diffs against its new path, so the edits made with the rename show.
             diff = blob_diff(change.old_blob, change.new_blob or change.renamed_blob, cwd)
             if diff is None:
@@ -601,6 +636,12 @@ def cmd_ack(args: argparse.Namespace, cwd: Path) -> int:
             entry.pop("reviewed_commit", None)
             files[change.renamed_to] = entry
             print(f"{path}: renamed upstream, now tracked as {change.renamed_to}")
+        elif path not in named:
+            # Only an explicit name drops an entry: a rename edited below git's
+            # similarity threshold also shows as a deletion.
+            files[path].setdefault("reviewed_commit", reviewed)
+            print(f"{path}: deleted upstream, still tracked: if it was renamed, update its entry by hand; "
+                  f"to stop tracking it, run `{ACK_RECIPE} {path}`")
         else:
             files.pop(path)
             print(f"{path}: deleted upstream, no longer tracked (copies kept: {', '.join(change.copies)})")

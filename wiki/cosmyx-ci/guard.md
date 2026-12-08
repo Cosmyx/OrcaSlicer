@@ -51,6 +51,14 @@ just -f scripts/cosmyx/ci/justfile guard --upstream-ref <upstream sha> [--report
   detection over the range from the file's reviewed commit to the upstream
   commit, so a rename split over several commits (copy, then delete) counts,
   while a same-content file that already existed at that commit does not.
+  Only the tracked file's old content and the files added over the range are
+  compared, so unrelated changes elsewhere in upstream (a large profile
+  reorganisation, for example) never hide a rename.
+- A rename edited past git's 50% similarity threshold is not paired: the
+  tracked file shows as **deleted**, and its new path appears under the other
+  changes when it is under `.github`. The report says so for every deleted
+  file, and `ack` then requires naming the file explicitly (see below), so
+  nothing stops being watched by accident.
 - Any other change under upstream's `.github` since `reviewed_tree`: listed
   only, the guard stays green.
 
@@ -91,8 +99,11 @@ On `ci/cosmyx`, with upstream fetched:
    given with the host's spelling (`.\.github\workflows\build_orca.yml`,
    `./.github/...`). A file upstream renamed moves to its new path, even when
    the rename spans several commits (copy, then delete) or another file was
-   acked after the rename; a file upstream deleted leaves the
-   list (our copy stays). A file that is not tracked is refused (exit 2).
+   acked after the rename. A file upstream deleted leaves the list (our copy
+   stays) only when it is named (`ack <file>`): `ack` with no file keeps it
+   tracked and flagged, and says so, because a deletion may be a rename git
+   could not pair. Track the new path by editing the entry by hand, or name
+   the file to stop tracking it. A file that is not tracked is refused (exit 2).
 4. Commit `upstream-github.json` together with the copy change, in one
    `ci(guard)` commit, so the ack and the fix are reviewed together. A file
    acked without a copy change is a recorded "seen, nothing to port".
