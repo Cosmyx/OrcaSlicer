@@ -43,6 +43,10 @@ guard *args:
 ack *files:
     {{python}} {{ci}}/guard.py ack "$@"
 
+# Build: plan the legs, versions and failed jobs of a Cosmyx build (build_plan.py)
+build-plan *args:
+    {{python}} {{ci}}/build_plan.py "$@"
+
 # Profiles: version form and inheritance checks (profiles.py check)
 profiles-check *args:
     {{python}} {{ci}}/profiles.py check "$@"
@@ -50,6 +54,10 @@ profiles-check *args:
 # Profiles: write the computed version into Cosmyx.json (profiles.py stamp)
 profiles-stamp *args:
     {{python}} {{ci}}/profiles.py stamp "$@"
+
+# Profiles: compute this run's profile version (profiles.py compute)
+profiles-compute *args:
+    {{python}} {{ci}}/profiles.py compute "$@"
 
 # Release: check the version and prepare notes, branch and tag (release.py plan)
 release-plan *args:

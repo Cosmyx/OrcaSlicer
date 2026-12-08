@@ -54,18 +54,22 @@ jobs:
           # The Windows ARM64 deps build in build-arm64, all others under build;
           # build-deps.yml and build-app.yml pass the Windows directory to build_win.bat. # Cosmyx
           dep-folder-name: ${{ (runner.os == 'macOS' || startsWith(inputs.os, 'macos-')) && format('/{0}', inputs.arch) || (runner.os == 'Windows' && inputs.arch == 'arm64') && '-arm64/OrcaSlicer_dep' || '/OrcaSlicer_dep' }}
-          output-cmd: ${{ runner.os == 'Windows' && '$env:GITHUB_OUTPUT' || '"$GITHUB_OUTPUT"'}}
+          deps-hash: ${{ hashFiles('deps/**') }} # Cosmyx
+        # Values come from env, never pasted into the script; bash on every OS. # Cosmyx
+        shell: bash # Cosmyx
         run: |
-          echo cache-key=${{ env.cache-os }}-cache-orcaslicer_deps-build-${{ hashFiles('deps/**') }} >> ${{ env.output-cmd }}
+          echo "cache-key=$(printenv cache-os)-cache-orcaslicer_deps-build-$(printenv deps-hash)" >> "$GITHUB_OUTPUT" # Cosmyx
           # Relative to the workspace, which differs from the build's when this job runs on Linux.
-          echo cache-path=deps/build${{ env.dep-folder-name }} >> ${{ env.output-cmd }}
+          echo "cache-path=deps/build$(printenv dep-folder-name)" >> "$GITHUB_OUTPUT" # Cosmyx
             
       # actions/cache matches the path too, so a Linux lookup for macOS uses the
       # workspace of a hosted macOS job.
       - name: macOS cache path
         id: macos_path
         if: ${{ startsWith(inputs.os, 'macos-') }}
-        run: echo "path=/Users/runner/work/${GITHUB_REPOSITORY#*/}/${GITHUB_REPOSITORY#*/}/${{ steps.set_outputs.outputs.cache-path }}" >> "$GITHUB_OUTPUT"
+        env: # Cosmyx
+          CACHE_PATH: ${{ steps.set_outputs.outputs.cache-path }} # Cosmyx
+        run: echo "path=/Users/runner/work/${GITHUB_REPOSITORY#*/}/${GITHUB_REPOSITORY#*/}/$CACHE_PATH" >> "$GITHUB_OUTPUT" # Cosmyx
 
       - name: load cache
         id: cache_deps
@@ -165,27 +169,34 @@ jobs:
       - name: Build on Windows
         if: runner.os == 'Windows'
         working-directory: ${{ github.workspace }}
+        env: # Cosmyx
+          SELF_HOSTED: ${{ vars.SELF_HOSTED }} # Cosmyx
+          CACHE_PATH: ${{ needs.check_cache.outputs.cache-path }} # Cosmyx
+          ARCH: ${{ inputs.arch }} # Cosmyx
         run: |
-            if (-not "${{ vars.SELF_HOSTED }}") {
+            if (-not $env:SELF_HOSTED) { # Cosmyx
               choco install strawberryperl
             }
             # cache-path is the install directory inside the deps build directory.
-            $deps = (Split-Path "${{ github.workspace }}/${{ needs.check_cache.outputs.cache-path }}").Replace('\', '/') # Cosmyx
+            $deps = (Split-Path "$env:GITHUB_WORKSPACE/$env:CACHE_PATH").Replace('\', '/') # Cosmyx
             # -l compiles with Visual Studio's clang-cl and -x builds with Ninja; --msvc --msbuild is cl under the Visual Studio generator.
-            $flags = if ("${{ env.COMPILER }}" -eq "clang") { "-l", "-x" } else { "--msvc", "--msbuild" } # Cosmyx
-            .\build_win.bat -d --arch ${{ inputs.arch }} --deps-dir $deps @flags
+            $flags = if ($env:COMPILER -eq "clang") { "-l", "-x" } else { "--msvc", "--msbuild" } # Cosmyx
+            .\build_win.bat -d --arch $env:ARCH --deps-dir $deps @flags # Cosmyx
         shell: pwsh
 
       - name: Build on Mac ${{ inputs.arch }}
         if: runner.os == 'macOS'
         working-directory: ${{ github.workspace }}
+        env: # Cosmyx
+          SELF_HOSTED: ${{ vars.SELF_HOSTED }} # Cosmyx
+          JOBS: ${{ !vars.SELF_HOSTED && '-j 3' || '' }} # Cosmyx
+          ARCH: ${{ inputs.arch }} # Cosmyx
         run: |
-            if [ -z "${{ vars.SELF_HOSTED }}" ] && [ "${{ runner.environment }}" != self-hosted ]; then # Cosmyx
+            if [ -z "$SELF_HOSTED" ] && [ "$RUNNER_ENVIRONMENT" != self-hosted ]; then # Cosmyx
               brew install automake texinfo libtool pkgconf yasm nasm
             fi
-            ./build_release_macos.sh -dx ${{ !vars.SELF_HOSTED && '-j 3' || '' }} -a ${{ inputs.arch }} -t 10.15
-            (cd "${{ github.workspace }}/deps/build/${{ inputs.arch }}" && \
-            find . -mindepth 1 -maxdepth 1 ! -name 'OrcaSlicer_dep' -exec rm -rf {} +)
+            ./build_release_macos.sh -dx $JOBS -a "$ARCH" -t 10.15 # Cosmyx
+            (cd "$GITHUB_WORKSPACE/deps/build/$ARCH" && find . -mindepth 1 -maxdepth 1 ! -name 'OrcaSlicer_dep' -exec rm -rf {} +) # Cosmyx
 
 
       - name: Apt-Install Dependencies
@@ -196,7 +207,7 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: ${{ github.workspace }}
         run: |
-            mkdir -p ${{ github.workspace }}/deps/build/destdir
+            mkdir -p "$GITHUB_WORKSPACE/deps/build/destdir" # Cosmyx
             ./build_linux.sh -drlL
             cd deps/build
             tar -czvf OrcaSlicer_dep_ubuntu_$(date +"%Y%m%d").tar.gz destdir

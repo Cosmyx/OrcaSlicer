@@ -16,18 +16,24 @@ on the branch to build. Decision: `wiki/decisions/0248-ci-single-build-entry-poi
 
 | Job | Runs on | Does |
 |---|---|---|
-| `tests` | Ubuntu, Windows | `just -f scripts/cosmyx/ci/justfile test`, the feature script tests when present, `profiles-check` (Ubuntu). |
-| `plan` | Ubuntu | Matrix and settings (`build_plan.py plan`), profile version (`profiles.py compute`), display version; release: `release-plan`. |
-| `deps` | each leg | `build-deps.yml`: deps cache lookup, build on a miss. |
-| `app` | each leg | `build-app.yml`: stamp, prepare, build, Catch2, preset cache, packaging, package names, signing, upload. |
-| `app-macos-universal` | macOS runner | Combines the two macOS legs, signs and notarizes, uploads the DMG. |
-| `checks` | each OS | `artifact-checks` and `smoke` on this run's packages. |
+| `tests` | Ubuntu, Windows | `just -f scripts/cosmyx/ci/justfile test`, the feature script tests when present (`build-plan feature-tests`), `profiles-check` (Ubuntu). |
+| `plan` | Ubuntu | Matrices and settings (`build-plan plan`), profile version (`build-plan profile-version`, through `profiles.py compute`), display version; release: `release-plan`. |
+| `deps-<os>` | each leg of the OS | `build-deps.yml`: deps cache lookup, build on a miss. |
+| `app-<os>` | each leg of the OS | `build-app.yml`: stamp, prepare, build, Catch2, preset cache, packaging, package names, signing, upload. |
+| `app-macos-universal` | planned macOS runner | Combines the two macOS legs, signs and notarizes, uploads the DMG. |
+| `checks-<os>` | one runner of the OS | `artifact-checks` and `smoke` on this run's packages. |
 | `publish` | Ubuntu | Release only: `release-publish` makes the draft release. |
-| `notify` | Ubuntu | On failure: `build-failed` or `release-failed` with the failed jobs. |
+| `notify` | Ubuntu | On a failed or cancelled job (timeouts included): `build-failed` or `release-failed` with the failed jobs. |
+
+`<os>` is `linux`, `windows` or `macos`. Each OS is its own chain: a job
+needs only `plan` and the jobs of its OS, so a failed Windows leg never skips
+the Linux checks or the macOS DMG. `notify` still names the failed jobs. A
+release publishes only when the three chains succeed.
 
 Legs: Linux x64 (`ubuntu-24.04`), Linux aarch64 (`ubuntu-24.04-arm`), Windows
 x64 (`windows-latest`), Windows arm64 (`windows-11-vs2026-arm`), macOS arm64 and
-x86_64 (variable `COSMYX_MACOS_RUNNER`, else `macos-15`).
+x86_64 (variable `COSMYX_MACOS_RUNNER`, else `macos-15`; the plan job reads
+it once and every macOS job uses its `macos_runner` output).
 
 ## Inside a build leg
 
@@ -37,6 +43,8 @@ x86_64 (variable `COSMYX_MACOS_RUNNER`, else `macos-15`).
 3. Release: the Cosmyx `sign_windows.ps1` copied over the workspace copy.
 4. `prepare` action (branding, catalogues), then the deps cache restore.
 5. Build, then Catch2 (`scripts/run_unit_tests.sh`) on the build runner.
+   On Linux, `build_linux.sh -strlL` compiles; `build_linux.sh -irP` packs the
+   AppImage with the preset caches after Catch2.
 6. Preset cache, packaging, `package-names`, signing, upload.
 
 ## Artifacts
@@ -69,3 +77,7 @@ ends with `# Cosmyx`, so `diff .github_from_upstream/workflows/build_orca.yml
 .github/workflows/build-app.yml` shows only our changes. The static tests in
 `scripts/cosmyx/ci/tests/test_build_workflows.py` enforce the markers, the job
 graph, the inputs, the seven uploads and the signing matrix.
+
+A `run:` script never holds a `${{ }}` expression: pass the value through the
+step's `env:` and read the variable (`$NAME` in bash, `$env:NAME` in pwsh,
+`%NAME%` in cmd). The workflows call the justfile recipes, never the scripts.
