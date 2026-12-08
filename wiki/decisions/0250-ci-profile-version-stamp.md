@@ -18,8 +18,8 @@ a preset cache per vendor, stamped with the version at generation time.
   `CC.DD` from the run number `n` of `build.yml`: `CC = n // 100`,
   `DD = n % 100`. Writing `n` in `DD` alone would be wrong past 99
   (`02.01.00.123` compares as newer than `02.01.01.00`).
-- The `plan` job computes the version once (`profiles.py compute`); every OS
-  job of `app` stamps that same value (`profiles.py stamp`) before generating
+- The `plan` job computes the version once (`profiles.py compute`); every
+  `app-<os>` job stamps that same value (`profiles.py stamp`) before generating
   its own preset cache. Every OS generates its own cache, so the value is
   shared, not the cache.
 - The stamp rewrites only the `version` value and keeps every other byte; it
