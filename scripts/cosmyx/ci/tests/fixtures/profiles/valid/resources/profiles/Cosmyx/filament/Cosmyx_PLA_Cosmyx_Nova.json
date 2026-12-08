@@ -1,0 +1,6 @@
+{
+	"type": "filament",
+	"name": "Cosmyx PLA @Cosmyx Nova",
+	"inherits": "Cosmyx PLA base",
+	"instantiation": "true"
+}

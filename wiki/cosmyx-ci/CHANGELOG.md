@@ -38,6 +38,10 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 ### profiles
 
 <!-- cosmyx-ci-slot: T4a -->
+- Check the Cosmyx profiles before every build (version form and increase,
+  full inheritance chains) and stamp their version from the build's run
+  number, so every build ships profiles newer than the last one. Pull
+  request: not opened yet. Decisions: 0249, 0250.
 
 ### release
 
