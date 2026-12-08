@@ -62,6 +62,11 @@ here; see the upstream release notes.
 
 <!-- cosmyx-slot: T11f -->
 
+<!-- cosmyx-slot: T37 -->
+- The setup guide lists the Cosmyx machines first, before Custom and the
+  other vendors, in the first-run wizard and in the add or remove printers
+  dialog. Pull request: pending. Decisions: 0242.
+
 ### i18n
 
 <!-- cosmyx-slot: T8 -->

@@ -80,6 +80,7 @@ function HandleModelList( pVal )
 		...pModel.filter(i=>i.vendor === "Custom"),
 		...pModel.filter(i=>i.vendor !== "Custom")
 	];
+	pModel = [...pModel.filter(i=>i.vendor === "Cosmyx"), ...pModel.filter(i=>i.vendor !== "Cosmyx")]; // Cosmyx: Cosmyx machines first (decision 0242)
 	
 	let nTotal=pModel.length;
 	let ModelHtml={};
