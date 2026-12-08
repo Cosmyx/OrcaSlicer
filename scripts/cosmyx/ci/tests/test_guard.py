@@ -319,6 +319,8 @@ class CheckRefusalTest(GuardTestCase):
             "wrong keys": json.dumps({"schema": 1}),
             "short sha": None,
             "empty copies": None,
+            "short file reviewed_commit": None,
+            "unknown file key": None,
             "not utf-8": b"\xff\xfe",
         }
         for label, content in cases.items():
@@ -329,6 +331,12 @@ class CheckRefusalTest(GuardTestCase):
                     content = guard.dump_state(state)
                 elif label == "empty copies":
                     state["files"][COPIED]["copies"] = []
+                    content = guard.dump_state(state)
+                elif label == "short file reviewed_commit":
+                    state["files"][COPIED]["reviewed_commit"] = "abc"
+                    content = guard.dump_state(state)
+                elif label == "unknown file key":
+                    state["files"][COPIED]["commit"] = self.repo.base
                     content = guard.dump_state(state)
                 self.repo.write(str(STATE), content)
                 code, stdout = self.check(self.repo.base)
@@ -433,6 +441,15 @@ class AckTest(GuardTestCase):
         self.assertEqual(state["reviewed_tree"], self.repo.blob(head, ".github"))
         self.assertEqual(self.check(head)[0], 1)
         self.assertEqual(json.loads(self.outputs()["copied_changed"]), [OUTSIDE])
+
+    def test_partial_ack_pins_the_unacked_file_until_it_is_acked(self) -> None:
+        head = self.edit_both()
+        self.assertEqual(self.run_cli("ack", COPIED, "--upstream-ref", head)[0], 0)
+        files = self.repo.state()["files"]
+        self.assertEqual(files[OUTSIDE]["reviewed_commit"], self.repo.base)
+        self.assertNotIn("reviewed_commit", files[COPIED])
+        self.assertEqual(self.run_cli("ack", OUTSIDE, "--upstream-ref", head)[0], 0)
+        self.assertNotIn("reviewed_commit", self.repo.state()["files"][OUTSIDE])
 
     def test_ack_all_flagged_turns_the_guard_green(self) -> None:
         head = self.edit_both()

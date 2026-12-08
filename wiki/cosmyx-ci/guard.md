@@ -13,7 +13,12 @@ our copy may need the same change. The guard says so, without ever holding
   `.github` tree, last reviewed as a whole;
 - `files`: for each upstream file we copy (keys are upstream paths), the
   upstream `blob` our copies are up to date with and the Cosmyx `copies`
-  concerned.
+  concerned, plus an optional `reviewed_commit`: the upstream commit that
+  file was last reviewed at, written only for a flagged file a partial `ack`
+  left unacknowledged (the state's `reviewed_commit` moved past its change)
+  and removed once the file is acked. Without it, the file was reviewed at the
+  state's `reviewed_commit`. Renames are detected from that per-file commit,
+  so a partial ack of another file never turns a rename into a deletion.
 
 Tracked files: `build_all.yml`, `build_check_cache.yml` and
 `publish_release.yml` (copied into `build.yml`), `build_deps.yml`
@@ -40,7 +45,12 @@ just -f scripts/cosmyx/ci/justfile guard --upstream-ref <upstream sha> [--report
 
 - A tracked file whose upstream blob changed, or that upstream deleted or
   renamed: **red** (exit 1). The report gives, per file, the upstream diff since
-  the recorded blob and our copies concerned.
+  the recorded blob and our copies concerned. For a renamed file the diff runs
+  from the recorded blob to the blob at the new path, so edits made with the
+  rename show, and `ack` records that new blob. A rename is git's rename
+  detection over the range from the file's reviewed commit to the upstream
+  commit, so a rename split over several commits (copy, then delete) counts,
+  while a same-content file that already existed at that commit does not.
 - Any other change under upstream's `.github` since `reviewed_tree`: listed
   only, the guard stays green.
 
