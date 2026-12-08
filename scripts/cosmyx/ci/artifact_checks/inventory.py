@@ -95,7 +95,13 @@ def required_for_os(os_name: str, found: list[Artifact], expectations: dict) -> 
         label = rule_label(rule)
         present = [a for a in found
                    if a.family == rule["family"] and a.arch == rule["arch"] and not a.msvc and not a.expired]
-        if present:
+        if len(present) > 1:
+            # One slot, one package: two candidates (for example an OrcaSlicer_
+            # and a CosmoSlice_ portable) mean the run ships an ambiguous set.
+            names = ", ".join(a.name for a in present)
+            records.append(Record(os_name, label, "", "required", "fail",
+                                  f"required artifact {label} has {len(present)} packages: {names}"))
+        elif present:
             records.append(Record(os_name, present[0].name, "", "required", "pass"))
         else:
             records.append(Record(os_name, label, "", "required", "fail",
