@@ -259,6 +259,9 @@ class SendTest(NotifyTestCase):
 
     def test_connection_refused_is_reported(self) -> None:
         server, url, _ = make_server()
+        # Stop the serving thread before closing its socket: closing it under a
+        # running select() fails on Windows (WinError 10038).
+        server.shutdown()
         server.server_close()
         env = dict(self.env, COSMYX_WEBHOOK_URL=url, COSMYX_WEB_CREDENTIALS="cred-value")
         self.assert_failure_is_reported(env, "Error")
