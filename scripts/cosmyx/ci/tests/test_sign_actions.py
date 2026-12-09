@@ -219,7 +219,9 @@ class HookCopyTests(unittest.TestCase):
         self.copy = HOOK_COPY.read_bytes().decode("utf-8")
 
     def test_copy_is_upstream_plus_the_hook_line(self) -> None:
-        upstream = UPSTREAM_SCRIPT.read_bytes().decode("utf-8")
+        # Git stores upstream's file with LF; a Windows checkout may turn it to
+        # CRLF (upstream's `* text=auto`), so compare with the stored form.
+        upstream = UPSTREAM_SCRIPT.read_bytes().decode("utf-8").replace("\r\n", "\n")
         self.assertEqual(upstream.count(ANCHOR), 1, "the anchor moved upstream: redo the copy")
         self.assertEqual(self.copy, upstream.replace(ANCHOR, ANCHOR + HOOK, 1))
 
