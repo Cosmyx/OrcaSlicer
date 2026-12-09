@@ -43,6 +43,13 @@ it once and every macOS job uses its `macos_runner` output).
 3. Release: the Cosmyx `sign_windows.ps1` copied over the workspace copy.
 4. `prepare` action (branding, catalogues), then the deps cache restore.
 5. Build, then Catch2 (`scripts/run_unit_tests.sh`) on the build runner.
+   On macOS, `unit-tests-prepare` runs first: on a Mac without a screen (a
+   headless self-hosted runner, where AppKit stops a test that opens a window
+   with SIGTRAP), it keeps off the tests upstream guards with
+   `SKIP("This test needs a display ...")`, the ones upstream skips on a Linux
+   runner without a display, through `CTestCustom.cmake` in the test folder,
+   and names each one in a warning and the job summary. With a screen every
+   test runs.
    On Linux, `build_linux.sh -strlL` compiles; `build_linux.sh -irP` packs the
    AppImage with the preset caches after Catch2.
 6. Preset cache, packaging, `package-names`, signing, upload.
