@@ -1,27 +1,36 @@
-"""Keep the Catch2 tests that need a display off a macOS runner without one.
+"""Keep the Catch2 tests that need a display off a macOS runner without one,
+and run exactly those tests on a macOS runner that has one.
 
-    display_tests.py prepare --test-dir build/arm64/tests [--sources tests]
+    display_tests.py prepare --test-dir build/arm64/tests [--sources tests] [--bundle PATH]
+    display_tests.py run --bundle PATH [--workspace .] [--link-build-root]
 
 Upstream marks every Catch2 test that opens a window with the same guard:
 `SKIP("This test needs a display (for example, xvfb-run).")`, taken on Linux
 when neither DISPLAY nor WAYLAND_DISPLAY is set. On macOS the guard is never
 taken, because upstream's runners always have a screen. A macOS runner without
-one (a self-hosted Mac without a monitor or a logged-in session) has no
+one (the self-hosted Mac runs as a LaunchDaemon, with no GUI session) has no
 NSScreen, and AppKit stops those tests with SIGTRAP ("Array index out of
-range"). `prepare` gives them the same fate as on a Linux runner without a
-display: on such a Mac it lists them in the test folder's CTestCustom.cmake
-(CTEST_CUSTOM_TESTS_IGNORE), so `scripts/run_unit_tests.sh` does not run them,
-and names each one in a warning and in the job summary. Every other test runs.
+range"). `prepare` keeps them off such a Mac: it lists them in the test
+folder's CTestCustom.cmake (CTEST_CUSTOM_TESTS_IGNORE), so
+`scripts/run_unit_tests.sh` does not run them, and names each one in a warning
+and in the job summary. Every other test runs. With `--bundle`, it also packs
+the list (each test's executable, Catch2 arguments and working folder, as
+ctest registered them) with the folders of those executables into one tar
+file, and sets the step output `skipped=true`; `run` unpacks that tar on a
+GitHub-hosted Mac, which has a GUI session, runs exactly those tests and fails
+when one fails or is not found.
 
 The set is read from the test sources, so a test upstream adds with that
 guard is covered without a change here. Each test case is parsed with its own
-brace-matched body; a guard counts for the case whose body holds it, or, when
-it sits in a helper function (or a fixture's constructor), for the cases that
-call that helper. A guard whose owner cannot be resolved ignores nothing and is
-named in a warning. Each guarded case is then mapped to the name Catch2 gives
-it ("Scenario: " prefix, one "<name> - <type>" case per template type) and,
-when ctest can list the build's tests (`--show-only=json-v1`), kept only if
-ctest registered that exact name.
+brace-matched body (of a preprocessor conditional, only the first branch's
+braces count); a guard counts for the case whose body holds it, or, when it
+sits in a helper function (or a fixture's constructor), for the cases of the
+same translation unit that call that helper. A guard whose owner cannot be
+resolved ignores nothing and is named in a warning. Each guarded case is then
+mapped to the name Catch2 gives it ("Scenario: " prefix, one "<name> - <type>"
+case per template type) and, when ctest can list the build's tests
+(`--show-only=json-v1`, read with this script's own ignore list set aside),
+kept only if ctest registered that exact name.
 
 Only a probe that reports 0 screens keeps tests off: when the probe fails or
 is missing, every test runs and a warning says so. With a screen, or on
@@ -34,17 +43,21 @@ script must follow.
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import os
 import re
 import subprocess
 import sys
+import tarfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import EXIT_OK, CosmyxCIError, annotate, run_main, write_summary  # noqa: E402
+from common import EXIT_OK, CosmyxCIError, annotate, run_main, set_output, write_summary  # noqa: E402
 from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 Runner = Callable[..., subprocess.CompletedProcess]
@@ -73,6 +86,16 @@ CONTROL_WORDS = {"if", "for", "while", "switch", "catch", "return", "sizeof", "d
 # The screens AppKit gives a process started like the tests (JavaScript for Automation).
 SCREEN_PROBE = ["osascript", "-l", "JavaScript", "-e", 'ObjC.import("AppKit"); $.NSScreen.screens.count']
 CTEST_LIST = ["ctest", "--show-only=json-v1"]
+# Name of the list inside the bundle `prepare --bundle` writes and `run` reads.
+MANIFEST = "cosmyx-display-tests.json"
+MANIFEST_VERSION = 1
+# Catch2 exit codes that mean the listed test did not run (catch_session.hpp):
+# no test ran, a test spec matched nothing, every test was skipped.
+NOT_RUN_CODES = {2: "not found", 3: "not found", 4: "skipped"}
+TEST_TIMEOUT = 900
+INCLUDE = re.compile(r'(?m)^[ \t]*#[ \t]*include[ \t]*["<]([^">\n]+)[">]')
+CONDITIONAL = re.compile(r"[ \t]*#[ \t]*(if|ifdef|ifndef|elif|elifdef|elifndef|else|endif)\b")
+HEADER_SUFFIXES = (".h", ".hpp")
 
 
 def _decode(literals: str) -> str:
@@ -98,6 +121,30 @@ def _mask(text: str) -> str:
         inner = re.sub(r"[^\n]", " ", found[keep:len(found) - (1 if keep and len(found) > keep else 0)])
         return found[:keep] + inner + (found[-1] if keep and len(found) > keep else "")
     return NOT_CODE.sub(blank, text)
+
+
+def _first_branches(masked: str) -> str:
+    """masked with the braces of every #elif and #else branch blanked: the
+    compiler sees one branch, and each branch usually opens or closes the
+    same braces, so counting them all unbalances the bodies. Only braces are
+    blanked: a guard or a case in another branch is still found, and one that
+    no longer has a body is named in a warning, never dropped silently."""
+    lines, stack = [], []
+    for line in masked.splitlines(keepends=True):
+        directive = CONDITIONAL.match(line)
+        if directive:
+            word = directive.group(1)
+            if word.startswith("if"):
+                stack.append(False)
+            elif word == "endif":
+                if stack:
+                    stack.pop()
+            elif stack:
+                stack[-1] = True
+        elif any(stack):
+            line = line.replace("{", " ").replace("}", " ")
+        lines.append(line)
+    return "".join(lines)
 
 
 def _close_paren(masked: str, at: int) -> int:
@@ -149,22 +196,51 @@ def _type_name(arg: str) -> str:
 def _function_name(masked: str, brace: int) -> str | None:
     """The name of the function whose body opens at brace, or None when the
     brace does not open a function body (a class, a namespace, a statement,
-    a lambda)."""
-    head = masked[max(0, brace - 2000):brace].rstrip()
+    a lambda). A constructor's member initializer list (`F() : m(x), n{y} {`)
+    is skipped, so the name is the constructor's."""
+    # Only a member initializer may end with a brace: `m{x}` must be followed
+    # by more of the list, never taken for a function's parameter list.
+    head, closers = masked[max(0, brace - 2000):brace], ")}"
     while True:
-        trimmed = FUNCTION_SUFFIX.sub("", head)
-        if trimmed == head:
-            break
-        head = trimmed
-    if not head.endswith(")"):
-        return None
-    depth = 0
-    for k in range(len(head) - 1, -1, -1):
-        depth += {")": 1, "(": -1}.get(head[k], 0)
-        if depth == 0:
-            name = IDENTIFIER.search(head[:k].rstrip())
-            return name.group(0) if name and name.group(0) not in CONTROL_WORDS else None
-    return None
+        head = head.rstrip()
+        while True:
+            trimmed = FUNCTION_SUFFIX.sub("", head)
+            if trimmed == head:
+                break
+            head = trimmed.rstrip()
+        if not head or head[-1] not in closers:
+            return None
+        close, open_ = head[-1], "(" if head[-1] == ")" else "{"
+        depth, k = 0, len(head) - 1
+        while k >= 0:
+            depth += 1 if head[k] == close else -1 if head[k] == open_ else 0
+            if depth == 0:
+                break
+            k -= 1
+        if k < 0:
+            return None
+        before = head[:k].rstrip()
+        if before.endswith(">"):
+            # A base class initializer with template arguments: Base<T>(x).
+            depth, k = 0, len(before) - 1
+            while k >= 0:
+                depth += 1 if before[k] == ">" else -1 if before[k] == "<" else 0
+                if depth == 0:
+                    break
+                k -= 1
+            before = before[:max(k, 0)].rstrip()
+        name = IDENTIFIER.search(before)
+        if not name or name.group(0) in CONTROL_WORDS:
+            return None
+        prefix = before[:name.start()].rstrip()
+        if prefix.endswith(","):
+            head, closers = prefix[:-1], ")}"  # an earlier member initializer
+        elif prefix.endswith(":") and not prefix.endswith("::"):
+            head, closers = prefix[:-1], ")"  # the constructor's parameter list
+        elif close == "}":
+            return None
+        else:
+            return name.group(0)
 
 
 @dataclass
@@ -200,7 +276,7 @@ class Scan:
 
 
 def _scan(text: str, path: str = "<source>") -> Scan:
-    masked = _mask(text)
+    masked = _first_branches(_mask(text))
     found = Scan(path, text, masked)
     pairs = _braces(masked)
     for match in CASE_START.finditer(masked):
@@ -239,6 +315,30 @@ def _calls(body: str, name: str) -> bool:
     return re.search(r"\b" + re.escape(name) + r"\s*\(", body) is not None
 
 
+def _units(scans: Sequence[Scan]) -> dict[str, set[str]]:
+    """Each scanned file mapped to the scanned files its translation unit holds:
+    itself and the headers it includes, transitively. An include matches every
+    scanned file whose path ends with it."""
+    direct: dict[str, set[str]] = {}
+    for scan in scans:
+        targets = set()
+        for include in INCLUDE.findall(scan.text):
+            include = include.strip().replace("\\", "/")
+            targets |= {other.path for other in scans
+                        if other.path == include or other.path.endswith("/" + include.lstrip("./"))}
+        direct[scan.path] = targets
+    units: dict[str, set[str]] = {}
+    for scan in scans:
+        seen, todo = {scan.path}, list(direct[scan.path])
+        while todo:
+            current = todo.pop()
+            if current not in seen:
+                seen.add(current)
+                todo.extend(direct.get(current, ()))
+        units[scan.path] = seen
+    return units
+
+
 def _resolve(scans: Sequence[Scan]) -> tuple[list[str], list[str], int]:
     """(Catch2 names of the guarded cases, warnings for the guards that keep
     no test off, number of guards) across the scanned sources."""
@@ -259,30 +359,47 @@ def _resolve(scans: Sequence[Scan]) -> tuple[list[str], list[str], int]:
             else:
                 warnings.append(f"a display guard at {scan.path}:{scan.line(at)} is in no test case and no named "
                                 "function: no test is kept off for it")
-    # A helper is guarded when it holds a guard or calls a guarded helper.
+    by_path = {scan.path: scan for scan in scans}
+    units = _units(scans)
+
+    def visible(helper: tuple[str, str], user: Scan) -> bool:
+        """Whether code of user can call the helper (file, name): the helper's
+        file is in user's translation unit, or, for a function a source file
+        defines, a header of that unit declares it. A static helper of another
+        source file with the same name is not the same function."""
+        path, name = helper
+        if path in units[user.path]:
+            return True
+        if path.endswith(HEADER_SUFFIXES):
+            return False
+        return any(other.endswith(HEADER_SUFFIXES) and _calls(by_path[other].masked, name)
+                   for other in units[user.path])
+
+    # A helper (file, name) is guarded when it holds a guard or calls a guarded helper it can see.
     functions = [(scan, f) for scan in scans for f in scan.functions]
-    calls_into: dict[str, set[str]] = {}
-    helpers = {name for _, _, name in helper_guards}
+    calls_into: dict[tuple[str, str], set[tuple[str, str]]] = {}
+    helpers = {(scan.path, name) for scan, _, name in helper_guards}
     todo = set(helpers)
     while todo:
         target = todo.pop()
         for scan, function in functions:
-            if _calls(scan.body(function), target):
-                calls_into.setdefault(target, set()).add(function.name)
-                if function.name not in helpers:
-                    helpers.add(function.name)
-                    todo.add(function.name)
-    reached: set[str] = set()
+            if visible(target, scan) and _calls(scan.body(function), target[1]):
+                caller = (scan.path, function.name)
+                calls_into.setdefault(target, set()).add(caller)
+                if caller not in helpers:
+                    helpers.add(caller)
+                    todo.add(caller)
+    reached: set[tuple[str, str]] = set()
     for scan in scans:
         for case in scan.cases:
             fixture = re.sub(r"<.*", "", case.fixture).split("::")[-1].strip()
-            called = {h for h in helpers if h == fixture or _calls(scan.body(case), h)}
+            called = {h for h in helpers if visible(h, scan) and (h[1] == fixture or _calls(scan.body(case), h[1]))}
             if called and case not in guarded:
                 guarded.append(case)
             reached |= called
     for scan, at, name in helper_guards:
         # Reached when a case calls it, or calls a helper that leads to it.
-        seen, todo = set(), {name}
+        seen, todo = set(), {(scan.path, name)}
         while todo and not seen & reached:
             current = todo.pop()
             seen.add(current)
@@ -313,13 +430,16 @@ def display_tests(sources: Path) -> tuple[list[str], list[str], int]:
     return _resolve(scans)
 
 
-def registered_tests(test_dir: Path, run: Runner = subprocess.run) -> set[str] | None:
-    """Names ctest registered in the built test folder; None when it cannot list them."""
+def registered_tests(test_dir: Path, run: Runner = subprocess.run) -> dict[str, dict] | None:
+    """ctest's entry (`command`, `properties`) of every test registered in the
+    built test folder, by name; None when ctest cannot list them."""
     try:
         done = run(CTEST_LIST, cwd=str(test_dir), capture_output=True, text=True, encoding="utf-8",
                    errors="replace", check=False, timeout=300)
         tests = json.loads(done.stdout or "")["tests"] if done.returncode == 0 else None
-        return {test["name"] for test in tests} if isinstance(tests, list) else None
+        if not isinstance(tests, list):
+            return None
+        return {test["name"]: test for test in tests if isinstance(test, dict) and isinstance(test.get("name"), str)}
     except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
         return None
 
@@ -344,8 +464,10 @@ def _bracket(text: str) -> str:
 
 
 def custom_file(names: Sequence[str]) -> str:
+    # CMake splits a list on every unescaped semicolon, bracket arguments
+    # included: "\;" keeps a name with a semicolon in one entry.
     lines = [HEADER, "list(APPEND CTEST_CUSTOM_TESTS_IGNORE"]
-    lines += [f"  {_bracket(name)}" for name in names]
+    lines += [f"  {_bracket(name.replace(';', chr(92) + ';'))}" for name in names]
     return "\n".join(lines + [")"]) + "\n"
 
 
@@ -360,9 +482,62 @@ def remove_ours(test_dir: Path) -> bool:
     return True
 
 
+def _relative(path: str, roots: Sequence[Path], what: str) -> str:
+    """path relative to the first root that holds it, as a POSIX path."""
+    for root in roots:
+        try:
+            return Path(path).relative_to(root).as_posix()
+        except ValueError:
+            continue
+    raise CosmyxCIError(f"{what} {path} is outside the workspace {roots[0]}: it cannot be run elsewhere")
+
+
+def manifest(names: Sequence[str], registered: dict[str, dict], workspace: Path) -> dict:
+    """The list `run` reads: each test's executable and working folder
+    (relative to the workspace), and its arguments, as ctest registered them."""
+    roots = list(dict.fromkeys([Path(os.path.abspath(workspace)), workspace.resolve()]))
+    tests = []
+    for name in names:
+        entry = registered[name]
+        command = entry.get("command")
+        if not isinstance(command, list) or not command or not all(isinstance(arg, str) for arg in command):
+            raise CosmyxCIError(f'ctest gives no command for "{name}": it cannot be run elsewhere')
+        properties = {item.get("name"): item.get("value") for item in entry.get("properties") or []
+                      if isinstance(item, dict)}
+        folder = properties.get("WORKING_DIRECTORY")
+        tests.append({
+            "name": name,
+            "executable": _relative(command[0], roots, "the test executable"),
+            "args": command[1:],
+            "working_directory": _relative(folder, roots, "the working folder") if isinstance(folder, str) and folder
+            else None,
+        })
+    return {"version": MANIFEST_VERSION, "workspace": roots[0].as_posix(), "tests": tests}
+
+
+def write_bundle(target: Path, data: dict, workspace: Path) -> None:
+    """One tar holding the list and the folder of every listed executable
+    (CMakeFiles left out: object files and precompiled headers only). A tar,
+    as upstream's test artifacts: an artifact upload keeps no file mode."""
+    folders = sorted({Path(test["executable"]).parent.as_posix() for test in data["tests"]})
+    for test in data["tests"]:
+        if not (workspace / test["executable"]).is_file():
+            raise CosmyxCIError(f"the test executable {test['executable']} is not in {workspace}")
+    payload = (json.dumps(data, indent=2) + "\n").encode("utf-8")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(target, "w") as tar:
+        info = tarfile.TarInfo(MANIFEST)
+        info.size, info.mode = len(payload), 0o644
+        tar.addfile(info, io.BytesIO(payload))
+        for folder in folders:
+            tar.add(str(workspace / folder), arcname=folder,
+                    filter=lambda member: None if "CMakeFiles" in Path(member.name).parts else member)
+
+
 def prepare(test_dir: Path, sources: Path, platform: str = sys.platform,
-            run: Runner = subprocess.run) -> list[str]:
-    """Write or remove the ignore list; returns the tests it keeps off."""
+            run: Runner = subprocess.run, bundle: Path | None = None, workspace: Path = Path(".")) -> list[str]:
+    """Write or remove the ignore list, and with bundle the tar `run` reads;
+    returns the tests it keeps off."""
     if not test_dir.is_dir():
         raise CosmyxCIError(f"{test_dir} is not a built test folder")
     screens = screen_count(run) if platform == "darwin" else None
@@ -377,8 +552,16 @@ def prepare(test_dir: Path, sources: Path, platform: str = sys.platform,
     if not guards:
         raise CosmyxCIError(f"this Mac has no screen, and no test under {sources} carries upstream's "
                             "'needs a display' guard any more: update display_tests.py to upstream's new marker")
+    target = test_dir / CUSTOM_FILE
+    if target.is_file() and not remove_ours(test_dir):
+        raise CosmyxCIError(f"{target} exists and was not written by display_tests.py: not overwritten")
+    # Listed only now: ctest applies the ignore list of a previous run (kept
+    # with the build folder) to its listing, which would hide those tests.
     registered = registered_tests(test_dir, run)
     if registered is None:
+        if bundle is not None:
+            raise CosmyxCIError("ctest could not list the registered tests: the display tests cannot be packed "
+                                "to run on another Mac")
         warnings.append("ctest could not list the registered tests: the names read from the sources are used as is")
     else:
         for name in names:
@@ -387,17 +570,116 @@ def prepare(test_dir: Path, sources: Path, platform: str = sys.platform,
         names = [name for name in names if name in registered]
     for warning in warnings:
         annotate("warning", warning)
-    target = test_dir / CUSTOM_FILE
-    if target.is_file() and not remove_ours(test_dir):
-        raise CosmyxCIError(f"{target} exists and was not written by display_tests.py: not overwritten")
+    if bundle is not None and names:
+        write_bundle(bundle, manifest(names, registered or {}, workspace), workspace)
     if names:
         target.write_text(custom_file(names), encoding="utf-8", newline="\n")
+    if bundle is not None and names:
+        set_output("skipped", "true")
+        set_output("count", str(len(names)))
+    elsewhere = " They run on a GitHub-hosted Mac (job display-tests-macos)." if bundle is not None and names else ""
     annotate("warning", f"{len(names)} Catch2 tests that need a display are not run: this Mac has no screen "
-                        "(upstream skips them the same way on a Linux runner without a display).")
+                        "(upstream skips them the same way on a Linux runner without a display)." + elsewhere)
     write_summary("\n".join(["### Catch2 tests not run on this Mac (no screen)", ""]
                             + [f"- {name}" for name in names]
                             + ([""] + [f"> {warning}" for warning in warnings] if warnings else [])))
     return names
+
+
+def read_manifest(tar: tarfile.TarFile) -> dict:
+    """The list of a bundle, checked: every path relative and inside the workspace."""
+    try:
+        handle = tar.extractfile(MANIFEST)
+        data = json.loads(handle.read().decode("utf-8")) if handle else None
+    except (KeyError, ValueError, UnicodeDecodeError):
+        data = None
+    tests = data.get("tests") if isinstance(data, dict) else None
+    if not isinstance(tests, list) or not tests or data.get("version") != MANIFEST_VERSION \
+            or not isinstance(data.get("workspace"), str):
+        raise CosmyxCIError(f"the bundle holds no valid {MANIFEST}")
+    for test in tests:
+        paths = [test.get("executable"), test.get("working_directory") or "."] if isinstance(test, dict) else []
+        if not paths or not isinstance(test.get("name"), str) \
+                or not isinstance(test.get("args"), list) or not all(isinstance(a, str) for a in test["args"]) \
+                or not all(isinstance(p, str) and p and not Path(p).is_absolute() and ".." not in Path(p).parts
+                           for p in paths):
+            raise CosmyxCIError(f"the bundle's {MANIFEST} holds an invalid test entry: {test!r}")
+    return data
+
+
+def _link_build_root(recorded: str, workspace: Path, run: Runner) -> None:
+    """Make the build runner's workspace path lead here: the test executables
+    hold absolute paths of it (TEST_DATA_DIR, PROFILES_DIR)."""
+    old, here = Path(recorded), workspace.resolve()
+    if old == here or old.resolve() == here:
+        return
+    if os.path.lexists(old):
+        annotate("warning", f"{old} exists and is not this workspace: paths built into the tests may not resolve")
+        return
+    for command in (["sudo", "mkdir", "-p", str(old.parent)], ["sudo", "ln", "-s", str(here), str(old)]):
+        done = run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+        if done.returncode != 0:
+            raise CosmyxCIError(f"could not link {old} to this workspace: {(done.stderr or '').strip()}")
+
+
+def _cell(text: str) -> str:
+    return text.replace("|", "\\|").replace("\n", " ")
+
+
+def run_bundle(bundle: Path, workspace: Path = Path("."), link_build_root: bool = False,
+               run: Runner = subprocess.run) -> list[tuple[str, str]]:
+    """Unpack the bundle into the workspace and run each listed test, alone,
+    by its executable and exact Catch2 arguments; (name, result) of each.
+    Fails when a test fails, does not run, or is not found."""
+    if not bundle.is_file():
+        raise CosmyxCIError(f"{bundle} is not a display-test bundle")
+    with tarfile.open(bundle) as tar:
+        data = read_manifest(tar)
+        members = [m for m in tar.getmembers() if m.name != MANIFEST]
+        if hasattr(tarfile, "tar_filter"):
+            tar.extractall(workspace, members=members, filter="tar")
+        else:  # pragma: no cover - Python without extraction filters
+            for member in members:
+                if Path(member.name).is_absolute() or ".." in Path(member.name).parts:
+                    raise CosmyxCIError(f"the bundle holds an unsafe path: {member.name}")
+            tar.extractall(workspace, members=members)
+    if link_build_root:
+        _link_build_root(data["workspace"], workspace, run)
+    results, rows = [], []
+    for test in data["tests"]:
+        name, executable = test["name"], workspace / test["executable"]
+        folder = workspace / (test.get("working_directory") or Path(test["executable"]).parent.as_posix())
+        started = time.monotonic()
+        if not executable.is_file():
+            result = "not found (no executable)"
+        else:
+            folder.mkdir(parents=True, exist_ok=True)
+            # An unmatched test spec makes Catch2 exit 3 instead of passing on zero tests.
+            command = [str(executable), *test["args"], "--warn", "UnmatchedTestSpec"]
+            try:
+                done = run(command, cwd=str(folder), capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", check=False, timeout=TEST_TIMEOUT)
+                code = done.returncode
+                result = "passed" if code == 0 else NOT_RUN_CODES.get(code) or (
+                    f"failed (signal {-code})" if code < 0 else f"failed (exit {code})")
+                output = (done.stdout or "") + (done.stderr or "")
+            except subprocess.TimeoutExpired:
+                result, output = f"timed out after {TEST_TIMEOUT} s", ""
+            except OSError as error:
+                result, output = "could not start", str(error)
+            print(f"::group::{name}: {result}", flush=True)
+            print(output.rstrip("\n"), flush=True)
+            print("::endgroup::", flush=True)
+        results.append((name, result))
+        rows.append(f"| {_cell(name)} | {_cell(test['executable'])} | {result} | {time.monotonic() - started:.1f} |")
+    bad = [(name, result) for name, result in results if result != "passed"]
+    write_summary("\n".join([f"### Display tests on a Mac with a screen: {len(results) - len(bad)} of "
+                             f"{len(results)} passed", "", "| Test | Executable | Result | Seconds |",
+                             "|---|---|---|---|", *rows]))
+    if bad:
+        raise CosmyxCIError(f"{len(bad)} of {len(results)} display tests did not pass: "
+                            + "; ".join(f'"{name}" {result}' for name, result in bad))
+    return results
 
 
 def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run, platform: str = sys.platform) -> int:
@@ -406,10 +688,21 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run, platfo
     p = sub.add_parser("prepare", help="write or remove the display-test ignore list of a built test folder")
     p.add_argument("--test-dir", required=True, help="built tests folder ctest runs (e.g. build/arm64/tests)")
     p.add_argument("--sources", default="tests", help="Catch2 sources to read the guard from")
+    p.add_argument("--bundle", help="also pack the tests kept off, to run elsewhere, into this tar file")
+    p.add_argument("--workspace", default=".", help="root the build paths are made relative to (default: .)")
+    r = sub.add_parser("run", help="unpack a display-test bundle and run exactly its tests")
+    r.add_argument("--bundle", required=True, help="tar file written by prepare --bundle")
+    r.add_argument("--workspace", default=".", help="checkout of the same commit to unpack into (default: .)")
+    r.add_argument("--link-build-root", action="store_true",
+                   help="link the build runner's workspace path to this one (sudo), for paths built into the tests")
     args = parser.parse_args(argv)
 
     def body() -> int:
-        prepare(Path(args.test_dir), Path(args.sources), platform, run)
+        if args.command == "prepare":
+            prepare(Path(args.test_dir), Path(args.sources), platform, run,
+                    Path(args.bundle) if args.bundle else None, Path(args.workspace))
+        else:
+            run_bundle(Path(args.bundle), Path(args.workspace), args.link_build_root, run)
         return EXIT_OK
     return run_main(body)
 
