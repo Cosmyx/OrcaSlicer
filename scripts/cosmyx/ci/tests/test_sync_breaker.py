@@ -15,7 +15,7 @@ from contextlib import redirect_stdout
 from typing import List
 from unittest import mock
 
-from test_sync_support import CI_DIR, SyncCase, replay_json
+from test_sync_support import CI_DIR, SyncCase
 
 sys.path.insert(0, str(CI_DIR))
 
@@ -33,8 +33,8 @@ class BreakerCase(SyncCase):
 
     def sync(self, *args: str) -> int:
         common_args = ["--origin", str(self.origin), "--upstream", str(self.upstream)]
-        if args[0] in ("detect", "regenerate"):
-            common_args += ["--replay", str(self.replay_file(rebase_prs=True))]
+        if args[0] in ("detect", "regenerate", "branches"):
+            common_args += ["--config", str(self.config_file()), "--target", "DEV"]
         with redirect_stdout(io.StringIO()) as out:
             code = sync.main([args[0], *common_args, *args[1:]])
         self.stdout = out.getvalue()
@@ -55,7 +55,7 @@ class ReplayRangeBreakerTest(BreakerCase):
         to the newest such commit is dropped, so DEV loses them (here the
         safety check then refuses the whole regeneration).
         """
-        self.make_ci(self.up1, replay=replay_json(rebase_prs=True))
+        self.make_ci(self.up1)
         self.ci_commit({"scripts/cosmyx/ci/a.py": "a\n"}, "ci: add a")
         self.ci_commit({"scripts/cosmyx/ci/b.py": "b\n"},
                        "ci: document the rename trailer\n\nCosmyx-Generated: rename")
@@ -81,7 +81,7 @@ class ReplayRangeBreakerTest(BreakerCase):
         self.run_git(["merge", "-q", "--no-ff", "-m", "Merge topic", topic], cwd=self.work)
         up2 = self.run_git(["rev-parse", "HEAD"], cwd=self.work)
         self.push(self.upstream, up2, "main")
-        self.make_ci(up2, replay=replay_json(rebase_prs=True))
+        self.make_ci(up2)
         self.assertEqual(self.sync("regenerate"), 0, self.stdout)
         # Upstream force-pushes main back below the merge.
         self.checkout(self.up1, new_branch="main")
@@ -96,22 +96,30 @@ class ReplayRangeBreakerTest(BreakerCase):
 class BranchesBreakerTest(BreakerCase):
     def setUp(self) -> None:
         super().setUp()
-        self.make_ci(self.up1, replay=replay_json(rebase_prs=True))
+        self.make_ci(self.up1)
         self.assertEqual(self.sync("regenerate"), 0)
         self.old_dev = self.tip(self.origin, "DEV")
         self.pulls: List[PullRequest] = []
         self.fake = mock.Mock()
         self.fake.open_pulls.side_effect = lambda base: list(self.pulls)
+        self.scratch = self.tmp / "scratch"
 
     def branches(self) -> int:
+        real = branches_lib.test_pulls
+
+        def keep(*args, **kwargs):
+            self.outcome = real(*args, **kwargs)
+            return self.outcome
+
         with mock.patch.object(sync, "make_github", return_value=self.fake), \
-                redirect_stdout(io.StringIO()) as out:
-            code = sync.main(["branches", "--origin", str(self.origin), "--repo", REPO])
+                mock.patch.object(branches_lib, "test_pulls", keep), redirect_stdout(io.StringIO()) as out:
+            code = sync.main(["branches", "--origin", str(self.origin), "--repo", REPO, "--config",
+                              str(self.config_file()), "--target", "DEV", "--work-dir", str(self.scratch)])
         self.stdout = out.getvalue()
         return code
 
-    def test_stacked_pull_request_is_rebased_onto_its_parents_new_tip(self) -> None:
-        """Brief angle "PR based on another PR": the child is rebased after its parent, onto its new tip.
+    def test_stacked_pull_request_is_tested_on_its_parents_new_tip(self) -> None:
+        """Brief angle "PR based on another PR": the child is tested after its parent, onto its new tip.
 
         Both PRs target DEV and the child carries the parent's commit. Today
         each PR is rebased on its own onto DEV (in PR-number order), so the
@@ -136,10 +144,11 @@ class BranchesBreakerTest(BreakerCase):
 
         with mock.patch.object(branches_lib, "_rebase", later_rebase):
             self.assertEqual(self.branches(), 0, self.stdout)
-        new_parent, new_child = self.tip(self.origin, "feat/parent"), self.tip(self.origin, "feat/child")
+        new_parent, new_child = self.outcome.new_tips[31], self.outcome.new_tips[30]
         self.assertNotEqual(new_parent, parent)
-        self.assertTrue(self.is_ancestor(new_parent, new_child),
-                        "the rebased child no longer contains the rebased parent")
+        self.assertEqual(subprocess.run(["git", "merge-base", "--is-ancestor", new_parent, new_child],
+                                        cwd=str(self.scratch), capture_output=True).returncode, 0,
+                         "the rebased child no longer contains the rebased parent")
 
 
 if __name__ == "__main__":

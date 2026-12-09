@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. Amended by decision 0254: the guard runs once per sync target and
+opens no issue; its notification carries the report.
 
 ## Context
 

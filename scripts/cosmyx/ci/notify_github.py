@@ -284,11 +284,9 @@ def _leg_names(template: str, family: str) -> tuple[str, ...]:
 # reusable workflow shows as "<caller name> / <job name>"; the caller part is
 # matched. tests/test_notify_github.py checks this table against the workflows.
 JOB_NAMES: dict[str, tuple[str, ...]] = {
-    # upstream-sync.yml
-    "detect": ("Detect what moved",),
-    "regenerate": ("Regenerate DEV",),
-    "branches": ("Rebase the open pull requests",),
-    "guard": ("Guard the upstream .github",),
+    # upstream-sync.yml: one "Sync <target>" job per target of .github/cosmyx/sync-targets.json
+    "targets": ("Read the sync targets",),
+    "sync": ("Sync Upstream", "Sync DEV"),
     # build.yml
     "tests": ("Tests (ubuntu-latest)", "Tests (windows-latest)"),
     "plan": ("Plan",),
@@ -311,11 +309,16 @@ JOB_NAMES: dict[str, tuple[str, ...]] = {
 def match_jobs(keys: list[str], jobs: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     """Give each GitHub job to the workflow job id whose display name it has (JOB_NAMES).
 
-    A job whose name is in no table entry of `keys` is left out; a key the
-    table does not know gets no job.
+    A job whose name is in no table entry of `keys` is left out. A key the
+    table does not know matches only the job whose display name it is exactly
+    (the sync names its item after its matrix leg, `Sync DEV`, so one target
+    never picks up the job of another).
     """
     matched: dict[str, list[dict[str, Any]]] = {key: [] for key in keys}
     owner = {name: key for key in keys for name in JOB_NAMES.get(key, ())}
+    for key in keys:
+        if key not in JOB_NAMES:
+            owner.setdefault(key, key)
     for job in jobs:
         name = _str(job.get("name")) or ""
         key = owner.get(name.split(" / ", 1)[0].strip())
