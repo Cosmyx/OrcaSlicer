@@ -20,6 +20,7 @@ from typing import Mapping, Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import EXIT_FAILED, EXIT_OK, annotate, run_main, write_summary  # noqa: E402
+from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 DEFAULT_TESTS_DIR = Path(__file__).resolve().parent / "tests"
 REQUIRE_PESTER_ENV = "COSMYX_REQUIRE_PESTER"
@@ -65,6 +66,8 @@ def pester_available(pwsh: str) -> bool:
         [pwsh, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", probe],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     return completed.returncode == 0
@@ -132,4 +135,5 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8_stdio()
     sys.exit(main())
