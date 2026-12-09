@@ -4,7 +4,7 @@
     build_plan.py profile-version --mode MODE --run-number N [--github-output PATH]
     build_plan.py display-version --mode MODE [--github-output PATH]
     build_plan.py feature-tests --mode MODE
-    build_plan.py failed-jobs --mode MODE [--needs-json JSON] [--github-output PATH]
+    build_plan.py outcome --mode MODE [--os OS] [--dry-run BOOL] [--needs-json JSON] [--github-output PATH]
 
 `plan` turns the two dispatch inputs into the build matrix and the per-mode
 settings every later job reads. A release always builds the three OS: a single
@@ -254,7 +254,23 @@ def failed_items(needs: Mapping[str, object], run_url: str = "") -> list[dict[st
     return items
 
 
-def cmd_failed_jobs(args: argparse.Namespace) -> int:
+def _release(publish: Mapping[str, object]) -> dict[str, object] | None:
+    """Draft release {url, assets} from the publish job's outputs, or None."""
+    outputs = publish.get("outputs") if isinstance(publish.get("outputs"), dict) else {}
+    url = outputs.get("release_url") if isinstance(outputs, dict) else None
+    if not isinstance(url, str) or not url:
+        return None
+    try:
+        assets = json.loads(outputs.get("release_assets") or "[]")
+    except (json.JSONDecodeError, TypeError):
+        assets = []
+    if not isinstance(assets, list):
+        assets = []
+    return {"url": url, "assets": [a for a in assets if isinstance(a, dict) and set(a) <= {"name", "url"}]}
+
+
+def cmd_outcome(args: argparse.Namespace) -> int:
+    """Notification of the run: build-done when no job failed, else the failed jobs."""
     check_mode(args.mode)
     raw = args.needs_json if args.needs_json is not None else os.environ.get("NEEDS_JSON", "{}")
     try:
@@ -268,14 +284,35 @@ def cmd_failed_jobs(args: argparse.Namespace) -> int:
     run_id = os.environ.get("GITHUB_RUN_ID", "")
     run_url = f"{server}/{repo}/actions/runs/{run_id}" if server and repo and run_id else ""
     items = failed_items(needs, run_url)
-    problem = "release-failed" if args.mode == "release" else "build-failed"
-    # Job ids come from the workflow, but keep the one-line output safe anyway.
-    names = ", ".join(" ".join(item["id"].rsplit(":", 1)[0].split()) for item in items) or "unknown job"
+    plan_job = needs.get("plan") if isinstance(needs.get("plan"), dict) else {}
+    plan_out = plan_job.get("outputs") if isinstance(plan_job.get("outputs"), dict) else {}
+    context = {
+        "mode": args.mode,
+        "os": args.os or None,
+        "dry_run": {"true": True, "false": False}.get(args.dry_run.strip().lower()),
+        "version": plan_out.get("version") or None,
+        "profile_version": plan_out.get("profile_version") or None,
+    }
+    publish = needs.get("publish") if isinstance(needs.get("publish"), dict) else {}
+    release = _release(publish) if args.mode == "release" else None
+    if items:
+        problem = "release-failed" if args.mode == "release" else "build-failed"
+        outcome = "failure" if any(item["id"].endswith(": failure") for item in items) else "cancelled"
+        # Job ids come from the workflow, but keep the one-line output safe anyway.
+        names = ", ".join(" ".join(item["id"].rsplit(":", 1)[0].split()) for item in items)
+        summary = f"Cosmyx build ({args.mode}) failed in {names}"
+    else:
+        problem, outcome = "build-done", "success"
+        summary = " ".join(f"Cosmyx build ({args.mode}) succeeded: version {context['version'] or 'unknown'}, "
+                           f"profiles {context['profile_version'] or 'unknown'}".split())
     emit(
         {
             "problem": problem,
+            "outcome": outcome,
             "items": json.dumps(items, separators=(",", ":")),
-            "summary": f"Cosmyx build ({args.mode}) failed in {names}",
+            "summary": summary,
+            "context": json.dumps(context, separators=(",", ":")),
+            "release": json.dumps(release, separators=(",", ":")) if release else "",
         },
         args.github_output,
     )
@@ -305,8 +342,10 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     p = sub.add_parser("feature-tests", help="run the feature script tests when present")
     p.add_argument("--mode", required=True)
 
-    p = sub.add_parser("failed-jobs", help="notify problem and items from toJSON(needs)")
+    p = sub.add_parser("outcome", help="notify problem, outcome, items and context from toJSON(needs)")
     p.add_argument("--mode", required=True)
+    p.add_argument("--os", default="", help="the os dispatch input")
+    p.add_argument("--dry-run", default="", help="the dry_run dispatch input (true or false)")
     p.add_argument("--needs-json", default=None)
     p.add_argument("--github-output")
 
@@ -324,7 +363,7 @@ COMMANDS = {
     "profile-version": cmd_profile_version,
     "display-version": cmd_display_version,
     "feature-tests": cmd_feature_tests,
-    "failed-jobs": cmd_failed_jobs,
+    "outcome": cmd_outcome,
 }
 
 
