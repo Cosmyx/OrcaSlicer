@@ -89,14 +89,14 @@ class Context:
         self.out(line)
 
     def call(self, args: Sequence[str | Path]) -> subprocess.CompletedProcess:
-        return self.run([str(a) for a in args], capture_output=True, text=True, check=False)
+        return self.run([str(a) for a in args], capture_output=True, text=True, encoding="utf-8", check=False)
 
     def call_with_input(self, args: Sequence[str | Path], secret: str) -> subprocess.CompletedProcess:
         """Run a tool that prompts for a secret, answering on its stdin.
 
         The secret never reaches the argv. A new session has no controlling
         terminal, so the tool's prompt reads stdin even on a runner with a tty."""
-        return self.run([str(a) for a in args], input=secret + "\n", capture_output=True, text=True, check=False,
+        return self.run([str(a) for a in args], input=secret + "\n", capture_output=True, text=True, encoding="utf-8", check=False,
                         start_new_session=True)
 
     def must(self, args: Sequence[str | Path], what: str) -> subprocess.CompletedProcess:
