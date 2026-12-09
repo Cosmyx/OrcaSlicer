@@ -304,9 +304,11 @@ class CollectTests(unittest.TestCase):
             return subprocess.CompletedProcess(args, 0, "", "")
         if args[1:2] == ["/S"]:
             # As NSIS: /D= takes absolute paths only; a relative one installs nothing there.
-            if not os.path.isabs(args[2][3:]):
+            # The switch comes as space-separated pieces (pw.nsis_command).
+            folder = " ".join(args[2:])[3:]
+            if not os.path.isabs(folder):
                 return subprocess.CompletedProcess(args, 2, "", "")
-            target = Path(args[2][3:])
+            target = Path(folder)
             target.mkdir(parents=True)
             (target / "Uninstall.exe").write_bytes(pe_bytes())
             return subprocess.CompletedProcess(args, 0, "", "")
@@ -328,7 +330,7 @@ class CollectTests(unittest.TestCase):
         self.addCleanup(os.chdir, here)
         collected = self.collect(artifacts_dir=Path("artifacts"), work=Path("work"))
         install = next(c for c in self.calls if c[1:2] == ["/S"])
-        self.assertTrue(os.path.isabs(install[-1][3:]), install)
+        self.assertTrue(os.path.isabs(" ".join(install[2:])[3:]), install)
         self.assertIn(("installed", "installed/Uninstall.exe"), [(i.role, i.path) for i in collected.items])
         self.assertFalse([r for r in collected.records if r.status == "fail"], collected.records)
 
@@ -365,7 +367,16 @@ class CollectTests(unittest.TestCase):
         self.assertTrue(arm_skip[0].by_design)
         self.assertEqual([t[0] for t in collected.trees], [f"{prefix}_Windows_{TAG}_x64_portable"])
         install = next(c for c in self.calls if c[1:2] == ["/S"])
-        self.assertTrue(install[-1].startswith("/D="), "NSIS needs /D= last")
+        self.assertEqual(install[1], "/S")
+        self.assertTrue(" ".join(install[2:]).startswith("/D="), "NSIS needs /D= last")
+
+    def test_an_install_folder_nsis_cannot_read_unquoted_fails(self) -> None:
+        collected = self.collect(work=Path(self.tmp.name) / "two  spaces")
+        failed = [r for r in collected.records if r.status == "fail"]
+        self.assertEqual([r.path for r in failed], ["installed/Uninstall.exe"])
+        self.assertIn("cannot be passed to NSIS unquoted", failed[0].reason)
+        self.assertFalse([c for c in self.calls if c[1:2] == ["/S"]])
+
 
     def test_old_seven_zip_fails(self) -> None:
         self.banner = "7-Zip 22.01 (x64)"
@@ -403,6 +414,19 @@ class CosmoSliceCollectTests(CollectTests):
     plan): artifacts CosmoSlice_*, app CosmoSlice.exe, no profile validator."""
     PREFIX = "CosmoSlice"
     EXE = "CosmoSlice.exe"
+
+
+class NsisCommandTests(unittest.TestCase):
+    def test_d_switch_is_last_and_never_quoted_on_the_command_line(self) -> None:
+        folder = Path(os.path.abspath(os.path.join("C a", "b c", "installed")))
+        command = pw.nsis_command(Path("setup.exe"), folder)
+        self.assertEqual(command[:2], ["setup.exe", "/S"])
+        # What CreateProcess receives on Windows: the list joined by list2cmdline.
+        self.assertTrue(subprocess.list2cmdline(command).endswith(f" /D={folder}"), command)
+
+    def test_folders_list2cmdline_would_quote_are_refused(self) -> None:
+        for folder in ("/a  b", "/a\tb", '/a"b'):
+            self.assertIsNone(pw.nsis_command(Path("setup.exe"), Path(folder)), folder)
 
 
 if __name__ == "__main__":

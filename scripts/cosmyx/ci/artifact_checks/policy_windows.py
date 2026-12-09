@@ -306,11 +306,17 @@ def collect(artifacts_dir: Path, artifacts: list[Artifact], work: Path, expectat
                 out.records.append(Record("windows", artifact.name, "installed/Uninstall.exe", "signature", "skip",
                                           "silent install disabled (local run)", {"by_design": True}))
             else:
-                # NSIS wants /D= last, unquoted even with spaces, and absolute (it
-                # supports only absolute paths), while the workflow passes a
-                # relative --out: a relative /D= installs nothing where we look.
+                # Absolute: NSIS supports only absolute paths, while the workflow
+                # passes a relative --out, and a relative /D= installs nothing
+                # where we look.
                 installed = (work / artifact.name / "installed").resolve()
-                done = run([str(installer), "/S", f"/D={installed}"], check=False, timeout=900)
+                command = nsis_command(installer, installed)
+                if command is None:
+                    out.records.append(Record("windows", artifact.name, "installed/Uninstall.exe", "signature", "fail",
+                                              f"the install folder {installed} cannot be passed to NSIS unquoted "
+                                              "(it holds a tab, a quote or two spaces in a row)"))
+                    continue
+                done = run(command, check=False, timeout=900)
                 uninstaller = installed / "Uninstall.exe"
                 if uninstaller.is_file():
                     out.items.append(Item(artifact.name, "installed/Uninstall.exe", "Uninstall.exe", "installed",
@@ -319,6 +325,23 @@ def collect(artifacts_dir: Path, artifacts: list[Artifact], work: Path, expectat
                     out.records.append(Record("windows", artifact.name, "installed/Uninstall.exe", "signature", "fail",
                                               f"the silent install (exit {done.returncode}) wrote no Uninstall.exe"))
     return out
+
+
+def nsis_command(installer: Path, folder: Path) -> list[str] | None:
+    """The silent install command of an NSIS installer into folder, or None
+    when folder cannot be passed.
+
+    NSIS reads /D= only last and unquoted, even with spaces: a quoted "/D=..."
+    is ignored and the default folder is used. subprocess on Windows joins a
+    list with list2cmdline, which quotes an argument holding a space, so the
+    switch is given as its space-separated pieces: list2cmdline joins them with
+    one space each and quotes none, which yields exactly ` /D=<folder>` at the
+    end of the command line. A piece list2cmdline would quote (empty, so two
+    spaces in a row, or holding a tab or a quote) would break that: None."""
+    pieces = f"/D={folder}".split(" ")
+    if any(not piece or "\t" in piece or '"' in piece for piece in pieces):
+        return None
+    return [str(installer), "/S", *pieces]
 
 
 def collect_facts(items: list[Item], work: Path, run: Runner = subprocess.run, powershell: str = "pwsh") -> dict[str, dict]:

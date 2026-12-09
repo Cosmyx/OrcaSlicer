@@ -64,12 +64,14 @@ secure timestamp, be notarized, stapled and accepted by Gatekeeper.
   built.
 - **Windows**: every PE file of the portable folders, the installer, its
   payload (7-Zip 23.01 or newer) and the uninstaller a silent install writes
-  (x64, installed with an absolute `/D=` under the work folder, as NSIS
-  requires); the payload matches the portable folder file for file.
+  (x64, installed with an absolute `/D=` under the work folder, last and
+  unquoted even with spaces, as NSIS requires); the payload matches the portable folder file for file.
 - **macOS**: every Mach-O file of each mounted DMG has the family's
   architectures and a valid signature; the Developer ID rules above.
 - **Linux**: every ELF file of the x86_64 AppImage is x86_64; the aarch64
-  AppImage's runtime is aarch64.
+  AppImage's runtime is aarch64. Every `.AppImage` of an artifact is checked
+  (unpacked, run and sliced on x86_64); an artifact holding more than one
+  fails and names them all.
 - **Every OS**: names carry `<display version>_<short hash>` (the display
   version comes from `scripts/cosmyx/cosmyx_version.py --root <subject>
   version`, run as a program; a failure of that script fails the check), the
