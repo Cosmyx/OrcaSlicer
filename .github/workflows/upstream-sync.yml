@@ -178,7 +178,7 @@ jobs:
             {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
             "target": ${{ toJSON(matrix.target) }},
             "upstream_ref": ${{ toJSON(steps.regenerate.outputs.upstream_ref || steps.detect.outputs.upstream_ref) }},
-            "dev_sha": ${{ toJSON(steps.regenerate.outputs.dev_sha) }}}
+            "dev_sha": ${{ toJSON(steps.regenerate.outputs.dev_sha || steps.detect.outputs.dev_sha) }}}
 
       - name: Check for a newer upstream release
         id: releases
