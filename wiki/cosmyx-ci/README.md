@@ -34,7 +34,8 @@ On `ci/cosmyx` itself the rename commit says `Cosmyx-Replay: none`. A CI
 change lands on `ci/cosmyx` first; `ci/cosmyx-dev` then follows when Cosmyx
 DEV is dispatched: it replays `ci/cosmyx` and re-applies the twin's
 adaptations to the build scripts of the tag, ordinary commits on
-`ci/cosmyx-dev` ([twin CI branches](upstream-sync.md#twin-ci-branches)).
+`ci/cosmyx-dev` ([twin CI branches](upstream-sync.md#twin-ci-branches),
+[twin-2.5.3](twin-2.5.3.md)).
 The CI opens no GitHub issue: the n8n notification and the run summary are its
 report ([notify](notify.md)).
 
