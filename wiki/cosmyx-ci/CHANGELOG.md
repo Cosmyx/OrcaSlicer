@@ -25,6 +25,13 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### sync
 
+- The run that moves a target to a new upstream reference now follows what
+  the regeneration built in every later step: the notifications pair the new
+  tag with its own commit, the guard compares with the upstream `.github` the
+  target was built on (no false `guard-upstream-changed`), the release check
+  no longer reports the new tag as a newer release, and the pull requests are
+  tested with the targets file the target was built with. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0254.
 - Fix three holes of the sync targets: a dry run no longer fails the release
   check on `--dry-run`; a pull request that moves DEV's `upstream_ref` gets DEV
   rebuilt on the new tag in the same run (the notification names it); and the

@@ -69,9 +69,9 @@ order:
 | Step id | Does | Outputs |
 |---|---|---|
 | `detect` | compares the rename commit's trailers with the upstream reference and the replayed branch tips | `changed`, `target`, `upstream_sha`, `upstream_ref`, `upstream_kind` (`branch` or `tag`), `dev_sha` (current tip), `replay` (`{branch: sha}`), `ci_branch` and `ci_sha` (the last replayed branch) |
-| `regenerate` | when `changed`: builds the target in a scratch repository, checks it, pushes it atomically: the target with a lease, its previous branch = old tip | `dev_sha`, `previous_sha`, `old_sha`, `pushed`, `upstream_ref` (the reference built on) |
+| `regenerate` | when `changed`: builds the target in a scratch repository, checks it, pushes it atomically: the target with a lease, its previous branch = old tip | `dev_sha`, `previous_sha`, `old_sha`, `pushed`, `upstream_ref` and `upstream_sha` (the reference and commit built on), `ci_branch` and `ci_sha` (the last replayed branch built), `config` (with `--built-config PATH`: the targets file built with, written to PATH) |
 | `branches` | every run, unless the regeneration failed: tests the open pull requests to the target (see below); never pushes | `clean`, `conflicts` |
-| `releases` | for a target pinned to a release tag: reports a newer stable upstream release (`--dry-run` changes nothing) | `new_release` |
+| `releases` | for a target pinned to a release tag: reports a newer stable upstream release (`--dry-run` changes nothing; `--upstream-ref` gives the reference built on in this run) | `new_release` |
 | `guard` | compares the target's upstream `.github` with the state file of `ci_branch` ([guard](guard.md)); never holds the target back | `copied_changed`, `other_changed` |
 | `outcome` | runs always, dry runs included, and picks the target's notification | |
 
@@ -116,9 +116,16 @@ refused with exit 3 (`sync-safety-refused`): both targets carry the full CI.
 The running targets file (DEV's) may be older than the one the replayed
 branches carry. When the built tip's targets file names another replay or
 another `upstream_ref` for the target, the target is built again from it, so
-the pushed tip always sits on the reference its own file names; the
-`outcome` notification then names that reference. A file that still changes
-after three builds stops the target (`sync-replay-failed`).
+the pushed tip always sits on the reference its own file names. A file that
+still changes after three builds stops the target (`sync-replay-failed`).
+
+When the regeneration ran, it is the single source of truth for the rest of
+the run: every later step reads its outputs (upstream reference and commit,
+CI branch and commit, the targets file built with) and falls back to
+`detect`'s only when the regeneration was skipped. The pull request test, the
+release check, the guard and every notification therefore follow the
+reference the target was actually built on, not the older one of the running
+targets file.
 
 ## How the pull requests are tested
 
