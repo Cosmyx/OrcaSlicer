@@ -8,6 +8,7 @@ import os
 import re
 import ssl
 import sys
+import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -244,6 +245,22 @@ def _expanded_names(job: dict) -> set[str]:
 
 class JobNamesTest(unittest.TestCase):
     """Every job id of the Cosmyx workflows resolves to its GitHub display name."""
+
+    def test_sync_names_come_from_the_targets_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(gh.sync_job_names(root), ())  # no file: no name, no failure
+            config = root / sync_targets.CONFIG_PATH
+            config.parent.mkdir(parents=True)
+            config.write_text(json.dumps({"schema": 1, "targets": [
+                {"branch": "Next", "upstream_ref": "main", "replay": ["ci/x"], "previous": "Next-previous"},
+                {"branch": "DEV", "upstream_ref": "v1", "replay": ["ci/y"], "previous": "DEV-previous"}]}),
+                encoding="utf-8")
+            self.assertEqual(gh.sync_job_names(root), ("Sync Next", "Sync DEV"))
+            config.write_text("{", encoding="utf-8")
+            self.assertEqual(gh.sync_job_names(root), ())
+        tree = sync_targets.parse((WORKFLOWS.parents[1] / sync_targets.CONFIG_PATH).read_text(encoding="utf-8"))
+        self.assertEqual(gh.JOB_NAMES["sync"], tuple(f"Sync {t.branch}" for t in tree.targets))
 
     def test_every_workflow_job_resolves_to_its_name(self) -> None:
         _require_yaml()
