@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import math
 import os
 import sys
 import urllib.error
@@ -109,17 +110,27 @@ class UsageError(ValueError):
     """Bad arguments from the caller: exit 2."""
 
 
-def _one_line(text: str, limit: int) -> str:
-    flat = " ".join(str(text).split())
+def _clean_text(text: str) -> str:
+    """`text` with every lone surrogate replaced, so UTF-8 can always encode it."""
+    return text.encode("utf-8", "surrogatepass").decode("utf-8", "replace")
+
+
+def _one_line(text: Any, limit: int, environ: Mapping[str, str] | None = None) -> str:
+    """`text` masked, on one line, cut to `limit` characters.
+
+    Secrets are masked before the cut, so a bound never leaves a fragment of a
+    secret unmasked.
+    """
+    flat = " ".join(redact(_clean_text(str(text)), environ).split())
     if len(flat) > limit:
         flat = flat[: limit - 1].rstrip() + "\u2026"
     return flat
 
 
-def _text_or_none(value: Any, limit: int = MAX_FIELD) -> str | None:
+def _text_or_none(value: Any, limit: int = MAX_FIELD, environ: Mapping[str, str] | None = None) -> str | None:
     if value is None or isinstance(value, bool):
         return None
-    text = _one_line(str(value), limit)
+    text = _one_line(value, limit, environ)
     return text or None
 
 
@@ -138,7 +149,8 @@ def _int_or_none(value: Any) -> int | None:
 # ---------------------------------------------------------------------------
 
 
-def _parse_details(kind: str, raw: Any, index: int) -> tuple[dict[str, Any], bool]:
+def _parse_details(kind: str, raw: Any, index: int,
+                   environ: Mapping[str, str] | None = None) -> tuple[dict[str, Any], bool]:
     """Validated producer details of one item, and whether a list was capped."""
     if not isinstance(raw, dict):
         raise UsageError(f"item {index} details must be an object")
@@ -154,7 +166,7 @@ def _parse_details(kind: str, raw: Any, index: int) -> tuple[dict[str, Any], boo
         elif key == "head":
             if not isinstance(value, str):
                 raise UsageError(f"item {index} details.head must be a string")
-            details[key] = _text_or_none(value)
+            details[key] = _text_or_none(value, environ=environ)
         elif key in ("parent_pr", "lines_changed"):
             if _int_or_none(value) is None or isinstance(value, str):
                 raise UsageError(f"item {index} details.{key} must be a number or null")
@@ -163,7 +175,7 @@ def _parse_details(kind: str, raw: Any, index: int) -> tuple[dict[str, Any], boo
             if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
                 raise UsageError(f"item {index} details.conflict_files must be a list of strings")
             capped = capped or len(value) > MAX_LIST
-            details[key] = [_one_line(v, MAX_FIELD) for v in value[:MAX_LIST]]
+            details[key] = [_one_line(v, MAX_FIELD, environ) for v in value[:MAX_LIST]]
         elif key == "upstream_commits":
             if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
                 raise UsageError(f"item {index} details.upstream_commits must be a list of objects")
@@ -172,13 +184,13 @@ def _parse_details(kind: str, raw: Any, index: int) -> tuple[dict[str, Any], boo
                 extra = sorted(set(commit) - set(COMMIT_KEYS))
                 if extra:
                     raise UsageError(f"item {index} upstream commit has unknown keys: {', '.join(extra)}")
-                commits.append({k: _text_or_none(commit.get(k)) for k in COMMIT_KEYS})
+                commits.append({k: _text_or_none(commit.get(k), environ=environ) for k in COMMIT_KEYS})
             capped = capped or len(value) > MAX_LIST
             details[key] = commits
     return details, capped
 
 
-def parse_items(items_json: str) -> tuple[list[dict[str, Any]], int]:
+def parse_items(items_json: str, environ: Mapping[str, str] | None = None) -> tuple[list[dict[str, Any]], int]:
     """Validated items and the number dropped beyond MAX_ITEMS (lists cut count as one)."""
     try:
         raw = json.loads(items_json or "[]")
@@ -199,22 +211,22 @@ def parse_items(items_json: str) -> tuple[list[dict[str, Any]], int]:
             raise UsageError(f"item {index} kind must be one of {', '.join(ITEM_KINDS)}")
         if "id" not in entry or not isinstance(entry["id"], (str, int)) or isinstance(entry["id"], bool):
             raise UsageError(f"item {index} needs an id (string or number)")
-        item: dict[str, Any] = {"kind": kind, "id": _one_line(str(entry["id"]), MAX_FIELD)}
+        item: dict[str, Any] = {"kind": kind, "id": _one_line(entry["id"], MAX_FIELD, environ)}
         if "url" in entry:
             if not isinstance(entry["url"], str):
                 raise UsageError(f"item {index} url must be a string")
-            item["url"] = _one_line(entry["url"], MAX_FIELD)
+            item["url"] = _one_line(entry["url"], MAX_FIELD, environ)
         if "details" in entry:
             if kind == "commit":
                 raise UsageError(f"item {index}: commit items carry no details")
-            item["details"], was_capped = _parse_details(kind, entry["details"], index)
+            item["details"], was_capped = _parse_details(kind, entry["details"], index, environ)
             capped += int(was_capped)
         items.append(item)
     dropped = max(0, len(items) - MAX_ITEMS)
     return items[:MAX_ITEMS], dropped + capped
 
 
-def parse_context(context_json: str) -> tuple[dict[str, Any], bool]:
+def parse_context(context_json: str, environ: Mapping[str, str] | None = None) -> tuple[dict[str, Any], bool]:
     """Validated workflow context and whether a list was capped; an empty string counts as unknown."""
     try:
         raw = json.loads(context_json or "{}")
@@ -241,17 +253,18 @@ def parse_context(context_json: str) -> tuple[dict[str, Any], bool]:
                 context[key] = None
             elif isinstance(value, list) and all(isinstance(v, wanted) and not isinstance(v, bool) for v in value):
                 capped = capped or len(value) > MAX_LIST
-                context[key] = [v if wanted is int else _one_line(v, MAX_FIELD) for v in value[:MAX_LIST]]
+                context[key] = [v if wanted is int else _one_line(v, MAX_FIELD, environ) for v in value[:MAX_LIST]]
             else:
                 raise UsageError(f"--context-json {key} must be a list of {wanted.__name__}")
         elif value is None or isinstance(value, (str, int)) and not isinstance(value, bool):
-            context[key] = _text_or_none(value)
+            context[key] = _text_or_none(value, environ=environ)
         else:
             raise UsageError(f"--context-json {key} must be a string or null")
     return context, capped
 
 
-def parse_release(release_json: str) -> tuple[dict[str, Any] | None, bool]:
+def parse_release(release_json: str,
+                  environ: Mapping[str, str] | None = None) -> tuple[dict[str, Any] | None, bool]:
     """Validated draft release {url, assets: [{name, url}]} (None when empty) and whether assets were capped."""
     try:
         raw = json.loads(release_json or "null")
@@ -267,8 +280,9 @@ def parse_release(release_json: str) -> tuple[dict[str, Any] | None, bool]:
     if raw.get("url") is not None and not isinstance(raw.get("url"), str):
         raise UsageError("--release-json url must be a string")
     release = {
-        "url": _text_or_none(raw.get("url")),
-        "assets": [{"name": _text_or_none(a.get("name")), "url": _text_or_none(a.get("url"))}
+        "url": _text_or_none(raw.get("url"), environ=environ),
+        "assets": [{"name": _text_or_none(a.get("name"), environ=environ),
+                    "url": _text_or_none(a.get("url"), environ=environ)}
                    for a in assets[:MAX_RELEASE_ASSETS]],
     }
     return release, len(assets) > MAX_RELEASE_ASSETS
@@ -313,18 +327,19 @@ def base_context(environ: Mapping[str, str], inputs: Mapping[str, Any] | None = 
         duration = seconds if seconds >= 0 else None
     context: dict[str, Any] = dict.fromkeys(CONTEXT_KEYS)
     context.update({
-        "workflow": _text_or_none(environ.get("GITHUB_WORKFLOW")),
-        "event": _text_or_none(environ.get("GITHUB_EVENT_NAME") or run.get("event")),
+        "workflow": _text_or_none(environ.get("GITHUB_WORKFLOW"), environ=environ),
+        "event": _text_or_none(environ.get("GITHUB_EVENT_NAME") or run.get("event"), environ=environ),
         "rerun": None if attempt is None else attempt > 1,
-        "actor": _text_or_none(environ.get("GITHUB_ACTOR") or run.get("actor")),
-        "triggering_actor": _text_or_none(environ.get("GITHUB_TRIGGERING_ACTOR") or run.get("triggering_actor")),
+        "actor": _text_or_none(environ.get("GITHUB_ACTOR") or run.get("actor"), environ=environ),
+        "triggering_actor": _text_or_none(environ.get("GITHUB_TRIGGERING_ACTOR") or run.get("triggering_actor"),
+                                          environ=environ),
         "run_number": _int_or_none(environ.get("GITHUB_RUN_NUMBER")) or _int_or_none(run.get("run_number")),
         "run_attempt": attempt,
         "started_at": started.strftime("%Y-%m-%dT%H:%M:%SZ") if started else None,
         "duration_seconds": duration,
-        "branch": _text_or_none(environ.get("GITHUB_HEAD_REF") or environ.get("GITHUB_REF_NAME")),
+        "branch": _text_or_none(environ.get("GITHUB_HEAD_REF") or environ.get("GITHUB_REF_NAME"), environ=environ),
         # A pull request run knows its base; any other run is looked up or passed in.
-        "parent_branch": _text_or_none(environ.get("GITHUB_BASE_REF")),
+        "parent_branch": _text_or_none(environ.get("GITHUB_BASE_REF"), environ=environ),
     })
     for key, value in inputs.items():
         if value is not None:
@@ -369,7 +384,7 @@ def build_payload(
         "workflow": environ.get("GITHUB_WORKFLOW", ""),
         "problem": problem,
         "outcome": outcome,
-        "summary": _one_line(summary, MAX_SUMMARY),
+        "summary": _one_line(summary, MAX_SUMMARY, environ),
         "run_url": run_url(environ),
         # A pull request run has the PR head in GITHUB_HEAD_REF; every other run in GITHUB_REF_NAME.
         "branch": environ.get("GITHUB_HEAD_REF") or environ.get("GITHUB_REF_NAME", ""),
@@ -397,15 +412,50 @@ def _redact_tree(value: Any, environ: Mapping[str, str]) -> Any:
     return value
 
 
+def _json_safe(value: Any) -> Any:
+    """`value` with nothing strict JSON in UTF-8 refuses: lone surrogates are
+    replaced, NaN and Infinity become null, any other type becomes its text."""
+    if isinstance(value, str):
+        return _clean_text(value)
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if value is None or isinstance(value, (bool, int)):
+        return value
+    if isinstance(value, Mapping):
+        return {_clean_text(str(k)): _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    return _clean_text(str(value))
+
+
 def encode_payload(payload: Mapping[str, Any]) -> bytes:
-    return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    """The payload as strict JSON in UTF-8; it cannot fail whatever the payload holds."""
+    return json.dumps(_json_safe(payload), ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8")
+
+
+# Last resort of fit_payload: every string of the payload cut to this length.
+MIN_STRING = 64
+
+
+def _cut_strings(value: Any, limit: int) -> Any:
+    if isinstance(value, str):
+        return value if len(value) <= limit else value[: limit - 1] + "\u2026"
+    if isinstance(value, list):
+        return [_cut_strings(v, limit) for v in value]
+    if isinstance(value, dict):
+        return {k: _cut_strings(v, limit) for k, v in value.items()}
+    return value
 
 
 def fit_payload(payload: dict[str, Any], limit: int = MAX_PAYLOAD_BYTES) -> dict[str, Any]:
     """The payload cut down to `limit` bytes, `truncated` set when anything was cut.
 
-    Cut in order: log tails to their last lines, log tails, item details from
-    the last item back, then items from the end.
+    Cut in order, stopping as soon as it fits: log tails to their last lines,
+    log tails, item details from the last item back, artifacts from the end,
+    release assets from the end, items from the end, then every string of the
+    payload to MIN_STRING characters. Every list is bounded before this
+    (MAX_ITEMS, MAX_LIST, MAX_ARTIFACTS, MAX_RELEASE_ASSETS), so the last step
+    always fits a limit of 64 KiB.
     """
     if len(encode_payload(payload)) <= limit:
         return payload
@@ -414,6 +464,11 @@ def fit_payload(payload: dict[str, Any], limit: int = MAX_PAYLOAD_BYTES) -> dict
 
     def fits() -> bool:
         return len(encode_payload(fitted)) <= limit
+
+    def pop_until_fits(values: Any) -> bool:
+        while isinstance(values, list) and values and not fits():
+            values.pop()
+        return fits()
 
     details = [item["details"] for item in fitted["items"] if isinstance(item.get("details"), dict)]
     for item_details in details:
@@ -431,9 +486,12 @@ def fit_payload(payload: dict[str, Any], limit: int = MAX_PAYLOAD_BYTES) -> dict
             item["details"] = None
             if fits():
                 return fitted
-    while fitted["items"] and not fits():
-        fitted["items"].pop()
-    return fitted
+    release = fitted.get("release")
+    if (pop_until_fits(fitted.get("artifacts"))
+            or pop_until_fits(release.get("assets") if isinstance(release, dict) else None)
+            or pop_until_fits(fitted["items"])):
+        return fitted
+    return _cut_strings(fitted, MIN_STRING)
 
 
 # ---------------------------------------------------------------------------
@@ -478,12 +536,12 @@ def enrich(problem: str, items: list[dict[str, Any]], inputs: Mapping[str, Any],
         server = environ.get("GITHUB_SERVER_URL") or "https://github.com"
         found = lookup("artifacts", lambda: gh_lookup.run_artifacts(api, run_id, server, MAX_ARTIFACTS))
         if found is not None:
-            result.artifacts = [{k: (_text_or_none(v) if isinstance(v, str) else v) for k, v in a.items()}
-                                for a in found[0]]
+            result.artifacts = [{k: (_text_or_none(v, environ=environ) if isinstance(v, str) else v)
+                                 for k, v in a.items()} for a in found[0]]
             result.cut = found[1]
     if context["parent_branch"] is None and context["branch"]:
         context["parent_branch"] = _text_or_none(
-            lookup("pull request base", lambda: gh_lookup.pull_base_of(api, context["branch"])))
+            lookup("pull request base", lambda: gh_lookup.pull_base_of(api, context["branch"])), environ=environ)
 
     job_items = [item for item in items if item["kind"] == "job"]
     if job_items:
@@ -499,22 +557,27 @@ def enrich(problem: str, items: list[dict[str, Any]], inputs: Mapping[str, Any],
                     continue
                 job = found[0]
                 details = item.setdefault("details", {})
-                details["job_name"] = _text_or_none(job.get("name"))
-                details["job_url"] = _text_or_none(job.get("html_url"))
-                details["failed_step"] = _text_or_none(gh_lookup.failed_step(job))
-                if logs_left > 0 and isinstance(job.get("id"), int):
+                details["job_name"] = _text_or_none(job.get("name"), environ=environ)
+                details["job_url"] = _text_or_none(job.get("html_url"), environ=environ)
+                details["failed_step"] = _text_or_none(gh_lookup.failed_step(job), environ=environ)
+                job_id = job.get("id")
+                if logs_left > 0 and isinstance(job_id, int) and not isinstance(job_id, bool):
                     logs_left -= 1
-                    text = lookup(f"log of {details['job_name']}", lambda: gh_lookup.log_tail(api.get_log(job["id"])))
-                    details["log_tail"] = text
+                    log = lookup(f"log of {details['job_name']}", lambda: api.get_log(job_id))
+                    if log is not None:
+                        details["log_tail"] = gh_lookup.log_tail(log, environ)
+                        if getattr(log, "cut", False):
+                            notes.append(f"Log of {details['job_name']}: only its last "
+                                         f"{gh_lookup.LOG_FETCH_BYTES} bytes were read.")
 
     for item in [item for item in items if item["kind"] == "pr"][:MAX_PR_LOOKUPS]:
         info = lookup(f"pull request {item['id']}", lambda: gh_lookup.pull_info(api, item["id"]))
         if info:
             details = item.setdefault("details", {})
-            details["title"] = _text_or_none(info.get("title"), MAX_SUMMARY)
-            details["author"] = _text_or_none(info.get("author"))
+            details["title"] = _text_or_none(info.get("title"), MAX_SUMMARY, environ)
+            details["author"] = _text_or_none(info.get("author"), environ=environ)
             if not details.get("head"):
-                details["head"] = _text_or_none(info.get("head"))
+                details["head"] = _text_or_none(info.get("head"), environ=environ)
     return result
 
 
@@ -566,9 +629,9 @@ def make_payload(problem: str, items_json: str, summary: str, context_json: str,
     outcome = outcome or default_outcome(problem)
     if outcome not in OUTCOMES:
         raise UsageError(f"--outcome must be one of {', '.join(OUTCOMES)}")
-    items, cut = parse_items(items_json)
-    inputs, context_cut = parse_context(context_json)
-    release, release_cut = parse_release(release_json)
+    items, cut = parse_items(items_json, environ)
+    inputs, context_cut = parse_context(context_json, environ)
+    release, release_cut = parse_release(release_json, environ)
     notes: list[str] = []
     if cut:
         notes.append(f"{cut} items or item lists were cut to fit the notification.")
