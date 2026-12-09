@@ -156,6 +156,10 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   No artifact means nothing was kept off and the job passes with a summary
   line (`display-tests-run --if-present`); a failed upload fails the arm64
   leg. Pull request: not opened yet. Decisions: 0248.
+- The build page names the Linux flags the workflow really passes
+  (`-trlL`, then `-isrlLP`), and the CI tests fail when the page and the
+  workflow disagree or when a flag passed to `build_linux.sh` does not exist
+  in the tree's own script. Pull request: not opened yet. Decisions: 0248.
 
 ### profiles
 
