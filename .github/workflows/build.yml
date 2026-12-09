@@ -419,6 +419,10 @@ jobs: # Cosmyx
     permissions: # Cosmyx
       contents: write # Cosmyx
       actions: write # Cosmyx
+    # The draft and its download links, for the notification. # Cosmyx
+    outputs: # Cosmyx
+      release_url: ${{ steps.publish.outputs.release_url }} # Cosmyx
+      release_assets: ${{ steps.publish.outputs.release_assets }} # Cosmyx
     steps: # Cosmyx
       - uses: actions/checkout@v7 # Cosmyx
         with: # Cosmyx
@@ -443,6 +447,7 @@ jobs: # Cosmyx
           path: notes # Cosmyx
 
       - name: Create the draft release # Cosmyx
+        id: publish # Cosmyx
         env: # Cosmyx
           GH_TOKEN: ${{ github.token }} # Cosmyx
           TAG: ${{ needs.plan.outputs.tag }} # Cosmyx
@@ -457,14 +462,19 @@ jobs: # Cosmyx
           name: cosmyx-release-notes # Cosmyx
           failOnError: false # Cosmyx
 
+  # Every run sends one notification, success included; n8n filters # Cosmyx
+  # (decision 0253). A job past its timeout-minutes ends cancelled, not # Cosmyx
+  # failed: it is reported too. actions: read lists the run's jobs, logs and # Cosmyx
+  # artifacts; pull-requests: read finds the branch's pull request base. # Cosmyx
   notify: # Cosmyx
     name: Notify # Cosmyx
     needs: [tests, plan, deps-linux, deps-windows, deps-macos, app-linux, app-windows, app-macos, app-macos-universal, checks-linux, checks-windows, checks-macos, publish] # Cosmyx
-    # A job past its timeout-minutes ends cancelled, not failed. # Cosmyx
-    if: failure() || cancelled() # Cosmyx
+    if: always() # Cosmyx
     runs-on: ubuntu-latest # Cosmyx
     permissions: # Cosmyx
       contents: read # Cosmyx
+      actions: read # Cosmyx
+      pull-requests: read # Cosmyx
     steps: # Cosmyx
       - uses: actions/checkout@v7 # Cosmyx
         with: # Cosmyx
@@ -475,18 +485,24 @@ jobs: # Cosmyx
         with: # Cosmyx
           tool: just@1.40.0 # Cosmyx
 
-      - name: List the failed jobs # Cosmyx
-        id: failed # Cosmyx
+      - name: Decide what to report # Cosmyx
+        id: outcome # Cosmyx
         env: # Cosmyx
           NEEDS_JSON: ${{ toJSON(needs) }} # Cosmyx
-        run: $JUST build-plan failed-jobs --mode "$BUILD_MODE" --github-output "$GITHUB_OUTPUT" # Cosmyx
+          OS_INPUT: ${{ inputs.os }} # Cosmyx
+          DRY_RUN: ${{ inputs.dry_run || false }} # Cosmyx
+        run: $JUST build-plan outcome --mode "$BUILD_MODE" --os "$OS_INPUT" --dry-run "$DRY_RUN" --github-output "$GITHUB_OUTPUT" # Cosmyx
 
       - name: Notify # Cosmyx
+        if: always() # Cosmyx
         uses: ./.github/actions/notify # Cosmyx
         env: # Cosmyx
           COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }} # Cosmyx
           COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }} # Cosmyx
         with: # Cosmyx
-          problem: ${{ steps.failed.outputs.problem }} # Cosmyx
-          items: ${{ steps.failed.outputs.items }} # Cosmyx
-          summary: ${{ steps.failed.outputs.summary }} # Cosmyx
+          problem: ${{ steps.outcome.outputs.problem || (inputs.mode == 'release' && 'release-failed' || 'build-failed') }} # Cosmyx
+          outcome: ${{ steps.outcome.outputs.outcome }} # Cosmyx
+          items: ${{ steps.outcome.outputs.items || '[]' }} # Cosmyx
+          summary: ${{ steps.outcome.outputs.summary || 'Cosmyx build outcome could not be computed' }} # Cosmyx
+          context: ${{ steps.outcome.outputs.context || '{}' }} # Cosmyx
+          release: ${{ steps.outcome.outputs.release }} # Cosmyx

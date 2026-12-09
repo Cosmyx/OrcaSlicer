@@ -28,6 +28,7 @@ deleted. Outputs: display, version, tag, branch, base, notes, previous, ref
 the 7 deliverables and the notes, the body ending with the profile version
 marker `profiles.py` reads back. `--dry-run` checks and lists, publishes
 nothing.
+Outputs (not in a dry run): release_url, release_assets (JSON [{name, url}]).
 """
 
 from __future__ import annotations
@@ -48,6 +49,7 @@ import profiles  # noqa: E402
 from common import (  # noqa: E402
     EXIT_OK,
     CosmyxCIError,
+    annotate,
     gh,
     git,
     repo_root,
@@ -275,6 +277,13 @@ def cmd_publish(args: argparse.Namespace, gh_run: GhRunner) -> int:
             body_file = Path(scratch) / "body.md"
             write_lf(body_file, body)
             done = publish.publish(args.tag, args.repo, body_file, staged, gh_run)
+        # For the build notification: the draft and its download links.
+        links = publish.release_links(args.tag, args.repo, gh_run)
+        if links is None:
+            annotate("warning", f"Could not read back the draft release {args.tag}; the notification has no link.")
+        else:
+            set_output("release_url", links["url"])
+            set_output("release_assets", json.dumps(links["assets"], separators=(",", ":")))
     print(done)
     write_summary("\n".join([f"### Publish: {publish.release_title(args.tag)}", "", f"- {done}.",
                              f"- {profiles.SUMMARY_LINE.format(version)}", *listing]))
