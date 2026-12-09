@@ -40,11 +40,18 @@ on:
           required: false # Cosmyx
           type: number # Cosmyx
           default: 7 # Cosmyx
+      # 'true' when the arm64 leg kept display tests off a Mac without a # Cosmyx
+      # screen and uploaded them for build.yml's display-tests-macos job. # Cosmyx
+      outputs: # Cosmyx
+        display-tests: # Cosmyx
+          value: ${{ jobs.build_orca.outputs.display-tests }} # Cosmyx
 
 jobs:
   build_orca:
     name: Build OrcaSlicer
     runs-on: ${{ inputs.os }}
+    outputs: # Cosmyx
+      display-tests: ${{ steps.display_tests.outputs.skipped }} # Cosmyx
     env:
       date:
       ver:
@@ -305,16 +312,32 @@ jobs:
 
       # Catch2, on the runner that built it (upstream unit_tests.yml). Only the # Cosmyx
       # arm64 leg builds the tests: the x86_64 build cannot run natively here. # Cosmyx
-      # On a Mac without a screen (a headless self-hosted runner), the tests # Cosmyx
-      # upstream guards with "needs a display" are not run, as upstream skips # Cosmyx
-      # them on a Linux runner without one; every other test runs. # Cosmyx
+      # On a Mac without a screen (the self-hosted runner is a LaunchDaemon, # Cosmyx
+      # with no GUI session), the tests upstream guards with "needs a display" # Cosmyx
+      # are kept off, packed with their executables and uploaded; build.yml's # Cosmyx
+      # display-tests-macos job runs exactly those on a GitHub-hosted Mac. # Cosmyx
+      - name: Keep display tests off a Mac without a screen # Cosmyx
+        id: display_tests # Cosmyx
+        if: runner.os == 'macOS' && !inputs.macos-combine-only && inputs.arch == 'arm64' # Cosmyx
+        shell: bash # Cosmyx
+        run: just -f scripts/cosmyx/ci/justfile unit-tests-prepare --test-dir build/arm64/tests --sources tests --bundle "$RUNNER_TEMP/cosmyx-display-tests.tar" # Cosmyx
+
+      - name: Upload display tests mac # Cosmyx
+        if: steps.display_tests.outputs.skipped == 'true' # Cosmyx
+        uses: actions/upload-artifact@v7 # Cosmyx
+        with: # Cosmyx
+          name: cosmyx-display-tests-macos-arm64 # Cosmyx
+          path: ${{ runner.temp }}/cosmyx-display-tests.tar # Cosmyx
+          # Intermediate: deleted by display-tests-macos once it succeeds. # Cosmyx
+          retention-days: 1 # Cosmyx
+          overwrite: true # Cosmyx
+          if-no-files-found: error # Cosmyx
+
       - name: Run unit tests mac # Cosmyx
         if: runner.os == 'macOS' && !inputs.macos-combine-only && inputs.arch == 'arm64' # Cosmyx
         timeout-minutes: 20 # Cosmyx
         shell: bash # Cosmyx
-        run: | # Cosmyx
-          just -f scripts/cosmyx/ci/justfile unit-tests-prepare --test-dir build/arm64/tests --sources tests # Cosmyx
-          scripts/run_unit_tests.sh build/arm64/tests Release # Cosmyx
+        run: scripts/run_unit_tests.sh build/arm64/tests Release # Cosmyx
 
       - name: Build system preset cache (macOS)
         if: runner.os == 'macOS' && !inputs.macos-combine-only
