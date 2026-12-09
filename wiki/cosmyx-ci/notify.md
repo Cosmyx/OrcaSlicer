@@ -175,7 +175,8 @@ dropped mid-answer, TLS error, an answer that is not strict JSON) leaves its
 values `null` and adds `Lookup failed (<what>): <reason>` to the run summary.
 An answer of the wrong shape degrades field by field: a value of an unexpected
 type (a string where a login object is expected, a float where an integer is)
-is `null`. `--no-lookup` turns lookups off.
+is `null`. `--no-lookup` turns lookups off; the looked-up values are then
+`null` without any note in the run summary.
 
 ## Bounds
 
