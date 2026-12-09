@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import Dict, List, Optional, Sequence, Set, Tuple
+from typing import Collection, Dict, List, Optional, Sequence, Set, Tuple
 
 from common import EXIT_FAILED, EXIT_SAFETY, BOT_EMAIL, BOT_NAME, CosmyxCIError
 from sync_lib import replay_list, trailers
@@ -25,9 +25,10 @@ SYNC_WORKFLOW = ".github/workflows/upstream-sync.yml"
 # run reads its replay list from there.
 REQUIRED_PATHS = (SYNC_WORKFLOW, replay_list.REPLAY_PATH)
 
-# Paths a replayed commit may touch (contract 1.1).
+# Paths a replayed commit may touch (contract 1.1), plus the decision files
+# whose numbers the replay list names under "decisions".
 ALLOWED_PREFIXES = (".github/", "scripts/cosmyx/ci/", "wiki/cosmyx-ci/")
-_ALLOWED_DECISION_RE = re.compile(r"^wiki/decisions/02(4[3-9]|5[0-2])-[^/]+\.md$")
+_DECISION_RE = re.compile(r"^wiki/decisions/([0-9]{4})-[^/]+\.md$")
 
 ZERO_SHA = "0" * 40
 
@@ -52,8 +53,11 @@ class Result:
     replay_list: replay_list.ReplayList
 
 
-def is_allowed(path: str) -> bool:
-    return path.startswith(ALLOWED_PREFIXES) or bool(_ALLOWED_DECISION_RE.match(path))
+def is_allowed(path: str, decisions: Collection[str] = ()) -> bool:
+    if path.startswith(ALLOWED_PREFIXES):
+        return True
+    match = _DECISION_RE.match(path)
+    return bool(match) and match.group(1) in decisions
 
 
 def _failed(message: str) -> CosmyxCIError:
@@ -203,9 +207,10 @@ def _changes(repo: WorkRepo, parent: str, commit: str) -> List[Change]:
 class Replayer:
     """Applies replayed commits on top of the rename commit through a private index."""
 
-    def __init__(self, repo: WorkRepo, upstream_files: UpstreamPaths) -> None:
+    def __init__(self, repo: WorkRepo, upstream_files: UpstreamPaths, decisions: Sequence[str] = ()) -> None:
         self.repo = repo
         self.upstream = upstream_files
+        self.decisions = tuple(decisions)
         # Mode and blob of every path the replay wrote so far; anything else is
         # absent (the replayed paths never exist upstream).
         self.state: Dict[str, Tuple[str, str]] = {}
@@ -213,10 +218,13 @@ class Replayer:
     def check(self, branch: str, commit: str, changes: Sequence[Change]) -> None:
         short = f"{branch} {commit[:12]}"
         for change in changes:
-            if not is_allowed(change.path):
+            if not is_allowed(change.path, self.decisions):
+                listed = ", ".join(self.decisions) or "none"
                 raise _failed(f"{short} touches {change.path}, outside the paths DEV may replay "
-                              "(.github/, scripts/cosmyx/ci/, wiki/cosmyx-ci/, wiki/decisions/0243-0252). "
-                              "Move the change to an allowed path or out of the replayed branch.")
+                              "(.github/, scripts/cosmyx/ci/, wiki/cosmyx-ci/, and the wiki/decisions files "
+                              f"whose numbers {replay_list.REPLAY_PATH} lists under \"decisions\": {listed}). "
+                              "Move the change to an allowed path or out of the replayed branch, or add a CI "
+                              "decision's number to that list on the replayed branch.")
             if self.upstream.collides(change.path):
                 raise _failed(f"{short} touches {change.path}, which upstream has (paths compared without "
                               "case). A replayed commit may only add paths upstream does not have.")
@@ -278,11 +286,25 @@ def safety_check(repo: WorkRepo, dev: str) -> replay_list.ReplayList:
     return listed
 
 
+def allowed_decisions(repo: WorkRepo, tips: Sequence[Tuple[str, str]]) -> List[str]:
+    """Decision numbers listed by the replay list of any replayed tip.
+
+    The tips are read, not DEV: a branch adding a CI decision lists its number
+    in the same branch, before any DEV carries it.
+    """
+    numbers: Set[str] = set()
+    for _branch, sha in tips:
+        listed = read_replay_list(repo, sha)
+        if listed is not None:
+            numbers.update(listed.decisions)
+    return sorted(numbers)
+
+
 def build(repo: WorkRepo, upstream: str, tips: Sequence[Tuple[str, str]]) -> Result:
     """Build DEV from `upstream` and the fetched branch tips [(branch, sha)], in order."""
     rename = make_rename_commit(repo, upstream, tips)
     upstream_files = UpstreamPaths(list_tree(repo, rename))
-    replayer = Replayer(repo, upstream_files)
+    replayer = Replayer(repo, upstream_files, allowed_decisions(repo, tips))
     tip = rename
     replayed: Dict[str, int] = {}
     for branch, sha in tips:

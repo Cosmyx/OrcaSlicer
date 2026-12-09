@@ -2,11 +2,14 @@
 
 A citation of a decision that lives only on another branch dangles once that
 branch is gone, and the reason behind the rule goes with it. The CI restates
-such rules in its own decisions (0243-0253) instead of pointing elsewhere.
+such rules in its own decisions instead of pointing elsewhere: the ones
+`.github/cosmyx/dev-replay.json` lists under "decisions", the only decision
+files a replayed commit may touch.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import unittest
@@ -19,6 +22,7 @@ import common  # noqa: E402
 
 ROOT = common.repo_root()
 DECISIONS = ROOT / "wiki" / "decisions"
+REPLAY = ROOT / ".github" / "cosmyx" / "dev-replay.json"
 THIS_FILE = Path(__file__).resolve()
 TESTS_DIR = THIS_FILE.parent
 
@@ -45,10 +49,16 @@ def cited_numbers(text: str, with_paths: bool = True) -> set[int]:
     return numbers
 
 
+def listed_decisions() -> set[int]:
+    """The CI decisions: the numbers dev-replay.json lets DEV replay."""
+    return {int(number) for number in json.loads(REPLAY.read_text(encoding="utf-8")).get("decisions", [])}
+
+
 def scanned_files() -> list[Path]:
     roots = [ROOT / ".github", CI_DIR, ROOT / "wiki" / "cosmyx-ci"]
     files = [path for root in roots for path in root.rglob("*") if path.is_file()]
-    files += [path for path in DECISIONS.glob("*.md") if re.match(r"02(4[3-9]|5[0-3])-", path.name)]
+    listed = listed_decisions()
+    files += [path for path in DECISIONS.glob("[0-9][0-9][0-9][0-9]-*.md") if int(path.name[:4]) in listed]
     return sorted(path for path in files if path.resolve() != THIS_FILE and "__pycache__" not in path.parts)
 
 
@@ -84,6 +94,30 @@ class DecisionReferencesTest(unittest.TestCase):
             for number in sorted(cited_numbers(text, with_paths) - existing):
                 dangling.append(f"{path.relative_to(ROOT).as_posix()}: {number:04d}")
         self.assertEqual(dangling, [], "decisions cited but absent from wiki/decisions")
+
+    def test_every_ci_decision_is_listed_for_the_replay(self) -> None:
+        """A CI decision missing from dev-replay.json fails here, not in the live sync.
+
+        The CI decisions are the ones the CI files cite (its changelog cites
+        every decision a change implements); the other files of wiki/decisions
+        belong to feature branches built on DEV and are not checked.
+        """
+        listed = listed_decisions()
+        self.assertTrue(listed, "dev-replay.json lists no decision")
+        unlisted: list[str] = []
+        for path in scanned_files():
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            with_paths = TESTS_DIR not in path.resolve().parents
+            for number in sorted(cited_numbers(text, with_paths) - listed):
+                unlisted.append(f"{path.relative_to(ROOT).as_posix()}: {number:04d}")
+        self.assertEqual(unlisted, [], 'decisions cited by the CI but missing from "decisions" in dev-replay.json')
+
+    def test_every_listed_decision_is_on_the_branch(self) -> None:
+        self.assertEqual(sorted(listed_decisions() - existing_numbers()), [],
+                         'dev-replay.json lists under "decisions" a number with no wiki/decisions file')
 
 
 if __name__ == "__main__":

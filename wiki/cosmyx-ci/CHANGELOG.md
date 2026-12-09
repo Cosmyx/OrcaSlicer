@@ -25,6 +25,13 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### sync
 
+- List the CI decisions DEV may replay in `.github/cosmyx/dev-replay.json`
+  (`decisions`, now 0243 to 0253) instead of a fixed range in the sync code,
+  read at each replayed branch tip, so a new CI decision only adds its number
+  there; the CI tests fail when a decision the CI cites is not listed. This
+  unblocks the sync that refused decision 0253. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0245.
+
 <!-- cosmyx-ci-slot: T1 -->
 - Add the Cosmyx upstream sync (`upstream-sync.yml`, 23:00 and 11:00 UTC):
   DEV is regenerated as upstream + rename commit + the replay list and

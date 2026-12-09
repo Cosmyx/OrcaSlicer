@@ -34,7 +34,7 @@ On `ci/cosmyx` itself the rename commit says `Cosmyx-Replay: none`.
 .github/cosmyx/           dev-replay.json, upstream-github.json
 scripts/cosmyx/ci/        the scripts behind the recipes, their tests in tests/
 wiki/cosmyx-ci/           this documentation and the CI changelog
-wiki/decisions/0243-0252  the decisions of the CI
+wiki/decisions/NNNN-*.md  the decisions of the CI, listed in dev-replay.json
 ```
 
 `ci/cosmyx` may only touch those paths. It never adds the root `CHANGELOG.md`,
@@ -46,7 +46,12 @@ replay must never collide with them (decision 0243).
 
 - `dev-replay.json`: `schema` (1), `rebase_prs` (whether the sync rebases the
   open pull requests onto the new DEV) and `entries`, the branches replayed on
-  DEV in order, each `{ "branch": "<name>" }`.
+  DEV in order, each `{ "branch": "<name>" }`, and `decisions`, the numbers
+  of the CI decisions as 4-digit strings, once each, ascending (for example
+  `"0243"`): a replayed commit may touch `wiki/decisions/NNNN-<slug>.md` only
+  for a listed number. A new CI decision adds its number here in the same
+  branch; the sync reads the list at each replayed branch tip, and the CI
+  tests fail when a decision the CI cites is missing from it.
 - `upstream-github.json`: the upstream commit and `.github` tree last reviewed,
   and for each upstream file we copy, its blob and the Cosmyx files that copy
   it. Written as canonical JSON: keys sorted at every level, 2-space indent,

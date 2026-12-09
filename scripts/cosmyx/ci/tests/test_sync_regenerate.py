@@ -221,10 +221,26 @@ class RegenerateTest(RegenerateCase):
         self.ci_commit({"CHANGELOG.md": "x\n"})
         self.assertEqual(self.sync("regenerate"), 1)
 
-    def test_decision_outside_reserved_numbers_is_refused(self) -> None:
+    def test_listed_decision_is_replayed(self) -> None:
+        # The list is read from the branch tip, so the commit adding the
+        # decision may come before the commit listing its number.
+        self.ci_commit({"wiki/decisions/0253-other.md": "x\n"})
+        self.ci_commit({REPLAY: replay_json(decisions=("0243", "0253"))})
+        self.assertEqual(self.sync("regenerate"), 0)
+        self.assertTrue(self.exists(self.origin, self.tip(self.origin, "DEV"), "wiki/decisions/0253-other.md"))
+
+    def test_unlisted_decision_is_refused(self) -> None:
+        self.ci_commit({REPLAY: replay_json(decisions=("0243",))})
         self.ci_commit({"wiki/decisions/0253-other.md": "x\n"})
         self.assertEqual(self.sync("regenerate"), 1)
-        self.assertIn("0253", self.stdout)
+        self.assertIn("wiki/decisions/0253-other.md", self.stdout)
+        self.assertIn("0243", self.stdout)
+        self.assertIsNone(self.tip(self.origin, "DEV"))
+
+    def test_decision_without_any_list_is_refused(self) -> None:
+        self.ci_commit({"wiki/decisions/0243-other.md": "x\n"})
+        self.assertEqual(self.sync("regenerate"), 1)
+        self.assertIn("wiki/decisions/0243-other.md", self.stdout)
 
     def test_path_existing_upstream_is_refused_case_insensitively(self) -> None:
         self.upstream_commit({"wiki/Cosmyx-CI/Upstream-Sync.md": "upstream\n"})

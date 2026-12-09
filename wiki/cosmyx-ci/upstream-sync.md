@@ -59,8 +59,9 @@ below it, and the abandoned upstream commits, merges included, are cut off).
 In what is left:
 
 - no merge commit;
-- only paths under `.github/`, `scripts/cosmyx/ci/`, `wiki/cosmyx-ci/` or
-  `wiki/decisions/0243`-`0252`;
+- only paths under `.github/`, `scripts/cosmyx/ci/`, `wiki/cosmyx-ci/`, or
+  the files `wiki/decisions/NNNN-<slug>.md` whose number `decisions` lists in
+  the `.github/cosmyx/dev-replay.json` of a replayed branch tip;
 - no path upstream has, compared without case;
 - commits that apply in order on what the replay wrote before.
 
