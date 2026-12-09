@@ -1,4 +1,7 @@
-"""GitHub calls of the sync: open pull requests, the summary issues, PR comments (contract 1.9).
+"""GitHub calls of the sync: open pull requests, their conflict comment, upstream releases.
+
+The sync opens no issue (decision 0254): the notification is its only report
+besides the run summary and the conflict comment on a pull request.
 
 Every call goes through `gh api` (token from GH_TOKEN). Bodies are passed as
 files (`-F body=@path`) so their size never meets a command-line limit. The
@@ -16,16 +19,21 @@ from typing import Callable, Dict, List, Optional, Sequence
 
 import common
 
-LABEL = "cosmyx-ci"
-LABEL_COLOR = "d93f0b"
-LABEL_DESCRIPTION = "Opened and closed by the Cosmyx CI"
-TITLE_REGENERATE = "Cosmyx upstream sync: DEV regeneration failed"
-TITLE_CONFLICTS = "Cosmyx upstream sync: pull requests in rebase conflict"
 CONFLICT_MARKER = "<!-- cosmyx-ci:rebase-conflict -->"
-# GitHub refuses issue and comment bodies longer than this.
+# GitHub refuses comment bodies longer than this.
 MAX_BODY = 65536
 
 Runner = Callable[[Sequence[str], bool], "object"]
+
+
+@dataclass(frozen=True)
+class Release:
+    tag: str
+    url: str
+    name: Optional[str]
+    published_at: Optional[str]
+    prerelease: bool
+    draft: bool
 
 
 @dataclass(frozen=True)
@@ -87,48 +95,39 @@ class GitHub:
         return [PullRequest(int(r["number"]), r["url"], r["branch"], r["sha"], r.get("head_repo"), r.get("base"))
                 for r in rows]
 
-    def upsert_marked_comment(self, number: int, marker: str, body: str) -> None:
-        """One comment per marker on an issue or PR: updated in place, never repeated."""
+    def _marked_comments(self, number: int, marker: str) -> List[dict]:
         jq = f'.[] | select(.body | contains({json.dumps(marker)})) | {{id}} | @json'
-        found = self._lines(["--paginate", "-X", "GET", f"repos/{self.repo}/issues/{number}/comments",
-                             "-f", "per_page=100", "--jq", jq])
+        return self._lines(["--paginate", "-X", "GET", f"repos/{self.repo}/issues/{number}/comments",
+                            "-f", "per_page=100", "--jq", jq])
+
+    def upsert_marked_comment(self, number: int, marker: str, body: str, create: bool = True) -> bool:
+        """One comment per marker on a PR: updated in place, never repeated.
+
+        With `create` false, only an existing comment is updated. True when a
+        comment was written.
+        """
+        found = self._marked_comments(number, marker)
         text = f"{marker}\n{body}"
         if found:
             self._with_body(["-X", "PATCH", f"repos/{self.repo}/issues/comments/{found[0]['id']}"], text)
-        else:
+        elif create:
             self._with_body(["-X", "POST", f"repos/{self.repo}/issues/{number}/comments"], text)
+        else:
+            return False
+        return True
 
-    # -- summary issues -----------------------------------------------------
+    # -- upstream releases --------------------------------------------------
 
-    def find_issue(self, title: str) -> Optional[int]:
-        jq = '.[] | select(.pull_request == null) | {number, title} | @json'
-        for row in self._lines(["--paginate", "-X", "GET", f"repos/{self.repo}/issues", "-f", "state=open",
-                                "-f", f"labels={LABEL}", "-f", "per_page=100", "--jq", jq]):
-            if row["title"] == title:
-                return int(row["number"])
-        return None
-
-    def ensure_label(self) -> None:
-        # 422 when the label exists: not an error.
-        self.api(["-X", "POST", f"repos/{self.repo}/labels", "-f", f"name={LABEL}",
-                  "-f", f"color={LABEL_COLOR}", "-f", f"description={LABEL_DESCRIPTION}"], check=False)
-
-    def report_issue(self, title: str, body: str, comment: str) -> int:
-        """Open the issue, or replace its body and add one comment for this run."""
-        number = self.find_issue(title)
-        if number is None:
-            self.ensure_label()
-            out = self._with_body(["-X", "POST", f"repos/{self.repo}/issues", "-f", f"title={title}",
-                                   "-f", f"labels[]={LABEL}", "--jq", ".number"], body)
-            return int(out.strip())
-        self._with_body(["-X", "PATCH", f"repos/{self.repo}/issues/{number}"], body)
-        self._with_body(["-X", "POST", f"repos/{self.repo}/issues/{number}/comments"], comment)
-        return number
-
-    def close_issue(self, title: str, comment: str) -> Optional[int]:
-        number = self.find_issue(title)
-        if number is not None:
-            self._with_body(["-X", "POST", f"repos/{self.repo}/issues/{number}/comments"], comment)
-            self.api(["-X", "PATCH", f"repos/{self.repo}/issues/{number}", "-f", "state=closed",
-                      "-f", "state_reason=completed"])
-        return number
+    def releases(self, repo: str) -> List[Release]:
+        """The newest releases of `repo` (first page, newest first), drafts and prereleases included."""
+        jq = ('.[] | {tag: .tag_name, url: .html_url, name, published_at, prerelease, draft} | @json')
+        rows = self._lines(["-X", "GET", f"repos/{repo}/releases", "-f", "per_page=100", "--jq", jq])
+        found = []
+        for row in rows:
+            if not isinstance(row.get("tag"), str) or not isinstance(row.get("url"), str):
+                continue
+            name, published = row.get("name"), row.get("published_at")
+            found.append(Release(row["tag"], row["url"], name if isinstance(name, str) else None,
+                                 published if isinstance(published, str) else None,
+                                 row.get("prerelease") is not False, row.get("draft") is not False))
+        return found

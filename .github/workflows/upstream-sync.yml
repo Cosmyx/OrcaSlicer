@@ -1,15 +1,24 @@
 # Cosmyx upstream sync, at 23:00 and 11:00 UTC and on demand.
 #
-# DEV is regenerated, never merged: upstream main -> rename commit (upstream's
-# .github moved to .github_from_upstream) -> the commits of every branch of
-# .github/cosmyx/dev-replay.json, then force-pushed with a lease; the old tip
-# is kept as DEV-previous (decision 0245). The open pull requests to DEV are
-# then rebased onto it while rebase_prs is true (decision 0246). The guard
-# compares upstream's .github with the reviewed state (decision 0247); it
-# never holds DEV back.
+# Every target of .github/cosmyx/sync-targets.json is regenerated, never
+# merged: its upstream reference (Upstream follows upstream main, DEV is
+# pinned to a release tag) -> rename commit (upstream's .github moved to
+# .github_from_upstream) -> the commits of its replayed branches, then
+# force-pushed with a lease; the old tip is kept on its previous branch
+# (decisions 0245, 0254). A target only moves when its upstream reference or a
+# replayed branch moved: a tag target therefore only moves through a reviewed
+# change of its replayed branch or of the pinned tag. The open pull requests to
+# a target are tested against it and only reported, never rewritten. A tag
+# target also reports a newer stable upstream release. The guard
+# compares each target's upstream .github with the reviewed state of its CI
+# branch (decision 0247); it never holds a target back.
 #
-# Scheduled workflows run from the default branch (DEV), so this file must
-# stay on DEV: the regeneration refuses to push a DEV without it.
+# One matrix job per target runs every step in order, so each target has its
+# own outcome and notification (its context names the target).
+#
+# Scheduled workflows run from the default branch (DEV), so this file and the
+# targets file must stay on every target: the regeneration refuses to push a
+# target without them.
 #
 # Token: GITHUB_TOKEN cannot push commits that touch .github/workflows, so the
 # pushes use the UPSTREAM_SYNC_TOKEN secret (PAT with the workflow scope);
@@ -26,14 +35,16 @@ on:
         type: boolean
         default: false
       force:
-        description: 'Regenerate DEV even when neither upstream nor a replayed branch moved'
+        description: 'Regenerate every target even when neither its upstream reference nor a replayed branch moved'
         type: boolean
         default: false
 
-# actions: read lets the notifications read the run, its jobs and their logs.
+# The sync opens no GitHub issue: the notification and the run summary are its
+# report, plus one comment on each pull request that would conflict
+# (pull-requests: write). actions: read lets the notifications read the run,
+# its jobs and their logs.
 permissions:
   contents: write
-  issues: write
   pull-requests: write
   actions: read
 
@@ -42,16 +53,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  detect:
-    name: Detect what moved
+  targets:
+    name: Read the sync targets
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      changed: ${{ steps.detect.outputs.changed }}
-      upstream_sha: ${{ steps.detect.outputs.upstream_sha }}
-      upstream_branch: ${{ steps.detect.outputs.upstream_branch }}
-      dev_sha: ${{ steps.detect.outputs.dev_sha }}
-      replay: ${{ steps.detect.outputs.replay }}
+      names: ${{ steps.targets.outputs.names }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -64,7 +71,49 @@ jobs:
         with:
           tool: just@1.40.0
 
-      - name: Compare DEV with upstream and the replayed branches
+      - name: List the targets
+        id: targets
+        run: just -f scripts/cosmyx/ci/justfile sync-targets
+
+      # Without targets no target job runs: this is the run's only notification.
+      - name: Notify
+        if: failure()
+        uses: ./.github/actions/notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          problem: sync-replay-failed
+          items: '[{"kind": "job", "id": "targets: failure"}]'
+          summary: The sync targets file could not be read; no target was synced
+          context: >-
+            {"dry_run": ${{ toJSON(inputs.dry_run || false) }}}
+
+  sync:
+    name: Sync ${{ matrix.target }}
+    needs: targets
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.targets.outputs.names) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TARGET: ${{ matrix.target }}
+      DRY_RUN: ${{ inputs.dry_run || false }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github
+            scripts/cosmyx/ci
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@1.40.0
+
+      - name: Detect what moved
         id: detect
         env:
           UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
@@ -72,82 +121,36 @@ jobs:
         run: |
           force=
           if [ "$FORCE" = "true" ]; then force=--force; fi
-          just -f scripts/cosmyx/ci/justfile sync-detect $force
+          just -f scripts/cosmyx/ci/justfile sync-detect --target "$TARGET" $force
 
-  regenerate:
-    name: Regenerate DEV
-    needs: detect
-    if: needs.detect.outputs.changed == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    outputs:
-      dev_sha: ${{ steps.regenerate.outputs.dev_sha }}
-      previous_sha: ${{ steps.regenerate.outputs.previous_sha }}
-      old_sha: ${{ steps.regenerate.outputs.old_sha }}
-      pushed: ${{ steps.regenerate.outputs.pushed }}
-      problem: ${{ steps.regenerate.outputs.problem }}
-      notify_summary: ${{ steps.regenerate.outputs.notify_summary }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            .github
-            scripts/cosmyx/ci
-          persist-credentials: false
-
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: just@1.40.0
-
-      - name: Rebuild and push DEV
+      - name: Regenerate the target
         id: regenerate
-        # Exit 1: replay refused or failed; exit 3: safety refusal. DEV is
-        # left as it was in both cases and the issue says why.
+        if: steps.detect.outputs.changed == 'true'
+        # Exit 1: replay refused or failed; exit 3: safety refusal. The target
+        # is left as it was in both cases and the notification says why.
         env:
           UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-          DRY_RUN: ${{ inputs.dry_run || false }}
           FORCE: ${{ inputs.force || false }}
         run: |
           args=
           if [ "$DRY_RUN" = "true" ]; then args="$args --dry-run"; fi
           if [ "$FORCE" = "true" ]; then args="$args --force"; fi
-          just -f scripts/cosmyx/ci/justfile sync-regenerate $args
+          just -f scripts/cosmyx/ci/justfile sync-regenerate --target "$TARGET" $args
 
-  branches:
-    name: Rebase the open pull requests
-    needs: regenerate
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    outputs:
-      rebased: ${{ steps.branches.outputs.rebased }}
-      conflicts: ${{ steps.branches.outputs.conflicts }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            .github
-            scripts/cosmyx/ci
-          persist-credentials: false
-
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: just@1.40.0
-
-      - name: Rebase onto DEV
+      - name: Test the open pull requests
         id: branches
-        # A no-op with a summary line while rebase_prs is false in DEV's
-        # dev-replay.json. A conflict is reported, never a failure.
+        if: steps.regenerate.outcome == 'success'
+        # Report only: nothing is pushed. A conflict is reported (summary, one
+        # comment on the pull request, notification), never a failure.
         env:
           UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
           GH_TOKEN: ${{ github.token }}
-          DRY_RUN: ${{ inputs.dry_run || false }}
         run: |
           args=
           if [ "$DRY_RUN" = "true" ]; then args=--dry-run; fi
-          just -f scripts/cosmyx/ci/justfile sync-branches $args
+          just -f scripts/cosmyx/ci/justfile sync-branches --target "$TARGET" $args
 
-      - name: Notify
+      - name: Notify the pull requests in conflict
         if: steps.branches.outputs.conflicts != '' && steps.branches.outputs.conflicts != '[]'
         uses: ./.github/actions/notify
         env:
@@ -159,47 +162,102 @@ jobs:
           summary: ${{ steps.branches.outputs.notify_summary }}
           context: >-
             {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
-            "dev_sha": ${{ toJSON(needs.regenerate.outputs.dev_sha) }}}
+            "target": ${{ toJSON(matrix.target) }},
+            "upstream_ref": ${{ toJSON(steps.detect.outputs.upstream_ref) }},
+            "dev_sha": ${{ toJSON(steps.regenerate.outputs.dev_sha) }}}
 
-  # Every run sends one notification, success and dry runs included; n8n
-  # filters (decision 0253). sync.py outcome reads every job's result and
-  # outputs: a failed or cancelled job sends its problem (a regeneration
-  # failure its own, any other sync-replay-failed) with the failed jobs as
-  # items, a run without failure sends sync-done with what DEV became. A run
-  # whose only failure is the guard on a changed copied file is left to the
-  # guard's own notification.
-  notify:
-    name: Notify
-    needs: [detect, regenerate, branches, guard]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      actions: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            .github
-            scripts/cosmyx/ci
-          persist-credentials: false
-
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: just@1.40.0
-
-      - name: Decide what to report
-        id: outcome
+      - name: Check for a newer upstream release
+        id: releases
+        if: always() && steps.detect.outcome == 'success'
+        # Only a target pinned to a release tag is checked. A newer release is
+        # notified on every run while it exists; n8n deduplicates.
         env:
-          NEEDS_JSON: ${{ toJSON(needs) }}
-          DRY_RUN: ${{ inputs.dry_run || false }}
-          UPSTREAM_BRANCH: ${{ needs.detect.outputs.upstream_branch || 'main' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           args=
           if [ "$DRY_RUN" = "true" ]; then args=--dry-run; fi
-          just -f scripts/cosmyx/ci/justfile sync-outcome --upstream-branch "$UPSTREAM_BRANCH" $args
+          just -f scripts/cosmyx/ci/justfile sync-releases --target "$TARGET" $args
+
+      - name: Notify the newer upstream release
+        if: always() && steps.releases.outputs.new_release == 'true'
+        uses: ./.github/actions/notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          problem: upstream-release-available
+          items: ${{ steps.releases.outputs.notify_items }}
+          summary: ${{ steps.releases.outputs.notify_summary }}
+          context: >-
+            {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
+            "target": ${{ toJSON(matrix.target) }},
+            "upstream_ref": ${{ toJSON(steps.detect.outputs.upstream_ref) }},
+            "upstream_sha": ${{ toJSON(steps.detect.outputs.upstream_sha) }}}
+
+      # Owned by the guard (decision 0247). It reads the CI branch the target
+      # replays last, whose upstream-github.json follows the target's upstream reference.
+      - name: Check out the CI branch for the guard
+        if: always() && steps.detect.outcome == 'success'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.detect.outputs.ci_sha }}
+          path: guard-src
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Fetch upstream for the guard
+        if: always() && steps.detect.outcome == 'success'
+        working-directory: guard-src
+        env:
+          UPSTREAM_SHA: ${{ steps.detect.outputs.upstream_sha }}
+        run: git fetch --no-tags --filter=blob:none https://github.com/OrcaSlicer/OrcaSlicer.git "$UPSTREAM_SHA"
+
+      - name: Guard the upstream .github
+        id: guard
+        if: always() && steps.detect.outcome == 'success'
+        env:
+          UPSTREAM_SHA: ${{ steps.detect.outputs.upstream_sha }}
+          CI_BRANCH: ${{ steps.detect.outputs.ci_branch }}
+        run: |
+          just -f guard-src/scripts/cosmyx/ci/justfile guard --upstream-ref "$UPSTREAM_SHA" \
+            --ci-branch "$CI_BRANCH"
+
+      - name: Notify the guard
+        if: always() && steps.guard.outcome == 'failure' && steps.guard.outputs.copied_changed != '' && steps.guard.outputs.copied_changed != '[]'
+        uses: ./.github/actions/notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          problem: guard-upstream-changed
+          items: ${{ steps.guard.outputs.notify_items }}
+          summary: ${{ steps.guard.outputs.notify_summary }}
+          context: >-
+            {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
+            "parent_branch": ${{ toJSON(steps.detect.outputs.upstream_ref) }},
+            "target": ${{ toJSON(matrix.target) }},
+            "upstream_ref": ${{ toJSON(steps.detect.outputs.upstream_ref) }},
+            "upstream_sha": ${{ toJSON(steps.detect.outputs.upstream_sha) }},
+            "guard_other_changed": ${{ steps.guard.outputs.other_changed || 'null' }}}
+
+      # Every target of every run sends one notification, success and dry runs
+      # included; n8n filters (decision 0253). sync.py outcome reads every
+      # step's outcome and outputs: a failed or cancelled step sends its
+      # problem (a regeneration failure its own, any other sync-replay-failed)
+      # with the target's job as item, a run without failure sends sync-done
+      # with what the target became. A run whose only failure is the guard on
+      # a changed copied file is left to the guard's own notification.
+      - name: Decide what to report
+        id: outcome
+        if: always()
+        env:
+          STEPS_JSON: ${{ toJSON(steps) }}
+          UPSTREAM_REF: ${{ steps.detect.outputs.upstream_ref }}
+        run: |
+          args=
+          if [ "$DRY_RUN" = "true" ]; then args=--dry-run; fi
+          just -f scripts/cosmyx/ci/justfile sync-outcome --target "$TARGET" --upstream-ref "$UPSTREAM_REF" $args
 
       - name: Notify
         if: always() && steps.outcome.outputs.skip != 'true'
@@ -213,51 +271,3 @@ jobs:
           items: ${{ steps.outcome.outputs.items || '[]' }}
           summary: ${{ steps.outcome.outputs.summary || 'Cosmyx upstream sync outcome could not be computed' }}
           context: ${{ steps.outcome.outputs.context || '{}' }}
-
-  # Owned by the guard (decision 0247): lines below are kept as the guard task wrote them.
-  guard:
-    name: Guard the upstream .github
-    needs: detect
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      copied_changed: ${{ steps.guard.outputs.copied_changed }}
-      other_changed: ${{ steps.guard.outputs.other_changed }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ fromJSON(needs.detect.outputs.replay)['ci/cosmyx'] || 'ci/cosmyx' }}
-          fetch-depth: 0
-          filter: blob:none
-      - name: Fetch upstream
-        env:
-          UPSTREAM_SHA: ${{ needs.detect.outputs.upstream_sha }}
-        run: git fetch --no-tags --filter=blob:none https://github.com/OrcaSlicer/OrcaSlicer.git "$UPSTREAM_SHA"
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: just@1.40.0
-      - name: Check the upstream .github
-        id: guard
-        env:
-          GH_TOKEN: ${{ github.token }}
-          UPSTREAM_SHA: ${{ needs.detect.outputs.upstream_sha }}
-          DRY_RUN: ${{ inputs.dry_run || false }}
-        run: |
-          issue=--issue
-          if [ "$DRY_RUN" = "true" ]; then issue=; fi
-          just -f scripts/cosmyx/ci/justfile guard --upstream-ref "$UPSTREAM_SHA" $issue
-      - name: Notify
-        if: failure() && steps.guard.outputs.copied_changed != '' && steps.guard.outputs.copied_changed != '[]'
-        uses: ./.github/actions/notify
-        env:
-          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
-          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
-        with:
-          problem: guard-upstream-changed
-          items: ${{ steps.guard.outputs.notify_items }}
-          summary: ${{ steps.guard.outputs.notify_summary }}
-          context: >-
-            {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
-            "parent_branch": ${{ toJSON(needs.detect.outputs.upstream_branch) }},
-            "upstream_sha": ${{ toJSON(needs.detect.outputs.upstream_sha) }},
-            "guard_other_changed": ${{ steps.guard.outputs.other_changed || 'null' }}}

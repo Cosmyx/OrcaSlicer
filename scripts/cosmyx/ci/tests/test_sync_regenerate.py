@@ -10,7 +10,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-from test_sync_support import CI_DIR, REPLAY, SYNC_WORKFLOW, SyncCase, replay_json
+from test_sync_support import CI_DIR, CONFIG, SYNC_WORKFLOW, SyncCase, targets_json
 
 sys.path.insert(0, str(CI_DIR))
 
@@ -28,8 +28,11 @@ class RegenerateCase(SyncCase):
 
     def sync(self, *args: str) -> int:
         common_args = ["--origin", str(self.origin), "--upstream", str(self.upstream)]
-        if args[0] in ("detect", "regenerate") and "--replay" not in args:
-            common_args += ["--replay", str(self.replay_file())]
+        if args[0] in ("detect", "regenerate"):
+            if "--config" not in args:
+                common_args += ["--config", str(self.config_file())]
+            if "--target" not in args:
+                common_args += ["--target", "DEV"]
         with redirect_stdout(io.StringIO()) as out:
             code = sync.main([args[0], *common_args, *args[1:]])
         self.stdout = out.getvalue()
@@ -47,7 +50,8 @@ class DetectTest(RegenerateCase):
         out = self.outputs()
         self.assertEqual(out["changed"], "true")
         self.assertEqual(out["upstream_sha"], self.up1)
-        self.assertEqual(out["upstream_branch"], "main")
+        self.assertEqual((out["upstream_ref"], out["upstream_kind"], out["target"]), ("main", "branch", "DEV"))
+        self.assertEqual((out["ci_branch"], out["ci_sha"]), ("ci/cosmyx", self.ci1))
         self.assertEqual(out["dev_sha"], "")
         self.assertEqual(json.loads(out["replay"]), {"ci/cosmyx": self.ci1})
 
@@ -84,14 +88,22 @@ class DetectTest(RegenerateCase):
 
     def test_missing_replayed_branch_fails(self) -> None:
         replay = self.tmp / "other.json"
-        replay.write_text(replay_json(("ci/cosmyx", "ci/absent")), encoding="utf-8")
-        self.assertEqual(self.sync("detect", "--replay", str(replay)), 1)
+        replay.write_text(targets_json(("ci/cosmyx", "ci/absent")), encoding="utf-8")
+        self.assertEqual(self.sync("detect", "--config", str(replay)), 1)
         self.assertIn("ci/absent", self.stdout)
 
-    def test_unknown_key_in_replay_list_is_usage_error(self) -> None:
+    def test_unknown_key_in_sync_targets_is_usage_error(self) -> None:
         replay = self.tmp / "bad.json"
-        replay.write_text('{"schema": 1, "entries": [{"branch": "ci/cosmyx"}], "extra": 1}', encoding="utf-8")
-        self.assertEqual(self.sync("detect", "--replay", str(replay)), 2)
+        replay.write_text(targets_json().replace('"schema": 1', '"schema": 1, "extra": 1'), encoding="utf-8")
+        self.assertEqual(self.sync("detect", "--config", str(replay)), 2)
+
+    def test_unknown_target_is_usage_error(self) -> None:
+        self.assertEqual(self.sync("detect", "--target", "Nope"), 2)
+        self.assertIn("no target Nope", self.stdout)
+
+    def test_missing_upstream_ref_fails(self) -> None:
+        self.assertEqual(self.sync("detect", "--config", str(self.config_file(upstream_ref="v9.9.9"))), 1)
+        self.assertIn("no branch or tag v9.9.9", self.stdout)
 
 
 class RegenerateTest(RegenerateCase):
@@ -130,7 +142,7 @@ class RegenerateTest(RegenerateCase):
             msg = self.run_git(["log", "-1", "--format=%B", new], cwd=self.origin)
             self.assertTrue(msg.endswith(f"Cosmyx-Replayed-From: {old}"), msg)
         # The CI part of the tree is the branch's own, byte for byte.
-        for path in (REPLAY, SYNC_WORKFLOW, "scripts/cosmyx/ci/tool.py"):
+        for path in (CONFIG, SYNC_WORKFLOW, "scripts/cosmyx/ci/tool.py"):
             self.assertEqual(self.show(self.origin, f"DEV:{path}"), self.show(self.origin, f"{self.ci1}:{path}"))
 
     def test_unchanged_inputs_skip_without_push(self) -> None:
@@ -225,12 +237,12 @@ class RegenerateTest(RegenerateCase):
         # The list is read from the branch tip, so the commit adding the
         # decision may come before the commit listing its number.
         self.ci_commit({"wiki/decisions/0253-other.md": "x\n"})
-        self.ci_commit({REPLAY: replay_json(decisions=("0243", "0253"))})
+        self.ci_commit({CONFIG: targets_json(decisions=("0243", "0253"))})
         self.assertEqual(self.sync("regenerate"), 0)
         self.assertTrue(self.exists(self.origin, self.tip(self.origin, "DEV"), "wiki/decisions/0253-other.md"))
 
     def test_unlisted_decision_is_refused(self) -> None:
-        self.ci_commit({REPLAY: replay_json(decisions=("0243",))})
+        self.ci_commit({CONFIG: targets_json(decisions=("0243",))})
         self.ci_commit({"wiki/decisions/0253-other.md": "x\n"})
         self.assertEqual(self.sync("regenerate"), 1)
         self.assertIn("wiki/decisions/0253-other.md", self.stdout)
@@ -294,7 +306,7 @@ class RegenerateTest(RegenerateCase):
         self.commit({}, "rename\n\nCosmyx-Generated: rename\nCosmyx-Upstream: x\nCosmyx-Replay: none")
         self.push(self.origin, self.commit({"scripts/cosmyx/ci/extra/only.py": "e\n"}, "extra only"), "ci/extra")
         # ci/cosmyx now lists it, but the checkout's list (the one given) does not yet.
-        self.ci_commit({REPLAY: replay_json(("ci/cosmyx", "ci/extra"))})
+        self.ci_commit({CONFIG: targets_json(("ci/cosmyx", "ci/extra"))})
         self.assertEqual(self.sync("regenerate"), 0, self.stdout)
         dev = self.tip(self.origin, "DEV")
         self.assertTrue(self.exists(self.origin, dev, "scripts/cosmyx/ci/extra/only.py"))
@@ -302,29 +314,18 @@ class RegenerateTest(RegenerateCase):
         self.assertTrue(rename.endswith("Cosmyx-Replay: ci/extra=" + self.tip(self.origin, "ci/extra")), rename)
 
 
-class FailureIssueTest(RegenerateCase):
-    def test_failure_opens_issue_and_success_closes_it(self) -> None:
-        fake = mock.Mock()
-        with mock.patch.object(sync, "make_github", return_value=fake):
-            self.ci_commit({"src/hack.cpp": "x\n"})
-            self.assertEqual(self.sync("regenerate", "--repo", "Owner/Repo"), 1)
-            fake.report_issue.assert_called_once()
-            self.assertEqual(fake.report_issue.call_args[0][0], "Cosmyx upstream sync: DEV regeneration failed")
-            self.ci_commit({"src/hack.cpp": None})
-            # A commit that adds then removes a disallowed path is still refused: it touched it.
-            self.run_git(["push", "-q", "-f", str(self.origin), f"{self.ci1}:refs/heads/ci/cosmyx"],
-                         cwd=self.work)
-            self.assertEqual(self.sync("regenerate", "--repo", "Owner/Repo"), 0, self.stdout)
-            fake.close_issue.assert_called_once()
+class FailureReportTest(RegenerateCase):
+    def test_failure_is_reported_through_outputs_only(self) -> None:
+        self.ci_commit({"src/hack.cpp": "x\n"})
+        with mock.patch.object(sync, "make_github", side_effect=AssertionError("GitHub called")):
+            self.assertEqual(self.sync("regenerate"), 1)
+        out = self.outputs()
+        self.assertEqual(out["problem"], "sync-replay-failed")
+        self.assertIn("DEV regeneration failed", out["notify_summary"])
+        self.assertIn("src/hack.cpp", out["notify_summary"])
 
-    def test_dry_run_never_touches_issues(self) -> None:
-        fake = mock.Mock()
-        with mock.patch.object(sync, "make_github", return_value=fake):
-            self.ci_commit({"src/hack.cpp": "x\n"})
-            self.assertEqual(self.sync("regenerate", "--repo", "Owner/Repo", "--dry-run"), 1)
-            self.sync("regenerate", "--repo", "Owner/Repo", "--dry-run", "--force")
-        fake.report_issue.assert_not_called()
-        fake.close_issue.assert_not_called()
+    def test_repo_option_is_gone(self) -> None:
+        self.assertEqual(self.sync("regenerate", "--repo", "Owner/Repo"), 2)
 
 
 class RenameValidityTest(RegenerateCase):
@@ -381,6 +382,87 @@ class RenameValidityTest(RegenerateCase):
         self.push(self.origin, self.run_git(["rev-parse", "HEAD"], cwd=self.work), "ci/cosmyx")
         self.assertEqual(self.sync("regenerate"), 1)
         self.assertIn("merge commits", self.stdout)
+
+
+
+class TargetTest(RegenerateCase):
+    """Targets of the sync targets file: a tag target and a second branch target (decision 0254)."""
+
+    def test_tag_target_is_built_on_the_peeled_tag_commit(self) -> None:
+        self.upstream_tag(self.up1, "v1.2.3")
+        self.upstream_commit({"src/after.txt": "a\n"})
+        config = str(self.config_file(upstream_ref="v1.2.3"))
+        self.assertEqual(self.sync("detect", "--config", config), 0)
+        out = self.outputs()
+        self.assertEqual((out["upstream_sha"], out["upstream_kind"], out["upstream_ref"]), (self.up1, "tag", "v1.2.3"))
+        self.assertEqual(self.sync("regenerate", "--config", config), 0, self.stdout)
+        dev = self.tip(self.origin, "DEV")
+        self.assertFalse(self.exists(self.origin, dev, "src/after.txt"))
+        self.assertEqual(self.run_git(["rev-parse", f"{self.dev_chain('DEV')[2][0]}^"], cwd=self.origin), self.up1)
+
+    def test_tag_target_only_moves_with_its_replay_or_its_tag(self) -> None:
+        self.upstream_tag(self.up1, "v1.2.3", annotated=False)
+        config = str(self.config_file(upstream_ref="v1.2.3"))
+        self.assertEqual(self.sync("regenerate", "--config", config), 0, self.stdout)
+        # Upstream main moves: the pinned target does not.
+        up2 = self.upstream_commit({"src/c.txt": "c\n"})
+        self.sync("detect", "--config", config)
+        self.assertEqual(self.outputs()["changed"], "false")
+        # Its replayed branch moves: it does.
+        self.ci_commit({"scripts/cosmyx/ci/tool.py": "print('v2')\n"})
+        self.sync("detect", "--config", config)
+        self.assertEqual(self.outputs()["changed"], "true")
+        self.assertEqual(self.sync("regenerate", "--config", config), 0, self.stdout)
+        # The configured tag changes: it does too.
+        self.upstream_tag(up2, "v1.2.4")
+        newer = str(self.config_file(upstream_ref="v1.2.4"))
+        self.sync("detect", "--config", newer)
+        self.assertEqual((self.outputs()["changed"], self.outputs()["upstream_sha"]), ("true", up2))
+
+    def test_name_both_branch_and_tag_is_refused(self) -> None:
+        self.upstream_tag(self.up1, "main")
+        self.assertEqual(self.sync("detect"), 1)
+        self.assertIn("both a branch and a tag", self.stdout)
+
+    def test_each_target_writes_its_own_branches(self) -> None:
+        upstream_target = {"branch": "Upstream", "upstream_ref": "main", "replay": ["ci/cosmyx"],
+                           "previous": "Upstream-previous"}
+        path = self.tmp / "two.json"
+        path.write_text(targets_json(extra=[upstream_target]), encoding="utf-8")
+        self.assertEqual(self.sync("regenerate", "--config", str(path), "--target", "Upstream"), 0, self.stdout)
+        self.assertIsNotNone(self.tip(self.origin, "Upstream"))
+        self.assertIsNone(self.tip(self.origin, "DEV"))
+        self.upstream_commit({"src/c.txt": "c\n"})
+        self.assertEqual(self.sync("regenerate", "--config", str(path), "--target", "Upstream"), 0, self.stdout)
+        self.assertIsNotNone(self.tip(self.origin, "Upstream-previous"))
+        self.assertIsNone(self.tip(self.origin, "DEV-previous"))
+
+    def test_failure_summary_names_the_target(self) -> None:
+        upstream_target = {"branch": "Upstream", "upstream_ref": "main", "replay": ["ci/cosmyx"],
+                           "previous": "Upstream-previous"}
+        path = self.tmp / "two.json"
+        path.write_text(targets_json(extra=[upstream_target]), encoding="utf-8")
+        self.ci_commit({"src/hack.cpp": "x\n"})
+        self.assertEqual(self.sync("regenerate", "--config", str(path), "--target", "Upstream"), 1)
+        self.assertTrue(self.outputs()["notify_summary"].startswith("Upstream regeneration failed"))
+
+
+class TargetsCommandTest(RegenerateCase):
+    def test_lists_the_target_names(self) -> None:
+        upstream_target = {"branch": "Upstream", "upstream_ref": "main", "replay": ["ci/cosmyx"],
+                           "previous": "Upstream-previous"}
+        path = self.tmp / "two.json"
+        path.write_text(targets_json(extra=[upstream_target]), encoding="utf-8")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(sync.main(["targets", "--config", str(path)]), 0)
+        self.assertEqual(json.loads(self.outputs()["names"]), ["DEV", "Upstream"])
+        self.assertIn("| `Upstream` | `main` |", self.summary())
+
+    def test_broken_file_is_usage_error(self) -> None:
+        path = self.tmp / "bad.json"
+        path.write_text("{", encoding="utf-8")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(sync.main(["targets", "--config", str(path)]), 2)
 
 
 if __name__ == "__main__":

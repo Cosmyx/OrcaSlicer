@@ -1,9 +1,9 @@
-"""What the final notify job of the upstream sync reports.
+"""What the notification of one sync target reports (decisions 0253, 0254).
 
-Every sync run is notified, success included; the receiver filters. The input
-is the workflow's `toJSON(needs)`: each job's result and outputs. A run whose
-only failure is the guard on a changed copied file is skipped here: the guard
-job already sent `guard-upstream-changed` for it.
+Every target of every sync run is notified, success included; the receiver
+filters. The input is `toJSON(steps)` of the target's job: each step's outcome
+and outputs. A run whose only failure is the guard on a changed copied file is
+skipped here: the guard step already sent `guard-upstream-changed` for it.
 """
 
 from __future__ import annotations
@@ -11,8 +11,14 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Mapping, Optional
 
-JOBS = ("detect", "regenerate", "branches", "guard")
+# Step ids of the target job, in run order.
+STEPS = ("detect", "regenerate", "branches", "releases", "guard")
 BAD_RESULTS = ("failure", "cancelled")
+
+
+def job_name(target: str) -> str:
+    """Display name of the target's job in upstream-sync.yml (`Sync ${{ matrix.target }}`)."""
+    return f"Sync {target}"
 
 
 def _json_list(text: Any) -> Optional[list]:
@@ -29,66 +35,80 @@ def _sha(value: Any) -> Optional[str]:
     return value if isinstance(value, str) and value else None
 
 
-def decide(needs: Mapping[str, Any], dry_run: bool, run_link: str, upstream_branch: str) -> Dict[str, Any]:
+def _result(step: Any) -> Optional[str]:
+    if not isinstance(step, dict):
+        return None
+    value = step.get("outcome", step.get("result"))
+    return value if isinstance(value, str) else None
+
+
+def _outputs(step: Any) -> Dict[str, Any]:
+    outputs = step.get("outputs") if isinstance(step, dict) else None
+    return outputs if isinstance(outputs, dict) else {}
+
+
+def decide(steps: Mapping[str, Any], dry_run: bool, run_link: str, target: str,
+           upstream_ref: str) -> Dict[str, Any]:
     """problem, outcome, summary, items, context and skip for the notify action."""
-    results = {job: (needs.get(job) or {}).get("result") for job in JOBS}
-    outputs = {job: (needs.get(job) or {}).get("outputs") or {} for job in JOBS}
+    results = {step: _result(steps.get(step)) for step in STEPS}
+    outputs = {step: _outputs(steps.get(step)) for step in STEPS}
     guard_red = results["guard"] == "failure" and bool(_json_list(outputs["guard"].get("copied_changed")))
-    failed = [job for job in JOBS if results[job] in BAD_RESULTS and not (job == "guard" and guard_red)]
+    failed = [step for step in STEPS if results[step] in BAD_RESULTS and not (step == "guard" and guard_red)]
 
     regen_out, detect_out = outputs["regenerate"], outputs["detect"]
     pushed = regen_out.get("pushed")
     if pushed in ("true", "false"):
-        dev_changed: Optional[bool] = pushed == "true"
+        changed: Optional[bool] = pushed == "true"
     elif results["regenerate"] == "skipped" and results["detect"] == "success":
-        dev_changed = False
+        changed = False
     else:
-        dev_changed = None
-    dev_sha = _sha(regen_out.get("dev_sha")) or _sha(detect_out.get("dev_sha"))
-    previous = _sha(regen_out.get("old_sha")) or (_sha(detect_out.get("dev_sha")) if dev_changed is False else None)
-    rebased = _json_list(outputs["branches"].get("rebased"))
+        changed = None
+    tip = _sha(regen_out.get("dev_sha")) or _sha(detect_out.get("dev_sha"))
+    previous = _sha(regen_out.get("old_sha")) or (_sha(detect_out.get("dev_sha")) if changed is False else None)
     other = _json_list(outputs["guard"].get("other_changed"))
+    ref = upstream_ref or None
     context = {
-        "parent_branch": upstream_branch or None,
+        # parent_branch kept for receivers written for the first sync: the upstream reference.
+        "parent_branch": ref,
+        "target": target or None,
+        "upstream_ref": ref,
         "dry_run": dry_run,
         "upstream_sha": _sha(detect_out.get("upstream_sha")),
-        "dev_sha": dev_sha,
+        "dev_sha": tip,
         "previous_dev_sha": previous,
-        "dev_changed": dev_changed,
-        "rebased_prs": [n for n in rebased if isinstance(n, int) and not isinstance(n, bool)]
-        if rebased is not None else None,
+        "dev_changed": changed,
+        # The sync never rebases a pull request any more (decision 0254).
+        "rebased_prs": [],
         "guard_other_changed": [p for p in other if isinstance(p, str)] if other is not None else None,
     }
 
     if failed:
-        items: List[Dict[str, str]] = []
-        for job in failed:
-            item = {"kind": "job", "id": f"{job}: {results[job]}"}
-            if run_link:
-                item["url"] = run_link
-            items.append(item)
+        item: Dict[str, str] = {"kind": "job",
+                                "id": f"{job_name(target)}: "
+                                      f"{'failure' if any(results[s] == 'failure' for s in failed) else 'cancelled'}"}
+        if run_link:
+            item["url"] = run_link
+        items: List[Dict[str, str]] = [item]
         lead = regen_out.get("notify_summary") or ""
-        jobs = ", ".join(f"{job} {results[job] or 'unknown'}" for job in JOBS)
+        listed = ", ".join(f"{step} {results[step] or 'unknown'}" for step in STEPS)
         return {
             "skip": False,
             "problem": regen_out.get("problem") or "sync-replay-failed",
-            "outcome": "failure" if any(results[job] == "failure" for job in failed) else "cancelled",
-            "summary": f"{lead + ' ' if lead else ''}Jobs: {jobs}.",
+            "outcome": "failure" if any(results[step] == "failure" for step in failed) else "cancelled",
+            "summary": f"{target}: {lead + ' ' if lead else ''}Steps: {listed}.",
             "items": items,
             "context": context,
         }
 
     prefix = "Dry run: " if dry_run else ""
-    if dev_changed:
-        summary = f"DEV regenerated: {(previous or 'none')[:10]} -> {(dev_sha or '?')[:10]}"
-    elif dry_run and results["regenerate"] == "success" and dev_sha:
-        summary = f"{prefix}DEV computed at {dev_sha[:10]}, nothing pushed"
+    if changed:
+        summary = f"{target} regenerated: {(previous or 'none')[:10]} -> {(tip or '?')[:10]}"
+    elif dry_run and results["regenerate"] == "success" and tip:
+        summary = f"{prefix}{target} computed at {tip[:10]}, nothing pushed"
     else:
-        summary = f"{prefix}Nothing moved: DEV unchanged"
+        summary = f"{prefix}Nothing moved: {target} unchanged"
     if context["upstream_sha"]:
-        summary += f" (upstream {context['upstream_sha'][:10]})"
-    if rebased:
-        summary += f"; {len(rebased)} pull request(s) rebased"
+        summary += f" (upstream {ref or '?'} {context['upstream_sha'][:10]})"
     return {
         "skip": guard_red,
         "problem": "sync-done",

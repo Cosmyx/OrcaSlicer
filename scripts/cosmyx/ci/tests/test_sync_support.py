@@ -21,11 +21,15 @@ CI_DIR = Path(__file__).resolve().parents[1]
 AUTHOR = {"GIT_AUTHOR_NAME": "Ada Author", "GIT_AUTHOR_EMAIL": "ada@example.invalid",
           "GIT_COMMITTER_NAME": "Ada Author", "GIT_COMMITTER_EMAIL": "ada@example.invalid"}
 SYNC_WORKFLOW = ".github/workflows/upstream-sync.yml"
-REPLAY = ".github/cosmyx/dev-replay.json"
+CONFIG = ".github/cosmyx/sync-targets.json"
 
 
-def replay_json(branches=("ci/cosmyx",), rebase_prs: bool = False, decisions=()) -> str:
-    data = {"schema": 1, "rebase_prs": rebase_prs, "entries": [{"branch": b} for b in branches]}
+def targets_json(branches=("ci/cosmyx",), decisions=(), upstream_ref: str = "main", branch: str = "DEV",
+                 previous: str = "DEV-previous", extra=()) -> str:
+    """A sync targets file with one target (`branch`) plus the `extra` target dicts."""
+    targets = [{"branch": branch, "upstream_ref": upstream_ref, "replay": list(branches), "previous": previous},
+               *extra]
+    data = {"schema": 1, "targets": targets}
     if decisions:
         data["decisions"] = list(decisions)
     return json.dumps(data, indent=2) + "\n"
@@ -132,7 +136,7 @@ class SyncCase(unittest.TestCase):
         self.run_git(["mv", ".github", ".github_from_upstream"], cwd=self.work, check=False)
         self.commit({}, "ci(sync): move upstream .github to .github_from_upstream\n\nGenerated.\n\n"
                         f"Cosmyx-Generated: rename\nCosmyx-Upstream: {base}\nCosmyx-Replay: none")
-        files: Dict[str, Optional[str]] = {REPLAY: replay or replay_json(),
+        files: Dict[str, Optional[str]] = {CONFIG: replay or targets_json(),
                                            "scripts/cosmyx/ci/tool.py": "print('v1')\n"}
         if with_workflow:
             files[SYNC_WORKFLOW] = "name: Cosmyx upstream sync\n"
@@ -148,10 +152,16 @@ class SyncCase(unittest.TestCase):
         self.push(self.origin, sha, branch)
         return sha
 
-    def replay_file(self, branches=("ci/cosmyx",), rebase_prs: bool = False) -> Path:
-        path = self.tmp / "dev-replay.json"
-        path.write_text(replay_json(branches, rebase_prs), encoding="utf-8")
+    def config_file(self, branches=("ci/cosmyx",), upstream_ref: str = "main") -> Path:
+        path = self.tmp / "sync-targets.json"
+        path.write_text(targets_json(branches, upstream_ref=upstream_ref), encoding="utf-8")
         return path
+
+    def upstream_tag(self, sha: str, tag: str, annotated: bool = True) -> None:
+        """Tag `sha` on the upstream (annotated by default, as upstream releases are)."""
+        args = ["tag", "-f", "-a", tag, "-m", f"Release {tag}", sha] if annotated else ["tag", "-f", tag, sha]
+        self.run_git(args, cwd=self.work)
+        self.run_git(["push", "-q", "-f", str(self.upstream), f"refs/tags/{tag}"], cwd=self.work)
 
     def outputs(self) -> Dict[str, str]:
         """Last value of each output written so far (multiline values supported)."""

@@ -2,7 +2,7 @@
 
 Usage:
 
-    guard.py check --upstream-ref REF [--state PATH] [--report PATH] [--issue]
+    guard.py check --upstream-ref REF [--state PATH] [--report PATH] [--ci-branch BRANCH]
     guard.py ack [FILE ...] [--upstream-ref REF] [--state PATH]
 
 `.github/cosmyx/upstream-github.json` records, for each upstream file we copy,
@@ -17,9 +17,10 @@ the upstream blob our copies are up to date with, and the upstream commit and
 - any other change under upstream's `.github` since the reviewed tree is only
   listed (exit 0).
 
-With `--issue` it keeps one GitHub issue in step: opened or updated while the
-guard is red, closed when it is green again, with a link to the commit that
-last changed the state file (the acknowledgement).
+It opens no GitHub issue (decision 0254): the report goes to the run summary
+and the changed files, with their upstream commits, diff size, copies and
+links, to the notification items. The guard turns green again on the first
+run after the acknowledgement.
 
 `ack` records the reviewed state: the current upstream blob of each named file
 (every flagged file when none is named) and the reviewed commit and tree. A
@@ -42,7 +43,7 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -52,7 +53,6 @@ from common import (  # noqa: E402
     EXIT_USAGE,
     CosmyxCIError,
     annotate,
-    gh,
     git,
     repo_root,
     run_main,
@@ -70,10 +70,10 @@ HEX40 = re.compile(r"^[0-9a-f]{40}\Z")
 # GitHub owner/name: both parts required, so a bare name cannot match any fork.
 REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
 
-ISSUE_LABEL = "cosmyx-ci"
-ISSUE_TITLE = "Cosmyx upstream sync: upstream .github changed"
-# GitHub refuses an issue body or comment longer than this.
-ISSUE_BODY_LIMIT = 65536
+# Branch that holds the copies and the state file of the checked target.
+DEFAULT_CI_BRANCH = "ci/cosmyx"
+# Bound of the report written to the run summary (GitHub caps a step summary at 1 MiB).
+BODY_LIMIT = 65536
 # Room kept under the limit for the truncation note.
 _TRUNCATION_MARGIN = 1024
 # Other changes listed one by one before the list is cut.
@@ -388,7 +388,8 @@ def upstream_url(state: dict[str, Any]) -> str:
     return f"https://github.com/{state['upstream']['repository']}"
 
 
-def render_report(state: dict[str, Any], result: GuardResult, cwd: Path) -> str:
+def render_report(state: dict[str, Any], result: GuardResult, cwd: Path,
+                  ci_branch: str = DEFAULT_CI_BRANCH) -> str:
     base = upstream_url(state)
     commit = result.upstream_commit
     lines = [
@@ -401,9 +402,8 @@ def render_report(state: dict[str, Any], result: GuardResult, cwd: Path) -> str:
     if result.red:
         lines += [
             f"**{len(result.copied)} copied upstream file(s) changed.** Port what matters into the Cosmyx copies "
-            f"on `ci/cosmyx`, then run `{ACK_RECIPE} <file>` (or `{ACK_RECIPE}` for all of them) and commit "
-            "`.github/cosmyx/upstream-github.json` with the copy change. The next sync turns green and closes "
-            "this issue.",
+            f"on `{ci_branch}`, then run `{ACK_RECIPE} <file>` (or `{ACK_RECIPE}` for all of them) and commit "
+            "`.github/cosmyx/upstream-github.json` with the copy change. The next sync turns green.",
             "",
         ]
         for change in result.copied:
@@ -444,7 +444,7 @@ def render_report(state: dict[str, Any], result: GuardResult, cwd: Path) -> str:
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
-def truncate_body(body: str, compare_url: str, limit: int = ISSUE_BODY_LIMIT) -> str:
+def truncate_body(body: str, compare_url: str, limit: int = BODY_LIMIT) -> str:
     """Cut a markdown body to fit GitHub's limit, closing an open fence."""
     if len(body) <= limit:
         return body
@@ -457,111 +457,6 @@ def truncate_body(body: str, compare_url: str, limit: int = ISSUE_BODY_LIMIT) ->
 
 
 # ---------------------------------------------------------------------------
-# Issue
-# ---------------------------------------------------------------------------
-
-GhRunner = Callable[[Sequence[str]], str]
-
-
-def _gh_run(args: Sequence[str]) -> str:
-    return gh(list(args)).stdout
-
-
-def _gh_list(run: GhRunner, args: Sequence[str]) -> list[dict[str, Any]]:
-    """A gh `--json` list answer; anything else (a warning, an error page) is a refusal."""
-    out = run(args)
-    try:
-        items = json.loads(out or "[]")
-    except json.JSONDecodeError:
-        items = None
-    if not (isinstance(items, list) and all(isinstance(i, dict) for i in items)):
-        raise CosmyxCIError(f"gh {' '.join(args[:2])} did not answer a JSON list: {out[:200]!r}")
-    return items
-
-
-def find_issue(run: GhRunner) -> int | None:
-    issues = _gh_list(run, ["issue", "list", "--state", "open", "--label", ISSUE_LABEL, "--limit", "100",
-                            "--json", "number,title"])
-    for issue in issues:
-        if issue.get("title") == ISSUE_TITLE:
-            number = issue.get("number")
-            if type(number) is not int:
-                raise CosmyxCIError(f"gh issue list gave an issue without a number: {issue!r}")
-            return number
-    return None
-
-
-def _with_body_file(body: str, action: Callable[[str], None]) -> None:
-    handle, name = tempfile.mkstemp(prefix="cosmyx-guard-", suffix=".md")
-    try:
-        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
-            stream.write(body)
-        action(name)
-    finally:
-        os.unlink(name)
-
-
-def run_url() -> str:
-    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
-    repo = os.environ.get("GITHUB_REPOSITORY", "")
-    run_id = os.environ.get("GITHUB_RUN_ID", "")
-    return f"{server}/{repo}/actions/runs/{run_id}" if repo and run_id else ""
-
-
-def ack_commit(state_path: Path, cwd: Path) -> str | None:
-    """The last commit that changed the state file (the acknowledgement)."""
-    done = git(["log", "-1", "--format=%H", "--", str(state_path)], cwd=cwd, check=False)
-    sha = done.stdout.strip()
-    if not HEX40.match(sha):
-        return None
-    # In a shallow clone the boundary commit seems to add every file: it proves nothing.
-    shallow = git(["rev-parse", "--git-path", "shallow"], cwd=cwd, check=False).stdout.strip()
-    if shallow:
-        try:
-            boundary = (cwd / shallow).read_text(encoding="utf-8").split()
-        except OSError:
-            boundary = []
-        if sha in boundary:
-            return None
-    return sha
-
-
-def sync_issue(result: GuardResult, body: str, state_path: Path, cwd: Path, run: GhRunner = _gh_run) -> str:
-    """Open, update or close the guard issue; returns what was done."""
-    number = find_issue(run)
-    link = run_url()
-    if result.red:
-        if number is None:
-            if not _label_exists(run):
-                run(["label", "create", ISSUE_LABEL, "--color", "B60205",
-                     "--description", "Opened by the Cosmyx CI"])
-            _with_body_file(body, lambda name: run(["issue", "create", "--title", ISSUE_TITLE,
-                                                    "--label", ISSUE_LABEL, "--body-file", name]))
-            return "opened"
-        _with_body_file(body, lambda name: run(["issue", "edit", str(number), "--body-file", name]))
-        note = f"Still red at upstream `{result.upstream_commit[:10]}`"
-        run(["issue", "comment", str(number), "--body", note + (f": {link}" if link else ".")])
-        return f"updated #{number}"
-    if number is None:
-        return "none"
-    sha = ack_commit(state_path, cwd)
-    repo = os.environ.get("GITHUB_REPOSITORY", "")
-    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
-    ack = f"{server}/{repo}/commit/{sha}" if sha and repo else (sha or "unknown commit")
-    comment = (f"The guard is green again at upstream `{result.upstream_commit[:10]}`. "
-               f"Acknowledged in {ack}.")
-    if link:
-        comment += f" Run: {link}"
-    run(["issue", "close", str(number), "--comment", comment])
-    return f"closed #{number}"
-
-
-def _label_exists(run: GhRunner) -> bool:
-    labels = _gh_list(run, ["label", "list", "--search", ISSUE_LABEL, "--limit", "100", "--json", "name"])
-    return any(label.get("name") == ISSUE_LABEL for label in labels)
-
-
-# ---------------------------------------------------------------------------
 # Commands
 # ---------------------------------------------------------------------------
 
@@ -570,13 +465,13 @@ def _state_path(arg: str | None, cwd: Path) -> Path:
     return Path(arg) if arg else cwd / STATE_RELPATH
 
 
-def cmd_check(args: argparse.Namespace, cwd: Path, run: GhRunner = _gh_run) -> int:
+def cmd_check(args: argparse.Namespace, cwd: Path) -> int:
     state_path = _state_path(args.state, cwd)
     state = load_state(state_path)
     commit = resolve_commit(args.upstream_ref, cwd)
     result = compare(state, commit, cwd)
     compare_url = f"{upstream_url(state)}/compare/{state['reviewed_commit']}...{commit}"
-    report = render_report(state, result, cwd)
+    report = render_report(state, result, cwd, args.ci_branch)
     body = truncate_body(report, compare_url)
     if args.report:
         try:
@@ -591,9 +486,14 @@ def cmd_check(args: argparse.Namespace, cwd: Path, run: GhRunner = _gh_run) -> i
     items = []
     for change in result.copied:
         paths = [change.path] + ([change.renamed_to] if change.renamed_to else [])
+        reviewed = file_reviewed_commit(state, change.path)
         details = {
-            "upstream_commits": upstream_commits(file_reviewed_commit(state, change.path), commit, paths, base, cwd),
+            "upstream_commits": upstream_commits(reviewed, commit, paths, base, cwd),
             "lines_changed": lines_changed(blob_diff(change.old_blob, change.new_blob or change.renamed_blob, cwd)),
+            "change": change.kind,
+            "renamed_to": change.renamed_to,
+            "copies": list(change.copies),
+            "compare_url": f"{base}/compare/{reviewed}...{commit}",
         }
         items.append({"kind": "file", "id": change.path, "url": f"{base}/commits/{commit}/{change.path}",
                       "details": details})
@@ -601,11 +501,9 @@ def cmd_check(args: argparse.Namespace, cwd: Path, run: GhRunner = _gh_run) -> i
     set_output("notify_summary", f"{len(copied)} copied upstream file(s) changed at upstream {commit[:10]}"
                if copied else "")
     write_summary(body)
-    if args.issue:
-        write_summary(f"Issue: {sync_issue(result, body, state_path, cwd, run)}")
     if result.red:
         annotate("error", f"Upstream changed {len(copied)} file(s) we copy: {', '.join(copied)}. Port them, "
-                 f"then run `{ACK_RECIPE}` on ci/cosmyx and commit the state file.", title="Cosmyx guard")
+                 f"then run `{ACK_RECIPE}` on {args.ci_branch} and commit the state file.", title="Cosmyx guard")
         return EXIT_FAILED
     return EXIT_OK
 
@@ -699,7 +597,7 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--upstream-ref", required=True, help="upstream commit to compare (already fetched)")
     check.add_argument("--state", help=f"state file (default {STATE_RELPATH})")
     check.add_argument("--report", help="also write the markdown report to this file")
-    check.add_argument("--issue", action="store_true", help="open, update or close the guard issue with gh")
+    check.add_argument("--ci-branch", default=DEFAULT_CI_BRANCH, help="branch holding the copies and the state")
     ack = sub.add_parser("ack", help="record reviewed upstream files")
     ack.add_argument("files", nargs="*", metavar="FILE", help="upstream paths to record (default: all flagged)")
     ack.add_argument("--upstream-ref", help="upstream commit (default: <upstream remote>/<branch>)")

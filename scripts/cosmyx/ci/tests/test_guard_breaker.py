@@ -2,26 +2,21 @@
 
 Each test states the behaviour the contract (.coordination plan, contract 1.3,
 1.7, 1.9 and task T2) or the guard's own documentation asks for. They run on
-throwaway local git repositories only: no remote is contacted, gh is faked.
+throwaway local git repositories only: no remote is contacted.
 """
 
 from __future__ import annotations
 
-import io
 import json
 import sys
 import unittest
-from contextlib import redirect_stdout
 from pathlib import Path
-from typing import Sequence
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import common  # noqa: E402
 import guard  # noqa: E402
-from test_guard import COPIED, OUTSIDE, STATE, FakeGh, GuardRepo, GuardTestCase, run_git  # noqa: E402
+from test_guard import COPIED, OUTSIDE, STATE, GuardRepo, GuardTestCase, run_git  # noqa: E402
 
 
 class BreakerTestCase(GuardTestCase):
@@ -141,42 +136,6 @@ class CliRobustnessBreakerTest(BreakerTestCase):
         report = self.tmp / "missing" / "report.md"
         code, _ = self.run_guarded("check", "--upstream-ref", self.repo.base, "--report", str(report))
         self.assertIn(code, (0, 1, 2))
-
-
-class IssueBreakerTest(BreakerTestCase):
-    def run_issue(self, ref: str, fake) -> int:
-        args = guard.build_parser().parse_args(["check", "--upstream-ref", ref, "--issue"])
-        with redirect_stdout(io.StringIO()):
-            return common.run_main(lambda: guard.cmd_check(args, self.repo.path, fake))
-
-    def test_gh_answer_that_is_not_json_exits_cleanly(self) -> None:
-        # Contract 1.3: no traceback for expected failures. gh may print a warning or an HTML error page.
-        def broken_gh(args: Sequence[str]) -> str:
-            return "<html>rate limited</html>"
-        try:
-            code = self.run_issue(self.repo.base, broken_gh)
-        except Exception as error:  # noqa: BLE001
-            self.fail(f"a non-JSON gh answer raised {type(error).__name__}: {error}")
-        self.assertEqual(code, 1)
-
-    def test_shallow_clone_does_not_cite_a_wrong_ack_commit(self) -> None:
-        # Contract 1.9: the guard issue is closed "with a link to the ci/cosmyx commit that changed
-        # upstream-github.json". In a shallow clone (actions/checkout default) `git log -1 -- state`
-        # returns the shallow root, which did not change the file: the link must not name it.
-        self.repo.write("ci-note.txt", "later CI commit\n")
-        later = self.repo.commit("ci: unrelated later commit")
-        clone = self.tmp / "shallow"
-        run_git(self.tmp, "clone", "-q", "--depth", "1", "--branch", "cosmyx",
-                self.repo.path.resolve().as_uri(), str(clone))
-        run_git(clone, "fetch", "-q", "--depth", "1", "origin", "main")
-        fake = FakeGh(issues=[{"number": 7, "title": guard.ISSUE_TITLE}])
-        args = guard.build_parser().parse_args(["check", "--upstream-ref", self.repo.base, "--issue"])
-        with redirect_stdout(io.StringIO()):
-            code = common.run_main(lambda: guard.cmd_check(args, clone, fake))
-        self.assertEqual(code, 0)
-        close = next(c for c in fake.calls if c[:2] == ["issue", "close"])
-        text = close[close.index("--comment") + 1]
-        self.assertNotIn(later, text, "the shallow root did not change the state file")
 
 
 class RenameBackTest(BreakerTestCase):

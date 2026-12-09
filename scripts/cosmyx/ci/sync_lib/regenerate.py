@@ -1,8 +1,8 @@
-"""Compute DEV = upstream tip -> rename commit -> replayed commits (contract 1.5, 1.6).
+"""Compute a target = upstream commit -> rename commit -> replayed commits (decisions 0245, 0254).
 
 Everything happens with plumbing in a scratch repository: no working tree, no
 merge, so the result depends only on the inputs. Given the same upstream
-commit and the same branch tips, the computed DEV has the same sha: the rename
+commit and the same branch tips, the computed branch has the same sha: the rename
 commit takes the upstream commit's date, and every replayed commit keeps its
 author, author date and committer date (only the committer becomes the bot).
 """
@@ -15,18 +15,19 @@ from pathlib import PurePosixPath
 from typing import Collection, Dict, List, Optional, Sequence, Set, Tuple
 
 from common import EXIT_FAILED, EXIT_SAFETY, BOT_EMAIL, BOT_NAME, CosmyxCIError
-from sync_lib import replay_list, trailers
+from sync_lib import targets as targets_lib
+from sync_lib import trailers
 from sync_lib.gitops import WorkRepo, list_tree
 
 UPSTREAM_GITHUB = ".github"
 RENAMED_GITHUB = ".github_from_upstream"
 SYNC_WORKFLOW = ".github/workflows/upstream-sync.yml"
-# DEV must keep both: the schedule lives on DEV (default branch) and the next
-# run reads its replay list from there.
-REQUIRED_PATHS = (SYNC_WORKFLOW, replay_list.REPLAY_PATH)
+# Every target must keep both: the schedule lives on DEV (default branch) and
+# the next run reads its targets from there; Upstream carries the same CI.
+REQUIRED_PATHS = (SYNC_WORKFLOW, targets_lib.CONFIG_PATH)
 
 # Paths a replayed commit may touch (contract 1.1), plus the decision files
-# whose numbers the replay list names under "decisions".
+# whose numbers the sync targets file names under "decisions".
 ALLOWED_PREFIXES = (".github/", "scripts/cosmyx/ci/", "wiki/cosmyx-ci/")
 _DECISION_RE = re.compile(r"^wiki/decisions/([0-9]{4})-[^/]+\.md$")
 
@@ -50,7 +51,7 @@ class Result:
     upstream_sha: str
     replay: List[Tuple[str, str]]
     replayed: Dict[str, int]
-    replay_list: replay_list.ReplayList
+    config: targets_lib.SyncConfig
 
 
 def is_allowed(path: str, decisions: Collection[str] = ()) -> bool:
@@ -150,7 +151,7 @@ def is_valid_rename(repo: WorkRepo, commit: str, parents: Sequence[str], message
     The trailer counts only on a commit with one parent that is an upstream
     commit and whose tree is exactly the computed rename of that parent. An
     upstream commit is one that carries no `Cosmyx-*` trailer and whose tree has
-    neither `.github_from_upstream` nor the replay list. A replayed commit (it
+    neither `.github_from_upstream` nor a sync configuration. A replayed commit (it
     carries `Cosmyx-Replayed-From`) is never the rename commit.
     """
     if not trailers.is_rename(message) or trailers.values(message, trailers.REPLAYED_FROM):
@@ -161,8 +162,9 @@ def is_valid_rename(repo: WorkRepo, commit: str, parents: Sequence[str], message
     parent_info = repo.git(["log", "-1", "--format=%B", parent], check=False)
     if parent_info.returncode != 0 or _has_sync_trailer(parent_info.stdout):
         return False
-    if repo.git(["cat-file", "-e", f"{parent}:{replay_list.REPLAY_PATH}"], check=False).returncode == 0:
-        return False
+    for path in (targets_lib.CONFIG_PATH, targets_lib.LEGACY_PATH):
+        if repo.git(["cat-file", "-e", f"{parent}:{path}"], check=False).returncode == 0:
+            return False
     try:
         expected = rename_tree(repo, parent)
     except CosmyxCIError:
@@ -220,9 +222,9 @@ class Replayer:
         for change in changes:
             if not is_allowed(change.path, self.decisions):
                 listed = ", ".join(self.decisions) or "none"
-                raise _failed(f"{short} touches {change.path}, outside the paths DEV may replay "
+                raise _failed(f"{short} touches {change.path}, outside the paths the sync may replay "
                               "(.github/, scripts/cosmyx/ci/, wiki/cosmyx-ci/, and the wiki/decisions files "
-                              f"whose numbers {replay_list.REPLAY_PATH} lists under \"decisions\": {listed}). "
+                              f"whose numbers {targets_lib.CONFIG_PATH} lists under \"decisions\": {listed}). "
                               "Move the change to an allowed path or out of the replayed branch, or add a CI "
                               "decision's number to that list on the replayed branch.")
             if self.upstream.collides(change.path):
@@ -268,40 +270,40 @@ class Replayer:
 # ---------------------------------------------------------------------------
 
 
-def read_replay_list(repo: WorkRepo, commit: str) -> Optional[replay_list.ReplayList]:
-    completed = repo.git(["show", f"{commit}:{replay_list.REPLAY_PATH}"], check=False)
+def read_config(repo: WorkRepo, commit: str) -> Optional[targets_lib.SyncConfig]:
+    completed = repo.git(["show", f"{commit}:{targets_lib.CONFIG_PATH}"], check=False)
     if completed.returncode != 0:
         return None
-    return replay_list.parse(completed.stdout)
+    return targets_lib.parse(completed.stdout)
 
 
-def safety_check(repo: WorkRepo, dev: str) -> replay_list.ReplayList:
-    """Refuse (exit 3) a DEV that would stop the next sync."""
+def safety_check(repo: WorkRepo, tip: str) -> targets_lib.SyncConfig:
+    """Refuse (exit 3) a computed branch that would stop the next sync."""
     for path in REQUIRED_PATHS:
-        if repo.git(["cat-file", "-e", f"{dev}:{path}"], check=False).returncode != 0:
-            raise CosmyxCIError(f"Refusing to push DEV {dev[:12]}: it has no {path}, so the next sync could not "
+        if repo.git(["cat-file", "-e", f"{tip}:{path}"], check=False).returncode != 0:
+            raise CosmyxCIError(f"Refusing to push {tip[:12]}: it has no {path}, so the next sync could not "
                                 "run. Restore it on the replayed branch.", exit_code=EXIT_SAFETY)
-    listed = read_replay_list(repo, dev)
-    assert listed is not None
-    return listed
+    config = read_config(repo, tip)
+    assert config is not None
+    return config
 
 
 def allowed_decisions(repo: WorkRepo, tips: Sequence[Tuple[str, str]]) -> List[str]:
-    """Decision numbers listed by the replay list of any replayed tip.
+    """Decision numbers listed by the sync targets file of any replayed tip.
 
-    The tips are read, not DEV: a branch adding a CI decision lists its number
+    The tips are read, not the computed branch: a branch adding a CI decision lists its number
     in the same branch, before any DEV carries it.
     """
     numbers: Set[str] = set()
     for _branch, sha in tips:
-        listed = read_replay_list(repo, sha)
-        if listed is not None:
-            numbers.update(listed.decisions)
+        config = read_config(repo, sha)
+        if config is not None:
+            numbers.update(config.decisions)
     return sorted(numbers)
 
 
 def build(repo: WorkRepo, upstream: str, tips: Sequence[Tuple[str, str]]) -> Result:
-    """Build DEV from `upstream` and the fetched branch tips [(branch, sha)], in order."""
+    """Build a target from the `upstream` commit and the fetched branch tips [(branch, sha)], in order."""
     rename = make_rename_commit(repo, upstream, tips)
     upstream_files = UpstreamPaths(list_tree(repo, rename))
     replayer = Replayer(repo, upstream_files, allowed_decisions(repo, tips))
@@ -312,5 +314,5 @@ def build(repo: WorkRepo, upstream: str, tips: Sequence[Tuple[str, str]]) -> Res
         for commit in commits:
             tip = replayer.apply(tip, branch, commit)
         replayed[branch] = len(commits)
-    listed = safety_check(repo, tip)
-    return Result(tip, rename, upstream, list(tips), replayed, listed)
+    config = safety_check(repo, tip)
+    return Result(tip, rename, upstream, list(tips), replayed, config)

@@ -17,9 +17,11 @@ JUSTFILE = CI_DIR / "justfile"
 EXPECTED = {
     "test": "run_tests.py",
     "notify": "notify.py send",
+    "sync-targets": "sync.py targets",
     "sync-detect": "sync.py detect",
     "sync-regenerate": "sync.py regenerate",
     "sync-branches": "sync.py branches",
+    "sync-releases": "sync.py releases",
     "sync-outcome": "sync.py outcome",
     "guard": "guard.py check",
     "ack": "guard.py ack",

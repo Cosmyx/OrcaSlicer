@@ -18,6 +18,8 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from common import CosmyxCIError, annotate, git, redact
 
 UPSTREAM_URL = "https://github.com/OrcaSlicer/OrcaSlicer.git"
+# owner/name of UPSTREAM_URL, for the GitHub API (its releases).
+UPSTREAM_REPO = "OrcaSlicer/OrcaSlicer"
 TOKEN_ENV = "UPSTREAM_SYNC_TOKEN"
 FALLBACK_TOKEN_ENV = "GITHUB_TOKEN"
 
@@ -120,6 +122,28 @@ class WorkRepo:
             sha, _, ref = line.partition("\t")
             found[ref.strip()] = sha.strip()
         return {b: found.get(f"refs/heads/{b}") for b in branches}
+
+    def upstream_ref(self, remote: Remote, name: str) -> Tuple[str, str, str]:
+        """(full ref, kind "branch" or "tag", commit sha) of a branch or tag of the remote.
+
+        A name that is both a branch and a tag is refused: the sync must never
+        guess which one the configuration means. An annotated tag is peeled to
+        its commit, the commit the rename commit records.
+        """
+        branch, tag = f"refs/heads/{name}", f"refs/tags/{name}"
+        out = self.out(["ls-remote", remote.url, branch, tag, f"{tag}^{{}}"], env=remote.env)
+        found: Dict[str, str] = {}
+        for line in out.splitlines():
+            sha, _, ref = line.partition("\t")
+            found[ref.strip()] = sha.strip()
+        if branch in found and tag in found:
+            raise CosmyxCIError(f"upstream has both a branch and a tag named {name}; the sync cannot tell which "
+                                "one the configuration means.")
+        if branch in found:
+            return branch, "branch", found[branch]
+        if tag in found:
+            return tag, "tag", found.get(f"{tag}^{{}}", found[tag])
+        raise CosmyxCIError(f"upstream has no branch or tag {name}")
 
     def fetch(self, remote: Remote, refspecs: Sequence[str], depth: Optional[int] = None) -> None:
         args = ["fetch", "-q", "--no-tags", "--no-write-fetch-head"]
