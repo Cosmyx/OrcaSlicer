@@ -10,13 +10,16 @@ so no upstream file is ever edited for it.
   runs on the fork. It is never edited and serves as the reference for the
   files we copy.
 - `.github/` holds only Cosmyx files: the workflows, the composite actions and
-  `.github/cosmyx/` (the replay list and the reviewed state of upstream's
+  `.github/cosmyx/` (the sync targets and the reviewed state of upstream's
   `.github`).
 
-`DEV` is regenerated, never merged: upstream tip, then the rename commit, then
-the commits of every branch listed in `.github/cosmyx/dev-replay.json`, in
-order. The rename commit carries the trailers that tell the sync what DEV was
-built from:
+The sync regenerates, never merges, each target of
+`.github/cosmyx/sync-targets.json` ([upstream-sync.md](upstream-sync.md),
+decision 0254): `Upstream` from upstream `main` with `ci/cosmyx` replayed, and
+`DEV` from the pinned release tag `v2.5.3` with its twin CI branch
+`ci/cosmyx-2.5.3` replayed. A target is its upstream commit, then the rename
+commit, then the commits of its replayed branches, in order. The rename commit
+carries the trailers that tell the sync what the target was built from:
 
 ```text
 Cosmyx-Generated: rename
@@ -24,17 +27,20 @@ Cosmyx-Upstream: <upstream sha>
 Cosmyx-Replay: ci/cosmyx=<sha>
 ```
 
-On `ci/cosmyx` itself the rename commit says `Cosmyx-Replay: none`.
+On `ci/cosmyx` itself the rename commit says `Cosmyx-Replay: none`. A CI
+change lands on both `ci/cosmyx` and `ci/cosmyx-2.5.3`, adjusted where the
+build scripts of the two upstream bases differ. The CI opens no GitHub issue:
+the n8n notification and the run summary are its report ([notify](notify.md)).
 
 ## Layout
 
 ```text
 .github/workflows/        build.yml, build-deps.yml, build-app.yml, upstream-sync.yml
 .github/actions/          apt-install-deps, prepare, package-names, sign-macos, sign-windows, notify
-.github/cosmyx/           dev-replay.json, upstream-github.json
+.github/cosmyx/           sync-targets.json, upstream-github.json
 scripts/cosmyx/ci/        the scripts behind the recipes, their tests in tests/
 wiki/cosmyx-ci/           this documentation and the CI changelog
-wiki/decisions/NNNN-*.md  the decisions of the CI, listed in dev-replay.json
+wiki/decisions/NNNN-*.md  the decisions of the CI, listed in sync-targets.json
 ```
 
 `ci/cosmyx` may only touch those paths. It never adds the root `CHANGELOG.md`,
@@ -44,14 +50,15 @@ replay must never collide with them (decision 0243).
 
 ## Files
 
-- `dev-replay.json`: `schema` (1), `rebase_prs` (whether the sync rebases the
-  open pull requests onto the new DEV) and `entries`, the branches replayed on
-  DEV in order, each `{ "branch": "<name>" }`, and `decisions`, the numbers
-  of the CI decisions as 4-digit strings, once each, ascending (for example
+- `sync-targets.json`: `schema` (1), `targets`, the branches the sync
+  regenerates, each `{ "branch", "upstream_ref", "replay": [...], "previous" }`
+  (see [upstream-sync.md](upstream-sync.md)), and `decisions`, the numbers of
+  the CI decisions as 4-digit strings, once each, ascending (for example
   `"0243"`): a replayed commit may touch `wiki/decisions/NNNN-<slug>.md` only
   for a listed number. A new CI decision adds its number here in the same
   branch; the sync reads the list at each replayed branch tip, and the CI
-  tests fail when a decision the CI cites is missing from it.
+  tests fail when a decision the CI cites is missing from it. It replaces
+  `dev-replay.json`.
 - `upstream-github.json`: the upstream commit and `.github` tree last reviewed,
   and for each upstream file we copy, its blob and the Cosmyx files that copy
   it. Written as canonical JSON: keys sorted at every level, 2-space indent,
@@ -68,7 +75,7 @@ through unchanged. `just -f scripts/cosmyx/ci/justfile --list` shows them all.
 |---|---|
 | `test` | `run_tests.py`: unittest `tests/test_*.py`, then Pester `tests/*.Tests.ps1` |
 | `notify` | `notify.py send` (see [notify.md](notify.md)) |
-| `sync-detect`, `sync-regenerate`, `sync-branches` | `sync.py detect`, `regenerate`, `branches` |
+| `sync-targets`, `sync-detect`, `sync-regenerate`, `sync-branches`, `sync-releases`, `sync-outcome` | `sync.py targets`, `detect`, `regenerate`, `branches`, `releases`, `outcome` |
 | `guard`, `ack` | `guard.py check`, `guard.py ack` |
 | `build-plan` | `build_plan.py` (plan, versions, feature tests, failed jobs; see [build.md](build.md)) |
 | `profiles-check`, `profiles-compute`, `profiles-stamp` | `profiles.py check`, `profiles.py compute`, `profiles.py stamp` |
