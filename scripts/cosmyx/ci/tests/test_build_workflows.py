@@ -90,7 +90,9 @@ class FilesTest(unittest.TestCase):
         upstream = UPSTREAM / "actions" / "apt-install-deps" / "action.yml"
         if not upstream.is_file():
             self.skipTest("no .github_from_upstream in this tree")
-        self.assertEqual(APT.read_bytes(), upstream.read_bytes())
+        # Upstream's files keep upstream's attributes and may be CRLF in a
+        # Windows checkout; git stores them LF, like the copy.
+        self.assertEqual(APT.read_bytes(), upstream.read_bytes().replace(b"\r\n", b"\n"))
 
     def test_no_event_trigger_but_dispatch_and_call(self) -> None:
         self.assertEqual(set(load(BUILD)["on"]), {"workflow_dispatch"})
