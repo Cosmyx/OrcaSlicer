@@ -40,18 +40,11 @@ on:
           required: false # Cosmyx
           type: number # Cosmyx
           default: 7 # Cosmyx
-      # 'true' when the arm64 leg kept display tests off a Mac without a # Cosmyx
-      # screen and uploaded them for build.yml's display-tests-macos job. # Cosmyx
-      outputs: # Cosmyx
-        display-tests: # Cosmyx
-          value: ${{ jobs.build_orca.outputs.display-tests }} # Cosmyx
 
 jobs:
   build_orca:
     name: Build OrcaSlicer
     runs-on: ${{ inputs.os }}
-    outputs: # Cosmyx
-      display-tests: ${{ steps.display_tests.outputs.skipped }} # Cosmyx
     env:
       date:
       ver:
