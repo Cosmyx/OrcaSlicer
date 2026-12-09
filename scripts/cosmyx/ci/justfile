@@ -83,6 +83,10 @@ release-plan *args:
 release-publish *args:
     {{python}} {{ci}}/release.py publish "$@"
 
+# Tests: keep the Catch2 tests that need a display off a Mac without a screen (display_tests.py prepare)
+unit-tests-prepare *args:
+    {{python}} {{ci}}/display_tests.py prepare "$@"
+
 # Checks: inspect the built packages (artifact_checks/cli.py check)
 artifact-checks *args:
     {{python}} {{ci}}/artifact_checks/cli.py check "$@"
