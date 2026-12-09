@@ -27,8 +27,8 @@ build needs its own workflows.
   is on the branch, the profile checks), `plan`, then one chain per OS:
   `deps-<os>`, `app-<os>` (and `app-macos-universal` for macOS),
   `checks-<os>` (artifact checks and run-and-slice smoke); then `publish`
-  (release only) and `notify` (on a failed or cancelled job, timeouts
-  included, decision 0244). A job needs only `plan` and the jobs of its own
+  (release only) and `notify` (every run, success included, decision
+  0253). A job needs only `plan` and the jobs of its own
   OS, and every matrix runs with `fail-fast: false`, so a failed or skipped
   OS never skips another OS's packages or checks. YAML anchors keep the three
   chains identical.
