@@ -8,7 +8,10 @@ expected behaviour it checks; a failing test is a hole.
 
 from __future__ import annotations
 
+from unittest import mock
+
 import test_sync_regenerate
+from test_sync_regenerate import sync
 
 
 class AfterPushOutputsBreakerTest(test_sync_regenerate.RegenerateCase):
@@ -45,6 +48,19 @@ class AfterPushOutputsBreakerTest(test_sync_regenerate.RegenerateCase):
         out = self.outputs()
         self.assertEqual((out.get("dev_sha"), out.get("pushed")), (tip, "true"),
                          "DEV was pushed but the outputs do not name the pushed tip")
+
+    def test_generic_failure_after_the_push_still_names_the_pushed_tip(self) -> None:
+        """Any failure after the push (here, the summary) reports a failure that names the moved target."""
+        old = self.moved()
+        with mock.patch.object(sync, "write_summary", side_effect=RuntimeError("summary broke")):
+            self.assertEqual(self.sync("regenerate"), 1)
+        tip = self.tip(self.origin, "DEV")
+        self.assertNotEqual(tip, old)
+        out = self.outputs()
+        self.assertEqual((out.get("dev_sha"), out.get("pushed"), out.get("old_sha")), (tip, "true", old))
+        self.assertEqual(out.get("problem"), "sync-replay-failed")
+        self.assertIn(f"moved to `{tip[:12]}`", out.get("notify_summary", ""))
+        self.assertIn("writing the summary failed: summary broke", out.get("notify_summary", ""))
 
 
 if __name__ == "__main__":
