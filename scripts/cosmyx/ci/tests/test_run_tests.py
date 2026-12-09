@@ -33,8 +33,10 @@ class CliTest(unittest.TestCase):
         self.empty_bin = Path(tmp.name) / "empty bin"
         self.empty_bin.mkdir()
 
-    def run_cli(self, require_pester: str | None = None, path: str | None = None) -> subprocess.CompletedProcess:
+    def run_cli(self, require_pester: str | None = None, path: str | None = None,
+                extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
         env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_STEP_SUMMARY", "GITHUB_OUTPUT")}
+        env.update(extra_env or {})
         env.pop(run_tests.REQUIRE_PESTER_ENV, None)
         if require_pester is not None:
             env[run_tests.REQUIRE_PESTER_ENV] = require_pester
@@ -74,8 +76,17 @@ class CliTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Tests folder not found", result.stdout)
 
+    def test_output_is_utf8_whatever_the_locale(self) -> None:
+        # A Windows runner writes pipes in cp1252: the non-ASCII folder name
+        # must still reach the parent as UTF-8.
+        self.tests_dir.rmdir()
+        result = self.run_cli(extra_env={"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
+        self.assertEqual(result.returncode, 1)
+        self.assertIsNotNone(result.stdout)
+        self.assertIn(f"Tests folder not found: {self.tests_dir}", result.stdout)
+
     def test_bad_option_exits_2(self) -> None:
-        result = subprocess.run([sys.executable, str(RUN_TESTS), "--nope"], capture_output=True, text=True, check=False)
+        result = subprocess.run([sys.executable, str(RUN_TESTS), "--nope"], capture_output=True, text=True, encoding="utf-8", check=False)
         self.assertEqual(result.returncode, 2)
 
     def test_pester_files_without_powershell_are_skipped_by_default(self) -> None:
