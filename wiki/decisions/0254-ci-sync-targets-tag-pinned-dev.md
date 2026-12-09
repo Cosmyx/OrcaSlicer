@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted. Amends decision 0245 (what is regenerated and from which upstream
+Accepted. Amends decision 0244 (the CI opens no issue, the notification is
+the report), decision 0245 (what is regenerated and from which upstream
 reference), decision 0247 (the guard opens no issue) and decision 0253 (the
 context names the target, new problem `upstream-release-available`).
 Supersedes decision 0246: the sync never rewrites a pull request branch.
