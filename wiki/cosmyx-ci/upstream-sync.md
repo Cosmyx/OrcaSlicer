@@ -69,9 +69,9 @@ order:
 | Step id | Does | Outputs |
 |---|---|---|
 | `detect` | compares the rename commit's trailers with the upstream reference and the replayed branch tips | `changed`, `target`, `upstream_sha`, `upstream_ref`, `upstream_kind` (`branch` or `tag`), `dev_sha` (current tip), `replay` (`{branch: sha}`), `ci_branch` and `ci_sha` (the last replayed branch) |
-| `regenerate` | when `changed`: builds the target in a scratch repository, checks it, pushes it atomically: the target with a lease, its previous branch = old tip | `dev_sha`, `previous_sha`, `old_sha`, `pushed` |
-| `branches` | after a regeneration: tests the open pull requests to the target (see below); never pushes | `clean`, `conflicts` |
-| `releases` | for a target pinned to a release tag: reports a newer stable upstream release | `new_release` |
+| `regenerate` | when `changed`: builds the target in a scratch repository, checks it, pushes it atomically: the target with a lease, its previous branch = old tip | `dev_sha`, `previous_sha`, `old_sha`, `pushed`, `upstream_ref` (the reference built on) |
+| `branches` | every run, unless the regeneration failed: tests the open pull requests to the target (see below); never pushes | `clean`, `conflicts` |
+| `releases` | for a target pinned to a release tag: reports a newer stable upstream release (`--dry-run` changes nothing) | `new_release` |
 | `guard` | compares the target's upstream `.github` with the state file of `ci_branch` ([guard](guard.md)); never holds the target back | `copied_changed`, `other_changed` |
 | `outcome` | runs always, dry runs included, and picks the target's notification | |
 
@@ -113,15 +113,19 @@ Anything else stops the target before any push: it stays as it was and the
 notification `sync-replay-failed` says why. A computed tip without
 `.github/workflows/upstream-sync.yml` or `.github/cosmyx/sync-targets.json` is
 refused with exit 3 (`sync-safety-refused`): both targets carry the full CI.
-When the built tip's targets file replays other branches for the target, the
-target is built once more from that list.
+The running targets file (DEV's) may be older than the one the replayed
+branches carry. When the built tip's targets file names another replay or
+another `upstream_ref` for the target, the target is built again from it, so
+the pushed tip always sits on the reference its own file names; the
+`outcome` notification then names that reference. A file that still changes
+after three builds stops the target (`sync-replay-failed`).
 
 ## How the pull requests are tested
 
-The sync never rewrites a pull request branch (decision 0254). After a
-regeneration, the `branches` step lists every open pull request whose base is
-the target or the branch of another listed pull request, from this repository
-and not a replayed branch of any target. It does nothing until the target's
+The sync never rewrites a pull request branch (decision 0254). On every run
+whose regeneration did not fail, the `branches` step lists every open pull
+request whose base is the target or the branch of another listed pull request,
+from this repository and not a replayed branch of any target. It does nothing until the target's
 previous branch exists. Each one is rebased in a scratch repository, and the
 result is thrown away:
 
@@ -149,10 +153,14 @@ A pull request that would conflict gets one comment (marker
 never piles up, with the files in conflict and the exact command:
 `git rebase --rebase-merges --onto origin/<target> <old base> <branch>`, or
 onto the parent branch for a stacked one, after the parent is rebased and
-pushed. A pull request that rebases cleanly again only gets that existing
-comment updated. The step summary and the `prs-in-conflict` notification carry
-the same command per pull request (`rebase_command`). A dry run comments
-nothing.
+pushed. Only a conflict creates the comment, and it is never stale: the
+`branches` step runs on every run, also when the target did not move, and
+every other pull request that already has the comment gets it updated to its
+state: rebases cleanly, up to date with the target (already on it, or nothing
+of its own left), or not tested and why. The step summary and the
+`prs-in-conflict` notification carry the same command per pull request
+(`rebase_command`); the notification repeats on every run while the conflict
+lasts, and n8n deduplicates. A dry run comments nothing.
 
 ## A newer upstream release
 
@@ -168,7 +176,9 @@ again.
 
 To move DEV, open a pull request that changes its `upstream_ref` in
 `.github/cosmyx/sync-targets.json`, together with the twin CI branch adjusted
-to the new tag; the next sync regenerates DEV from it.
+to the new tag. The sync that follows the merge builds DEV on the new tag in
+the same run: the running copy of the file still names the old tag, but the
+replayed branch's copy wins (see above).
 
 ## Notifications
 
