@@ -26,6 +26,11 @@ here; see the upstream release notes.
 
 ### profiles
 
+- Each Cosmyx printer model has its own model id (CX-NOVA, CX-SUPERNOVA-DT…)
+  instead of reused Bambu Lab ids: the sidebar showed the previous printer's
+  picture after switching between Nova and SuperNova Double Tete, and Nova
+  and SuperNova were treated as Bambu Lab X1 printers. Cosmyx bundle
+  02.00.00.04.
 - The Cosmyx PLN and TECTONIC CPE JAUNE and ROUGE filaments carry the ids
   OrcaSlicer derives from their current name and type again, so the bundle
   passes the OrcaSlicer profile check. Cosmyx bundle 02.00.00.03.

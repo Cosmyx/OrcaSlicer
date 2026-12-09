@@ -15,13 +15,13 @@ Machine Type:
 7 -> Nova Can Less
 
 
-MODEL ID : 
+MODEL ID (unique across every vendor, never a Bambu Lab id):
 
-BL-P001 -> Nova
-BL-P002 -> Super Nova
-BL-P003 -> SuperNova Dual Head
-BL-P004 -> Metal Ceramique
-BL-P005 -> High Temp
-BL-P006 -> SuperNova Dual Head v2
-BL-P101 -> High Temp
-BL-P701 -> Nova Can Less
+CX-NOVA -> Nova
+CX-NOVA-DT -> Nova Dual Head
+CX-NOVA-HT -> Nova High Temp
+CX-NOVA-MC -> Nova Metal Ceramic
+CX-NOVA-CANOUT -> Nova Can Less
+CX-SUPERNOVA -> SuperNova
+CX-SUPERNOVA-DT -> SuperNova Dual Head
+CX-SUPERNOVA-DT-MC -> SuperNova Dual Head Metal Ceramic

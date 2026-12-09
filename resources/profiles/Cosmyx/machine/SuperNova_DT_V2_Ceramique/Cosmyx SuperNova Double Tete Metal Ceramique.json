@@ -1,7 +1,7 @@
 {
     "type": "machine_model",
     "name": "Cosmyx SuperNova Double Tete Metal Ceramique",
-    "model_id": "BL-P003",
+    "model_id": "CX-SUPERNOVA-DT-MC",
     "url": "http://www.cosmyx.com/Parameters/printer_model/Cosmyx SuperNova_dualhead.json",
     "nozzle_diameter": "0.4;0.25;0.6;0.8",
     "machine_tech": "FFF",
