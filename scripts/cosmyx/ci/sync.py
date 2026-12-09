@@ -287,27 +287,44 @@ def _regenerate(args: argparse.Namespace) -> int:
                 raise CosmyxCIError(f"Pushing {name} failed; nothing was pushed (atomic push): {message}")
             action = f"pushed; {previous} = `{old[:12]}`" if old else f"pushed (first {name})"
             pushed = True
-        if args.built_config and result.config.target(name) is not None:
-            # The targets file the target was built with: the later steps of the run read it, not the
-            # running one, which is older when a reviewed change moved the target's reference or replay.
-            # Written only once the push succeeded (or in a dry run): a failed regeneration names nothing.
-            text = repo.git(["show", f"{result.dev_sha}:{targets_lib.CONFIG_PATH}"]).stdout
-            args.built_config.parent.mkdir(parents=True, exist_ok=True)
-            args.built_config.write_bytes(text.encode("utf-8"))
-            set_output("config", str(args.built_config))
-    set_output("dev_sha", result.dev_sha)
-    set_output("old_sha", old or "")
-    set_output("pushed", "true" if pushed else "false")
-    set_output("previous_sha", "" if unchanged or not old else old)
-    _set_built_outputs(built_ref, result.upstream_sha, result.replay)
-    rows = "\n".join(f"| `{b}` | `{s[:12]}` | {result.replayed[b]} |" for b, s in result.replay)
-    write_summary(
-        f"### Regenerate: {name}\n{name} `{result.dev_sha[:12]}` {action}.\n\n"
-        f"Upstream `{built_ref}` `{result.upstream_sha[:12]}`, rename commit "
-        f"`{result.rename_sha[:12]}`.\n\n"
-        f"| Replayed branch | Tip | Commits |\n|---|---|---|\n{rows}\n"
-        + (f"\nKept locally as `{args.keep_local}`.\n" if args.keep_local else "")
-    )
+
+        def name_result() -> None:
+            set_output("dev_sha", result.dev_sha)
+            set_output("old_sha", old or "")
+            set_output("pushed", "true" if pushed else "false")
+            set_output("previous_sha", "" if unchanged or not old else old)
+            _set_built_outputs(built_ref, result.upstream_sha, result.replay)
+
+        if pushed:
+            # Named before anything that can still fail: once the target moved, a later failure must not
+            # leave the notification naming its old tip. Without a push they wait for a successful run.
+            name_result()
+        step = "writing the built targets file"
+        try:
+            if args.built_config and result.config.target(name) is not None:
+                # The targets file the target was built with: the later steps of the run read it, not the
+                # running one, which is older when a reviewed change moved the target's reference or replay.
+                # Written only once the push succeeded (or in a dry run): a failed regeneration names nothing.
+                text = repo.git(["show", f"{result.dev_sha}:{targets_lib.CONFIG_PATH}"]).stdout
+                args.built_config.parent.mkdir(parents=True, exist_ok=True)
+                args.built_config.write_bytes(text.encode("utf-8"))
+                set_output("config", str(args.built_config))
+            step = "writing the summary"
+            rows = "\n".join(f"| `{b}` | `{s[:12]}` | {result.replayed[b]} |" for b, s in result.replay)
+            write_summary(
+                f"### Regenerate: {name}\n{name} `{result.dev_sha[:12]}` {action}.\n\n"
+                f"Upstream `{built_ref}` `{result.upstream_sha[:12]}`, rename commit "
+                f"`{result.rename_sha[:12]}`.\n\n"
+                f"| Replayed branch | Tip | Commits |\n|---|---|---|\n{rows}\n"
+                + (f"\nKept locally as `{args.keep_local}`.\n" if args.keep_local else "")
+            )
+        except Exception as error:  # any failure: a pushed target must still be named as moved
+            if not pushed:
+                raise
+            raise CosmyxCIError(f"{name} moved to `{result.dev_sha[:12]}` (pushed), then {step} failed: "
+                                f"{error}") from error
+        if not pushed:
+            name_result()
     return EXIT_OK
 
 
