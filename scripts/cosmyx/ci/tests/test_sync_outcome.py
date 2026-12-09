@@ -105,6 +105,17 @@ class DecideTest(unittest.TestCase):
         bad = decide(steps(guard__other_changed="[1, \"a\"]", detect__dev_sha=5))
         self.assertEqual(bad["context"]["guard_other_changed"], ["a"])
 
+    def test_upstream_sha_is_the_commit_regenerate_built_on(self) -> None:
+        # A run that moves the target to a new tag: regenerate built on NEW, detect read the old tag's UP.
+        got = decide(steps(regenerate__pushed="true", regenerate__dev_sha=NEW, regenerate__old_sha=OLD,
+                           regenerate__upstream_ref="v2.5.4", regenerate__upstream_sha=NEW), ref="v2.5.4")
+        self.assertEqual((got["context"]["upstream_ref"], got["context"]["upstream_sha"]), ("v2.5.4", NEW))
+        self.assertIn(f"(upstream v2.5.4 {NEW[:10]})", got["summary"])
+
+    def test_upstream_sha_falls_back_to_detect_when_regenerate_was_skipped(self) -> None:
+        got = decide(steps(regenerate="skipped"))
+        self.assertEqual(got["context"]["upstream_sha"], UP)
+
     def test_job_name_matches_the_workflow(self) -> None:
         text = (CI_DIR.parents[2] / ".github" / "workflows" / "upstream-sync.yml").read_text(encoding="utf-8")
         self.assertIn("name: Sync ${{ matrix.target }}", text)
