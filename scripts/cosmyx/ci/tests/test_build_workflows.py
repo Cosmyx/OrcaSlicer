@@ -553,6 +553,32 @@ class AppTest(unittest.TestCase):
         run = find(self.wf, "build_orca", "Run unit tests mac")["run"]
         self.assertEqual(run.split(" # Cosmyx")[0].strip(), "scripts/run_unit_tests.sh build/arm64/tests Release")
 
+    def test_build_linux_flags_exist_in_this_tree(self) -> None:
+        # Every flag our workflows and actions pass to build_linux.sh must be one the upstream script
+        # of this tree accepts (v2.5.3 has no -P, for example).
+        script = ROOT / "build_linux.sh"
+        if not script.is_file():
+            self.skipTest("no build_linux.sh in this tree")
+        match = re.search(r'getopts\s+"([^"]+)"', script.read_text(encoding="utf-8"))
+        self.assertIsNotNone(match, "getopts not found in build_linux.sh")
+        accepted = set(match.group(1).replace(":", ""))
+        sources = [*WORKFLOWS.glob("*.yml"), *(ROOT / ".github" / "actions").glob("*/action.yml")]
+        calls = 0
+        for path in sources:
+            for flags in re.findall(r"\./build_linux\.sh\s+-([A-Za-z0-9]+)", path.read_text(encoding="utf-8")):
+                calls += 1
+                with self.subTest((path.name, flags)):
+                    self.assertLessEqual(set(flags), accepted)
+        self.assertGreater(calls, 0)
+
+    def test_build_doc_names_the_linux_flags_the_workflow_runs(self) -> None:
+        # wiki/cosmyx-ci/build.md quotes the build_linux.sh calls; a flag change updates both.
+        doc = (ROOT / "wiki" / "cosmyx-ci" / "build.md").read_text(encoding="utf-8")
+        documented = re.findall(r"`build_linux\.sh\s+(-[A-Za-z0-9]+)`", doc)
+        run = re.findall(r"\./build_linux\.sh\s+(-[A-Za-z0-9]+)", APP.read_text(encoding="utf-8"))
+        self.assertTrue(documented)
+        self.assertEqual(documented, run)
+
     def test_stamp_uses_the_recipe_and_the_input(self) -> None:
         step = find(self.wf, "build_orca", "Stamp the Cosmyx profile version")
         self.assertIn("profiles-stamp --version", step["run"])
