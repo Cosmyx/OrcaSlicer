@@ -87,7 +87,33 @@ class WorkflowTest(unittest.TestCase):
         guard = self.step_block("guard")
         self.assertIn('--ci-branch "$CI_BRANCH"', guard)
         self.assertIn("just -f guard-src/scripts/cosmyx/ci/justfile guard", guard)
-        self.assertIn("ref: ${{ steps.detect.outputs.ci_sha }}", block)
+        self.assertIn("ref: ${{ steps.regenerate.outputs.ci_sha || steps.detect.outputs.ci_sha }}", block)
+
+    def test_later_steps_follow_what_regenerate_built(self) -> None:
+        # The regeneration may build on a reference or replay the running targets file does not name yet (a
+        # reviewed change on the replayed branch): every step after it reads regenerate's outputs first and
+        # detect's only when the regeneration was skipped.
+        block = job_block(self.text, "sync")
+        later = block[block.index("id: regenerate"):]
+        later = later[later.index("\n      - "):]
+        keys = ("upstream_ref", "upstream_sha", "ci_branch", "ci_sha")
+        for key in keys:
+            with self.subTest(key=key):
+                bare = re.findall(rf"(?<!\|\| )steps\.detect\.outputs\.{key}\b", later)
+                self.assertEqual(bare, [], f"a later step reads detect's {key} without regenerate's")
+                pairs = later.count(f"steps.regenerate.outputs.{key} || steps.detect.outputs.{key}")
+                self.assertEqual(pairs, later.count(f"steps.detect.outputs.{key}"))
+        self.assertEqual(set(re.findall(r"steps\.detect\.outputs\.(\w+)", later)), set(keys))
+        for step, needle in (("guard", "UPSTREAM_SHA: ${{ steps.regenerate.outputs.upstream_sha ||"),
+                             ("guard", "CI_BRANCH: ${{ steps.regenerate.outputs.ci_branch ||"),
+                             ("releases", "UPSTREAM_REF: ${{ steps.regenerate.outputs.upstream_ref ||"),
+                             ("releases", '--upstream-ref "$UPSTREAM_REF"'),
+                             ("outcome", "UPSTREAM_REF: ${{ steps.regenerate.outputs.upstream_ref ||"),
+                             ("branches", "BUILT_CONFIG: ${{ steps.regenerate.outputs.config }}"),
+                             ("branches", 'set -- --config "$BUILT_CONFIG"'),
+                             ("regenerate", '--built-config "$RUNNER_TEMP/built-sync-targets.json"')):
+            with self.subTest(step=step, needle=needle):
+                self.assertIn(needle, self.step_block(step))
 
     def test_branches_never_pushes_a_pull_request(self) -> None:
         self.assertNotIn("rebase_prs", self.text)

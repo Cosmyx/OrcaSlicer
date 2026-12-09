@@ -73,7 +73,9 @@ def decide(steps: Mapping[str, Any], dry_run: bool, run_link: str, target: str,
         "target": target or None,
         "upstream_ref": ref,
         "dry_run": dry_run,
-        "upstream_sha": _sha(detect_out.get("upstream_sha")),
+        # The commit the target was built on: regenerate's when it ran (it follows a reference moved by
+        # the replayed branches), detect's otherwise, so it always matches the reference named above.
+        "upstream_sha": _sha(regen_out.get("upstream_sha")) or _sha(detect_out.get("upstream_sha")),
         "dev_sha": tip,
         "previous_dev_sha": previous,
         "dev_changed": changed,
