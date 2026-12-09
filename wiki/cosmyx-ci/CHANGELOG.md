@@ -121,6 +121,10 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   Cosmyx-only `.github/` with the replay list and the reviewed upstream state,
   the CI recipes in `scripts/cosmyx/ci/justfile`, the shared script helpers and
   their test runner. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0243.
+- Make the CI script tests pass on Windows: the Cosmyx folders are pinned to
+  LF whatever the checkout's `core.autocrlf`, every text read, write and
+  subprocess output is decoded as UTF-8, and every CI script writes UTF-8
+  to its output. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
 
 <!-- cosmyx-ci-slot: M -->
 
