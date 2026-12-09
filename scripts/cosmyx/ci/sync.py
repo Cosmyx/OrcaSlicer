@@ -5,13 +5,15 @@ Usage:
     sync.py detect     [--upstream URL] [--upstream-branch main] [--dev DEV] [--replay PATH] [--force]
     sync.py regenerate [--dry-run] [--keep-local REF] [--work-dir DIR] [--force] [detect options]
     sync.py branches   [--dry-run] [--base DEV] [--previous DEV-previous] [--repo OWNER/NAME]
+    sync.py outcome    [--needs-json JSON] [--dry-run] [--upstream-branch main]
 
 DEV = upstream tip -> rename commit (`.github` moved to `.github_from_upstream`)
 -> the commits of every branch of `.github/cosmyx/dev-replay.json`, in order.
 `detect` tells whether upstream or a replayed branch moved since DEV was built
 (the rename commit records both as trailers); `regenerate` computes the new DEV,
 checks it, then force-pushes it with a lease and keeps the old tip as
-`DEV-previous`; `branches` rebases the open pull requests onto the new DEV.
+`DEV-previous`; `branches` rebases the open pull requests onto the new DEV;
+`outcome` turns the jobs' results into the run's notification.
 
 Every command takes `--origin` (path or URL of the fork; default: this
 repository on GitHub, authenticated with UPSTREAM_SYNC_TOKEN). Exit codes: 0
@@ -35,6 +37,7 @@ from common import (  # noqa: E402
     set_output, write_summary,
 )
 from sync_lib import branches as branches_lib  # noqa: E402
+from sync_lib import outcome as outcome_lib  # noqa: E402
 from sync_lib import regenerate as regen  # noqa: E402
 from sync_lib import replay_list, trailers  # noqa: E402
 from sync_lib.github import TITLE_CONFLICTS, TITLE_REGENERATE, CONFLICT_MARKER, GitHub, run_url  # noqa: E402
@@ -123,6 +126,8 @@ def cmd_detect(args: argparse.Namespace) -> int:
     changed = args.force or not same
     set_output("changed", "true" if changed else "false")
     set_output("upstream_sha", up)
+    set_output("upstream_branch", args.upstream_branch)
+    set_output("dev_sha", dev_tip or "")
     set_output("replay", json.dumps(tips))
     rows = "\n".join(f"| `{b}` | `{s[:12]}` |" for b, s in tips.items())
     if not dev_tip:
@@ -206,6 +211,8 @@ def _regenerate(args: argparse.Namespace) -> int:
         if not args.force and old and compare(dev_built_from(origin, args.dev), up, tips):
             set_output("dev_sha", old)
             set_output("previous_sha", "")
+            set_output("old_sha", old)
+            set_output("pushed", "false")
             write_summary(f"### Regenerate: {args.dev}\nSkipped: {args.dev} `{old[:12]}` is already built "
                           "from these inputs.")
             _close_regenerate_issue(args)
@@ -217,6 +224,7 @@ def _regenerate(args: argparse.Namespace) -> int:
         if args.keep_local:
             keep_local(repo, result.dev_sha, args.keep_local)
         unchanged = result.dev_sha == old
+        pushed = False
         if unchanged:
             action = "unchanged (same commit), nothing pushed"
         elif args.dry_run:
@@ -232,7 +240,10 @@ def _regenerate(args: argparse.Namespace) -> int:
             if not ok:
                 raise CosmyxCIError(f"Pushing {args.dev} failed; nothing was pushed (atomic push): {message}")
             action = f"pushed; {args.previous} = `{old[:12]}`" if old else "pushed (first DEV)"
+            pushed = True
     set_output("dev_sha", result.dev_sha)
+    set_output("old_sha", old or "")
+    set_output("pushed", "true" if pushed else "false")
     set_output("previous_sha", "" if unchanged or not old else old)
     rows = "\n".join(f"| `{b}` | `{s[:12]}` | {result.replayed[b]} |" for b, s in result.replay)
     write_summary(
@@ -294,7 +305,9 @@ def cmd_branches(args: argparse.Namespace) -> int:
     conflicts = [c.pull.number for c in outcome.conflicts]
     set_output("rebased", json.dumps(rebased))
     set_output("conflicts", json.dumps(conflicts))
-    items = [{"kind": "pr", "id": str(c.pull.number), "url": c.pull.url} for c in outcome.conflicts]
+    items = [{"kind": "pr", "id": str(c.pull.number), "url": c.pull.url,
+              "details": {"head": c.pull.branch, "parent_pr": c.parent, "conflict_files": list(c.files)}}
+             for c in outcome.conflicts]
     set_output("notify_items", json.dumps(items))
     set_output("notify_summary", f"{len(conflicts)} pull request(s) to {args.base} in rebase conflict")
     if outcome.skipped_reason:
@@ -333,6 +346,32 @@ def cmd_branches(args: argparse.Namespace) -> int:
             github.close_issue(TITLE_CONFLICTS, f"No pull request in rebase conflict in {run_url()}.")
     except CosmyxCIError as gh_error:
         annotate("warning", f"Could not update the pull request comments or the issue: {gh_error}")
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------------------
+# outcome
+# ---------------------------------------------------------------------------
+
+
+def cmd_outcome(args: argparse.Namespace) -> int:
+    raw = args.needs_json if args.needs_json is not None else os.environ.get("NEEDS_JSON", "{}")
+    try:
+        needs = json.loads(raw or "{}")
+    except json.JSONDecodeError as error:
+        raise CosmyxCIError(f"--needs-json is not JSON: {error.msg}", exit_code=EXIT_USAGE) from None
+    if not isinstance(needs, dict):
+        raise CosmyxCIError("--needs-json must be a JSON object", exit_code=EXIT_USAGE)
+    link = run_url()
+    decided = outcome_lib.decide(needs, args.dry_run, "" if link == "(local run)" else link, args.upstream_branch)
+    set_output("skip", "true" if decided["skip"] else "false")
+    set_output("problem", decided["problem"])
+    set_output("outcome", decided["outcome"])
+    set_output("summary", decided["summary"][:300])
+    set_output("items", json.dumps(decided["items"]))
+    set_output("context", json.dumps(decided["context"]))
+    write_summary(f"### Outcome\n{decided['outcome']}: {decided['summary']}"
+                  + ("\nLeft to the guard's own notification." if decided["skip"] else ""))
     return EXIT_OK
 
 
@@ -376,10 +415,16 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--base", default="DEV")
     b.add_argument("--previous", default="DEV-previous")
     b.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY"), help="owner/name of the pull requests")
+
+    o = sub.add_parser("outcome", help="notification of the run from toJSON(needs)")
+    o.add_argument("--needs-json", help="toJSON(needs) of the notify job (default: $NEEDS_JSON)")
+    o.add_argument("--dry-run", action="store_true", help="the run was a dry run")
+    o.add_argument("--upstream-branch", default="main", help="upstream branch DEV is built from")
     return parser
 
 
-COMMANDS = {"detect": cmd_detect, "regenerate": cmd_regenerate, "branches": cmd_branches}
+COMMANDS = {"detect": cmd_detect, "regenerate": cmd_regenerate, "branches": cmd_branches,
+            "outcome": cmd_outcome}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

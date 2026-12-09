@@ -183,6 +183,29 @@ class CheckTest(GuardTestCase):
         self.assertIn("ack", text)
         self.assertIn("::error", stdout)
 
+    def test_notify_items_carry_the_upstream_commits_and_lines_changed(self) -> None:
+        self.repo.upstream_commit("unrelated", lambda r: r.write("README.md", "other\n"))
+        first = self.repo.upstream_commit("ci: first edit", lambda r: r.write(COPIED, "name: Build all\non: pull\n"))
+        head = self.repo.upstream_commit("ci: second edit",
+                                         lambda r: r.write(COPIED, "name: Build all\non: pull\njobs: {}\n"))
+        self.assertEqual(self.check(head)[0], 1)
+        details = json.loads(self.outputs()["notify_items"])[0]["details"]
+        commits = details["upstream_commits"]
+        self.assertEqual([c["title"] for c in commits], ["ci: second edit", "ci: first edit"])
+        self.assertEqual([c["sha"] for c in commits], [head, first])
+        self.assertEqual(commits[0]["author"], run_git(self.repo.path, "log", "-1", "--format=%an", head))
+        self.assertTrue(commits[0]["url"].endswith(f"/commit/{head}"))
+        self.assertEqual(details["lines_changed"], 3)
+
+    def test_upstream_commit_list_and_line_count_helpers(self) -> None:
+        self.assertIsNone(guard.lines_changed(None))
+        self.assertEqual(guard.lines_changed("--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n c\n"), 2)
+        self.assertIsNone(guard.upstream_commits("0" * 40, self.repo.base, [COPIED], "u", self.repo.path))
+        for n in range(guard.NOTIFY_COMMITS + 5):
+            head = self.repo.upstream_commit(f"edit {n}", lambda r, n=n: r.write(COPIED, f"v{n}\n"))
+        listed = guard.upstream_commits(self.repo.base, head, [COPIED], "u", self.repo.path)
+        self.assertEqual(len(listed), guard.NOTIFY_COMMITS + 1)
+
     def test_red_when_the_tracked_file_outside_github_changed(self) -> None:
         head = self.repo.upstream_commit("edit sign", lambda r: r.write(OUTSIDE, "# changed\n"))
         code, _ = self.check(head)

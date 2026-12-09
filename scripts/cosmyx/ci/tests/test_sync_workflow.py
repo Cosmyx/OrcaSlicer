@@ -40,14 +40,14 @@ class WorkflowTest(unittest.TestCase):
             self.assertRegex(self.text, rf"(?ms)^      {name}:\n.*?type: boolean\n\s+default: false")
 
     def test_permissions_and_concurrency(self) -> None:
-        for line in ("contents: write", "issues: write", "pull-requests: write",
+        for line in ("contents: write", "issues: write", "pull-requests: write", "actions: read",
                      "group: cosmyx-upstream-sync", "cancel-in-progress: false"):
             self.assertIn(line, self.text)
 
     def test_jobs_needs_and_outputs(self) -> None:
         expected = {
-            "detect": (None, ("changed", "upstream_sha", "replay")),
-            "regenerate": ("detect", ("dev_sha", "previous_sha")),
+            "detect": (None, ("changed", "upstream_sha", "upstream_branch", "dev_sha", "replay")),
+            "regenerate": ("detect", ("dev_sha", "previous_sha", "old_sha", "pushed")),
             "branches": ("regenerate", ("rebased", "conflicts")),
             "guard": ("detect", ("copied_changed", "other_changed")),
         }
@@ -68,7 +68,7 @@ class WorkflowTest(unittest.TestCase):
     def test_recipes_exist(self) -> None:
         recipes = set(re.findall(r"(?m)^([a-z][\w-]*)(?: [^:]*)?:", JUSTFILE.read_text(encoding="utf-8")))
         used = re.findall(r"just -f scripts/cosmyx/ci/justfile ([\w-]+)", self.text)
-        self.assertEqual(set(used), {"sync-detect", "sync-regenerate", "sync-branches", "guard"})
+        self.assertEqual(set(used), {"sync-detect", "sync-regenerate", "sync-branches", "sync-outcome", "guard"})
         self.assertTrue(set(used) <= recipes, set(used) - recipes)
 
     def test_push_token_and_no_secret_on_command_line(self) -> None:
@@ -79,20 +79,25 @@ class WorkflowTest(unittest.TestCase):
                 self.assertRegex(line.strip(), r"^[A-Z_]+: \$\{\{ secrets\.[A-Z_]+ \}\}$")
 
     def test_notify_problems(self) -> None:
-        self.assertIn("problem: ${{ steps.regenerate.outputs.problem }}", self.text)
+        self.assertIn("problem: ${{ steps.outcome.outputs.problem || 'sync-replay-failed' }}", self.text)
         self.assertIn("problem: prs-in-conflict", self.text)
         self.assertIn("problem: guard-upstream-changed", self.text)
-        self.assertEqual(self.text.count("!inputs.dry_run"), 3)
+        # Dry runs notify too (decision 0253): the payload says dry_run, n8n filters.
+        self.assertEqual(self.text.count("!inputs.dry_run"), 0)
+        self.assertEqual(self.text.count('{"dry_run": ${{ toJSON(inputs.dry_run || false) }}'), 2)
 
-    def test_any_failed_or_cancelled_job_notifies(self) -> None:
+    def test_every_run_notifies(self) -> None:
         block = job_block(self.text, "notify")
         self.assertRegex(block, r"(?m)^    needs: \[detect, regenerate, branches, guard\]$")
-        self.assertIn("(failure() || cancelled()) && !inputs.dry_run", block)
-        for job in ("detect", "regenerate", "branches", "guard"):
-            self.assertIn(f"contains(fromJSON('[\"failure\",\"cancelled\"]'), needs.{job}.result)", block)
-            self.assertIn(f"needs.{job}.result", block.split("summary:", 1)[1])
+        self.assertRegex(block, r"(?m)^    if: always\(\)$")
+        for permission in ("contents: read", "actions: read", "pull-requests: read"):
+            self.assertIn(permission, block)
+        self.assertIn("NEEDS_JSON: ${{ toJSON(needs) }}", block)
+        self.assertIn("just -f scripts/cosmyx/ci/justfile sync-outcome", block)
+        self.assertIn("if: always() && steps.outcome.outputs.skip != 'true'", block)
         self.assertIn("uses: ./.github/actions/notify", block)
-        self.assertIn("problem: ${{ needs.regenerate.outputs.problem || 'sync-replay-failed' }}", block)
+        for name in ("outcome", "items", "summary", "context"):
+            self.assertIn(f"{name}: ${{{{ steps.outcome.outputs.{name}", block)
         # The regeneration problem reaches the notify job through job outputs.
         regenerate = job_block(self.text, "regenerate")
         for name in ("problem", "notify_summary"):
