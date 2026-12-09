@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Compute and check everything; push, comment and notify nothing'
+        description: 'Compute and check everything; push and comment nothing (the notification says dry_run)'
         type: boolean
         default: false
       force:
@@ -30,10 +30,12 @@ on:
         type: boolean
         default: false
 
+# actions: read lets the notifications read the run, its jobs and their logs.
 permissions:
   contents: write
   issues: write
   pull-requests: write
+  actions: read
 
 concurrency:
   group: cosmyx-upstream-sync
@@ -47,6 +49,8 @@ jobs:
     outputs:
       changed: ${{ steps.detect.outputs.changed }}
       upstream_sha: ${{ steps.detect.outputs.upstream_sha }}
+      upstream_branch: ${{ steps.detect.outputs.upstream_branch }}
+      dev_sha: ${{ steps.detect.outputs.dev_sha }}
       replay: ${{ steps.detect.outputs.replay }}
     steps:
       - uses: actions/checkout@v7
@@ -79,6 +83,8 @@ jobs:
     outputs:
       dev_sha: ${{ steps.regenerate.outputs.dev_sha }}
       previous_sha: ${{ steps.regenerate.outputs.previous_sha }}
+      old_sha: ${{ steps.regenerate.outputs.old_sha }}
+      pushed: ${{ steps.regenerate.outputs.pushed }}
       problem: ${{ steps.regenerate.outputs.problem }}
       notify_summary: ${{ steps.regenerate.outputs.notify_summary }}
     steps:
@@ -142,7 +148,7 @@ jobs:
           just -f scripts/cosmyx/ci/justfile sync-branches $args
 
       - name: Notify
-        if: steps.branches.outputs.conflicts != '' && steps.branches.outputs.conflicts != '[]' && !inputs.dry_run
+        if: steps.branches.outputs.conflicts != '' && steps.branches.outputs.conflicts != '[]'
         uses: ./.github/actions/notify
         env:
           COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
@@ -151,27 +157,27 @@ jobs:
           problem: prs-in-conflict
           items: ${{ steps.branches.outputs.notify_items }}
           summary: ${{ steps.branches.outputs.notify_summary }}
+          context: >-
+            {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
+            "dev_sha": ${{ toJSON(needs.regenerate.outputs.dev_sha) }}}
 
-  # Any job that fails or is cancelled (a job past its timeout ends cancelled)
-  # sends one notification, as the build workflow does. The problem list is
-  # closed (notify.py): a regeneration failure sends its own problem, any other
-  # failure sends sync-replay-failed with the result of every job in the
-  # summary. A guard failure on a changed copied file is left to the guard's
-  # own notification.
+  # Every run sends one notification, success and dry runs included; n8n
+  # filters (decision 0253). sync.py outcome reads every job's result and
+  # outputs: a failed or cancelled job sends its problem (a regeneration
+  # failure its own, any other sync-replay-failed) with the failed jobs as
+  # items, a run without failure sends sync-done with what DEV became. A run
+  # whose only failure is the guard on a changed copied file is left to the
+  # guard's own notification.
   notify:
     name: Notify
     needs: [detect, regenerate, branches, guard]
-    if: >-
-      (failure() || cancelled()) && !inputs.dry_run && (
-      contains(fromJSON('["failure","cancelled"]'), needs.detect.result) ||
-      contains(fromJSON('["failure","cancelled"]'), needs.regenerate.result) ||
-      contains(fromJSON('["failure","cancelled"]'), needs.branches.result) ||
-      (contains(fromJSON('["failure","cancelled"]'), needs.guard.result) &&
-      (needs.guard.outputs.copied_changed == '' || needs.guard.outputs.copied_changed == '[]')))
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -180,17 +186,33 @@ jobs:
             scripts/cosmyx/ci
           persist-credentials: false
 
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@1.40.0
+
+      - name: Decide what to report
+        id: outcome
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          UPSTREAM_BRANCH: ${{ needs.detect.outputs.upstream_branch || 'main' }}
+        run: |
+          args=
+          if [ "$DRY_RUN" = "true" ]; then args=--dry-run; fi
+          just -f scripts/cosmyx/ci/justfile sync-outcome --upstream-branch "$UPSTREAM_BRANCH" $args
+
       - name: Notify
+        if: always() && steps.outcome.outputs.skip != 'true'
         uses: ./.github/actions/notify
         env:
           COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
           COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
         with:
-          problem: ${{ needs.regenerate.outputs.problem || 'sync-replay-failed' }}
-          summary: >-
-            ${{ format('{0}Jobs: detect {1}, regenerate {2}, branches {3}, guard {4}.',
-            needs.regenerate.outputs.notify_summary && format('{0} ', needs.regenerate.outputs.notify_summary) || '',
-            needs.detect.result, needs.regenerate.result, needs.branches.result, needs.guard.result) }}
+          problem: ${{ steps.outcome.outputs.problem || 'sync-replay-failed' }}
+          outcome: ${{ steps.outcome.outputs.outcome }}
+          items: ${{ steps.outcome.outputs.items || '[]' }}
+          summary: ${{ steps.outcome.outputs.summary || 'Cosmyx upstream sync outcome could not be computed' }}
+          context: ${{ steps.outcome.outputs.context || '{}' }}
 
   # Owned by the guard (decision 0247): lines below are kept as the guard task wrote them.
   guard:
@@ -225,7 +247,7 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then issue=; fi
           just -f scripts/cosmyx/ci/justfile guard --upstream-ref "$UPSTREAM_SHA" $issue
       - name: Notify
-        if: failure() && steps.guard.outputs.copied_changed != '' && steps.guard.outputs.copied_changed != '[]' && !inputs.dry_run
+        if: failure() && steps.guard.outputs.copied_changed != '' && steps.guard.outputs.copied_changed != '[]'
         uses: ./.github/actions/notify
         env:
           COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
@@ -234,3 +256,8 @@ jobs:
           problem: guard-upstream-changed
           items: ${{ steps.guard.outputs.notify_items }}
           summary: ${{ steps.guard.outputs.notify_summary }}
+          context: >-
+            {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
+            "parent_branch": ${{ toJSON(needs.detect.outputs.upstream_branch) }},
+            "upstream_sha": ${{ toJSON(needs.detect.outputs.upstream_sha) }},
+            "guard_other_changed": ${{ steps.guard.outputs.other_changed || 'null' }}}

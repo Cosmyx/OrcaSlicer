@@ -47,12 +47,15 @@ class DetectTest(RegenerateCase):
         out = self.outputs()
         self.assertEqual(out["changed"], "true")
         self.assertEqual(out["upstream_sha"], self.up1)
+        self.assertEqual(out["upstream_branch"], "main")
+        self.assertEqual(out["dev_sha"], "")
         self.assertEqual(json.loads(out["replay"]), {"ci/cosmyx": self.ci1})
 
     def test_unchanged_inputs_are_a_no_op(self) -> None:
         self.assertEqual(self.sync("regenerate"), 0)
         self.assertEqual(self.sync("detect"), 0)
         self.assertEqual(self.outputs()["changed"], "false")
+        self.assertEqual(self.outputs()["dev_sha"], self.tip(self.origin, "DEV"))
         self.assertIn("Nothing moved", self.summary())
 
     def test_force_reports_changed(self) -> None:
@@ -111,6 +114,7 @@ class RegenerateTest(RegenerateCase):
         out = self.outputs()
         self.assertEqual(out["dev_sha"], dev)
         self.assertEqual(out["previous_sha"], "")
+        self.assertEqual((out["old_sha"], out["pushed"]), ("", "true"))
 
     def test_replayed_commits_keep_author_dates_and_message(self) -> None:
         self.sync("regenerate")
@@ -134,6 +138,7 @@ class RegenerateTest(RegenerateCase):
         dev = self.tip(self.origin, "DEV")
         self.assertEqual(self.sync("regenerate"), 0)
         self.assertIn("Skipped:", self.summary())
+        self.assertEqual((self.outputs()["old_sha"], self.outputs()["pushed"]), (dev, "false"))
         self.assertEqual(self.tip(self.origin, "DEV"), dev)
         self.assertIsNone(self.tip(self.origin, "DEV-previous"))
 
@@ -143,6 +148,7 @@ class RegenerateTest(RegenerateCase):
         self.assertEqual(self.sync("regenerate", "--force"), 0)
         self.assertEqual(self.tip(self.origin, "DEV"), dev)
         self.assertIn("unchanged (same commit)", self.summary())
+        self.assertEqual(self.outputs()["pushed"], "false")
         self.assertIsNone(self.tip(self.origin, "DEV-previous"))
 
     def test_upstream_moved_sets_previous(self) -> None:
@@ -152,6 +158,7 @@ class RegenerateTest(RegenerateCase):
         self.assertEqual(self.sync("regenerate"), 0)
         self.assertEqual(self.tip(self.origin, "DEV-previous"), old)
         self.assertEqual(self.outputs()["previous_sha"], old)
+        self.assertEqual((self.outputs()["old_sha"], self.outputs()["pushed"]), (old, "true"))
         new = self.tip(self.origin, "DEV")
         self.assertTrue(self.run_git(["merge-base", "--is-ancestor", up2, new], cwd=self.origin) == "")
         self.assertIn(f"Cosmyx-Upstream: {up2}", self.dev_chain("DEV")[2][1])
@@ -245,6 +252,7 @@ class RegenerateTest(RegenerateCase):
         self.assertIsNone(self.tip(self.origin, "DEV"))
         kept = self.run_git(["rev-parse", "refs/cosmyx/new-dev"], cwd=self.work)
         self.assertEqual(kept, self.outputs()["dev_sha"])
+        self.assertEqual(self.outputs()["pushed"], "false")
         self.assertIn("dry run", self.summary())
 
     def test_lease_failure_leaves_dev_alone(self) -> None:

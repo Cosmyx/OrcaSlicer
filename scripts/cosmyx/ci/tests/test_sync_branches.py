@@ -88,7 +88,8 @@ class BranchesTest(BranchesCase):
         out = self.outputs()
         self.assertEqual(json.loads(out["conflicts"]), [11])
         self.assertEqual(json.loads(out["notify_items"]),
-                         [{"kind": "pr", "id": "11", "url": "https://example.invalid/pull/11"}])
+                         [{"kind": "pr", "id": "11", "url": "https://example.invalid/pull/11",
+                           "details": {"head": "feat/conflict", "parent_pr": None, "conflict_files": ["src/a.txt"]}}])
         self.fake.upsert_marked_comment.assert_called_once()
         number, marker, body = self.fake.upsert_marked_comment.call_args[0]
         self.assertEqual((number, marker), (11, CONFLICT_MARKER))
@@ -260,6 +261,9 @@ class BranchesBaseTest(BranchesCase):
         self.assertEqual(self.tip(self.origin, "feat/bad-parent"), parent)
         self.assertEqual(self.tip(self.origin, "feat/child"), child)
         self.assertEqual(json.loads(self.outputs()["conflicts"]), [24, 25])
+        details = {int(i["id"]): i["details"] for i in json.loads(self.outputs()["notify_items"])}
+        self.assertEqual((details[24]["parent_pr"], details[25]["parent_pr"]), (None, 24))
+        self.assertEqual(details[25]["head"], "feat/child")
         self.assertIn("blocked by #24", self.comment_for(25))
         self.assertIn("blocked by #24", self.summary())
 

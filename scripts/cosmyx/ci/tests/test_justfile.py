@@ -20,6 +20,7 @@ EXPECTED = {
     "sync-detect": "sync.py detect",
     "sync-regenerate": "sync.py regenerate",
     "sync-branches": "sync.py branches",
+    "sync-outcome": "sync.py outcome",
     "guard": "guard.py check",
     "ack": "guard.py ack",
     "build-plan": "build_plan.py",
@@ -102,7 +103,8 @@ class JustCommandTest(unittest.TestCase):
         self.assertIn("scripts/cosmyx/ci/notify.py send", result.stderr)
 
     def test_notify_recipe_keeps_arguments_with_spaces(self) -> None:
-        result = self.just("notify", "--problem", "build-failed", "--summary", "two  words 'q' \"d\"", "--dry-run")
+        result = self.just("notify", "--problem", "build-failed", "--summary", "two  words 'q' \"d\"", "--dry-run",
+                           "--no-lookup")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('"summary": "two words \'q\' \\"d\\""', result.stdout)
 

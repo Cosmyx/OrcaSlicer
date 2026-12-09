@@ -52,6 +52,8 @@ class Conflict:
     command: Optional[str] = None
     # True when the sync never attempts the rebase (rule: manual rebase needed).
     manual: bool = False
+    # Pull request this one is stacked on, when it has one.
+    parent: Optional[int] = None
 
 
 @dataclass
@@ -242,17 +244,19 @@ def rebase_pulls(repo: WorkRepo, origin: Remote, pulls: Sequence[PullRequest], r
     failed: Set[int] = set()
     for number in _stack_order(list(by_number), parents):
         pull, head, info, parent = by_number[number], old_heads[number], infos[number], parents[number]
+        stacked_on = parent if isinstance(parent, int) else None
         if info.manual or isinstance(parent, str):
             why = info.manual or parent
             command = manual_command(base, info.old_base, pull.branch) if info.old_base else None
-            outcome.conflicts.append(Conflict(pull, f"needs a manual rebase: {why}", command=command, manual=True))
+            outcome.conflicts.append(Conflict(pull, f"needs a manual rebase: {why}", command=command, manual=True,
+                                              parent=stacked_on))
             failed.add(number)
             continue
         if parent is not None:
             if parent not in new_tips:
                 failed.add(number)
                 if parent in failed:
-                    outcome.conflicts.append(Conflict(pull, f"blocked by #{parent}"))
+                    outcome.conflicts.append(Conflict(pull, f"blocked by #{parent}", parent=stacked_on))
                 else:
                     outcome.left.append((pull, f"blocked by #{parent}, which was not rebased in this run"))
                 continue
@@ -269,7 +273,7 @@ def rebase_pulls(repo: WorkRepo, origin: Remote, pulls: Sequence[PullRequest], r
             command = manual_command(base, cut, pull.branch)
         clean, files = _rebase(repo, head, onto, cut)
         if not clean:
-            outcome.conflicts.append(Conflict(pull, "rebase stopped", files, command=command))
+            outcome.conflicts.append(Conflict(pull, "rebase stopped", files, command=command, parent=stacked_on))
             failed.add(number)
             continue
         new = repo.rev("HEAD")

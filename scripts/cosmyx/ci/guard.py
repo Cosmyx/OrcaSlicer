@@ -293,6 +293,34 @@ def blob_diff(old_blob: str, new_blob: str | None, cwd: Path) -> str | None:
     return out.stdout
 
 
+# Upstream commits listed per file in the notification; one more is read so
+# the notifier can tell the list was cut.
+NOTIFY_COMMITS = 20
+
+
+def upstream_commits(base: str, commit: str, paths: Sequence[str], base_url: str, cwd: Path,
+                     limit: int = NOTIFY_COMMITS + 1) -> list[dict[str, str]] | None:
+    """Upstream commits that touched `paths` since `base`, newest first; None when git cannot tell."""
+    done = git(["log", f"--max-count={limit}", "--format=%H%x1f%an%x1f%s", f"{base}..{commit}", "--", *paths],
+               cwd=cwd, check=False)
+    if done.returncode != 0:
+        return None
+    commits = []
+    for line in done.stdout.splitlines():
+        sha, author, title = (line.split("\x1f") + ["", ""])[:3]
+        if HEX40.match(sha):
+            commits.append({"sha": sha, "title": title, "author": author, "url": f"{base_url}/commit/{sha}"})
+    return commits
+
+
+def lines_changed(diff: str | None) -> int | None:
+    """Added plus removed lines of a unified diff; None when there is no diff."""
+    if diff is None:
+        return None
+    return sum(1 for line in diff.splitlines()
+               if line[:1] in "+-" and not line.startswith(("+++ ", "--- ")))
+
+
 # ---------------------------------------------------------------------------
 # Comparison
 # ---------------------------------------------------------------------------
@@ -560,7 +588,15 @@ def cmd_check(args: argparse.Namespace, cwd: Path, run: GhRunner = _gh_run) -> i
     set_output("copied_changed", json.dumps(copied))
     set_output("other_changed", json.dumps(result.other or []))
     base = upstream_url(state)
-    items = [{"kind": "file", "id": p, "url": f"{base}/commits/{commit}/{p}"} for p in copied]
+    items = []
+    for change in result.copied:
+        paths = [change.path] + ([change.renamed_to] if change.renamed_to else [])
+        details = {
+            "upstream_commits": upstream_commits(file_reviewed_commit(state, change.path), commit, paths, base, cwd),
+            "lines_changed": lines_changed(blob_diff(change.old_blob, change.new_blob or change.renamed_blob, cwd)),
+        }
+        items.append({"kind": "file", "id": change.path, "url": f"{base}/commits/{commit}/{change.path}",
+                      "details": details})
     set_output("notify_items", json.dumps(items))
     set_output("notify_summary", f"{len(copied)} copied upstream file(s) changed at upstream {commit[:10]}"
                if copied else "")
