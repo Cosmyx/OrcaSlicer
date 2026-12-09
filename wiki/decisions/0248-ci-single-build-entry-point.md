@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted.
+Accepted. Amended by decision 0253: `notify` runs on every run, a dry run
+included. Amended on 2026-12-09 (user decision, no new number): the
+GitHub-hosted `display-tests-macos` job runs, on a Mac with a screen, the
+Catch2 tests the self-hosted Mac keeps off, and `checks-macos` waits for it.
 
 ## Context
 
@@ -25,8 +28,9 @@ build needs its own workflows.
 - One run, jobs in this order: `tests` (Cosmyx CI script tests with Pester on
   Windows, the feature script tests when `scripts/cosmyx/run_script_tests.py`
   is on the branch, the profile checks), `plan`, then one chain per OS:
-  `deps-<os>`, `app-<os>` (and `app-macos-universal` for macOS),
-  `checks-<os>` (artifact checks and run-and-slice smoke); then `publish`
+  `deps-<os>`, `app-<os>` (and, for macOS, `app-macos-universal` and
+  `display-tests-macos`), `checks-<os>` (artifact checks and run-and-slice
+  smoke); then `publish`
   (release only) and `notify` (every run, success included, decision
   0253). A job needs only `plan` and the jobs of its own
   OS, and every matrix runs with `fail-fast: false`, so a failed or skipped
@@ -62,6 +66,18 @@ build needs its own workflows.
 - The profile version is stamped in every OS job before anything else edits
   the tree: before the branding preparation, which hides the build-time edits
   from git, and before that OS generates its preset cache.
+- The self-hosted Mac runs as a LaunchDaemon, with no GUI session, so the
+  arm64 leg keeps off the Catch2 tests upstream guards as needing a display
+  (`unit-tests-prepare`) and uploads exactly those, with their executables,
+  as one artifact. `display-tests-macos` runs on a GitHub-hosted Mac
+  (`macos-15`) after every successful macOS build, finds that artifact by its
+  exact name (never through a job output, which the legs of the macOS matrix
+  overwrite) and runs exactly its tests (`display-tests-run`): no artifact
+  passes with a summary line, and a failed upload fails the arm64 leg. It
+  links the build runner's workspace path to its own with sudo, only on a
+  GitHub-hosted runner, since the tests hold absolute paths. Its failure
+  blocks `checks-macos`, so a release never ships with a display test failed
+  or not run.
 - Feature-owned scripts (`cosmyx_version.py`, `run_script_tests.py`, the
   profile index) are called only when present: absent is a notice in dev and a
   failure in release.
