@@ -334,6 +334,33 @@ class BundleTests(unittest.TestCase):
                 with redirect_stdout(io.StringIO()), self.assertRaises(dt.CosmyxCIError):
                     dt.run_bundle(self.bundle, self.root / "hosted", False, lambda *a, **k: self.fail("ran"))
 
+    def test_an_absent_bundle_with_if_present_runs_nothing_and_says_so(self) -> None:
+        # The hosted job runs after every successful macOS build and downloads
+        # the bundle by name: no artifact means the build Mac kept nothing off.
+        summary = self.root / "summary.md"
+        old = os.environ.get("GITHUB_STEP_SUMMARY")
+        os.environ["GITHUB_STEP_SUMMARY"] = str(summary)
+        try:
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(dt.run_bundle(self.root / "none" / "b.tar", self.root, True,
+                                               lambda *a, **k: self.fail("ran"), if_present=True), [])
+                self.assertEqual(dt.main(["run", "--bundle", str(self.root / "none.tar"), "--if-present",
+                                          "--link-build-root"], lambda *a, **k: self.fail("ran"), "darwin"), 0)
+        finally:
+            if old is None:
+                os.environ.pop("GITHUB_STEP_SUMMARY")
+            else:
+                os.environ["GITHUB_STEP_SUMMARY"] = old
+        self.assertIn("nothing to run", out.getvalue())
+        self.assertEqual(summary.read_text(encoding="utf-8").count(dt.NOTHING_KEPT_OFF), 2)
+        # Anything else at that path is still an error, and without the flag absence is one too.
+        (self.root / "folder.tar").mkdir()
+        with redirect_stdout(io.StringIO()):
+            with self.assertRaises(dt.CosmyxCIError):
+                dt.run_bundle(self.root / "folder.tar", self.root, False, if_present=True)
+            with self.assertRaises(dt.CosmyxCIError):
+                dt.run_bundle(self.root / "none.tar", self.root, False)
+
     def test_cli_runs_both_commands(self) -> None:
         with redirect_stdout(io.StringIO()):
             self.assertEqual(dt.main(["prepare", "--test-dir", str(self.test_dir), "--sources", str(self.sources),
