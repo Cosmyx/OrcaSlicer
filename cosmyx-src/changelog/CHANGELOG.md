@@ -222,3 +222,18 @@ heading is ignored by the release notes.
 ### CI - DEV twin
 
 <!-- Reserved for the adaptations of the twin CI branch ci/cosmyx-dev. -->
+
+- Guard: on the twin CI branch `ci/cosmyx-dev`, the reviewed state is pinned
+  to the tag `v2.5.3` (`upstream.branch`, `reviewed_commit`, tree and blobs of
+  the tag); the guard code is the one of `ci/cosmyx`. Pull request: none yet
+  (twin branch). Decisions: 0254.
+
+- Build: add the twin CI branch `ci/cosmyx-dev`, the CI of `ci/cosmyx`
+  adjusted to the build scripts of upstream `v2.5.3` for DEV: the Linux preset
+  caches are shipped by unpacking and repacking the AppImage (no
+  `build_linux.sh -P`), the Windows installer is built in the foreground
+  before the portable zip, the copies (`build-app.yml`, the Windows signing
+  script) follow `v2.5.3`, the macOS display tests are kept off and run on a
+  hosted Mac as on `ci/cosmyx`, and the differences are listed in
+  `wiki/cosmyx-ci/twin-2.5.3.md`. Pull request: none yet (twin branch).
+  Decisions: 0254.
