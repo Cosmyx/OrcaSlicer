@@ -64,7 +64,8 @@ just -f scripts/cosmyx/ci/justfile guard --upstream-ref <upstream sha> [--report
 
 Outputs: `copied_changed` and `other_changed` (JSON lists of upstream paths),
 `notify_items` and `notify_summary` (for the `guard-upstream-changed`
-notification). The guard job is never a dependency of `regenerate` or
+notification; each file item carries the upstream commits that touched it
+since its reviewed commit, at most 21 read, and the number of changed lines). The guard job is never a dependency of `regenerate` or
 `branches`: a red guard turns the run red, opens the issue and notifies n8n,
 while DEV is regenerated and the pull requests are rebased as usual.
 
