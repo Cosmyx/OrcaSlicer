@@ -41,6 +41,7 @@ from artifact_checks import allowlist as allowlist_mod  # noqa: E402
 from artifact_checks import content, inventory, linux, macos, policy_windows, report, signing_policy  # noqa: E402
 from artifact_checks import smoke_native  # noqa: E402
 from artifact_checks.records import Record, build_manifest, read_jsonl, sha256sums, write_jsonl  # noqa: E402
+from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SIGN_VARIABLES = ("COSMYX_SIGN_SUBJECT", "COSMYX_SIGN_EKU")
@@ -285,7 +286,7 @@ OS_COMMANDS = {}  # filled below the command functions
 
 
 def head_commit(root: Path) -> str:
-    done = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    done = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, encoding="utf-8", check=False)
     return done.stdout.strip() if done.returncode == 0 else ""
 
 
@@ -373,7 +374,7 @@ def runnable(artifact: inventory.Artifact) -> bool:
 
 
 def gh(args: list[str], gh_path: str) -> str:
-    return subprocess.run([gh_path] + args, check=True, capture_output=True, text=True).stdout
+    return subprocess.run([gh_path] + args, check=True, capture_output=True, text=True, encoding="utf-8").stdout
 
 
 def download(run_id: str, repo: str, names: list[str], dest: Path, gh_path: str) -> None:
@@ -400,7 +401,8 @@ def cmd_download(args) -> int:
 def export_subject(sha: str, target: Path) -> bool:
     """Write the data files of the built commit, read from the local git history."""
     def git(*command: str, text: bool = True):
-        return subprocess.run(["git", "-C", str(REPO_ROOT), *command], capture_output=True, text=text, check=False)
+        return subprocess.run(["git", "-C", str(REPO_ROOT), *command], capture_output=True, text=text,
+                              encoding="utf-8" if text else None, check=False)
 
     if git("cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
         print(f"commit {sha} is not in the local history: run `git fetch origin {sha}` first", file=sys.stderr)
@@ -549,4 +551,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8_stdio()
     sys.exit(main())
