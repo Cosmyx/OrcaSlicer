@@ -12,17 +12,37 @@ logs) and `pull-requests: read` (pull request title, author, head and base).
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any, Callable, Mapping
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from build_plan import LEGS  # noqa: E402
+from common import redact  # noqa: E402
 
 TOKEN_ENVS = ("GH_TOKEN", "GITHUB_TOKEN")
 TIMEOUT_SECONDS = 15
 MAX_JOB_PAGES = 5
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+# A job log is read from its end: a Range request for the last LOG_FETCH_BYTES,
+# or, when the server ignores Range, a stream that keeps only its last bytes
+# and gives up past MAX_LOG_STREAM_BYTES.
+LOG_FETCH_BYTES = 512 * 1024
+MAX_LOG_STREAM_BYTES = 64 * 1024 * 1024
+STREAM_CHUNK_BYTES = 1024 * 1024
+
+# Every error a REST exchange can raise, connection and body read included:
+# URLError and ssl errors are OSErrors, IncompleteRead is an HTTPException,
+# a bad URL or an undecodable answer a ValueError, a too deeply nested answer
+# a RecursionError.
+NETWORK_ERRORS = (OSError, ValueError, http.client.HTTPException, RecursionError)
 
 # Log tail window: the lines before the last error mark of the job log.
 LOG_TAIL_LINES = 30
@@ -41,6 +61,12 @@ class LookupFailed(RuntimeError):
     """A lookup that could not be answered; the value stays null."""
 
 
+class LogText(str):
+    """Text of a job log; `cut` is true when only its end was read."""
+
+    cut = False
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     # A log download answers with a redirect to a signed storage URL: it is
     # followed by hand, without the token, never by urllib with it.
@@ -51,12 +77,37 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 Fetch = Callable[[str, Mapping[str, str]], tuple[int, Mapping[str, str], bytes]]
 
 
+def _read_tail(response: Any, keep: int) -> tuple[int, int, bytes]:
+    """Stream the body, keeping its last `keep` bytes: (bytes read, bytes dropped, tail)."""
+    tail = b""
+    total = 0
+    while True:
+        chunk = response.read(STREAM_CHUNK_BYTES)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > MAX_LOG_STREAM_BYTES:
+            raise LookupFailed(f"log larger than {MAX_LOG_STREAM_BYTES} bytes and its end not served")
+        tail = (tail + chunk)[-keep:]
+    return total, total - len(tail), tail
+
+
 def _urllib_fetch(url: str, headers: Mapping[str, str]) -> tuple[int, Mapping[str, str], bytes]:
+    """GET `url`. With a `Range: bytes=-N` header the answer is always the last N bytes:
+    a server that ignores Range is read to its end, and the cut answer reported as a 206."""
     request = urllib.request.Request(url, headers=dict(headers), method="GET")
     opener = urllib.request.build_opener(_NoRedirect)
+    wanted = re.fullmatch(r"bytes=-(\d+)", {k.lower(): v for k, v in headers.items()}.get("range", ""))
     try:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-            return response.status, dict(response.headers), response.read(MAX_RESPONSE_BYTES)
+            out_headers = dict(response.headers)
+            if wanted is None:
+                return response.status, out_headers, response.read(MAX_RESPONSE_BYTES)
+            total, dropped, body = _read_tail(response, int(wanted.group(1)))
+            if response.status == 200 and dropped:
+                out_headers["Content-Range"] = f"bytes {dropped}-{total - 1}/{total}"
+                return 206, out_headers, body
+            return response.status, out_headers, body
     except urllib.error.HTTPError as error:
         return error.code, dict(error.headers or {}), b""
 
@@ -74,41 +125,90 @@ class GitHubApi:
     def usable(self) -> bool:
         return bool(self.token and self.repository)
 
-    def _get(self, path: str, accept: str = "application/vnd.github+json") -> tuple[int, Mapping[str, str], bytes]:
+    def _get(self, path: str, accept: str = "application/vnd.github+json",
+             extra: Mapping[str, str] | None = None) -> tuple[int, Mapping[str, str], bytes]:
         headers = {
             "Accept": accept,
             "Authorization": f"Bearer {self.token}",
             "X-GitHub-Api-Version": "2022-11-28",
             "User-Agent": "cosmyx-ci-notify",
         }
-        try:
-            return self._fetch(f"{self.base}/{path.lstrip('/')}", headers)
-        except (urllib.error.URLError, OSError, ValueError) as error:
-            raise LookupFailed(f"{type(error).__name__}") from None
+        headers.update(extra or {})
+        return _safe_fetch(self._fetch, f"{self.base}/{path.lstrip('/')}", headers)
 
     def get_json(self, path: str) -> Any:
         status, _, body = self._get(path)
         if status != 200:
             raise LookupFailed(f"HTTP {status}")
         try:
-            return json.loads(body.decode("utf-8", errors="replace"))
-        except json.JSONDecodeError:
+            # NaN and Infinity are not JSON: such an answer is refused, never passed on.
+            return json.loads(body.decode("utf-8", errors="replace"), parse_constant=_refuse_constant)
+        except (ValueError, RecursionError):
             raise LookupFailed("answer is not JSON") from None
 
-    def get_log(self, job_id: int) -> str:
-        """Plain-text log of one job; the storage redirect is followed without the token."""
-        status, headers, body = self._get(f"repos/{self.repository}/actions/jobs/{job_id}/logs")
+    def get_log(self, job_id: int) -> LogText:
+        """The end of one job's plain-text log (its last LOG_FETCH_BYTES at most).
+
+        The storage redirect is followed without the token. `cut` is set on the
+        result when the beginning of the log was not read.
+        """
+        tail_range = {"Range": f"bytes=-{LOG_FETCH_BYTES}"}
+        status, headers, body = self._get(f"repos/{self.repository}/actions/jobs/{job_id}/logs", extra=tail_range)
         if status in (301, 302, 303, 307, 308):
             location = {k.lower(): v for k, v in headers.items()}.get("location", "")
             if urllib.parse.urlsplit(location).scheme != "https":
                 raise LookupFailed("log redirect is not https")
-            try:
-                status, _, body = self._fetch(location, {"User-Agent": "cosmyx-ci-notify"})
-            except (urllib.error.URLError, OSError, ValueError) as error:
-                raise LookupFailed(f"{type(error).__name__}") from None
-        if status != 200:
+            status, headers, body = _safe_fetch(self._fetch, location,
+                                                dict(tail_range, **{"User-Agent": "cosmyx-ci-notify"}))
+        if status not in (200, 206):
             raise LookupFailed(f"HTTP {status}")
-        return body.decode("utf-8", errors="replace")
+        content_range = {k.lower(): v for k, v in headers.items()}.get("content-range", "")
+        start = re.match(r"bytes (\d+)-", content_range)
+        cut = status == 206 and (start is None or int(start.group(1)) > 0)
+        if len(body) > LOG_FETCH_BYTES:
+            body, cut = body[-LOG_FETCH_BYTES:], True
+        if cut:
+            # The first line read is likely a fragment: drop it.
+            body = body.split(b"\n", 1)[-1]
+        text = LogText(body.decode("utf-8", errors="replace"))
+        text.cut = cut
+        return text
+
+
+def _refuse_constant(name: str) -> Any:
+    raise ValueError(f"{name} is not JSON")
+
+
+def _safe_fetch(fetch: Fetch, url: str, headers: Mapping[str, str]) -> tuple[int, Mapping[str, str], bytes]:
+    """One fetch whose every network or protocol error is a LookupFailed."""
+    try:
+        status, headers_out, body = fetch(url, headers)
+    except LookupFailed:
+        raise
+    except NETWORK_ERRORS as error:
+        raise LookupFailed(f"{type(error).__name__}") from None
+    if not isinstance(status, int) or not isinstance(body, bytes):
+        raise LookupFailed("unexpected answer")
+    return status, headers_out if isinstance(headers_out, Mapping) else {}, body
+
+
+# ---------------------------------------------------------------------------
+# Answer shapes: a value of the wrong type is unknown (None), never an error
+# ---------------------------------------------------------------------------
+
+
+def _str(value: Any) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _int(value: Any) -> int | None:
+    # JSON integers only: bools, floats (NaN and Infinity included) and strings are unknown.
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _field(value: Any, key: str) -> str | None:
+    """`value[key]` as a string when `value` is an object, else None (a login, a ref)."""
+    return _str(value.get(key)) if isinstance(value, dict) else None
 
 
 # ---------------------------------------------------------------------------
@@ -121,12 +221,12 @@ def run_info(api: GitHubApi, run_id: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise LookupFailed("unexpected answer")
     return {
-        "started_at": data.get("run_started_at"),
-        "event": data.get("event"),
-        "actor": (data.get("actor") or {}).get("login"),
-        "triggering_actor": (data.get("triggering_actor") or {}).get("login"),
-        "run_number": data.get("run_number"),
-        "run_attempt": data.get("run_attempt"),
+        "started_at": _str(data.get("run_started_at")),
+        "event": _str(data.get("event")),
+        "actor": _field(data.get("actor"), "login"),
+        "triggering_actor": _field(data.get("triggering_actor"), "login"),
+        "run_number": _int(data.get("run_number")),
+        "run_attempt": _int(data.get("run_attempt")),
     }
 
 
@@ -148,16 +248,22 @@ def failed_jobs(api: GitHubApi, run_id: str, attempt: str) -> list[dict[str, Any
 
 def failed_step(job: Mapping[str, Any]) -> str | None:
     """Name of the first failed step, else of the first cancelled one."""
-    steps = [s for s in job.get("steps") or [] if isinstance(s, dict)]
+    steps = job.get("steps")
+    steps = [s for s in steps if isinstance(s, dict)] if isinstance(steps, list) else []
     for wanted in (("failure", "timed_out"), ("cancelled",)):
         for step in steps:
-            if step.get("conclusion") in wanted and step.get("name"):
-                return str(step["name"])
+            if step.get("conclusion") in wanted and _str(step.get("name")):
+                return step["name"]
     return None
 
 
-def log_tail(text: str) -> str | None:
-    """The last lines before the job's last error mark, without timestamps or colours."""
+def log_tail(text: str, environ: Mapping[str, str] | None = None) -> str | None:
+    """The last lines before the job's last error mark, without timestamps or colours.
+
+    Secrets are masked before any line is cut, so a bound never leaves a
+    fragment of a secret unmasked.
+    """
+    text = redact(text, environ)
     lines = [_CONTROL_RE.sub("", _ANSI_RE.sub("", _TIMESTAMP_RE.sub("", line))).rstrip()
              for line in text.splitlines()]
     end = max((index + 1 for index, line in enumerate(lines) if _ERROR_MARK in line), default=len(lines))
@@ -168,26 +274,53 @@ def log_tail(text: str) -> str | None:
     return tail or None
 
 
-def _tokens(text: str) -> set[str]:
-    return set(re.findall(r"[a-z0-9]+", text.lower()))
+def _leg_names(template: str, family: str) -> tuple[str, ...]:
+    return tuple(template.format(leg["name"]) for leg in LEGS[family])
+
+
+# GitHub display name of every workflow job, by job id: the `name:` of the job
+# in .github/workflows/upstream-sync.yml and build.yml, with each matrix
+# expanded (build.yml's matrix legs come from build_plan.LEGS). A job of a
+# reusable workflow shows as "<caller name> / <job name>"; the caller part is
+# matched. tests/test_notify_github.py checks this table against the workflows.
+JOB_NAMES: dict[str, tuple[str, ...]] = {
+    # upstream-sync.yml
+    "detect": ("Detect what moved",),
+    "regenerate": ("Regenerate DEV",),
+    "branches": ("Rebase the open pull requests",),
+    "guard": ("Guard the upstream .github",),
+    # build.yml
+    "tests": ("Tests (ubuntu-latest)", "Tests (windows-latest)"),
+    "plan": ("Plan",),
+    "deps-linux": _leg_names("Deps {}", "linux"),
+    "deps-windows": _leg_names("Deps {}", "windows"),
+    "deps-macos": _leg_names("Deps {}", "macos"),
+    "app-linux": _leg_names("App {}", "linux"),
+    "app-windows": _leg_names("App {}", "windows"),
+    "app-macos": _leg_names("App {}", "macos"),
+    "app-macos-universal": ("App macOS universal",),
+    "checks-linux": ("Checks linux",),
+    "checks-windows": ("Checks windows",),
+    "checks-macos": ("Checks macos",),
+    "publish": ("Publish",),
+    # both workflows
+    "notify": ("Notify",),
+}
 
 
 def match_jobs(keys: list[str], jobs: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
-    """Give each failed job to the workflow job key whose words its name holds.
+    """Give each GitHub job to the workflow job id whose display name it has (JOB_NAMES).
 
-    A key `app-macos` names the jobs `App macOS arm64 / Build OrcaSlicer`; the
-    longest matching key wins, so `app-macos-universal` keeps its own job.
+    A job whose name is in no table entry of `keys` is left out; a key the
+    table does not know gets no job.
     """
     matched: dict[str, list[dict[str, Any]]] = {key: [] for key in keys}
+    owner = {name: key for key in keys for name in JOB_NAMES.get(key, ())}
     for job in jobs:
-        name_tokens = _tokens(str(job.get("name", "")).split(" / ", 1)[0])
-        best, score = None, 0
-        for key in keys:
-            key_tokens = _tokens(key)
-            if key_tokens and key_tokens <= name_tokens and len(key_tokens) > score:
-                best, score = key, len(key_tokens)
-        if best is not None:
-            matched[best].append(job)
+        name = _str(job.get("name")) or ""
+        key = owner.get(name.split(" / ", 1)[0].strip())
+        if key is not None:
+            matched[key].append(job)
     return matched
 
 
@@ -196,9 +329,9 @@ def pull_info(api: GitHubApi, number: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise LookupFailed("unexpected answer")
     return {
-        "title": data.get("title"),
-        "author": (data.get("user") or {}).get("login"),
-        "head": (data.get("head") or {}).get("ref"),
+        "title": _str(data.get("title")),
+        "author": _field(data.get("user"), "login"),
+        "head": _field(data.get("head"), "ref"),
     }
 
 
@@ -211,7 +344,7 @@ def pull_base_of(api: GitHubApi, branch: str) -> str | None:
         raise LookupFailed("unexpected answer")
     if not data or not isinstance(data[0], dict):
         return None
-    return (data[0].get("base") or {}).get("ref")
+    return _field(data[0].get("base"), "ref")
 
 
 def run_artifacts(api: GitHubApi, run_id: str, server: str, limit: int) -> tuple[list[dict[str, Any]], bool]:
@@ -232,10 +365,10 @@ def run_artifacts(api: GitHubApi, run_id: str, server: str, limit: int) -> tuple
     found.sort(key=lambda a: (str(a.get("created_at") or ""), str(a.get("name") or "")))
     base = f"{server.rstrip('/')}/{api.repository}/actions/runs/{run_id}/artifacts"
     artifacts = [{
-        "name": artifact.get("name"),
-        "size_bytes": artifact.get("size_in_bytes"),
-        "expires_at": artifact.get("expires_at"),
-        "url": f"{base}/{artifact['id']}" if isinstance(artifact.get("id"), int) else None,
-        "api_download_url": artifact.get("archive_download_url"),
+        "name": _str(artifact.get("name")),
+        "size_bytes": _int(artifact.get("size_in_bytes")),
+        "expires_at": _str(artifact.get("expires_at")),
+        "url": f"{base}/{artifact['id']}" if _int(artifact.get("id")) is not None else None,
+        "api_download_url": _str(artifact.get("archive_download_url")),
     } for artifact in found[:limit]]
     return artifacts, len(found) > limit
