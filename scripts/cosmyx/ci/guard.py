@@ -62,6 +62,7 @@ from common import (  # noqa: E402
 from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 STATE_RELPATH = ".github/cosmyx/upstream-github.json"
+SYNC_TARGETS_RELPATH = ".github/cosmyx/sync-targets.json"
 SCHEMA = 1
 STATE_KEYS = {"schema", "upstream", "reviewed_commit", "reviewed_tree", "files"}
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
@@ -509,7 +510,11 @@ def cmd_check(args: argparse.Namespace, cwd: Path) -> int:
 
 
 def default_upstream_ref(state: dict[str, Any], cwd: Path) -> str:
-    """`<remote>/<branch>` of the local remote that points to the upstream repository."""
+    """`<remote>/<branch>` of the local remote that points to the upstream repository.
+
+    A twin CI branch pins `upstream.branch` to a release tag (`v2.5.3`): when no
+    remote-tracking branch has that name and the tag is fetched, the tag is used.
+    """
     wanted = state["upstream"]["repository"].lower().split("/")
     remotes = git(["remote", "-v"], cwd=cwd).stdout.splitlines()
     for line in remotes:
@@ -522,10 +527,34 @@ def default_upstream_ref(state: dict[str, Any], cwd: Path) -> str:
         # owner/name must match whole: `https://host/owner/name` or `git@host:owner/name`.
         if re.split(r"[/:]", url)[-len(wanted):] == wanted:
             # The full remote-tracking ref: a local branch named `<remote>/<branch>` would shadow it.
-            return f"refs/remotes/{parts[0]}/{state['upstream']['branch']}"
+            tracking = f"refs/remotes/{parts[0]}/{state['upstream']['branch']}"
+            tag = f"refs/tags/{state['upstream']['branch']}"
+            if object_type(tracking, cwd) is None and object_type(f"{tag}^{{commit}}", cwd) == "commit":
+                return tag
+            return tracking
     raise UsageError(
         f"no git remote points to {state['upstream']['repository']}: add and fetch it, or pass --upstream-ref"
     )
+
+
+def state_ci_branch(state: dict[str, Any], cwd: Path) -> str:
+    """The CI branch the state file belongs to, named in `ack`'s closing line.
+
+    It is the branch a sync target replays last when that target's
+    `upstream_ref` is the state's `upstream.branch` (`ci/cosmyx-2.5.3` for a
+    state pinned to `v2.5.3`); without such a target, the current branch.
+    """
+    pinned = state["upstream"]["branch"]
+    try:
+        targets = json.loads((cwd / SYNC_TARGETS_RELPATH).read_text(encoding="utf-8"))["targets"]
+        for target in targets:
+            if target.get("upstream_ref") == pinned and target.get("replay"):
+                return str(target["replay"][-1])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        # Only the closing message depends on it: fall back to the checkout.
+        pass
+    current = git(["symbolic-ref", "-q", "--short", "HEAD"], cwd=cwd, check=False).stdout.strip()
+    return current or DEFAULT_CI_BRANCH
 
 
 def cmd_ack(args: argparse.Namespace, cwd: Path) -> int:
@@ -586,7 +615,7 @@ def cmd_ack(args: argparse.Namespace, cwd: Path) -> int:
         state_path.write_text(dump_state(state), encoding="utf-8", newline="\n")
     except OSError as error:
         raise CosmyxCIError(f"{state_path} cannot be written ({error.strerror})") from None
-    print(f"Reviewed upstream {commit}. Commit {STATE_RELPATH} with the copy changes on ci/cosmyx.")
+    print(f"Reviewed upstream {commit}. Commit {STATE_RELPATH} with the copy changes on {state_ci_branch(state, cwd)}.")
     return EXIT_OK
 
 
