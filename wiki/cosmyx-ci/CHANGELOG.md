@@ -141,8 +141,10 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   reused build folder, names with semicolons, same-named helpers in other
   files, constructors with initializer lists and braces in `#if` branches.
   Recipe `display-tests-run` added. The run refuses a bundle above 2 GiB or
-  holding a link or path that leads out of the workspace, before it unpacks
-  anything, and `--link-build-root` only works on a GitHub-hosted runner and
+  holding a link or path that leads out of the workspace, links chained
+  through other links of the bundle included, before it unpacks anything,
+  never unpacks without checks on a Python lacking extraction filters, and
+  `--link-build-root` only works on a GitHub-hosted runner and
   never replaces an existing path.
   Pull request: not opened yet. Decisions: 0248.
 
