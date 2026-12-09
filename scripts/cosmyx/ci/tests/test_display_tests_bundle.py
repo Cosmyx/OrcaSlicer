@@ -12,8 +12,9 @@ import sys
 import tarfile
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -24,6 +25,23 @@ GUARD = '''#if defined(__linux__)
         SKIP("This test needs a display (for example, xvfb-run).");
 #endif
 '''
+
+
+@contextmanager
+def hosted_runner(value: str | None = "github-hosted"):
+    """Run the block with RUNNER_ENVIRONMENT set to value (unset for None)."""
+    old = os.environ.get("RUNNER_ENVIRONMENT")
+    if value is None:
+        os.environ.pop("RUNNER_ENVIRONMENT", None)
+    else:
+        os.environ["RUNNER_ENVIRONMENT"] = value
+    try:
+        yield
+    finally:
+        if old is None:
+            os.environ.pop("RUNNER_ENVIRONMENT", None)
+        else:
+            os.environ["RUNNER_ENVIRONMENT"] = old
 
 
 def resolve(*sources: tuple[str, str]) -> tuple[list[str], list[str], int]:
@@ -184,7 +202,9 @@ class BundleTests(unittest.TestCase):
                 os.environ.pop("GITHUB_STEP_SUMMARY")
             else:
                 os.environ["GITHUB_STEP_SUMMARY"] = old
-        return result, calls, summary.read_text(encoding="utf-8"), out.getvalue(), hosted
+        # A run refused before any test has no summary.
+        text = summary.read_text(encoding="utf-8") if summary.exists() else ""
+        return result, calls, text, out.getvalue(), hosted
 
     def rewrite_manifest(self, change) -> None:
         with tarfile.open(self.bundle) as tar:
@@ -231,11 +251,77 @@ class BundleTests(unittest.TestCase):
 
     def test_link_build_root_links_the_recorded_workspace_here(self) -> None:
         recorded = (self.root / "runner" / "_work" / "repo").as_posix()
-        result, calls, _, _, hosted = self.run_bundle({"a dialog\\, opened": 0}, link=True, recorded=recorded)
+        with hosted_runner():
+            result, calls, _, out, hosted = self.run_bundle({"a dialog\\, opened": 0}, link=True, recorded=recorded)
         self.assertEqual(calls[:2], [(["sudo", "mkdir", "-p", str(Path(recorded).parent)], None),
                                      (["sudo", "ln", "-s", str(hosted.resolve()), str(Path(recorded))], None)])
+        self.assertIn(f"Linked {Path(recorded)} to {hosted.resolve()}", out)
         _, calls, _, _, _ = self.run_bundle({"a dialog\\, opened": 0}, link=False, recorded=recorded)
         self.assertFalse([c for c in calls if c[0][0] == "sudo"])
+
+    def test_link_build_root_never_replaces_an_existing_path(self) -> None:
+        existing = self.root / "runner" / "_work" / "repo"
+        existing.mkdir(parents=True)
+        with hosted_runner():
+            result, calls, _, _, _ = self.run_bundle({"a dialog\\, opened": 0}, link=True,
+                                                     recorded=existing.as_posix())
+        self.assertIsInstance(result, dt.CosmyxCIError)
+        self.assertIn("never replaced", str(result))
+        self.assertEqual(calls, [])
+        self.assertTrue(existing.is_dir() and not existing.is_symlink())
+
+    def test_link_build_root_is_refused_without_a_runner_environment(self) -> None:
+        recorded = (self.root / "runner" / "_work" / "repo").as_posix()
+        with hosted_runner(None):
+            result, calls, _, _, _ = self.run_bundle({"a dialog\\, opened": 0}, link=True, recorded=recorded)
+        self.assertIsInstance(result, dt.CosmyxCIError)
+        self.assertEqual(calls, [])
+
+    def test_a_bundle_above_the_size_limit_is_refused_before_unpacking(self) -> None:
+        self.prepare(self.bundle)
+        hosted = self.root / "hosted"
+        for limit in (self.bundle.stat().st_size - 1, 1):
+            with self.subTest(limit), mock.patch.object(dt, "MAX_BUNDLE_BYTES", limit), \
+                    redirect_stdout(io.StringIO()), self.assertRaises(dt.CosmyxCIError) as caught:
+                dt.run_bundle(self.bundle, hosted, False, lambda *a, **k: self.fail("ran"))
+            self.assertIn("limit", str(caught.exception))
+            self.assertFalse(hosted.exists())
+
+    @unittest.skipIf(os.name == "nt", "extracting a symbolic link needs a privilege on Windows")
+    def test_links_inside_the_workspace_unpack_and_links_out_stop_everything(self) -> None:
+        def link(name: str, target: str, kind: bytes = tarfile.SYMTYPE) -> tarfile.TarInfo:
+            info = tarfile.TarInfo(name)
+            info.type, info.linkname = kind, target
+            return info
+        self.prepare(self.bundle)
+        with tarfile.open(self.bundle) as tar:
+            kept = [(m, tar.extractfile(m).read() if m.isfile() else None) for m in tar.getmembers()]
+        exe = "build/arm64/tests/slic3rutils/Release/slic3rutils_tests"
+        cases = {"inside": ([(link("build/arm64/latest", "tests"), None)], True),
+                 "hard link out": ([(link("build/h", "../x", tarfile.LNKTYPE), None)], False),
+                 "nested symlink out": ([(link("build/arm64/up", "../../.."), None)], False),
+                 "fifo": ([(link("build/f", "", tarfile.FIFOTYPE), None)], False)}
+        for label, (extra, accepted) in cases.items():
+            with self.subTest(label):
+                hosted = self.root / label.replace(" ", "-")
+                with tarfile.open(self.bundle, "w") as tar:
+                    for member, content in kept + extra:
+                        tar.addfile(member, io.BytesIO(content) if content is not None else None)
+                ran = []
+                with redirect_stdout(io.StringIO()):
+                    try:
+                        dt.run_bundle(self.bundle, hosted, False,
+                                      lambda args, **k: ran.append(args) or subprocess.CompletedProcess(args, 0))
+                        error = None
+                    except dt.CosmyxCIError as caught:
+                        error = caught
+                if accepted:
+                    self.assertIsNone(error)
+                    self.assertTrue((hosted / "build/arm64/latest").is_symlink())
+                else:
+                    self.assertIsInstance(error, dt.CosmyxCIError)
+                    self.assertEqual(ran, [])
+                    self.assertFalse((hosted / exe).exists(), "something was unpacked")
 
     def test_invalid_or_unsafe_manifests_are_refused(self) -> None:
         for change in (lambda d: d.update(version=9), lambda d: d.update(tests=[]),

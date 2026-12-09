@@ -93,6 +93,9 @@ MANIFEST_VERSION = 1
 # no test ran, a test spec matched nothing, every test was skipped.
 NOT_RUN_CODES = {2: "not found", 3: "not found", 4: "skipped"}
 TEST_TIMEOUT = 900
+# Largest bundle `run` unpacks, on disk and unpacked: the display tests of one
+# build weigh a few hundred MiB, so anything past this is not a bundle of ours.
+MAX_BUNDLE_BYTES = 2 * 1024 ** 3
 INCLUDE = re.compile(r'(?m)^[ \t]*#[ \t]*include[ \t]*["<]([^">\n]+)[">]')
 CONDITIONAL = re.compile(r"[ \t]*#[ \t]*(if|ifdef|ifndef|elif|elifdef|elifndef|else|endif)\b")
 HEADER_SUFFIXES = (".h", ".hpp")
@@ -609,17 +612,58 @@ def read_manifest(tar: tarfile.TarFile) -> dict:
 
 def _link_build_root(recorded: str, workspace: Path, run: Runner) -> None:
     """Make the build runner's workspace path lead here: the test executables
-    hold absolute paths of it (TEST_DATA_DIR, PROFILES_DIR)."""
+    hold absolute paths of it (TEST_DATA_DIR, PROFILES_DIR). Only on a
+    GitHub-hosted runner, a throwaway VM, and never over an existing path."""
+    _require_hosted_runner()
     old, here = Path(recorded), workspace.resolve()
     if old == here or old.resolve() == here:
         return
     if os.path.lexists(old):
-        annotate("warning", f"{old} exists and is not this workspace: paths built into the tests may not resolve")
-        return
+        raise CosmyxCIError(f"{old} exists and is not this workspace: it is never replaced, "
+                            "so the paths built into the tests cannot be linked here")
     for command in (["sudo", "mkdir", "-p", str(old.parent)], ["sudo", "ln", "-s", str(here), str(old)]):
         done = run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         if done.returncode != 0:
             raise CosmyxCIError(f"could not link {old} to this workspace: {(done.stderr or '').strip()}")
+    print(f"Linked {old} to {here}, for the paths built into the tests.", flush=True)
+
+
+def _require_hosted_runner() -> None:
+    """--link-build-root writes outside the workspace with sudo: refuse it
+    anywhere but a GitHub-hosted runner."""
+    if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        raise CosmyxCIError("--link-build-root runs only on a GitHub-hosted runner (RUNNER_ENVIRONMENT="
+                            f"github-hosted), not on {os.environ.get('RUNNER_ENVIRONMENT') or 'an unknown runner'}")
+
+
+def _inside(path: str, root: str) -> bool:
+    try:
+        return os.path.commonpath([root, path]) == root
+    except ValueError:  # another drive on Windows
+        return False
+
+
+def _check_members(members: list[tarfile.TarInfo], workspace: Path) -> None:
+    """Refuse the whole bundle, before anything is unpacked, when a member is
+    not a plain file, folder or link, when it or a link's target leaves the
+    workspace, or when the bundle unpacks to more than MAX_BUNDLE_BYTES."""
+    root = str(workspace.resolve())
+    total = 0
+    for member in members:
+        total += max(member.size, 0)
+        if not (member.isfile() or member.isdir() or member.issym() or member.islnk()):
+            raise CosmyxCIError(f"the bundle holds an unsupported member: {member.name}")
+        target = os.path.normpath(os.path.join(root, member.name))
+        if os.path.isabs(member.name) or not _inside(target, root):
+            raise CosmyxCIError(f"the bundle holds a path outside the workspace: {member.name}")
+        if member.issym() or member.islnk():
+            base = os.path.dirname(target) if member.issym() else root
+            if os.path.isabs(member.linkname) or not _inside(os.path.normpath(os.path.join(base, member.linkname)),
+                                                             root):
+                raise CosmyxCIError(f"the bundle holds a link leading outside the workspace: "
+                                    f"{member.name} -> {member.linkname}")
+    if total > MAX_BUNDLE_BYTES:
+        raise CosmyxCIError(f"the bundle unpacks to {total} bytes, above the {MAX_BUNDLE_BYTES} byte limit")
 
 
 def _cell(text: str) -> str:
@@ -633,16 +677,22 @@ def run_bundle(bundle: Path, workspace: Path = Path("."), link_build_root: bool 
     Fails when a test fails, does not run, or is not found."""
     if not bundle.is_file():
         raise CosmyxCIError(f"{bundle} is not a display-test bundle")
+    if bundle.stat().st_size > MAX_BUNDLE_BYTES:
+        raise CosmyxCIError(f"{bundle} is above the {MAX_BUNDLE_BYTES} byte limit of a display-test bundle")
+    if link_build_root:
+        _require_hosted_runner()
     with tarfile.open(bundle) as tar:
         data = read_manifest(tar)
         members = [m for m in tar.getmembers() if m.name != MANIFEST]
-        if hasattr(tarfile, "tar_filter"):
-            tar.extractall(workspace, members=members, filter="tar")
-        else:  # pragma: no cover - Python without extraction filters
-            for member in members:
-                if Path(member.name).is_absolute() or ".." in Path(member.name).parts:
-                    raise CosmyxCIError(f"the bundle holds an unsafe path: {member.name}")
-            tar.extractall(workspace, members=members)
+        _check_members(members, workspace)
+        try:
+            if hasattr(tarfile, "data_filter"):
+                # The "data" filter checks again, against the folders on disk.
+                tar.extractall(workspace, members=members, filter="data")
+            else:  # pragma: no cover - Python without extraction filters
+                tar.extractall(workspace, members=members)
+        except tarfile.TarError as error:
+            raise CosmyxCIError(f"the bundle could not be unpacked safely: {error}") from error
     if link_build_root:
         _link_build_root(data["workspace"], workspace, run)
     results, rows = [], []
@@ -694,7 +744,8 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run, platfo
     r.add_argument("--bundle", required=True, help="tar file written by prepare --bundle")
     r.add_argument("--workspace", default=".", help="checkout of the same commit to unpack into (default: .)")
     r.add_argument("--link-build-root", action="store_true",
-                   help="link the build runner's workspace path to this one (sudo), for paths built into the tests")
+                   help="link the build runner's workspace path to this one (sudo, GitHub-hosted runners only), "
+                        "for paths built into the tests")
     args = parser.parse_args(argv)
 
     def body() -> int:
