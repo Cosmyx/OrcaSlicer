@@ -151,7 +151,7 @@ upstream's file plus that line.
   `JSIGN_SHA256` from the job environment), sets up Java and exports the
   signing environment with the `ORCA_SIGN_KMS_KEY` sentinel.
 - `sign`: logs in to Azure with OIDC (the job needs `id-token: write`), exports
-  a masked access token for the background installer build and signs the
+  a masked access token for the installer build and signs the
   shipped files.
 - `verify`: checks the shipped files, the installer, its payload and the
   uninstaller a silent install writes; a missing installer fails unless

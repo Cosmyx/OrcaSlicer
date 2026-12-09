@@ -5,7 +5,7 @@
 #          including the ORCA_SIGN_KMS_KEY sentinel that makes CMake wire scripts/sign_windows.ps1
 #          into the NSIS installer build.
 #   sign   after the build: logs in to Azure with OIDC, exports a masked access token for the
-#          installer build that runs in the background, and signs the shipped files.
+#          installer build, and signs the shipped files.
 #   verify after the installer is built: checks the shipped files, the installer, its payload and
 #          the uninstaller a silent install writes, and fails when no installer was built.
 # scripts/sign_windows.ps1 is upstream's; the build copies sign_windows.ps1 of this folder over
@@ -153,7 +153,7 @@ runs:
         java-version: '21'
 
     # Taken after the build, like upstream's Google Cloud token: an access token lasts about an
-    # hour, which covers this signing, the background installer build and the checks.
+    # hour, which covers this signing, the installer build and the checks.
     - name: Log in to Azure
       if: inputs.mode == 'sign'
       uses: azure/login@v3
@@ -162,8 +162,8 @@ runs:
         tenant-id: ${{ env.COSMYX_AZURE_TENANT_ID }}
         subscription-id: ${{ env.COSMYX_AZURE_SUBSCRIPTION_ID }}
 
-    # "Start installer Win" forces ORCA_SIGN_TOKEN to upstream's (empty) token in its own env, so
-    # the token reaches the background cpack through COSMYX_SIGN_TOKEN in GITHUB_ENV, masked.
+    # "Create installer Win" forces ORCA_SIGN_TOKEN to upstream's (empty) token in its own env, so
+    # the token reaches cpack through COSMYX_SIGN_TOKEN in GITHUB_ENV, masked.
     # ORCA_SIGN_REUSE is the record path that step also uses, so cpack copies these signed files.
     - name: Sign Windows binaries
       if: inputs.mode == 'sign'
