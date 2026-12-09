@@ -191,6 +191,21 @@ class CheckTests(unittest.TestCase):
         self.assertIn("AppRun", [e["path"] for e in next(iter(manifests.values()))])
         self.assertFalse([r for r in records if "validator" in r.artifact])
 
+    def test_every_appimage_is_checked_and_several_fail_by_name(self) -> None:
+        # One AppImage per Linux artifact: a second one fails the artifact with
+        # both names, and is still unpacked and run, so neither passes unseen.
+        name = f"OrcaSlicer_Linux_ubuntu_2404_{TAG}"
+        (self.artifacts / name / "second.AppImage").write_bytes(elf(0x3E))
+        artifact = next(a for a in self.artifacts_list() if a.name == name)
+        records = linux.check(self.artifacts, [artifact], self.work, self.subject, EXPECTATIONS, True, self.fake_run)
+        failed = [r for r in records if r.status == "fail"]
+        self.assertEqual(len(failed), 1, failed)
+        self.assertIn("file.AppImage", failed[0].reason)
+        self.assertIn("second.AppImage", failed[0].reason)
+        extracted = sorted(Path(c[0]).name for c in self.calls if c[-1] == "--appimage-extract")
+        self.assertEqual(extracted, ["file.AppImage", "second.AppImage"])
+        self.assertEqual([r.status for r in records if r.check == "smoke"], ["pass", "pass"])
+
     def test_relative_folders_as_the_workflow_passes_them(self) -> None:
         # The real layout of a dev run: the job downloads each artifact into
         # artifacts/<artifact name>/ and runs from the checkout with relative
