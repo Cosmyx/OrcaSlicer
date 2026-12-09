@@ -25,7 +25,8 @@ from typing import Any, Callable, Mapping
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_plan import LEGS  # noqa: E402
-from common import redact  # noqa: E402
+from common import CosmyxCIError, redact  # noqa: E402
+from sync_lib import targets as sync_targets  # noqa: E402
 
 TOKEN_ENVS = ("GH_TOKEN", "GITHUB_TOKEN")
 TIMEOUT_SECONDS = 15
@@ -278,6 +279,20 @@ def _leg_names(template: str, family: str) -> tuple[str, ...]:
     return tuple(template.format(leg["name"]) for leg in LEGS[family])
 
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def sync_job_names(root: Path = REPO_ROOT) -> tuple[str, ...]:
+    """The "Sync <target>" job names, one per target of the tree's sync targets
+    file (upstream-sync.yml's matrix); none when the file is absent or invalid,
+    so a notification never fails on it."""
+    try:
+        config = sync_targets.parse((root / sync_targets.CONFIG_PATH).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, CosmyxCIError):
+        return ()
+    return tuple(f"Sync {target.branch}" for target in config.targets)
+
+
 # GitHub display name of every workflow job, by job id: the `name:` of the job
 # in .github/workflows/upstream-sync.yml and build.yml, with each matrix
 # expanded (build.yml's matrix legs come from build_plan.LEGS). A job of a
@@ -286,7 +301,7 @@ def _leg_names(template: str, family: str) -> tuple[str, ...]:
 JOB_NAMES: dict[str, tuple[str, ...]] = {
     # upstream-sync.yml: one "Sync <target>" job per target of .github/cosmyx/sync-targets.json
     "targets": ("Read the sync targets",),
-    "sync": ("Sync Upstream", "Sync DEV"),
+    "sync": sync_job_names(),
     # build.yml
     "tests": ("Tests (ubuntu-latest)", "Tests (windows-latest)"),
     "plan": ("Plan",),
