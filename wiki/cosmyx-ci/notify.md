@@ -188,6 +188,8 @@ as soon as it fits: log tails to their last 10 lines, log tails, item details
 from the last item back, artifacts from the end, release assets from the end,
 items from the end, then every string of the payload to 64 characters. Any cut
 sets `truncated: true` and adds a line to the run summary.
+Every run summary note is masked, then flattened to one line and cut to 300
+characters, so error text quoted in a note can never add a line.
 
 The payload is always strict JSON in UTF-8: NaN and infinities become `null`
 and lone surrogates (which JSON input may carry) are replaced, so encoding
