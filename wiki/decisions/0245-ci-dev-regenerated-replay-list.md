@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted.
+Accepted. Amended by decision 0254: the regenerated branches and their
+upstream references are listed in `.github/cosmyx/sync-targets.json`
+(`Upstream` from `main`, `DEV` from a release tag), and no issue is opened.
 
 ## Context
 

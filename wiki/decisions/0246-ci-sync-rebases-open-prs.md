@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Superseded by decision 0254: the sync never rewrites a pull request
+branch, it only reports the ones that would conflict.
 
 ## Context
 

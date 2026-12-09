@@ -248,11 +248,15 @@ class EveryJobIsMatchedTest(unittest.TestCase):
 
     def test_every_sync_job_key_matches_its_github_job_name(self) -> None:
         names = _job_names(ROOT / ".github" / "workflows" / "upstream-sync.yml")
-        for key in sync_outcome.JOBS:
-            with self.subTest(key):
-                job = {"id": 1, "name": names[key], "conclusion": "failure"}
-                self.assertEqual(notify_github.match_jobs([key], [job])[key], [job],
-                                 f"job {key!r} is named {names[key]!r}: its failure would carry no details")
+        self.assertEqual(names["sync"], "Sync ${{ matrix.target }}")
+        targets = ("Upstream", "DEV")
+        jobs = [{"id": n, "name": f"Sync {t}", "conclusion": "failure"} for n, t in enumerate(targets)]
+        for number, target in enumerate(targets):
+            with self.subTest(target):
+                decided = sync_outcome.decide({"detect": {"outcome": "failure"}}, False, "", target, "main")
+                key = decided["items"][0]["id"].rsplit(":", 1)[0]
+                self.assertEqual(notify_github.match_jobs([key], jobs)[key], [jobs[number]],
+                                 f"the item of {target} must carry the details of its own job only")
 
 
 if __name__ == "__main__":

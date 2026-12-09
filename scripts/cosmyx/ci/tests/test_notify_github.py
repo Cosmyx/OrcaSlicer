@@ -18,6 +18,7 @@ sys.path.insert(0, str(CI_DIR))
 
 import build_plan  # noqa: E402
 import notify_github as gh  # noqa: E402
+from sync_lib import targets as sync_targets  # noqa: E402
 
 try:
     import yaml
@@ -229,7 +230,11 @@ def _expanded_names(job: dict) -> set[str]:
     if expression is None:
         return {template}
     matrix = (job.get("strategy") or {}).get("matrix")
-    if isinstance(matrix, dict):
+    if isinstance(matrix, dict) and "needs.targets.outputs.names" in str(matrix[expression.group(1)]):
+        # The sync matrix: one leg per target of the sync targets file.
+        config = sync_targets.parse((WORKFLOWS.parents[1] / sync_targets.CONFIG_PATH).read_text(encoding="utf-8"))
+        values = [target.branch for target in config.targets]
+    elif isinstance(matrix, dict):
         values = matrix[expression.group(1)]
     else:
         family = re.search(r"needs\.plan\.outputs\.(\w+)_matrix", matrix).group(1)
@@ -256,8 +261,12 @@ class JobNamesTest(unittest.TestCase):
                     self.assertTrue(all(not found for other, found in matched.items() if other != key))
 
     def test_unknown_names_and_keys_match_nothing(self) -> None:
-        matched = gh.match_jobs(["branches", "nope"], [{"name": "Rebase"}, {"name": 5}, {}])
-        self.assertEqual(matched, {"branches": [], "nope": []})
+        matched = gh.match_jobs(["targets", "nope"], [{"name": "Rebase"}, {"name": 5}, {}])
+        self.assertEqual(matched, {"targets": [], "nope": []})
+
+    def test_a_display_name_key_matches_only_that_job(self) -> None:
+        jobs = [{"id": 1, "name": "Sync Upstream"}, {"id": 2, "name": "Sync DEV"}]
+        self.assertEqual(gh.match_jobs(["Sync DEV"], jobs), {"Sync DEV": [jobs[1]]})
 
 
 class CollectorTest(unittest.TestCase):

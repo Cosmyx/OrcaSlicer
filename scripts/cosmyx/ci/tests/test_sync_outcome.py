@@ -1,4 +1,4 @@
-"""Tests for the notification the upstream sync sends at the end of every run (sync.py outcome)."""
+"""Tests for the notification each sync target sends at the end of every run (sync.py outcome)."""
 
 from __future__ import annotations
 
@@ -22,82 +22,93 @@ UP, OLD, NEW = "a" * 40, "b" * 40, "c" * 40
 RUN = "https://github.com/Cosmyx/OrcaSlicer/actions/runs/9"
 
 
-def needs(detect="success", regenerate="success", branches="success", guard="success", **outputs) -> dict:
-    """toJSON(needs) of the notify job; keyword outputs go to the job named before the double underscore."""
-    jobs = {"detect": detect, "regenerate": regenerate, "branches": branches, "guard": guard}
-    result = {job: {"result": res, "outputs": {}} for job, res in jobs.items()}
-    result["detect"]["outputs"] = {"upstream_sha": UP, "dev_sha": OLD, "upstream_branch": "main"}
+def steps(detect="success", regenerate="success", branches="success", releases="success", guard="success",
+          **outputs) -> dict:
+    """toJSON(steps) of a target job; keyword outputs go to the step named before the double underscore."""
+    ran = {"detect": detect, "regenerate": regenerate, "branches": branches, "releases": releases, "guard": guard}
+    result = {step: {"outcome": res, "conclusion": res, "outputs": {}} for step, res in ran.items()}
+    result["detect"]["outputs"] = {"upstream_sha": UP, "dev_sha": OLD, "upstream_ref": "v2.5.3"}
     for key, value in outputs.items():
-        job, name = key.split("__", 1)
-        result[job]["outputs"][name] = value
+        step, name = key.split("__", 1)
+        result[step]["outputs"][name] = value
     return result
 
 
+def decide(data: dict, dry_run: bool = False, link: str = RUN, target: str = "DEV", ref: str = "v2.5.3") -> dict:
+    return outcome.decide(data, dry_run, link, target, ref)
+
+
 class DecideTest(unittest.TestCase):
-    def test_dev_changed(self) -> None:
-        got = outcome.decide(needs(regenerate__dev_sha=NEW, regenerate__old_sha=OLD, regenerate__pushed="true",
-                                   branches__rebased="[140]", guard__other_changed='[".github/x.yml"]',
-                                   guard__copied_changed="[]"), False, RUN, "main")
+    def test_target_changed(self) -> None:
+        got = decide(steps(regenerate__dev_sha=NEW, regenerate__old_sha=OLD, regenerate__pushed="true",
+                           branches__clean="[140]", guard__other_changed='[".github/x.yml"]',
+                           guard__copied_changed="[]"))
         self.assertEqual((got["problem"], got["outcome"], got["skip"]), ("sync-done", "success", False))
         self.assertEqual(got["items"], [])
         self.assertEqual(got["context"], {
-            "parent_branch": "main", "dry_run": False, "upstream_sha": UP, "dev_sha": NEW,
-            "previous_dev_sha": OLD, "dev_changed": True, "rebased_prs": [140],
+            "parent_branch": "v2.5.3", "target": "DEV", "upstream_ref": "v2.5.3", "dry_run": False,
+            "upstream_sha": UP, "dev_sha": NEW, "previous_dev_sha": OLD, "dev_changed": True, "rebased_prs": [],
             "guard_other_changed": [".github/x.yml"]})
-        self.assertIn("DEV regenerated: bbbbbbbbbb -> cccccccccc", got["summary"])
-        self.assertIn("1 pull request(s) rebased", got["summary"])
+        self.assertEqual(got["summary"], "DEV regenerated: bbbbbbbbbb -> cccccccccc (upstream v2.5.3 aaaaaaaaaa)")
 
-    def test_nothing_moved(self) -> None:
-        got = outcome.decide(needs(regenerate="skipped", branches="skipped"), False, RUN, "main")
+    def test_nothing_moved_names_the_target(self) -> None:
+        got = decide(steps(regenerate="skipped", branches="skipped"), target="Upstream", ref="main")
         self.assertEqual((got["problem"], got["outcome"]), ("sync-done", "success"))
         context = got["context"]
+        self.assertEqual((context["target"], context["upstream_ref"]), ("Upstream", "main"))
         self.assertIs(context["dev_changed"], False)
         self.assertEqual((context["dev_sha"], context["previous_dev_sha"]), (OLD, OLD))
-        self.assertIsNone(context["rebased_prs"])
-        self.assertTrue(got["summary"].startswith("Nothing moved: DEV unchanged"))
+        self.assertEqual(context["rebased_prs"], [])
+        self.assertTrue(got["summary"].startswith("Nothing moved: Upstream unchanged"))
 
     def test_dry_run_is_reported_not_filtered(self) -> None:
-        got = outcome.decide(needs(regenerate__dev_sha=NEW, regenerate__old_sha=OLD, regenerate__pushed="false"),
-                             True, RUN, "main")
+        got = decide(steps(regenerate__dev_sha=NEW, regenerate__old_sha=OLD, regenerate__pushed="false"), True)
         self.assertEqual(got["problem"], "sync-done")
         self.assertIs(got["context"]["dry_run"], True)
         self.assertIs(got["context"]["dev_changed"], False)
         self.assertTrue(got["summary"].startswith("Dry run: DEV computed at cccccccccc"))
 
-    def test_regeneration_failure_sends_its_problem_and_the_failed_jobs(self) -> None:
-        got = outcome.decide(needs(regenerate="failure", branches="skipped", regenerate__problem="sync-safety-refused",
-                                   regenerate__notify_summary="DEV regeneration failed: x"), False, RUN, "main")
+    def test_regeneration_failure_sends_its_problem_and_the_target_job(self) -> None:
+        got = decide(steps(regenerate="failure", branches="skipped", regenerate__problem="sync-safety-refused",
+                           regenerate__notify_summary="DEV regeneration failed: x"))
         self.assertEqual((got["problem"], got["outcome"], got["skip"]), ("sync-safety-refused", "failure", False))
-        self.assertEqual(got["items"], [{"kind": "job", "id": "regenerate: failure", "url": RUN}])
-        self.assertEqual(got["summary"], "DEV regeneration failed: x Jobs: detect success, regenerate failure, "
-                                         "branches skipped, guard success.")
+        self.assertEqual(got["items"], [{"kind": "job", "id": "Sync DEV: failure", "url": RUN}])
+        self.assertEqual(got["summary"], "DEV: DEV regeneration failed: x Steps: detect success, regenerate failure, "
+                                         "branches skipped, releases success, guard success.")
         self.assertIsNone(got["context"]["dev_changed"])
 
     def test_cancelled_only_is_cancelled(self) -> None:
-        got = outcome.decide(needs(branches="cancelled"), False, "", "main")
+        got = decide(steps(branches="cancelled"), link="")
         self.assertEqual((got["problem"], got["outcome"]), ("sync-replay-failed", "cancelled"))
-        self.assertEqual(got["items"], [{"kind": "job", "id": "branches: cancelled"}])
+        self.assertEqual(got["items"], [{"kind": "job", "id": "Sync DEV: cancelled"}])
+
+    def test_releases_failure_is_a_sync_failure(self) -> None:
+        got = decide(steps(releases="failure"))
+        self.assertEqual((got["problem"], got["outcome"]), ("sync-replay-failed", "failure"))
 
     def test_guard_red_alone_is_left_to_the_guard(self) -> None:
-        got = outcome.decide(needs(guard="failure", guard__copied_changed='[".github/workflows/x.yml"]'),
-                             False, RUN, "main")
+        got = decide(steps(guard="failure", guard__copied_changed='[".github/workflows/x.yml"]'))
         self.assertTrue(got["skip"])
-        both = outcome.decide(needs(guard="failure", detect="failure",
-                                    guard__copied_changed='[".github/workflows/x.yml"]'), False, RUN, "main")
+        both = decide(steps(guard="failure", detect="failure", guard__copied_changed='[".github/workflows/x.yml"]'))
         self.assertFalse(both["skip"])
-        self.assertEqual([i["id"] for i in both["items"]], ["detect: failure"])
+        self.assertEqual([i["id"] for i in both["items"]], ["Sync DEV: failure"])
         # A guard that failed before comparing anything is a sync failure.
-        broken = outcome.decide(needs(guard="failure"), False, RUN, "main")
+        broken = decide(steps(guard="failure"))
         self.assertEqual((broken["skip"], broken["problem"]), (False, "sync-replay-failed"))
 
     def test_garbage_outputs_are_null(self) -> None:
-        got = outcome.decide({"detect": {"result": "failure"}, "guard": None}, False, RUN, "")
+        got = decide({"detect": {"outcome": "failure"}, "guard": None, "branches": "x"}, ref="")
         context = got["context"]
         self.assertIsNone(context["parent_branch"])
+        self.assertIsNone(context["upstream_ref"])
         self.assertIsNone(context["upstream_sha"])
-        bad = outcome.decide(needs(branches__rebased="{", guard__other_changed="[1, \"a\"]"), False, RUN, "main")
-        self.assertIsNone(bad["context"]["rebased_prs"])
+        bad = decide(steps(guard__other_changed="[1, \"a\"]", detect__dev_sha=5))
         self.assertEqual(bad["context"]["guard_other_changed"], ["a"])
+
+    def test_job_name_matches_the_workflow(self) -> None:
+        text = (CI_DIR.parents[2] / ".github" / "workflows" / "upstream-sync.yml").read_text(encoding="utf-8")
+        self.assertIn("name: Sync ${{ matrix.target }}", text)
+        self.assertEqual(outcome.job_name("DEV"), "Sync DEV")
 
 
 class CommandTest(unittest.TestCase):
@@ -110,7 +121,7 @@ class CommandTest(unittest.TestCase):
         patcher = mock.patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
-        os.environ.pop("NEEDS_JSON", None)
+        os.environ.pop("STEPS_JSON", None)
 
     def run_cli(self, *argv: str) -> int:
         with redirect_stdout(io.StringIO()), mock.patch("sys.stderr", io.StringIO()):
@@ -120,17 +131,22 @@ class CommandTest(unittest.TestCase):
         return dict(line.split("=", 1) for line in self.output.read_text(encoding="utf-8").splitlines())
 
     def test_outputs_for_the_notify_action(self) -> None:
-        os.environ["NEEDS_JSON"] = json.dumps(needs(regenerate="failure", branches="skipped"))
-        self.assertEqual(self.run_cli("--dry-run"), 0)
+        os.environ["STEPS_JSON"] = json.dumps(steps(regenerate="failure", branches="skipped"))
+        self.assertEqual(self.run_cli("--target", "DEV", "--upstream-ref", "v2.5.3", "--dry-run"), 0)
         out = self.outputs()
         self.assertEqual(set(out), {"skip", "problem", "outcome", "summary", "items", "context"})
         self.assertEqual(json.loads(out["items"])[0]["url"], RUN)
-        self.assertIs(json.loads(out["context"])["dry_run"], True)
+        context = json.loads(out["context"])
+        self.assertIs(context["dry_run"], True)
+        self.assertEqual((context["target"], context["upstream_ref"]), ("DEV", "v2.5.3"))
 
-    def test_bad_needs_is_a_usage_error(self) -> None:
+    def test_bad_steps_is_a_usage_error(self) -> None:
         for bad in ("{", "[]"):
             with self.subTest(bad):
-                self.assertEqual(self.run_cli("--needs-json", bad), 2)
+                self.assertEqual(self.run_cli("--target", "DEV", "--steps-json", bad), 2)
+
+    def test_target_is_required(self) -> None:
+        self.assertEqual(self.run_cli("--steps-json", "{}"), 2)
 
 
 if __name__ == "__main__":

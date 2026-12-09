@@ -2,7 +2,7 @@
 
 Every test runs on throwaway local repositories (see test_sync_support) and
 states, in its docstring, the behaviour the contract, the wiki page
-(wiki/cosmyx-ci/upstream-sync.md, "How the pull requests are rebased") or the
+(wiki/cosmyx-ci/upstream-sync.md, "How the pull requests are tested") or the
 T1 brief expects.
 
 `git rebase` stamps the current time as committer date, so two rebases of the
@@ -26,50 +26,12 @@ from test_sync_support import CI_DIR
 sys.path.insert(0, str(CI_DIR))
 
 from sync_lib import branches as branches_lib  # noqa: E402
-from sync_lib.gitops import WorkRepo  # noqa: E402
 
 
 class StackBreakerTest(BranchesCase):
     def subjects(self, revs: str) -> List[str]:
-        out = self.run_git(["log", "--format=%s", revs], cwd=self.origin)
+        out = self.run_git(["log", "--format=%s", revs], cwd=self.scratch)
         return out.splitlines() if out else []
-
-    def test_rerun_after_an_interrupted_run_keeps_the_child_on_its_rebased_parent(self) -> None:
-        """Brief angle: a run interrupted midway, then rerun, stays recoverable with no duplicated commit.
-
-        The run pushes the parent of a stack, then stops before the child (job
-        cancelled, timeout, runner lost: pushes are per branch, not atomic).
-        The rerun finds the parent already on DEV, so it is no longer a
-        candidate, and the child (still on the parent's old tip) is rebased as
-        a stack root onto DEV with its own copy of the parent's commit. The
-        child must instead end on the parent's rebased tip, carrying only its
-        own commit, or be reported for a manual rebase; it must never get a
-        second copy of the parent's commit.
-        """
-        parent = self.pr(40, "feat/foundation", {"src/foundation.txt": "f\n"})
-        self.pr(41, "feat/on-foundation", {"src/feature.txt": "x\n"}, base=parent, target="feat/foundation")
-        self.move_upstream()
-        real_push = WorkRepo.push
-
-        def push_then_stop(repo, remote, refspecs, leases=()):
-            if any("feat/on-foundation" in spec for spec in refspecs):
-                raise KeyboardInterrupt("runner lost")
-            return real_push(repo, remote, refspecs, leases)
-
-        with mock.patch.object(WorkRepo, "push", push_then_stop):
-            with self.assertRaises(KeyboardInterrupt):
-                self.branches()
-        new_parent = self.tip(self.origin, "feat/foundation")
-        self.assertNotEqual(new_parent, parent)
-        time.sleep(1.1)
-        self.assertEqual(self.branches(), 0, self.stdout)
-        new_child = self.tip(self.origin, "feat/on-foundation")
-        conflicts = json.loads(self.outputs()["conflicts"])
-        if 41 in conflicts:
-            return
-        self.assertEqual(self.subjects(f"{new_parent}..{new_child}"), ["feat: pull request 41"],
-                         "the rerun gave the child its own copy of the parent's commit instead of stacking it "
-                         "on the parent's rebased tip")
 
     def test_child_branched_before_the_parents_last_commit_is_not_mangled(self) -> None:
         """Brief angle: realistic stacks. A child branched from an older commit of its parent.
@@ -101,8 +63,8 @@ class StackBreakerTest(BranchesCase):
         conflicts = json.loads(self.outputs()["conflicts"])
         if 43 in conflicts:
             return
-        new_parent, new_child = self.tip(self.origin, "feat/parent"), self.tip(self.origin, "feat/child")
-        base = self.run_git(["merge-base", new_parent, new_child], cwd=self.origin)
+        new_parent, new_child = self.local(42), self.local(43)
+        base = self.run_git(["merge-base", new_parent, new_child], cwd=self.scratch)
         self.assertEqual(self.subjects(f"{base}..{new_child}"), ["feat: pull request 43"],
                          "the child got its own copy of the parent's first commit")
 
@@ -125,8 +87,9 @@ class StackBreakerTest(BranchesCase):
         conflicts = json.loads(self.outputs()["conflicts"])
         if 45 in conflicts:
             return
-        new_child = self.tip(self.origin, "feat/on-upstreamed")
-        self.assertNotEqual(new_child, child, "the child was left on the old DEV without being reported")
+        self.assertIn(45, self.outcome.new_tips, "the child was left on the old DEV without being reported")
+        new_child = self.local(45)
+        self.assertNotEqual(new_child, child)
         self.assertEqual(self.subjects(f"{dev}..{new_child}"), ["feat: pull request 45"])
         self.assertEqual(self.subjects(f"{new_child}..{dev}"), [], "the child is not on the new DEV")
 

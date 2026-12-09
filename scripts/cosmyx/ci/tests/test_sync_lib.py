@@ -1,4 +1,4 @@
-"""Unit tests for sync_lib: trailers, the replay list, the path rules and the GitHub calls."""
+"""Unit tests for sync_lib: trailers, the sync targets, releases, the path rules and the GitHub calls."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ CI_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CI_DIR))
 
 import common  # noqa: E402
-from sync_lib import github, regenerate, replay_list, trailers  # noqa: E402
+from sync_lib import github, regenerate, releases, targets, trailers  # noqa: E402
 
 SHA_A = "a" * 40
 SHA_B = "b" * 40
@@ -67,52 +67,104 @@ class TrailersTest(unittest.TestCase):
         self.assertTrue(trailers.add("fix: caf\u00e9 \u4e2d", "K", "v").startswith("fix: caf\u00e9 \u4e2d\n"))
 
 
-class ReplayListTest(unittest.TestCase):
-    def parse(self, data) -> replay_list.ReplayList:
-        return replay_list.parse(json.dumps(data))
+def _target(branch="DEV", upstream_ref="main", replay=("ci/cosmyx",), previous="DEV-previous") -> dict:
+    return {"branch": branch, "upstream_ref": upstream_ref, "replay": list(replay), "previous": previous}
 
-    def assert_usage(self, data) -> None:
+
+class SyncTargetsTest(unittest.TestCase):
+    def parse(self, data) -> targets.SyncConfig:
+        return targets.parse(json.dumps(data))
+
+    def assert_usage(self, data) -> str:
         with self.assertRaises(common.CosmyxCIError) as caught:
-            replay_list.parse(data if isinstance(data, str) else json.dumps(data))
+            targets.parse(data if isinstance(data, str) else json.dumps(data))
         self.assertEqual(caught.exception.exit_code, 2)
+        return str(caught.exception)
 
     def test_valid_file(self) -> None:
-        listed = self.parse({"schema": 1, "rebase_prs": True, "entries": [{"branch": "ci/cosmyx"}]})
-        self.assertEqual(listed, replay_list.ReplayList(True, ("ci/cosmyx",)))
+        config = self.parse({"schema": 1, "targets": [_target(), _target("Upstream", "v2.5.3", ("ci/a", "ci/b"),
+                                                                           "Upstream-previous")]})
+        self.assertEqual(config.require("Upstream"),
+                         targets.Target("Upstream", "v2.5.3", ("ci/a", "ci/b"), "Upstream-previous"))
+        self.assertIsNone(config.target("Nope"))
+        self.assertEqual(config.replayed, ("ci/cosmyx", "ci/a", "ci/b"))
 
     def test_decisions(self) -> None:
-        base = {"schema": 1, "entries": [{"branch": "a"}]}
+        base = {"schema": 1, "targets": [_target()]}
         self.assertEqual(self.parse(base).decisions, ())
         self.assertEqual(self.parse({**base, "decisions": ["0243", "0253"]}).decisions, ("0243", "0253"))
         for bad in ("0243", ["243"], ["02431"], [243], ["0253", "0243"], ["0243", "0243"], ["abcd"]):
             with self.subTest(bad=bad):
                 self.assert_usage({**base, "decisions": bad})
 
-    def test_rebase_prs_defaults_false(self) -> None:
-        self.assertFalse(self.parse({"schema": 1, "entries": [{"branch": "a"}]}).rebase_prs)
+    def test_rebase_prs_is_gone(self) -> None:
+        message = self.assert_usage({"schema": 1, "rebase_prs": False, "targets": [_target()]})
+        self.assertIn("rebase_prs is gone", message)
+
+    def test_unknown_target_is_usage_error(self) -> None:
+        with self.assertRaises(common.CosmyxCIError) as caught:
+            self.parse({"schema": 1, "targets": [_target()]}).require("Upstream")
+        self.assertEqual(caught.exception.exit_code, 2)
 
     def test_the_committed_file_parses(self) -> None:
-        listed = replay_list.parse((CI_DIR.parents[2] / replay_list.REPLAY_PATH).read_text(encoding="utf-8"))
-        self.assertEqual(listed.branches[0], "ci/cosmyx")
+        config = targets.parse((CI_DIR.parents[2] / targets.CONFIG_PATH).read_text(encoding="utf-8"))
+        self.assertEqual(config.require("Upstream"),
+                         targets.Target("Upstream", "main", ("ci/cosmyx",), "Upstream-previous"))
+        self.assertEqual(config.require("DEV"), targets.Target("DEV", "v2.5.3", ("ci/cosmyx-2.5.3",), "DEV-previous"))
 
     def test_refusals(self) -> None:
         for bad in (
-            "not json", [], {"entries": [{"branch": "a"}]}, {"schema": 2, "entries": [{"branch": "a"}]},
-            {"schema": True, "entries": [{"branch": "a"}]},
-            {"schema": 1, "entries": []}, {"schema": 1, "entries": [{"branch": "a"}], "x": 1},
-            {"schema": 1, "rebase_prs": "yes", "entries": [{"branch": "a"}]},
-            {"schema": 1, "entries": [{"branch": "a", "x": 1}]}, {"schema": 1, "entries": ["a"]},
-            {"schema": 1, "entries": [{"branch": "a"}, {"branch": "a"}]},
+            "not json", [], {"targets": [_target()]}, {"schema": 2, "targets": [_target()]},
+            {"schema": True, "targets": [_target()]},
+            {"schema": 1, "targets": []}, {"schema": 1, "targets": [_target()], "x": 1},
+            {"schema": 1, "targets": [{**_target(), "x": 1}]}, {"schema": 1, "targets": ["DEV"]},
+            {"schema": 1, "targets": [{k: v for k, v in _target().items() if k != "previous"}]},
+            {"schema": 1, "targets": [_target(replay=())]},
+            {"schema": 1, "targets": [_target(replay=("a", "a"))]},
+            {"schema": 1, "targets": [{**_target(), "replay": "ci/cosmyx"}]},
+            {"schema": 1, "targets": [_target(upstream_ref="a b")]},
+            {"schema": 1, "targets": [_target(), _target()]},
+            {"schema": 1, "targets": [_target(), _target("Upstream", previous="DEV-previous")]},
+            {"schema": 1, "targets": [_target(previous="DEV")]},
+            {"schema": 1, "targets": [_target(replay=("DEV",))]},
+            {"schema": 1, "targets": [_target(), _target("Upstream", replay=("DEV-previous",),
+                                                         previous="Upstream-previous")]},
         ):
             with self.subTest(bad=bad):
                 self.assert_usage(bad)
 
     def test_branch_names(self) -> None:
-        for good in ("ci/cosmyx", "feat/x-y_z.1", "caf\u00e9", "a" * 200):
-            self.assertTrue(replay_list.valid_branch_name(good), good)
+        for good in ("ci/cosmyx", "feat/x-y_z.1", "caf\u00e9", "a" * 200, "v2.5.3"):
+            self.assertTrue(targets.valid_branch_name(good), good)
         for bad in ("", "-x", "a..b", "a b", "a:b", "a/", "/a", "a.lock", "a//b", "a@{1}", "@", "x\n", "a/.b",
                     "a\\b", "a~1", "a^", "a?", "a*", "a["):
-            self.assertFalse(replay_list.valid_branch_name(bad), bad)
+            self.assertFalse(targets.valid_branch_name(bad), bad)
+
+
+class ReleasesTest(unittest.TestCase):
+    @staticmethod
+    def release(tag, prerelease=False, draft=False) -> github.Release:
+        return github.Release(tag, f"https://example.invalid/{tag}", tag, "2026-12-01T10:00:00Z", prerelease, draft)
+
+    def test_version(self) -> None:
+        self.assertEqual(releases.version("v2.5.3"), (2, 5, 3))
+        self.assertEqual(releases.version("2.10.0"), (2, 10, 0))
+        for bad in ("main", "v2.5.3-rc1", "v2.5", "v2.5.3.1", "nightly", ""):
+            self.assertIsNone(releases.version(bad), bad)
+
+    def test_newest_stable_skips_drafts_prereleases_and_odd_tags(self) -> None:
+        found = [self.release("v2.6.0", prerelease=True), self.release("v2.7.0", draft=True),
+                 self.release("nightly"), self.release("v2.5.10"), self.release("v2.5.9")]
+        self.assertEqual(releases.newest_stable(found).tag, "v2.5.10")
+        self.assertIsNone(releases.newest_stable([self.release("v3.0.0", prerelease=True)]))
+
+    def test_newer_than(self) -> None:
+        found = [self.release("v2.5.3"), self.release("v2.5.4")]
+        self.assertEqual(releases.newer_than("v2.5.3", found).tag, "v2.5.4")
+        self.assertIsNone(releases.newer_than("v2.5.4", found))
+        self.assertIsNone(releases.newer_than("v2.6.0", found))
+        self.assertIsNone(releases.newer_than("main", found))
+        self.assertIsNone(releases.newer_than("v2.5.3", []))
 
 
 class PathRulesTest(unittest.TestCase):
@@ -144,14 +196,14 @@ class PathRulesTest(unittest.TestCase):
 
 
 class FakeGh:
-    """Records gh calls and answers from a small in-memory issue tracker."""
+    """Records gh calls and answers from canned pull requests, comments and releases."""
 
-    def __init__(self, issues=None, comments=None, pulls_pages: List[List[dict]] = ()) -> None:
+    def __init__(self, comments=None, pulls_pages: List[List[dict]] = (), releases=()) -> None:
         self.calls: List[List[str]] = []
         self.bodies: List[str] = []
-        self.issues = issues or []
         self.comments = comments or []
         self.pulls_pages = list(pulls_pages)
+        self.releases = list(releases)
 
     def __call__(self, args, check):
         args = list(args)
@@ -163,10 +215,8 @@ class FakeGh:
         stdout = ""
         if path.endswith("/pulls"):
             stdout = "\n".join(json.dumps(r) for page in self.pulls_pages for r in page)
-        elif path.endswith("/issues") and "GET" in args:
-            stdout = "\n".join(json.dumps(i) for i in self.issues)
-        elif path.endswith("/issues") and "POST" in args:
-            stdout = "77"
+        elif path.endswith("/releases"):
+            stdout = "\n".join(json.dumps(r) for r in self.releases)
         elif path.endswith("/comments") and "GET" in args:
             stdout = "\n".join(json.dumps(c) for c in self.comments)
         return SimpleNamespace(stdout=stdout, returncode=0)
@@ -194,32 +244,6 @@ class GitHubTest(unittest.TestCase):
         fake = FakeGh(pulls_pages=[[{"number": 1, "url": "u", "branch": "b", "sha": SHA_A, "head_repo": None}]])
         self.assertIsNone(github.GitHub("O/R", fake).open_pulls("DEV")[0].head_repo)
 
-    def test_report_creates_issue_with_label(self) -> None:
-        fake = FakeGh()
-        number = github.GitHub("O/R", fake).report_issue(github.TITLE_REGENERATE, "body", "comment")
-        self.assertEqual(number, 77)
-        create = fake.calls[-1]
-        self.assertIn(f"title={github.TITLE_REGENERATE}", create)
-        self.assertIn("labels[]=cosmyx-ci", create)
-        self.assertEqual(fake.bodies, ["body"])
-
-    def test_report_updates_existing_issue_and_comments_once(self) -> None:
-        fake = FakeGh(issues=[{"number": 5, "title": "other"}, {"number": 9, "title": github.TITLE_CONFLICTS}])
-        self.assertEqual(github.GitHub("O/R", fake).report_issue(github.TITLE_CONFLICTS, "new", "run 2"), 9)
-        self.assertEqual(fake.bodies, ["new", "run 2"])
-        self.assertTrue(any("repos/O/R/issues/9" in c and "PATCH" in c for c in fake.calls))
-        self.assertFalse(any("title=" + github.TITLE_CONFLICTS in c for c in fake.calls))
-
-    def test_close_issue(self) -> None:
-        fake = FakeGh(issues=[{"number": 9, "title": github.TITLE_CONFLICTS}])
-        self.assertEqual(github.GitHub("O/R", fake).close_issue(github.TITLE_CONFLICTS, "done"), 9)
-        self.assertIn("state=closed", fake.calls[-1])
-
-    def test_close_without_issue_does_nothing(self) -> None:
-        fake = FakeGh()
-        self.assertIsNone(github.GitHub("O/R", fake).close_issue(github.TITLE_CONFLICTS, "done"))
-        self.assertEqual(len(fake.calls), 1)
-
     def test_marked_comment_is_updated_not_repeated(self) -> None:
         fake = FakeGh(comments=[{"id": 42}])
         github.GitHub("O/R", fake).upsert_marked_comment(3, github.CONFLICT_MARKER, "text")
@@ -232,11 +256,37 @@ class GitHubTest(unittest.TestCase):
         self.assertIn("repos/O/R/issues/3/comments", fake.calls[-1])
         self.assertIn("POST", fake.calls[-1])
 
+    def test_marked_comment_is_only_updated_when_create_is_false(self) -> None:
+        fake = FakeGh()
+        self.assertFalse(github.GitHub("O/R", fake).upsert_marked_comment(3, github.CONFLICT_MARKER, "t", create=False))
+        self.assertFalse([c for c in fake.calls if "POST" in c or "PATCH" in c])
+        fake = FakeGh(comments=[{"id": 42}])
+        self.assertTrue(github.GitHub("O/R", fake).upsert_marked_comment(3, github.CONFLICT_MARKER, "t", create=False))
+        self.assertIn("repos/O/R/issues/comments/42", fake.calls[-1])
+
     def test_huge_body_is_truncated(self) -> None:
         fake = FakeGh()
-        github.GitHub("O/R", fake).report_issue(github.TITLE_CONFLICTS, "x" * 200000, "c")
+        github.GitHub("O/R", fake).upsert_marked_comment(3, github.CONFLICT_MARKER, "x" * 200000)
         self.assertLessEqual(len(fake.bodies[0]), github.MAX_BODY)
         self.assertIn("truncated", fake.bodies[0])
+
+    def test_releases_are_read_and_typed(self) -> None:
+        fake = FakeGh(releases=[
+            {"tag": "v2.5.4", "url": "https://example.invalid/r", "name": "OrcaSlicer 2.5.4",
+             "published_at": "2026-12-01T10:00:00Z", "prerelease": False, "draft": False},
+            {"tag": "v2.6.0-beta", "url": "u", "name": None, "published_at": None, "prerelease": True, "draft": False},
+            {"tag": 5, "url": "u"}, {"tag": "v9.9.9", "url": "u", "name": 3, "published_at": [],
+                                    "prerelease": None, "draft": None},
+        ])
+        found = github.GitHub("O/R", fake).releases("Up/Stream")
+        self.assertIn("repos/Up/Stream/releases", fake.calls[-1])
+        self.assertEqual(found[0], github.Release("v2.5.4", "https://example.invalid/r", "OrcaSlicer 2.5.4",
+                                                  "2026-12-01T10:00:00Z", False, False))
+        self.assertTrue(found[1].prerelease)
+        self.assertEqual(len(found), 3)
+        # Unknown flags count as prerelease and draft: never reported as stable.
+        self.assertEqual((found[2].name, found[2].published_at, found[2].prerelease, found[2].draft),
+                         (None, None, True, True))
 
     def test_run_url(self) -> None:
         env = {"GITHUB_SERVER_URL": "https://github.com", "GITHUB_REPOSITORY": "O/R", "GITHUB_RUN_ID": "12"}
