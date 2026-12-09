@@ -100,7 +100,6 @@ def extract(appimage: Path, target: Path, exec_ok: bool, run: Runner) -> tuple[P
 def check(artifacts_dir: Path, artifacts: list[Artifact], work: Path, subject: Path, expectations: dict,
           exec_ok: bool, run: Runner = subprocess.run, tree_hook: TreeHook | None = None,
           manifests: dict | None = None, xvfb: bool = True) -> list[Record]:
-    settings = expectations["linux"]
     records = []
     for artifact in artifacts:
         folder = artifacts_dir / artifact.name
@@ -108,38 +107,56 @@ def check(artifacts_dir: Path, artifacts: list[Artifact], work: Path, subject: P
         if not files:
             records.append(Record("linux", artifact.name, "", "elf", "fail", "artifact was not downloaded or is empty"))
             continue
-        # The AppImage itself, whatever its version or distribution suffix; any
-        # other file the artifact may carry (a checksum) is not the package.
-        appimage = next((p for p in files if p.suffix.lower() == ".appimage"), files[0])
-        if artifact.arch != "x86_64":
-            fmt = binfmt.detect(appimage)
-            ok = fmt is not None and fmt.archs == [artifact.arch]
-            records.append(Record("linux", artifact.name, appimage.name, "elf", "pass" if ok else "fail",
-                                  f"runtime ELF machine {' '.join(fmt.archs) if fmt else 'none'}, expected {artifact.arch}"))
-            for check_name in ("smoke", "slice"):
-                records.append(Record("linux", artifact.name, "", check_name, "skip",
-                                      f"{artifact.arch} AppImage is not run on the x64 runner", {"by_design": True}))
-            continue
-        root, why = extract(appimage, work / artifact.name, exec_ok, run)
-        if root is None:
-            records.append(Record("linux", artifact.name, appimage.name, "elf", "fail", f"could not unpack: {why}"))
-            continue
-        records += elf_records(artifact.name, root, "x86_64")
-        if manifests is not None:
-            manifests[artifact.name] = build_manifest(root)
-        resources = find_resources(root)
-        if tree_hook:
-            records += tree_hook(artifact, root)
-        if not exec_ok:
-            for check_name in ("smoke", "slice"):
-                records.append(Record("linux", artifact.name, "", check_name, "skip",
-                                      "built from a fork: never executed (decision 0252)", {"by_design": True}))
-            continue
-        app_run = root / "AppRun"
-        records.append(smoke(artifact.name, app_run, settings["smoke_timeout"], run, xvfb))
-        if resources is None:
-            records.append(Record("linux", artifact.name, "", "slice", "fail", "no resources folder in the AppImage"))
-        else:
-            records.append(slicer.run_slice(artifact.name, app_run, resources, subject, work / artifact.name,
-                                            expectations, run, xvfb))
+        # The AppImages themselves, whatever their version or distribution
+        # suffix; any other file the artifact may carry (a checksum) is not a
+        # package. The package contract has one per Linux artifact: more is
+        # ambiguous and fails, and each one is still checked, so none passes
+        # unseen behind another.
+        appimages = [p for p in files if p.suffix.lower() == ".appimage"] or files[:1]
+        if len(appimages) > 1:
+            records.append(Record("linux", artifact.name, "", "payload", "fail",
+                                  f"{len(appimages)} AppImages where one is expected: "
+                                  + ", ".join(p.name for p in appimages)))
+        for appimage in appimages:
+            # One AppImage unpacks into the artifact's folder, as before; several
+            # each get their own, so their trees never mix.
+            target = work / artifact.name / (appimage.name if len(appimages) > 1 else "")
+            records += _check_appimage(artifact, appimage, target, subject, expectations, exec_ok, run,
+                                       tree_hook, manifests, xvfb)
+    return records
+
+
+def _check_appimage(artifact: Artifact, appimage: Path, target: Path, subject: Path, expectations: dict,
+                    exec_ok: bool, run: Runner, tree_hook: TreeHook | None, manifests: dict | None,
+                    xvfb: bool) -> list[Record]:
+    settings = expectations["linux"]
+    if artifact.arch != "x86_64":
+        fmt = binfmt.detect(appimage)
+        ok = fmt is not None and fmt.archs == [artifact.arch]
+        records = [Record("linux", artifact.name, appimage.name, "elf", "pass" if ok else "fail",
+                          f"runtime ELF machine {' '.join(fmt.archs) if fmt else 'none'}, expected {artifact.arch}")]
+        for check_name in ("smoke", "slice"):
+            records.append(Record("linux", artifact.name, "", check_name, "skip",
+                                  f"{artifact.arch} AppImage is not run on the x64 runner", {"by_design": True}))
+        return records
+    root, why = extract(appimage, target, exec_ok, run)
+    if root is None:
+        return [Record("linux", artifact.name, appimage.name, "elf", "fail", f"could not unpack: {why}")]
+    records = elf_records(artifact.name, root, "x86_64")
+    if manifests is not None:
+        manifests.setdefault(artifact.name, build_manifest(root))
+    resources = find_resources(root)
+    if tree_hook:
+        records += tree_hook(artifact, root)
+    if not exec_ok:
+        for check_name in ("smoke", "slice"):
+            records.append(Record("linux", artifact.name, "", check_name, "skip",
+                                  "built from a fork: never executed (decision 0252)", {"by_design": True}))
+        return records
+    app_run = root / "AppRun"
+    records.append(smoke(artifact.name, app_run, settings["smoke_timeout"], run, xvfb))
+    if resources is None:
+        records.append(Record("linux", artifact.name, "", "slice", "fail", "no resources folder in the AppImage"))
+    else:
+        records.append(slicer.run_slice(artifact.name, app_run, resources, subject, target, expectations, run, xvfb))
     return records
