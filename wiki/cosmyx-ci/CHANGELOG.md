@@ -126,6 +126,11 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   `profiles-compute` added.
   **Removed:** Flatpak, MSIX, PDB and profile validator uploads.
   Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0248.
+- Run the macOS Catch2 tests on a Mac without a screen: the tests upstream
+  guards as needing a display are not run there, as upstream skips them on a
+  Linux runner without one, and each is named in the job summary; every other
+  test still runs. Recipe `unit-tests-prepare` added. Pull request: not
+  opened yet. Decisions: 0248.
 
 ### profiles
 
