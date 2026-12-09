@@ -129,6 +129,16 @@ def _one_line(text: Any, limit: int, environ: Mapping[str, str] | None = None) -
     return flat
 
 
+def summary_text(text: Any, environ: Mapping[str, str] | None = None) -> str:
+    """Text that did not originate in this module, made safe for the run summary or an annotation.
+
+    Every such piece (exception text, looked-up values, caller input) goes
+    through here: masked, flattened to one line and cut to MAX_NOTE, so it can
+    never add a summary line, flood the summary or leak a secret.
+    """
+    return _one_line(text, MAX_NOTE, environ)
+
+
 def _text_or_none(value: Any, limit: int = MAX_FIELD, environ: Mapping[str, str] | None = None) -> str | None:
     if value is None or isinstance(value, bool):
         return None
@@ -650,15 +660,16 @@ def make_payload(problem: str, items_json: str, summary: str, context_json: str,
     except Exception as error:  # noqa: BLE001 - enrichment never loses the notification
         notes.append(f"Lookups stopped ({type(error).__name__}: {error}); looked-up values are null.")
         found = Enriched(base_context(environ, inputs, None, now))
-    if problem in BUILD_PROBLEMS and found.artifacts is None:
-        notes.append("Artifacts unknown: the artifact list was not read (lookups off or failed); left null.")
+    # With --no-lookup the caller already knows looked-up values stay null: no note then.
+    if problem in BUILD_PROBLEMS and found.artifacts is None and api is not None:
+        notes.append("Artifacts unknown: the artifact list was not read (lookups skipped or failed); left null.")
     truncated = bool(cut) or context_cut or release_cut or found.cut
     payload = fit_payload(build_payload(problem, items, summary, environ, found.context, truncated,
                                         outcome, found.artifacts, release))
     if payload["truncated"]:
         notes.append(f"The notification was cut (lists capped, or to {MAX_PAYLOAD_BYTES} bytes).")
     # Each note is masked, flattened and bounded, so external text in it can never add a summary line.
-    return payload, [_one_line(note, MAX_NOTE, environ) for note in notes]
+    return payload, [summary_text(note, environ) for note in notes]
 
 
 def send(problem: str, items_json: str, summary: str, dry_run: bool,
@@ -699,11 +710,11 @@ def send(problem: str, items_json: str, summary: str, dry_run: bool,
     try:
         status = post(url, credentials, body)
     except Exception as error:  # noqa: BLE001 - a notification never fails the job
-        message = redact(f"Notification failed: {_describe_failure(error)}", env)
+        message = f"Notification failed: {summary_text(_describe_failure(error), env)}"
         annotate("warning", message)
         write_summary(f"{heading}\n{message}. The job result is unchanged.{note}")
         return EXIT_OK
-    write_summary(f"{heading}\nNotification sent (HTTP {status}).{note}")
+    write_summary(f"{heading}\nNotification sent (HTTP {summary_text(status, env)}).{note}")
     return EXIT_OK
 
 
@@ -733,7 +744,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         context_json=args.context_json, lookup=not args.no_lookup,
                         outcome=args.outcome, release_json=args.release_json)
         except UsageError as error:
-            annotate("error", f"notify: {error}")
+            annotate("error", summary_text(f"notify: {error}", os.environ))
             return EXIT_USAGE
 
     return run_main(body)
