@@ -244,6 +244,10 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 - Add problem notifications: the `notify` action posts one JSON message to the
   Cosmyx n8n webhook when a sync or a build needs a human, and never fails the
   job. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0244.
+- The failed-job details of a sync notification follow the targets of
+  `.github/cosmyx/sync-targets.json`: a renamed or added target keeps its
+  job's details instead of silently losing them. Pull request: not opened
+  yet. Decisions: 0253, 0254.
 
 ### repo
 
