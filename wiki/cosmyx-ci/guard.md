@@ -2,8 +2,9 @@
 
 Some Cosmyx CI files are copies of upstream files: the build workflows, the
 apt action and the Windows signing script. When upstream changes one of them,
-our copy may need the same change. The guard says so, without ever holding
-`DEV` back (decision 0247).
+our copy may need the same change. The guard says so, without ever holding a
+sync target back (decision 0247). It opens no GitHub issue: the notification
+and the run summary carry its report (decision 0254).
 
 ## Reviewed state
 
@@ -36,12 +37,19 @@ refused as malformed.
 
 ## The check
 
-The `guard` job of the Cosmyx upstream sync runs on every sync, whether DEV
-moved or not, on the `ci/cosmyx` commit the sync replays:
+The `guard` step of the Cosmyx upstream sync runs on every sync, once per
+target, whether the target moved or not. It runs on the commit of the CI
+branch the target replays last (`ci/cosmyx` for `Upstream`, `ci/cosmyx-2.5.3`
+for `DEV`), checked out on its own, against that target's upstream commit
+(upstream `main`, or the pinned tag): each CI branch has its own
+`upstream-github.json`.
 
 ```sh
-just -f scripts/cosmyx/ci/justfile guard --upstream-ref <upstream sha> [--report PATH] [--issue]
+just -f scripts/cosmyx/ci/justfile guard --upstream-ref <upstream sha> [--report PATH] [--ci-branch BRANCH]
 ```
+
+`--ci-branch` names the branch the report tells you to fix (default
+`ci/cosmyx`).
 
 - A tracked file whose upstream blob changed, or that upstream deleted or
   renamed: **red** (exit 1). The report gives, per file, the upstream diff since
@@ -64,24 +72,26 @@ just -f scripts/cosmyx/ci/justfile guard --upstream-ref <upstream sha> [--report
 
 Outputs: `copied_changed` and `other_changed` (JSON lists of upstream paths),
 `notify_items` and `notify_summary` (for the `guard-upstream-changed`
-notification; each file item carries the upstream commits that touched it
-since its reviewed commit, at most 21 read, and the number of changed lines). The guard job is never a dependency of `regenerate` or
-`branches`: a red guard turns the run red, opens the issue and notifies n8n,
-while DEV is regenerated and the pull requests are rebased as usual.
+notification). Each file item carries what the report says about it: the kind
+of `change` (`changed`, `deleted`, `renamed`), `renamed_to`, our `copies`
+concerned, the upstream commits that touched it since its reviewed commit (at
+most 21 read), the number of changed lines, and `compare_url`, the upstream
+comparison from its reviewed commit. The guard step runs after the
+regeneration and the pull request test: a red guard turns the run red and
+notifies n8n, while the target is regenerated and the pull requests are tested
+as usual.
 
-With `--issue` (not in a dry run) the check keeps one issue in step, label
-`cosmyx-ci`, title `Cosmyx upstream sync: upstream .github changed`: opened
-when red, body replaced and one comment per run while red, closed when green
-again with a link to the last `ci/cosmyx` commit that changed the state file
-(the acknowledgement). In a shallow clone that commit may be out of reach; the
-comment then says "unknown commit" rather than naming the shallow boundary. A report longer than GitHub's 65 536 characters is cut
-and links to the full upstream comparison.
+The full report, with the upstream diff of each file, goes to the run summary
+(and to `--report PATH`). A report longer than 65 536 characters is cut and
+links to the full upstream comparison.
 
 ## Acknowledging a change ("seen, fixed")
 
-On `ci/cosmyx`, with upstream fetched:
+On the CI branch the report names (`ci/cosmyx`, or `ci/cosmyx-2.5.3` for DEV),
+with upstream fetched:
 
-1. Read the issue: the upstream diff of each copied file.
+1. Read the notification and the run summary: the upstream diff of each
+   copied file.
 2. Port what matters into our copies, or decide nothing needs porting.
 3. Record it:
 
@@ -108,13 +118,14 @@ On `ci/cosmyx`, with upstream fetched:
 4. Commit `upstream-github.json` together with the copy change, in one
    `ci(guard)` commit, so the ack and the fix are reviewed together. A file
    acked without a copy change is a recorded "seen, nothing to port".
-5. Once `ci/cosmyx` moves, the next sync (or one started by hand) is green and
-   closes the issue.
+5. Once the CI branch moves, the next sync (or one started by hand) is green
+   again. There is nothing to close: the next notification simply no longer
+   reports the file.
 
 ## Exit codes
 
 `0` green (also with other changes listed), `1` a copied file changed, the
 state file is malformed or unreadable, `ack` was given an upstream commit older
-than the reviewed one, or `gh` gave an answer that is not JSON, `2` usage error
+than the reviewed one, `2` usage error
 (unknown upstream revision, file not tracked, no upstream remote for `ack`,
 `--report` path that cannot be written).
