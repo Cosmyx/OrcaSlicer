@@ -142,6 +142,13 @@ class BranchesTest(BranchesCase):
         self.assertEqual(json.loads(self.outputs()["clean"]), [])
         self.assertIn("replayed by the sync", self.summary())
         self.assertIn("another repository", self.summary())
+        # A pull request left alone only gets an existing comment updated to say so, never a new one.
+        calls = {c[0][0]: c for c in self.fake.upsert_marked_comment.call_args_list}
+        self.assertEqual(set(calls), {1, 2})
+        for number, why in ((1, "replayed by the sync"), (2, "another repository")):
+            self.assertIs(calls[number][1]["create"], False)
+            self.assertIn("was not tested (", calls[number][0][2])
+            self.assertIn(why, calls[number][0][2])
 
     def test_pr_with_nothing_of_its_own_is_left(self) -> None:
         self.checkout(self.old_dev, new_branch="feat/empty")
@@ -151,6 +158,9 @@ class BranchesTest(BranchesCase):
         self.assertEqual(self.branches(), 0)
         self.assertEqual(self.tip(self.origin, "feat/empty"), self.old_dev)
         self.assertIn("no commit of its own", self.summary())
+        self.fake.upsert_marked_comment.assert_called_once()
+        self.assertIn("up to date with `DEV`", self.fake.upsert_marked_comment.call_args[0][2])
+        self.assertIs(self.fake.upsert_marked_comment.call_args[1]["create"], False)
 
     def test_pr_already_on_target_is_skipped(self) -> None:
         dev = self.move_upstream()
@@ -184,8 +194,10 @@ class BranchesTest(BranchesCase):
     def test_dry_run_comments_nothing(self) -> None:
         self.pr(7, "feat/clean", {"src/f.txt": "x\n"})
         self.pr(8, "feat/bad", {"src/a.txt": "mine\n"})
-        self.move_upstream({"src/a.txt": "theirs\n"})
+        dev = self.move_upstream({"src/a.txt": "theirs\n"})
+        self.pr(9, "feat/fresh", {"src/g.txt": "g\n"}, base=dev)
         self.assertEqual(self.branches("--dry-run"), 0)
+        self.assertIn("already on DEV", self.summary())
         self.assertEqual(json.loads(self.outputs()["clean"]), [7])
         self.assertEqual(json.loads(self.outputs()["conflicts"]), [8])
         self.fake.upsert_marked_comment.assert_not_called()
