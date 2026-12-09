@@ -1,0 +1,127 @@
+# Cosmyx CI changelog
+
+Changes to the Cosmyx CI (`.github/`, `scripts/cosmyx/ci/`, `wiki/cosmyx-ci/`).
+Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
+
+## Rules
+
+- Every CI change records one line here, in its own branch, in the same pull
+  request. A branch without its line is not finished.
+- Newest first: periods are months (`## YYYY-MM`), the current one at the top.
+  Open a new period when the first change of a month lands.
+- Inside a period, lines are grouped by area, always in this order: `sync`,
+  `guard`, `build`, `profiles`, `release`, `signing`, `checks`, `notify`,
+  `repo` (layout, recipes, shared helpers).
+- Each line says what changed for someone reading the history, not how. It
+  ends with the pull request link and the decisions it implements
+  (`wiki/decisions/NNNN-slug.md`).
+- Breaking changes, removals and migrations start with **Breaking:**,
+  **Removed:** or **Migration:** and say what the reader has to do.
+- Slot markers (`<!-- cosmyx-ci-slot: Tn -->`) reserve a place for each planned
+  task, so parallel branches never edit the same lines. A task inserts its line
+  directly under its own marker and never removes or moves a marker.
+
+## 2026-12
+
+### sync
+
+<!-- cosmyx-ci-slot: T1 -->
+- Add the Cosmyx upstream sync (`upstream-sync.yml`, 23:00 and 11:00 UTC):
+  DEV is regenerated as upstream + rename commit + the replay list and
+  force-pushed with a lease, the old tip kept as `DEV-previous`; the open pull
+  requests to DEV are rebased onto it while `rebase_prs` is true (each from
+  the DEV it contains, stacked ones after their parent, with deterministic
+  shas), conflicts reported on
+  the pull request, in one issue and to n8n; any failed or cancelled job is
+  notified. **Removed:** the
+  `mirror`, `mixed` and `workflow-policy` jobs, so `MIXED` and `Orca-Upstream`
+  are no longer updated. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0245, 0246.
+
+### guard
+
+<!-- cosmyx-ci-slot: T2 -->
+- Add the upstream `.github` guard: each sync fails only when upstream changes
+  a file we copy (now including `scripts/sign_windows.ps1`), lists the other
+  `.github` changes, keeps one issue up to date and never holds DEV back; the
+  `ack` recipe records a reviewed change on `ci/cosmyx` and the issue closes on
+  the next green run; a file upstream deleted stops being tracked only when
+  `ack` names it, since a heavily edited rename looks the same. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0247.
+
+### build
+
+<!-- cosmyx-ci-slot: T3 -->
+- Add `Cosmyx build`, the one build entry point: tests, plan, then deps,
+  app and checks once per OS (a failed OS never stops the others) and, in
+  release mode, a draft release in one run, from the `os`, `mode` and
+  `dry_run` inputs. It uploads the 7 packages only, kept 7 days in dev,
+  signs macOS in every mode and Windows in release mode, and notifies on a
+  failed, cancelled or timed-out job. Recipes `build-plan` and
+  `profiles-compute` added.
+  **Removed:** Flatpak, MSIX, PDB and profile validator uploads.
+  Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0248.
+
+### profiles
+
+<!-- cosmyx-ci-slot: T4a -->
+- Check the Cosmyx profiles before every build (version form and increase,
+  full inheritance chains) and stamp their version from the build's run
+  number, so every build ships profiles newer than the last one. Pull
+  request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0249, 0250.
+
+### release
+
+<!-- cosmyx-ci-slot: T4b -->
+- Make releases from the Cosmyx build itself: version check against the
+  published releases, notes, release branch and tag, then a draft release with
+  the 7 deliverables and the profile version. Only the logins in the
+  `RELEASE_PUBLISHER` repository variable may release, dry runs included.
+  **Removed:** the `intro` text of the notes. A re-dispatch reuses the tag of
+  a failed run on the same base.
+  Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0251.
+
+### signing
+
+<!-- cosmyx-ci-slot: T5a -->
+- Sign the Cosmyx build by its mode: macOS is signed and notarized in dev and
+  release, Windows only in release. The build-time edits (`prepare`), the
+  CosmoSlice package names (`package-names`) and both signings
+  (`sign-macos`, `sign-windows`) are composite actions of the Cosmyx CI; a dev
+  build of a branch without the feature scripts skips them with a notice, a
+  release fails. Every Artifact Signing token, renewed ones included, is
+  masked in the logs. **Migration:** the Azure federated credential must name the
+  "Cosmyx build" workflow, see `wiki/cosmyx-ci/signing.md`. Pull request: not
+  opened yet. Decisions: 0252.
+
+### checks
+
+<!-- cosmyx-ci-slot: T5b -->
+- Check the packages in the same build run, per built OS: signatures by build
+  mode, payload, architectures, names, translations, models and the seven
+  required packages, exactly one per slot (`artifact-checks`), then a run of
+  the app and a slice (`smoke`). **Removed:** the separate artifact checks
+  workflow and its commit status; MSIX, PDB, Flatpak and profile validator
+  packages are no longer expected; the "Build all" signing rules.
+  **Breaking:** checking a run by hand (`cli.py local` or `resolve`) needs
+  `--build-mode dev|release`, never guessed. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
+  Decisions: 0252.
+
+### notify
+
+<!-- cosmyx-ci-slot: T0b -->
+- Add problem notifications: the `notify` action posts one JSON message to the
+  Cosmyx n8n webhook when a sync or a build needs a human, and never fails the
+  job. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0244.
+
+### repo
+
+<!-- cosmyx-ci-slot: T0a -->
+- Add the Cosmyx CI scaffold: upstream's `.github/` moved to
+  `.github_from_upstream/` so no upstream workflow runs on the fork, a
+  Cosmyx-only `.github/` with the replay list and the reviewed upstream state,
+  the CI recipes in `scripts/cosmyx/ci/justfile`, the shared script helpers and
+  their test runner. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0243.
+
+<!-- cosmyx-ci-slot: M -->
+
+<!-- cosmyx-ci-slot: B -->

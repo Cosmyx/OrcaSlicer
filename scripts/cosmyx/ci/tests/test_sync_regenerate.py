@@ -1,0 +1,363 @@
+"""Tests for sync.py detect and regenerate, on throwaway local repositories."""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import sys
+import unittest
+from contextlib import redirect_stdout
+from unittest import mock
+
+from test_sync_support import CI_DIR, REPLAY, SYNC_WORKFLOW, SyncCase, replay_json
+
+sys.path.insert(0, str(CI_DIR))
+
+import sync  # noqa: E402
+from sync_lib import regenerate as regen  # noqa: E402
+from sync_lib import trailers  # noqa: E402
+from sync_lib.gitops import WorkRepo  # noqa: E402
+
+
+class RegenerateCase(SyncCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.up1 = self.make_upstream()
+        self.ci1 = self.make_ci(self.up1)
+
+    def sync(self, *args: str) -> int:
+        common_args = ["--origin", str(self.origin), "--upstream", str(self.upstream)]
+        if args[0] in ("detect", "regenerate") and "--replay" not in args:
+            common_args += ["--replay", str(self.replay_file())]
+        with redirect_stdout(io.StringIO()) as out:
+            code = sync.main([args[0], *common_args, *args[1:]])
+        self.stdout = out.getvalue()
+        return code
+
+    def dev_chain(self, dev: str):
+        """[(sha, message)] of DEV first-parent, newest first, down to the upstream commit."""
+        out = self.run_git(["log", "--first-parent", "--format=%H%x00%B%x1e", dev], cwd=self.origin)
+        return [tuple(r.strip("\n").split("\0", 1)) for r in out.split("\x1e") if r.strip()]
+
+
+class DetectTest(RegenerateCase):
+    def test_missing_dev_is_changed(self) -> None:
+        self.assertEqual(self.sync("detect"), 0)
+        out = self.outputs()
+        self.assertEqual(out["changed"], "true")
+        self.assertEqual(out["upstream_sha"], self.up1)
+        self.assertEqual(json.loads(out["replay"]), {"ci/cosmyx": self.ci1})
+
+    def test_unchanged_inputs_are_a_no_op(self) -> None:
+        self.assertEqual(self.sync("regenerate"), 0)
+        self.assertEqual(self.sync("detect"), 0)
+        self.assertEqual(self.outputs()["changed"], "false")
+        self.assertIn("Nothing moved", self.summary())
+
+    def test_force_reports_changed(self) -> None:
+        self.sync("regenerate")
+        self.sync("detect", "--force")
+        self.assertEqual(self.outputs()["changed"], "true")
+
+    def test_upstream_moved(self) -> None:
+        self.sync("regenerate")
+        up2 = self.upstream_commit({"src/c.txt": "c\n"})
+        self.sync("detect")
+        self.assertEqual(self.outputs()["changed"], "true")
+        self.assertEqual(self.outputs()["upstream_sha"], up2)
+
+    def test_ci_moved(self) -> None:
+        self.sync("regenerate")
+        ci2 = self.ci_commit({"scripts/cosmyx/ci/tool.py": "print('v2')\n"})
+        self.sync("detect")
+        self.assertEqual(self.outputs()["changed"], "true")
+        self.assertEqual(json.loads(self.outputs()["replay"]), {"ci/cosmyx": ci2})
+
+    def test_dev_without_rename_commit_is_changed(self) -> None:
+        self.push(self.origin, self.up1, "DEV")
+        self.sync("detect")
+        self.assertEqual(self.outputs()["changed"], "true")
+
+    def test_missing_replayed_branch_fails(self) -> None:
+        replay = self.tmp / "other.json"
+        replay.write_text(replay_json(("ci/cosmyx", "ci/absent")), encoding="utf-8")
+        self.assertEqual(self.sync("detect", "--replay", str(replay)), 1)
+        self.assertIn("ci/absent", self.stdout)
+
+    def test_unknown_key_in_replay_list_is_usage_error(self) -> None:
+        replay = self.tmp / "bad.json"
+        replay.write_text('{"schema": 1, "entries": [{"branch": "ci/cosmyx"}], "extra": 1}', encoding="utf-8")
+        self.assertEqual(self.sync("detect", "--replay", str(replay)), 2)
+
+
+class RegenerateTest(RegenerateCase):
+    def test_first_dev_shape_and_trailers(self) -> None:
+        self.assertEqual(self.sync("regenerate"), 0)
+        dev = self.tip(self.origin, "DEV")
+        self.assertIsNone(self.tip(self.origin, "DEV-previous"))
+        chain = self.dev_chain("DEV")
+        # Newest first: 2 replayed commits (the hand-made rename of ci/cosmyx is skipped), the rename, upstream.
+        self.assertEqual(len(chain), 2 + 1 + 2)
+        rename_sha, rename_msg = chain[2]
+        self.assertEqual(rename_msg, trailers.rename_message(self.up1, [("ci/cosmyx", self.ci1)]).rstrip("\n"))
+        self.assertTrue(rename_msg.endswith(
+            f"Cosmyx-Generated: rename\nCosmyx-Upstream: {self.up1}\nCosmyx-Replay: ci/cosmyx={self.ci1}"))
+        self.assertEqual(self.run_git(["rev-parse", f"{rename_sha}^"], cwd=self.origin), self.up1)
+        self.assertTrue(self.exists(self.origin, dev, ".github_from_upstream/workflows/build_all.yml"))
+        self.assertFalse(self.exists(self.origin, dev, ".github/workflows/build_all.yml"))
+        self.assertTrue(self.exists(self.origin, dev, SYNC_WORKFLOW))
+        self.assertTrue(self.exists(self.origin, dev, "wiki/cosmyx-ci/upstream-sync.md"))
+        out = self.outputs()
+        self.assertEqual(out["dev_sha"], dev)
+        self.assertEqual(out["previous_sha"], "")
+
+    def test_replayed_commits_keep_author_dates_and_message(self) -> None:
+        self.sync("regenerate")
+        originals = self.run_git(["rev-list", "--reverse", f"{self.ci1}~2..{self.ci1}"], cwd=self.origin).split()
+        replayed = self.run_git(["rev-list", "--reverse", "DEV~2..DEV"], cwd=self.origin).split()
+        fmt = "--format=%an|%ae|%ad|%cd|%s"
+        for old, new in zip(originals, replayed):
+            o = self.run_git(["log", "-1", fmt, "--date=raw", old], cwd=self.origin)
+            n = self.run_git(["log", "-1", fmt, "--date=raw", new], cwd=self.origin)
+            self.assertEqual(o, n)
+            self.assertEqual(self.run_git(["log", "-1", "--format=%cn", new], cwd=self.origin),
+                             "github-actions[bot]")
+            msg = self.run_git(["log", "-1", "--format=%B", new], cwd=self.origin)
+            self.assertTrue(msg.endswith(f"Cosmyx-Replayed-From: {old}"), msg)
+        # The CI part of the tree is the branch's own, byte for byte.
+        for path in (REPLAY, SYNC_WORKFLOW, "scripts/cosmyx/ci/tool.py"):
+            self.assertEqual(self.show(self.origin, f"DEV:{path}"), self.show(self.origin, f"{self.ci1}:{path}"))
+
+    def test_unchanged_inputs_skip_without_push(self) -> None:
+        self.sync("regenerate")
+        dev = self.tip(self.origin, "DEV")
+        self.assertEqual(self.sync("regenerate"), 0)
+        self.assertIn("Skipped:", self.summary())
+        self.assertEqual(self.tip(self.origin, "DEV"), dev)
+        self.assertIsNone(self.tip(self.origin, "DEV-previous"))
+
+    def test_force_is_deterministic(self) -> None:
+        self.sync("regenerate")
+        dev = self.tip(self.origin, "DEV")
+        self.assertEqual(self.sync("regenerate", "--force"), 0)
+        self.assertEqual(self.tip(self.origin, "DEV"), dev)
+        self.assertIn("unchanged (same commit)", self.summary())
+        self.assertIsNone(self.tip(self.origin, "DEV-previous"))
+
+    def test_upstream_moved_sets_previous(self) -> None:
+        self.sync("regenerate")
+        old = self.tip(self.origin, "DEV")
+        up2 = self.upstream_commit({"src/c.txt": "c\n"})
+        self.assertEqual(self.sync("regenerate"), 0)
+        self.assertEqual(self.tip(self.origin, "DEV-previous"), old)
+        self.assertEqual(self.outputs()["previous_sha"], old)
+        new = self.tip(self.origin, "DEV")
+        self.assertTrue(self.run_git(["merge-base", "--is-ancestor", up2, new], cwd=self.origin) == "")
+        self.assertIn(f"Cosmyx-Upstream: {up2}", self.dev_chain("DEV")[2][1])
+
+    def test_ci_moved_and_deleting_a_file(self) -> None:
+        self.sync("regenerate")
+        ci2 = self.ci_commit({"wiki/cosmyx-ci/upstream-sync.md": None})
+        self.assertEqual(self.sync("regenerate"), 0)
+        dev = self.tip(self.origin, "DEV")
+        self.assertFalse(self.exists(self.origin, dev, "wiki/cosmyx-ci/upstream-sync.md"))
+        self.assertIn(f"Cosmyx-Replay: ci/cosmyx={ci2}", self.dev_chain("DEV")[3][1])
+
+    def test_upstream_without_github_folder(self) -> None:
+        self.upstream_commit({".github/workflows/build_all.yml": None})
+        self.assertEqual(self.sync("regenerate"), 0)
+        rename = self.dev_chain("DEV")[2][0]
+        self.assertEqual(self.run_git(["rev-parse", f"{rename}^{{tree}}"], cwd=self.origin),
+                         self.run_git(["rev-parse", f"{rename}^^{{tree}}"], cwd=self.origin))
+
+    def test_upstream_force_push_still_regenerates(self) -> None:
+        self.sync("regenerate")
+        # Upstream rewrites the commit ci/cosmyx was cut from.
+        self.checkout(f"{self.up1}~1", new_branch="main")
+        rewritten = self.commit({"src/b.txt": "b-rewritten\n"}, "Upstream second, rewritten")
+        self.push(self.upstream, rewritten, "main")
+        self.assertEqual(self.sync("regenerate"), 0, self.stdout)
+        dev = self.tip(self.origin, "DEV")
+        self.assertEqual(self.show(self.origin, f"{dev}:src/b.txt"), "b-rewritten")
+        self.assertTrue(self.exists(self.origin, dev, SYNC_WORKFLOW))
+
+    def test_rename_target_already_upstream_fails(self) -> None:
+        self.sync("regenerate")
+        dev = self.tip(self.origin, "DEV")
+        self.upstream_commit({".github_from_upstream/x.txt": "x\n"})
+        self.assertEqual(self.sync("regenerate"), 1)
+        self.assertIn(".github_from_upstream", self.stdout)
+        self.assertEqual(self.tip(self.origin, "DEV"), dev)
+        self.assertEqual(self.outputs()["problem"], "sync-replay-failed")
+
+    def test_merge_commit_in_replay_is_refused(self) -> None:
+        self.sync("regenerate")
+        dev = self.tip(self.origin, "DEV")
+        self.checkout(self.ci1, new_branch="side")
+        side = self.commit({"scripts/cosmyx/ci/side.py": "x\n"}, "side")
+        self.checkout(self.ci1, new_branch="ci/cosmyx")
+        self.commit({"scripts/cosmyx/ci/main.py": "y\n"}, "main")
+        self.run_git(["merge", "-q", "--no-ff", "-m", "merge side", side], cwd=self.work)
+        self.push(self.origin, self.run_git(["rev-parse", "HEAD"], cwd=self.work), "ci/cosmyx")
+        self.assertEqual(self.sync("regenerate"), 1)
+        self.assertIn("merge commits", self.stdout)
+        self.assertEqual(self.tip(self.origin, "DEV"), dev)
+
+    def test_disallowed_path_is_refused(self) -> None:
+        self.ci_commit({"src/hack.cpp": "int x;\n"})
+        self.assertEqual(self.sync("regenerate"), 1)
+        self.assertIn("src/hack.cpp", self.stdout)
+        self.assertIsNone(self.tip(self.origin, "DEV"))
+
+    def test_root_changelog_is_refused(self) -> None:
+        self.ci_commit({"CHANGELOG.md": "x\n"})
+        self.assertEqual(self.sync("regenerate"), 1)
+
+    def test_decision_outside_reserved_numbers_is_refused(self) -> None:
+        self.ci_commit({"wiki/decisions/0253-other.md": "x\n"})
+        self.assertEqual(self.sync("regenerate"), 1)
+        self.assertIn("0253", self.stdout)
+
+    def test_path_existing_upstream_is_refused_case_insensitively(self) -> None:
+        self.upstream_commit({"wiki/Cosmyx-CI/Upstream-Sync.md": "upstream\n"})
+        self.assertEqual(self.sync("regenerate"), 1)
+        self.assertIn("which upstream has", self.stdout)
+
+    def test_safety_refusal_without_sync_workflow(self) -> None:
+        self.sync("regenerate")
+        dev = self.tip(self.origin, "DEV")
+        self.ci_commit({SYNC_WORKFLOW: None})
+        self.assertEqual(self.sync("regenerate"), 3)
+        self.assertEqual(self.tip(self.origin, "DEV"), dev)
+        self.assertEqual(self.outputs()["problem"], "sync-safety-refused")
+
+    def test_safety_refusal_in_dry_run_too(self) -> None:
+        self.ci_commit({SYNC_WORKFLOW: None})
+        self.assertEqual(self.sync("regenerate", "--dry-run"), 3)
+
+    def test_dry_run_pushes_nothing_and_keep_local(self) -> None:
+        # --keep-local writes into the repository the command runs from: the scratch clone here.
+        previous_cwd = os.getcwd()
+        os.chdir(self.work)
+        self.addCleanup(os.chdir, previous_cwd)
+        self.assertEqual(self.sync("regenerate", "--dry-run", "--keep-local", "refs/cosmyx/new-dev"), 0)
+        self.assertIsNone(self.tip(self.origin, "DEV"))
+        kept = self.run_git(["rev-parse", "refs/cosmyx/new-dev"], cwd=self.work)
+        self.assertEqual(kept, self.outputs()["dev_sha"])
+        self.assertIn("dry run", self.summary())
+
+    def test_lease_failure_leaves_dev_alone(self) -> None:
+        self.sync("regenerate")
+        self.upstream_commit({"src/c.txt": "c\n"})
+        intruder = self.ci_commit({"scripts/cosmyx/ci/other.py": "z\n"}, branch="ci/cosmyx")
+        real_build = regen.build
+
+        def racing_build(*args, **kwargs):
+            result = real_build(*args, **kwargs)
+            self.push(self.origin, intruder, "DEV")  # someone pushes DEV meanwhile
+            return result
+
+        with mock.patch.object(regen, "build", racing_build):
+            self.assertEqual(self.sync("regenerate"), 1)
+        self.assertIn("lease", self.stdout)
+        self.assertEqual(self.tip(self.origin, "DEV"), intruder)
+
+    def test_replay_list_change_is_followed(self) -> None:
+        # ci/extra: its own rename commit on the upstream base, then one commit of its own.
+        self.checkout(self.up1, new_branch="ci/extra")
+        self.run_git(["mv", ".github", ".github_from_upstream"], cwd=self.work)
+        self.commit({}, "rename\n\nCosmyx-Generated: rename\nCosmyx-Upstream: x\nCosmyx-Replay: none")
+        self.push(self.origin, self.commit({"scripts/cosmyx/ci/extra/only.py": "e\n"}, "extra only"), "ci/extra")
+        # ci/cosmyx now lists it, but the checkout's list (the one given) does not yet.
+        self.ci_commit({REPLAY: replay_json(("ci/cosmyx", "ci/extra"))})
+        self.assertEqual(self.sync("regenerate"), 0, self.stdout)
+        dev = self.tip(self.origin, "DEV")
+        self.assertTrue(self.exists(self.origin, dev, "scripts/cosmyx/ci/extra/only.py"))
+        rename = self.dev_chain("DEV")[4][1]
+        self.assertTrue(rename.endswith("Cosmyx-Replay: ci/extra=" + self.tip(self.origin, "ci/extra")), rename)
+
+
+class FailureIssueTest(RegenerateCase):
+    def test_failure_opens_issue_and_success_closes_it(self) -> None:
+        fake = mock.Mock()
+        with mock.patch.object(sync, "make_github", return_value=fake):
+            self.ci_commit({"src/hack.cpp": "x\n"})
+            self.assertEqual(self.sync("regenerate", "--repo", "Owner/Repo"), 1)
+            fake.report_issue.assert_called_once()
+            self.assertEqual(fake.report_issue.call_args[0][0], "Cosmyx upstream sync: DEV regeneration failed")
+            self.ci_commit({"src/hack.cpp": None})
+            # A commit that adds then removes a disallowed path is still refused: it touched it.
+            self.run_git(["push", "-q", "-f", str(self.origin), f"{self.ci1}:refs/heads/ci/cosmyx"],
+                         cwd=self.work)
+            self.assertEqual(self.sync("regenerate", "--repo", "Owner/Repo"), 0, self.stdout)
+            fake.close_issue.assert_called_once()
+
+    def test_dry_run_never_touches_issues(self) -> None:
+        fake = mock.Mock()
+        with mock.patch.object(sync, "make_github", return_value=fake):
+            self.ci_commit({"src/hack.cpp": "x\n"})
+            self.assertEqual(self.sync("regenerate", "--repo", "Owner/Repo", "--dry-run"), 1)
+            self.sync("regenerate", "--repo", "Owner/Repo", "--dry-run", "--force")
+        fake.report_issue.assert_not_called()
+        fake.close_issue.assert_not_called()
+
+
+class RenameValidityTest(RegenerateCase):
+    """Contract 1.5 as amended: the rename trailer counts only on the real rename commit."""
+
+    FORGED = "ci: explain the trailer\n\nCosmyx-Generated: rename"
+
+    def valid(self, commit: str) -> bool:
+        repo = WorkRepo(self.origin, lambda: None)
+        parents = self.run_git(["rev-list", "--parents", "-n", "1", commit], cwd=self.origin).split()[1:]
+        message = self.run_git(["log", "-1", "--format=%B", commit], cwd=self.origin)
+        return regen.is_valid_rename(repo, commit, parents, message)
+
+    def test_hand_made_rename_is_valid(self) -> None:
+        rename = self.run_git(["rev-parse", f"{self.ci1}~2"], cwd=self.origin)
+        self.assertTrue(self.valid(rename))
+
+    def test_trailer_on_a_feature_commit_is_not_valid(self) -> None:
+        forged = self.ci_commit({"scripts/cosmyx/ci/doc.py": "d\n"}, self.FORGED)
+        self.assertFalse(self.valid(forged))
+
+    def test_rename_with_an_extra_change_is_not_valid(self) -> None:
+        self.checkout(self.up1, new_branch="other")
+        self.run_git(["mv", ".github", ".github_from_upstream"], cwd=self.work)
+        sha = self.commit({"src/extra.txt": "x\n"}, self.FORGED)
+        self.push(self.origin, sha, "other")
+        self.assertFalse(self.valid(sha))
+
+    def test_empty_trailer_commit_on_a_cosmyx_commit_is_not_valid(self) -> None:
+        # Upstream without .github: the rename changes nothing, so an empty
+        # commit looks like one; only the parent check tells it is not upstream.
+        up2 = self.upstream_commit({".github/workflows/build_all.yml": None})
+        self.make_ci(up2, branch="ci/bare")
+        self.assertTrue(self.valid(self.run_git(["rev-parse", "ci/bare~2"], cwd=self.origin)))
+        forged = self.ci_commit({}, self.FORGED, branch="ci/bare")
+        self.assertFalse(self.valid(forged))
+
+    def test_forged_trailer_is_replayed_and_detect_is_not_fooled(self) -> None:
+        self.ci_commit({"scripts/cosmyx/ci/doc.py": "d\n"}, self.FORGED)
+        self.assertEqual(self.sync("regenerate"), 0, self.stdout)
+        dev = self.tip(self.origin, "DEV")
+        self.assertTrue(self.exists(self.origin, dev, "scripts/cosmyx/ci/doc.py"))
+        self.assertTrue(self.exists(self.origin, dev, "scripts/cosmyx/ci/tool.py"))
+        # The replayed forged commit is DEV's tip; detect reads the real rename below it.
+        self.assertEqual(self.sync("detect"), 0)
+        self.assertEqual(self.outputs()["changed"], "false")
+
+    def test_merge_after_the_rename_is_still_refused(self) -> None:
+        self.checkout(self.ci1, new_branch="side")
+        side = self.commit({"scripts/cosmyx/ci/side.py": "x\n"}, "side")
+        self.checkout(self.ci1, new_branch="ci/cosmyx")
+        self.commit({"scripts/cosmyx/ci/main.py": "y\n"}, "main")
+        self.run_git(["merge", "-q", "--no-ff", "-m", "merge side", side], cwd=self.work)
+        self.push(self.origin, self.run_git(["rev-parse", "HEAD"], cwd=self.work), "ci/cosmyx")
+        self.assertEqual(self.sync("regenerate"), 1)
+        self.assertIn("merge commits", self.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
