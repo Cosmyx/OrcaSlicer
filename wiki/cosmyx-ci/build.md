@@ -48,8 +48,14 @@ it once and every macOS job uses its `macos_runner` output).
    with SIGTRAP), it keeps off the tests upstream guards with
    `SKIP("This test needs a display ...")`, the ones upstream skips on a Linux
    runner without a display, through `CTestCustom.cmake` in the test folder,
-   and names each one in a warning and the job summary. With a screen every
-   test runs.
+   and names each one in a warning and the job summary. A guard counts for the
+   test case whose brace-matched body holds it, or for the cases that call the
+   helper (or use the fixture) holding it; a guard it cannot tie to a case
+   keeps nothing off and is named in a warning. Each case is listed under the
+   name Catch2 registers (`Scenario: ` prefix, one `<name> - <type>` case per
+   template type), and only if `ctest --show-only=json-v1` lists that exact
+   name. Only a probe that reports 0 screens keeps tests off: with a screen, or
+   when the screen probe fails, every test runs (a failed probe is a warning).
    On Linux, `build_linux.sh -strlL` compiles; `build_linux.sh -irP` packs the
    AppImage with the preset caches after Catch2.
 6. Preset cache, packaging, `package-names`, signing, upload.

@@ -129,8 +129,10 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 - Run the macOS Catch2 tests on a Mac without a screen: the tests upstream
   guards as needing a display are not run there, as upstream skips them on a
   Linux runner without one, and each is named in the job summary; every other
-  test still runs. Recipe `unit-tests-prepare` added. Pull request: not
-  opened yet. Decisions: 0248.
+  test still runs. Only the cases that hold the guard, or call the helper
+  that does, are kept off, under the exact names ctest registered; a failed
+  screen probe runs every test and warns. Recipe `unit-tests-prepare` added.
+  Pull request: not opened yet. Decisions: 0248.
 
 ### profiles
 

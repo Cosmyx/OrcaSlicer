@@ -4,6 +4,7 @@ kept off a macOS runner without a screen only, through CTestCustom.cmake."""
 from __future__ import annotations
 
 import io
+import json
 import shutil
 import subprocess
 import sys
@@ -36,11 +37,17 @@ GUARDED = ['a "quoted" dialog', "a modal dialog's message reads its fields, choi
            "split name"]
 
 
-def probe(count: str, code: int = 0):
+def probe(count: str, code: int = 0, registered: list[str] | None = None, ctest_code: int = 0):
+    """A runner answering the screen probe with count, and ctest's listing
+    with the registered names (every guarded case by default)."""
     calls = []
+    names = GUARDED + ["plain"] if registered is None else registered
 
     def run(args, **_kwargs):
         calls.append(list(args))
+        if list(args) == dt.CTEST_LIST:
+            listing = json.dumps({"kind": "ctestInfo", "tests": [{"name": n} for n in names]})
+            return subprocess.CompletedProcess(args, ctest_code, listing, "")
         return subprocess.CompletedProcess(args, code, count, "")
     return run, calls
 
@@ -56,7 +63,53 @@ class ScanTests(unittest.TestCase):
             (root / "slic3rutils" / "test_mcp_results.cpp").write_text(SOURCE, encoding="utf-8")
             (root / "slic3rutils" / "copy.cpp").write_text(SOURCE, encoding="utf-8")
             (root / "notes.txt").write_text(SOURCE, encoding="utf-8")
-            self.assertEqual(dt.display_tests(root), GUARDED)
+            self.assertEqual(dt.display_tests(root), (GUARDED, [], 6))
+
+    def test_catch2_names_of_scenarios_and_templates(self) -> None:
+        source = ('SCENARIO("a window", "[Gui]")\n{\n' + GUARD + "}\n"
+                  'SCENARIO_METHOD(Fx, "a fixture window", "[Gui]")\n{\n' + GUARD + "}\n"
+                  'TEMPLATE_TEST_CASE("a canvas", "[Gui]", int, (std::pair<int,  float>))\n{\n' + GUARD + "}\n"
+                  'TEMPLATE_TEST_CASE_METHOD(Fx, "a method canvas", "[Gui]", float)\n{\n' + GUARD + "}\n")
+        self.assertEqual(dt.guarded_in(source), ["Scenario: a fixture window", "Scenario: a window",
+                                                 "a canvas - int", "a canvas - std::pair<int, float>",
+                                                 "a method canvas - float"])
+
+    def test_a_guard_in_a_comment_or_string_is_not_a_guard(self) -> None:
+        source = ('TEST_CASE("commented", "[x]")\n{\n    // SKIP("This test needs a display");\n'
+                  '    /* SKIP("needs a display") */\n    auto s = "SKIP(\\"needs a display\\")";\n}\n')
+        self.assertEqual(dt.guarded_in(source), [])
+
+    def test_braces_in_literals_and_comments_do_not_end_a_body(self) -> None:
+        source = ('TEST_CASE("braces", "[x]")\n{\n    auto a = "}}"; // }\n    char b = \'}\';\n'
+                  '    auto c = R"x(})x";\n' + GUARD + "}\n")
+        self.assertEqual(dt.guarded_in(source), ["braces"])
+
+    def test_a_helper_guard_counts_for_its_callers_only(self) -> None:
+        source = ("static void need_display() const\n{\n" + GUARD + "}\n"
+                  "static void open_window()\n{\n    need_display();\n}\n"
+                  'TEST_CASE("direct", "[x]")\n{\n    need_display();\n}\n'
+                  'TEST_CASE("indirect", "[x]")\n{\n    open_window();\n}\n'
+                  'TEST_CASE("unrelated", "[x]")\n{\n    CHECK(true);\n}\n')
+        self.assertEqual(dt.guarded_in(source), ["direct", "indirect"])
+
+    def test_a_fixture_constructor_guard_counts_for_its_method_cases(self) -> None:
+        source = ("struct Screen\n{\n    Screen()\n    {\n" + GUARD + "    }\n};\n"
+                  'TEST_CASE_METHOD(Screen, "with a screen", "[x]")\n{\n}\n'
+                  'TEST_CASE("without", "[x]")\n{\n}\n')
+        self.assertEqual(dt.guarded_in(source), ["with a screen"])
+
+    def test_an_unresolved_guard_ignores_nothing_and_says_so(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "a.cpp").write_text("static void orphan()\n{\n" + GUARD + "}\n"
+                                        'TEST_CASE("plain", "[x]")\n{\n}\n'
+                                        'TEMPLATE_LIST_TEST_CASE("listed", "[x]", Types)\n{\n' + GUARD + "}\n",
+                                        encoding="utf-8")
+            names, warnings, guards = dt.display_tests(root)
+        self.assertEqual((names, guards), ([], 2))
+        self.assertEqual(len(warnings), 2, warnings)
+        self.assertIn("orphan(), which no test case calls", warnings[0] + warnings[1])
+        self.assertIn("TEMPLATE_LIST_TEST_CASE at", warnings[0] + warnings[1])
 
 
 class CustomFileTests(unittest.TestCase):
@@ -107,22 +160,42 @@ class PrepareTests(unittest.TestCase):
         run, calls = probe("0\n")
         names, out = self.prepare("darwin", run)
         self.assertEqual(names, GUARDED)
-        self.assertEqual(calls, [dt.SCREEN_PROBE])
+        self.assertEqual(calls, [dt.SCREEN_PROBE, dt.CTEST_LIST])
         self.assertEqual(self.custom.read_text(encoding="utf-8"), dt.custom_file(GUARDED))
         self.assertIn("::warning::3 Catch2 tests that need a display are not run", out)
         for name in GUARDED:
             self.assertIn(f"- {name}", out)
 
-    def test_unreadable_probe_counts_as_headless(self) -> None:
-        run, _ = probe("", code=1)
+    def test_a_failed_probe_runs_everything_and_says_so(self) -> None:
+        # Only a probe that reports 0 screens keeps tests off: a failure stays loud.
+        self.custom.write_text(dt.custom_file(["old"]), encoding="utf-8")
+        run, calls = probe("", code=1)
         names, out = self.prepare("darwin", run)
-        self.assertEqual(names, GUARDED)
-        self.assertIn("no screen could be read", out)
+        self.assertEqual(names, [])
+        self.assertEqual(calls, [dt.SCREEN_PROBE])
+        self.assertFalse(self.custom.exists())
+        self.assertIn("::warning::the screen probe (osascript) failed: every Catch2 test runs", out)
 
-    def test_missing_osascript_counts_as_headless(self) -> None:
+    def test_missing_osascript_runs_everything_and_says_so(self) -> None:
         def run(args, **_kwargs):
             raise FileNotFoundError(2, "No such file or directory", args[0])
-        self.assertEqual(self.prepare("darwin", run)[0], GUARDED)
+        names, out = self.prepare("darwin", run)
+        self.assertEqual(names, [])
+        self.assertFalse(self.custom.exists())
+        self.assertIn("screen probe (osascript) failed", out)
+
+    def test_only_names_ctest_registered_are_kept_off(self) -> None:
+        run, _ = probe("0", registered=[GUARDED[0], "plain"])
+        names, out = self.prepare("darwin", run)
+        self.assertEqual(names, [GUARDED[0]])
+        self.assertEqual(self.custom.read_text(encoding="utf-8"), dt.custom_file([GUARDED[0]]))
+        self.assertIn(f'::warning::"{GUARDED[2]}" is not a test ctest registered here', out)
+
+    def test_without_a_ctest_listing_the_source_names_are_used(self) -> None:
+        run, _ = probe("0", ctest_code=1)
+        names, out = self.prepare("darwin", run)
+        self.assertEqual(names, GUARDED)
+        self.assertIn("ctest could not list the registered tests", out)
 
     def test_mac_with_a_screen_runs_everything_and_drops_a_stale_list(self) -> None:
         self.custom.write_text(dt.custom_file(["old"]), encoding="utf-8")
