@@ -50,8 +50,8 @@ gone.
   `dev-replay.json`; while it is `false` it writes `Skipped: rebase_prs is
   false` and changes nothing. It starts `false`, so `DEV` can be regenerated
   and validated before the feature branches are migrated.
-- `dry_run` rebases locally and reports, but pushes, comments and notifies
-  nothing.
+- `dry_run` rebases locally and reports, but pushes and comments nothing.
+  It still notifies, marked `dry_run` (decision 0253).
 
 ## Consequences
 
