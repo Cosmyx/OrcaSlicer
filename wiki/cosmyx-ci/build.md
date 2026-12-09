@@ -105,10 +105,9 @@ it once and every macOS job uses its `macos_runner` output).
    The bundle is refused, before anything is unpacked, above 2 GiB or when
    a member or a link target leads out of the workspace. The link is made
    with sudo, only on a GitHub-hosted runner, and never over an existing path.
-   On Linux, `build_linux.sh -trlL` compiles the unit tests and the slicer
-   (plus `cmake --build` of `OrcaSlicer`, `OrcaSlicer_profile_validator` and
-   `generate_system_cache`); `build_linux.sh -isrlLP` packs the AppImage with
-   the preset caches after Catch2, recompiling nothing.
+   On Linux, `build_linux.sh -trlL` compiles; `build_linux.sh -isrlL` packs the
+   AppImage after Catch2, and the preset caches are then shipped into the
+   unpacked AppImage, which is packed again (`v2.5.3` has no `-P`).
 6. Preset cache, packaging, `package-names`, signing, upload.
 
 ## Pull request checks

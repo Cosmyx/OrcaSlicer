@@ -814,8 +814,8 @@ class AppTest(unittest.TestCase):
         self.before("Install the Cosmyx Windows signing script", "Cosmyx code signing setup")
         self.before("Cosmyx code signing setup", "Build slicer Win")
         self.before("Build slicer Win", "Cosmyx sign Windows binaries")
-        self.before("Cosmyx sign Windows binaries", "Start installer Win")
-        self.before("Finish installer Win", "Cosmyx verify Windows signatures")
+        self.before("Cosmyx sign Windows binaries", "Create installer Win")
+        self.before("Create installer Win", "Cosmyx verify Windows signatures")
         # macOS: package names, sign, then upload.
         self.before("Create DMG without notary", "Cosmyx package names mac-app")
         self.before("Cosmyx package names mac-app", "Cosmyx sign and notarize macOS")
@@ -851,6 +851,24 @@ class AppTest(unittest.TestCase):
         self.before("Upload display tests mac", "Run unit tests mac")
         run = find(self.wf, "build_orca", "Run unit tests mac")["run"]
         self.assertEqual(run.split(" # Cosmyx")[0].strip(), "scripts/run_unit_tests.sh build/arm64/tests Release")
+
+    def test_twin_order_matches_the_v2_5_3_build(self) -> None:
+        # Twin CI branch on v2.5.3: the preset caches go into the AppImage after it is packed (no -P),
+        # and the installer is built in the foreground before the portable zip.
+        self.before("Run unit tests Linux", "Package Linux AppImage")
+        self.before("Package Linux AppImage", "Build system preset cache (Linux)")
+        self.before("Build system preset cache (Linux)", "Run external slicer regression tests")
+        self.before("Build system preset cache (Linux)", "Upload artifacts Ubuntu")
+        self.before("Cosmyx verify Windows signatures", "Pack app")
+        self.before("Pack app", "Cosmyx package names windows")
+        for gone in ("Start installer Win", "Finish installer Win", "Restore signed NSIS plugins",
+                     "Save signed NSIS plugins"):
+            with self.subTest(gone):
+                self.assertNotIn(gone, self.names)
+
+    def test_installer_hook_reuses_the_cosmyx_signatures(self) -> None:
+        env = find(self.wf, "build_orca", "Create installer Win")["env"]
+        self.assertEqual(env["ORCA_SIGN_REUSE"], "${{ runner.temp }}/signed-files.json")
 
     def test_build_linux_flags_exist_in_this_tree(self) -> None:
         # Every flag our workflows and actions pass to build_linux.sh must be one the upstream script
