@@ -215,6 +215,25 @@ class PublishTests(AssetCase):
             publish.publish("v2.5.2.9", "o/r", self.body(), self.files(), FakeGh(fail_on="create"))
 
 
+class ReleaseLinksTests(unittest.TestCase):
+    def test_links_of_the_draft(self) -> None:
+        fake = FakeGh(release={"url": "https://github.com/o/r/releases/tag/untagged-1", "assets": [
+            {"name": "b.exe", "url": "https://github.com/o/r/releases/download/untagged-1/b.exe"},
+            {"name": "a.dmg", "url": "https://github.com/o/r/releases/download/untagged-1/a.dmg"}, {"size": 3}]})
+        links = publish.release_links("v2.5.2.9", "o/r", fake)
+        self.assertEqual(fake.calls[0], ["release", "view", "v2.5.2.9", "--repo", "o/r", "--json", "url,assets"])
+        self.assertEqual(links["url"], "https://github.com/o/r/releases/tag/untagged-1")
+        self.assertEqual([a["name"] for a in links["assets"]], ["a.dmg", "b.exe"])
+
+    def test_unreadable_draft_gives_none(self) -> None:
+        self.assertIsNone(publish.release_links("v1", "o/r", FakeGh()))
+        self.assertIsNone(publish.release_links("v1", "o/r", FakeGh(release={"assets": []})))
+
+        def garbage(args):
+            return done("not json")
+        self.assertIsNone(publish.release_links("v1", "o/r", garbage))
+
+
 class CliTests(AssetCase):
     def run_cli(self, *extra: str, fake: FakeGh | None = None, version: str = "02.01.00.42",
                 tag: str = "v2.5.2.9") -> tuple[int, str]:
@@ -237,6 +256,22 @@ class CliTests(AssetCase):
         self.assertIn("### Publish: CosmoSlice 2.5.2-9", report)
         self.assertIn("Cosmyx profile version: 02.01.00.42", report)
         self.assertEqual(report.count("\n- Windows portable:"), 2)
+
+    def test_publish_outputs_the_draft_links_for_the_notification(self) -> None:
+        fake = FakeGh(release={"isDraft": True, "isPrerelease": False, "assets": [],
+                               "url": "https://github.com/o/r/releases/tag/untagged-1"})
+        output = self.base / "output.txt"
+        with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}):
+            code, text = self.run_cli(fake=fake)
+        self.assertEqual(code, 0, text)
+        lines = output.read_text(encoding="utf-8").splitlines()
+        self.assertIn("release_url=https://github.com/o/r/releases/tag/untagged-1", lines)
+        self.assertIn("release_assets=[]", lines)
+
+    def test_unreadable_draft_only_warns(self) -> None:
+        code, text = self.run_cli(fake=FakeGh())
+        self.assertEqual(code, 0, text)
+        self.assertIn("::warning::Could not read back the draft release", text)
 
     def test_dry_run_calls_nothing(self) -> None:
         fake = FakeGh()
