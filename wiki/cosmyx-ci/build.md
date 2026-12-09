@@ -74,6 +74,9 @@ it once and every macOS job uses its `macos_runner` output).
    each listed test alone by its executable and exact Catch2 arguments, and
    fails when one fails, is skipped or is not found. A table of the results
    goes to the job summary; the artifact is deleted once every test passed.
+   The bundle is refused, before anything is unpacked, above 2 GiB or when
+   a member or a link target leads out of the workspace. The link is made
+   with sudo, only on a GitHub-hosted runner, and never over an existing path.
    On Linux, `build_linux.sh -strlL` compiles; `build_linux.sh -irP` packs the
    AppImage with the preset caches after Catch2.
 6. Preset cache, packaging, `package-names`, signing, upload.
