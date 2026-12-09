@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from typing import Tuple
 
@@ -10,17 +11,20 @@ from common import EXIT_USAGE, CosmyxCIError
 
 REPLAY_PATH = ".github/cosmyx/dev-replay.json"
 SCHEMA = 1
-TOP_KEYS = ("schema", "rebase_prs", "entries")
+TOP_KEYS = ("schema", "rebase_prs", "entries", "decisions")
 ENTRY_KEYS = ("branch",)
 # Characters git refuses in a branch name, plus the sequences it forbids.
 _BAD_REF_CHARS = set(" ~^:?*[\\\x7f")
 _BAD_REF_PARTS = ("..", "@{", "//")
+_DECISION_NUMBER = re.compile(r"^[0-9]{4}$")
 
 
 @dataclass(frozen=True)
 class ReplayList:
     rebase_prs: bool
     branches: Tuple[str, ...]
+    # Numbers of the wiki/decisions files a replayed commit may touch, ascending.
+    decisions: Tuple[str, ...] = ()
 
 
 def _usage(message: str) -> CosmyxCIError:
@@ -70,4 +74,11 @@ def parse(text: str) -> ReplayList:
         if branch in branches:
             raise _usage(f"branch {branch} is listed twice")
         branches.append(branch)
-    return ReplayList(rebase_prs=rebase_prs, branches=tuple(branches))
+    decisions = data.get("decisions", [])
+    if not isinstance(decisions, list) or not all(
+            isinstance(number, str) and _DECISION_NUMBER.match(number) for number in decisions):
+        raise _usage('decisions must be an array of 4-digit strings such as "0243"')
+    # One canonical form, so two lists that allow the same files read the same.
+    if decisions != sorted(set(decisions)):
+        raise _usage("decisions must be listed once each, in ascending order")
+    return ReplayList(rebase_prs=rebase_prs, branches=tuple(branches), decisions=tuple(decisions))
