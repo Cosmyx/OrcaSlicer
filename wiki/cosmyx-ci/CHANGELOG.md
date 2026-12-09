@@ -108,6 +108,18 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### notify
 
+- Notify every sync and build run, success and dry runs included, with the
+  new `sync-done` and `build-done` problems, and move the payload to
+  `cosmyx-ci-notify/2`: every version 1 field is kept, and `outcome`, the run
+  `context` (actors, timing, branch and parent branch, build inputs and
+  versions, DEV and upstream shas), item `details` (failed step and log tail,
+  pull request title, author and conflicted files, upstream commits of a
+  guarded file), the run's artifact links, the draft release links and a
+  `truncated` marker are added, under 64 KiB. The notifying jobs gain
+  `actions: read` and `pull-requests: read`. **Migration:** n8n now receives
+  every run and must filter on `problem` or `outcome`. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0253.
+
 <!-- cosmyx-ci-slot: T0b -->
 - Add problem notifications: the `notify` action posts one JSON message to the
   Cosmyx n8n webhook when a sync or a build needs a human, and never fails the

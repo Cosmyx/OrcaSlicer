@@ -2,7 +2,7 @@
 
 A citation of a decision that lives only on another branch dangles once that
 branch is gone, and the reason behind the rule goes with it. The CI restates
-such rules in its own decisions (0243-0252) instead of pointing elsewhere.
+such rules in its own decisions (0243-0253) instead of pointing elsewhere.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def cited_numbers(text: str, with_paths: bool = True) -> set[int]:
 def scanned_files() -> list[Path]:
     roots = [ROOT / ".github", CI_DIR, ROOT / "wiki" / "cosmyx-ci"]
     files = [path for root in roots for path in root.rglob("*") if path.is_file()]
-    files += [path for path in DECISIONS.glob("*.md") if re.match(r"02(4[3-9]|5[0-2])-", path.name)]
+    files += [path for path in DECISIONS.glob("*.md") if re.match(r"02(4[3-9]|5[0-3])-", path.name)]
     return sorted(path for path in files if path.resolve() != THIS_FILE and "__pycache__" not in path.parts)
 
 
