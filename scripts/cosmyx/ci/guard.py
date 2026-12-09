@@ -59,6 +59,7 @@ from common import (  # noqa: E402
     set_output,
     write_summary,
 )
+from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 STATE_RELPATH = ".github/cosmyx/upstream-github.json"
 SCHEMA = 1
@@ -687,4 +688,5 @@ def main(argv: Sequence[str] | None = None, cwd: Path | None = None) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8_stdio()
     sys.exit(main())

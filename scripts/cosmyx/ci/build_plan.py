@@ -40,6 +40,7 @@ from common import (  # noqa: E402
     run_main,
     write_summary,
 )
+from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 OS_CHOICES = ("all", "macos", "windows", "linux")
 MODES = ("dev", "release")
@@ -336,4 +337,5 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8_stdio()
     sys.exit(main())

@@ -61,7 +61,7 @@ def display_version(tools: Path, subject: Path, run=subprocess.run) -> str | Non
     if not script.is_file():
         return None
     done = run([sys.executable, "-I", str(script), "--root", str(subject), "version"],
-               capture_output=True, text=True, errors="replace", check=False)
+               capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     if done.returncode != 0:
         raise RuntimeError(f"{script.name} failed: {(done.stderr or done.stdout).strip()}")
     return done.stdout.strip()

@@ -28,6 +28,7 @@ from typing import Any, Mapping, Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import EXIT_OK, EXIT_USAGE, annotate, redact, run_main, write_summary  # noqa: E402
+from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 SCHEMA = "cosmyx-ci-notify/1"
 PROBLEMS = (
@@ -228,4 +229,5 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8_stdio()
     sys.exit(main())
