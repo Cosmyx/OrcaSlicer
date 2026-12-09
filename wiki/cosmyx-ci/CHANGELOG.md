@@ -86,6 +86,13 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### guard
 
+- `ack` on a twin CI branch now works without `--upstream-ref`: it reads the
+  fetched tag the state is pinned to when no remote branch has that name, and
+  its closing line names the CI branch the state belongs to
+  (`ci/cosmyx-2.5.3` for a state pinned to `v2.5.3`) instead of always
+  `ci/cosmyx`. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
+  Decisions: 0254.
+
 - **Removed:** the guard issue and the `--issue` option of `guard.py check`:
   each file item of `guard-upstream-changed` now carries the kind of change,
   the renamed path, our copies and the upstream comparison link, and the run
