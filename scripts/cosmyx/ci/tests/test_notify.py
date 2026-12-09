@@ -114,14 +114,16 @@ class PayloadTest(NotifyTestCase):
                 "repository": "Cosmyx/OrcaSlicer",
                 "workflow": "Cosmyx upstream sync",
                 "problem": problem,
-                "outcome": "success" if problem.endswith("-done") else "failure",
+                "outcome": "success" if problem in ("sync-done", "build-done", "upstream-release-available")
+                else "failure",
                 "summary": "Replay of ci/cosmyx failed",
                 "run_url": "https://github.com/Cosmyx/OrcaSlicer/actions/runs/123",
                 "branch": "DEV",
                 "sha": "a" * 40,
                 "context": context,
                 "items": [dict(items[0], details={"title": None, "head": None, "author": None,
-                                                  "parent_pr": None, "conflict_files": None})],
+                                                  "parent_pr": None, "conflict_files": None,
+                                                  "rebase_command": None})],
                 "artifacts": None,
                 "release": None,
                 "truncated": False,
@@ -136,9 +138,10 @@ class PayloadTest(NotifyTestCase):
     def test_problem_list_is_the_contract(self) -> None:
         self.assertEqual(set(notify.PROBLEMS), {
             "sync-replay-failed", "sync-safety-refused", "guard-upstream-changed",
-            "prs-in-conflict", "build-failed", "release-failed", "sync-done", "build-done"})
+            "prs-in-conflict", "build-failed", "release-failed", "sync-done", "build-done",
+            "upstream-release-available"})
         self.assertEqual(set(notify.OUTCOMES), {"success", "failure", "cancelled"})
-        self.assertEqual(set(notify.ITEM_KINDS), {"pr", "file", "job", "commit"})
+        self.assertEqual(set(notify.ITEM_KINDS), {"pr", "file", "job", "commit", "release"})
 
     def test_unknown_problem_is_a_usage_error(self) -> None:
         with self.assertRaises(notify.UsageError):
@@ -577,7 +580,7 @@ class EnrichTest(NotifyTestCase):
         payload, _ = notify.make_payload("prs-in-conflict", items, "", "{}", RUN_ENV, self.build_api(), NOW)
         self.assertEqual(payload["items"][0]["details"], {
             "title": "feat: thing", "head": "feat/t", "author": "zoe", "parent_pr": None,
-            "conflict_files": ["src/a.cpp"]})
+            "conflict_files": ["src/a.cpp"], "rebase_command": None})
 
     def test_every_lookup_failure_degrades_to_null_with_a_note(self) -> None:
         api = FakeApi({})
@@ -828,6 +831,49 @@ class CommandLineV2Test(NotifyTestCase):
                               "--context-json", '{"nope": 1}'], capture_output=True, text=True,
                              encoding="utf-8", env=env, check=False)
         self.assertEqual(bad.returncode, 2)
+
+
+class SyncTargetsPayloadTest(NotifyTestCase):
+    """Schema 2 additions of the sync targets (decision 0254)."""
+
+    def test_target_and_upstream_ref_in_context(self) -> None:
+        given = {"target": "DEV", "upstream_ref": "v2.5.3", "dry_run": False}
+        payload, _ = notify.make_payload("sync-done", "[]", "", json.dumps(given), GITHUB_ENV, None, NOW)
+        context = payload["context"]
+        self.assertEqual((context["target"], context["upstream_ref"]), ("DEV", "v2.5.3"))
+        keys = list(notify.CONTEXT_KEYS)
+        self.assertEqual(keys[keys.index("parent_branch"):keys.index("parent_branch") + 3],
+                         ["parent_branch", "target", "upstream_ref"])
+        with self.assertRaises(notify.UsageError):
+            notify.parse_context('{"target": ["DEV"]}')
+
+    def test_upstream_release_available_is_a_success_with_its_release_item(self) -> None:
+        items = json.dumps([{"kind": "release", "id": "v2.5.4", "url": "https://example.invalid/v2.5.4",
+                             "details": {"name": "OrcaSlicer 2.5.4", "published_at": "2026-12-01T10:00:00Z"}}])
+        payload, _ = notify.make_payload("upstream-release-available", items, "x", "{}", GITHUB_ENV, None, NOW)
+        self.assertEqual(payload["outcome"], "success")
+        self.assertEqual(payload["items"], [{"kind": "release", "id": "v2.5.4", "url": "https://example.invalid/v2.5.4",
+                                             "details": {"name": "OrcaSlicer 2.5.4",
+                                                         "published_at": "2026-12-01T10:00:00Z"}}])
+        for bad in ('{"name": 5}', '{"published_at": []}', '{"tag": "v1"}'):
+            with self.subTest(bad), self.assertRaises(notify.UsageError):
+                notify.parse_items(json.dumps([{"kind": "release", "id": "v1", "details": json.loads(bad)}]))
+
+    def test_issue_free_details_of_conflicts_and_guard(self) -> None:
+        items = json.dumps([
+            {"kind": "pr", "id": "7", "details": {"rebase_command": "git rebase --onto origin/DEV a b"}},
+            {"kind": "file", "id": ".github/x.yml", "details": {
+                "change": "renamed", "renamed_to": ".github/y.yml", "copies": [".github/workflows/build.yml"],
+                "compare_url": "https://github.com/O/R/compare/a...b"}}])
+        parsed, _ = notify.parse_items(items)
+        self.assertEqual(parsed[0]["details"]["rebase_command"], "git rebase --onto origin/DEV a b")
+        self.assertEqual(parsed[1]["details"]["copies"], [".github/workflows/build.yml"])
+        self.assertEqual(parsed[1]["details"]["renamed_to"], ".github/y.yml")
+        for bad in ({"kind": "pr", "id": "7", "details": {"rebase_command": 1}},
+                    {"kind": "file", "id": "f", "details": {"copies": "a"}},
+                    {"kind": "file", "id": "f", "details": {"compare_url": None, "change": 3}}):
+            with self.subTest(bad), self.assertRaises(notify.UsageError):
+                notify.parse_items(json.dumps([bad]))
 
 
 if __name__ == "__main__":

@@ -12,14 +12,15 @@ inputs:
   problem:
     description: >-
       One of sync-replay-failed, sync-safety-refused, guard-upstream-changed,
-      prs-in-conflict, build-failed, release-failed, sync-done, build-done.
+      prs-in-conflict, build-failed, release-failed, sync-done, build-done,
+      upstream-release-available.
     required: true
   outcome:
-    description: success, failure or cancelled; empty means success for *-done problems, failure otherwise.
+    description: success, failure or cancelled; empty means success for *-done problems and upstream-release-available, failure otherwise.
     required: false
     default: ""
   items:
-    description: JSON array of {kind, id, url, details}; kind is pr, file, job or commit.
+    description: JSON array of {kind, id, url, details}; kind is pr, file, job, commit or release.
     required: false
     default: "[]"
   summary:
