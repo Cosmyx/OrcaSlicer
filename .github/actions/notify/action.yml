@@ -1,23 +1,37 @@
-# Cosmyx notify: tell the n8n webhook that a CI run needs a human.
+# Cosmyx notify: tell the n8n webhook how a CI run ended, success included.
 # The caller checks out the repository first and passes the two secrets as
 # step env (COSMYX_WEBHOOK_URL, COSMYX_WEB_CREDENTIALS). The secrets and the
 # inputs reach the script through the environment only, never through the
-# command line. This action never fails the job.
+# command line. The job token (github.token) reads the run, its jobs, logs and
+# artifacts and the pull requests: the calling job needs `actions: read` and
+# `pull-requests: read`. This action never fails the job.
 name: Cosmyx notify
-description: Send one problem notification to the Cosmyx n8n webhook.
+description: Send one run notification to the Cosmyx n8n webhook.
 
 inputs:
   problem:
     description: >-
       One of sync-replay-failed, sync-safety-refused, guard-upstream-changed,
-      prs-in-conflict, build-failed, release-failed.
+      prs-in-conflict, build-failed, release-failed, sync-done, build-done.
     required: true
+  outcome:
+    description: success, failure or cancelled; empty means success for *-done problems, failure otherwise.
+    required: false
+    default: ""
   items:
-    description: JSON array of {kind, id, url}; kind is pr, file, job or commit.
+    description: JSON array of {kind, id, url, details}; kind is pr, file, job or commit.
     required: false
     default: "[]"
   summary:
     description: One line shown in the notification.
+    required: false
+    default: ""
+  context:
+    description: JSON object of run context the workflow knows (mode, os, dry_run, version, ...).
+    required: false
+    default: "{}"
+  release:
+    description: JSON {url, assets} of the draft release (release builds); empty for none.
     required: false
     default: ""
 
@@ -34,12 +48,19 @@ runs:
       shell: bash
       continue-on-error: true
       env:
+        GH_TOKEN: ${{ github.token }}
         NOTIFY_PROBLEM: ${{ inputs.problem }}
+        NOTIFY_OUTCOME: ${{ inputs.outcome }}
         NOTIFY_ITEMS: ${{ inputs.items }}
         NOTIFY_SUMMARY: ${{ inputs.summary }}
+        NOTIFY_CONTEXT: ${{ inputs.context }}
+        NOTIFY_RELEASE: ${{ inputs.release }}
       run: |
         just -f scripts/cosmyx/ci/justfile notify \
           --problem "$NOTIFY_PROBLEM" \
+          --outcome "$NOTIFY_OUTCOME" \
           --items-json "$NOTIFY_ITEMS" \
           --summary "$NOTIFY_SUMMARY" \
+          --context-json "$NOTIFY_CONTEXT" \
+          --release-json "$NOTIFY_RELEASE" \
           || echo "::warning::Cosmyx notify could not run; the job result is unchanged."
