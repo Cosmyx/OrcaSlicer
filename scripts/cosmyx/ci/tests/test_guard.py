@@ -11,7 +11,6 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-from typing import Sequence
 from unittest import mock
 
 CI_DIR = Path(__file__).resolve().parents[1]
@@ -93,30 +92,6 @@ class GuardRepo:
 
     def state(self) -> dict:
         return json.loads((self.path / STATE).read_text(encoding="utf-8"))
-
-
-class FakeGh:
-    """Records gh calls; answers the list queries from canned issues and labels."""
-
-    def __init__(self, issues: list[dict] | None = None, labels: list[str] | None = None) -> None:
-        self.issues = issues or []
-        self.labels = labels or []
-        self.calls: list[list[str]] = []
-        self.bodies: list[str] = []
-
-    def __call__(self, args: Sequence[str]) -> str:
-        args = list(args)
-        self.calls.append(args)
-        if "--body-file" in args:
-            self.bodies.append(Path(args[args.index("--body-file") + 1]).read_text(encoding="utf-8"))
-        if args[:2] == ["issue", "list"]:
-            return json.dumps(self.issues)
-        if args[:2] == ["label", "list"]:
-            return json.dumps([{"name": n} for n in self.labels])
-        return ""
-
-    def verbs(self) -> list[tuple[str, str]]:
-        return [(c[0], c[1]) for c in self.calls]
 
 
 class GuardTestCase(unittest.TestCase):
@@ -368,81 +343,51 @@ class CheckRefusalTest(GuardTestCase):
                 self.assertNotIn("Traceback", stdout)
 
 
-class IssueTest(GuardTestCase):
-    def red_head(self) -> str:
-        return self.repo.upstream_commit("edit", lambda r: r.write(COPIED, "changed\n"))
+class NoIssueTest(GuardTestCase):
+    """The guard opens no GitHub issue (decision 0254): the notification items carry the report."""
 
-    def run_issue(self, ref: str, fake: FakeGh) -> int:
-        args = guard.build_parser().parse_args(["check", "--upstream-ref", ref, "--issue"])
-        with redirect_stdout(io.StringIO()):
-            return common.run_main(lambda: guard.cmd_check(args, self.repo.path, fake))
+    def test_issue_flag_is_gone(self) -> None:
+        code, _ = self.run_cli("check", "--upstream-ref", self.repo.base, "--issue")
+        self.assertEqual(code, 2)
 
-    def test_red_opens_the_issue_and_the_label(self) -> None:
-        fake = FakeGh()
-        self.assertEqual(self.run_issue(self.red_head(), fake), 1)
-        self.assertIn(("label", "create"), fake.verbs())
-        create = next(c for c in fake.calls if c[:2] == ["issue", "create"])
-        self.assertEqual(create[create.index("--title") + 1], guard.ISSUE_TITLE)
-        self.assertEqual(create[create.index("--label") + 1], guard.ISSUE_LABEL)
-        self.assertIn(COPIED, fake.bodies[0])
+    def test_red_never_calls_gh(self) -> None:
+        head = self.repo.upstream_commit("edit", lambda r: r.write(COPIED, "changed\n"))
+        with mock.patch.object(common, "gh", side_effect=AssertionError("gh called")):
+            code, stdout = self.check(head)
+        self.assertEqual(code, 1)
+        self.assertNotIn("issue", self.summary_text().lower())
+        self.assertIn("turns green.", self.summary_text())
 
-    def test_red_with_existing_label_does_not_recreate_it(self) -> None:
-        fake = FakeGh(labels=[guard.ISSUE_LABEL])
-        self.run_issue(self.red_head(), fake)
-        self.assertNotIn(("label", "create"), fake.verbs())
-
-    def test_red_updates_the_open_issue(self) -> None:
-        fake = FakeGh(issues=[{"number": 3, "title": "Something else"}, {"number": 7, "title": guard.ISSUE_TITLE}])
-        self.run_issue(self.red_head(), fake)
-        self.assertIn(["issue", "edit", "7", "--body-file"], [c[:4] for c in fake.calls])
-        comment = next(c for c in fake.calls if c[:2] == ["issue", "comment"])
-        self.assertEqual(comment[2], "7")
-        self.assertIn("actions/runs/42", comment[-1])
-        self.assertNotIn(("issue", "create"), fake.verbs())
-
-    def test_green_closes_the_issue_with_the_ack_commit(self) -> None:
-        fake = FakeGh(issues=[{"number": 7, "title": guard.ISSUE_TITLE}])
-        self.assertEqual(self.run_issue(self.repo.base, fake), 0)
-        close = next(c for c in fake.calls if c[:2] == ["issue", "close"])
-        self.assertEqual(close[2], "7")
-        text = close[close.index("--comment") + 1]
-        self.assertIn(f"https://github.com/Cosmyx/OrcaSlicer/commit/{self.repo.state_commit}", text)
-        self.assertIn("actions/runs/42", text)
-
-    def test_green_without_issue_does_nothing(self) -> None:
-        fake = FakeGh()
-        self.run_issue(self.repo.base, fake)
-        self.assertEqual(fake.verbs(), [("issue", "list")])
-
-    def test_green_without_issue_flag_never_calls_gh(self) -> None:
-        with mock.patch.object(guard, "gh", side_effect=AssertionError("gh called")):
-            code, _ = self.check(self.repo.base)
-        self.assertEqual(code, 0)
+    def test_items_carry_what_the_issue_carried(self) -> None:
+        head = self.repo.upstream_commit("edit", lambda r: r.write(COPIED, "changed\n"))
+        self.check(head, "--ci-branch", "ci/cosmyx-2.5.3")
+        item = json.loads(self.outputs()["notify_items"])[0]
+        self.assertEqual(item["details"]["change"], "changed")
+        self.assertIsNone(item["details"]["renamed_to"])
+        self.assertEqual(item["details"]["copies"], [".github/workflows/build.yml"])
+        self.assertEqual(item["details"]["compare_url"],
+                         f"https://github.com/OrcaSlicer/OrcaSlicer/compare/{self.repo.base}...{head}")
+        self.assertIn("on `ci/cosmyx-2.5.3`", self.summary_text())
 
 
-class TruncateTest(unittest.TestCase):
+class TruncateTest(GuardTestCase):
     def test_short_body_is_unchanged(self) -> None:
         self.assertEqual(guard.truncate_body("abc\n", "https://x"), "abc\n")
 
     def test_long_body_is_cut_and_its_fence_closed(self) -> None:
         body = "### head\n\n```diff\n" + "+line\n" * 20000 + "```\n"
         cut = guard.truncate_body(body, "https://github.com/a/b/compare/x...y")
-        self.assertLessEqual(len(cut), guard.ISSUE_BODY_LIMIT)
+        self.assertLessEqual(len(cut), guard.BODY_LIMIT)
         self.assertEqual(cut.count("```") % 2, 0)
         self.assertIn("compare/x...y", cut)
         self.assertIn("truncated", cut)
 
-    def test_huge_diff_in_the_issue_is_truncated(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            repo = GuardRepo(Path(tmp) / "repo")
-            head = repo.upstream_commit("huge", lambda r: r.write(COPIED, "".join(f"l{i}\n" for i in range(30000))))
-            fake = FakeGh()
-            args = guard.build_parser().parse_args(["check", "--upstream-ref", head, "--issue"])
-            env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY")}
-            with mock.patch.dict(os.environ, env, clear=True), redirect_stdout(io.StringIO()):
-                common.run_main(lambda: guard.cmd_check(args, repo.path, fake))
-            self.assertLessEqual(len(fake.bodies[0]), guard.ISSUE_BODY_LIMIT)
-            self.assertIn(f"compare/{repo.base}...{head}", fake.bodies[0])
+    def test_huge_diff_in_the_summary_is_truncated(self) -> None:
+        head = self.repo.upstream_commit("huge", lambda r: r.write(COPIED, "".join(f"l{i}\n" for i in range(30000))))
+        self.check(head)
+        text = self.summary_text()
+        self.assertLessEqual(len(text), guard.BODY_LIMIT + 1024)
+        self.assertIn(f"compare/{self.repo.base}...{head}", text)
 
 
 class AckTest(GuardTestCase):

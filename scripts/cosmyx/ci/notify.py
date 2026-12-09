@@ -12,7 +12,8 @@ so they cannot show in a process list or a log. A notification never fails
 the job: a missing secret or a webhook error is reported in the run summary
 and the script still exits 0. Only a usage error exits 2.
 
-Every run outcome is sent, success included (`sync-done`, `build-done`);
+Every run outcome is sent, success included (`sync-done`, `build-done`,
+`upstream-release-available`);
 the receiver filters. Schema `cosmyx-ci-notify/2` keeps every field of
 version 1 and adds `outcome`, the run `context`, per-item `details`, the
 build's `artifacts` and draft `release`, and `truncated`. What the workflow does not pass is looked up
@@ -54,19 +55,21 @@ PROBLEMS = (
     "release-failed",
     "sync-done",
     "build-done",
+    "upstream-release-available",
 )
-# Problems that report a run that ended without failure.
-DONE_PROBLEMS = ("sync-done", "build-done")
+# Problems that report a run that ended without failure (a newer upstream
+# release is news, not a failure: the pinned target never moves on its own).
+DONE_PROBLEMS = ("sync-done", "build-done", "upstream-release-available")
 # Problems of the build workflow: their payload lists the run's artifacts.
 BUILD_PROBLEMS = ("build-failed", "release-failed", "build-done")
 OUTCOMES = ("success", "failure", "cancelled")
-ITEM_KINDS = ("pr", "file", "job", "commit")
+ITEM_KINDS = ("pr", "file", "job", "commit", "release")
 ITEM_KEYS = ("kind", "id", "url", "details")
 
 # Context keys, in payload order. Every key is always present; unknown is null.
 CONTEXT_KEYS = (
     "workflow", "event", "rerun", "actor", "triggering_actor", "run_number", "run_attempt",
-    "started_at", "duration_seconds", "branch", "parent_branch",
+    "started_at", "duration_seconds", "branch", "parent_branch", "target", "upstream_ref",
     "mode", "os", "dry_run", "version", "profile_version",
     "upstream_sha", "dev_sha", "previous_dev_sha", "dev_changed", "rebased_prs", "guard_other_changed",
 )
@@ -76,15 +79,17 @@ CONTEXT_BOOL_KEYS = ("dry_run", "dev_changed")
 CONTEXT_LIST_KEYS = {"rebased_prs": int, "guard_other_changed": str}
 # Details per item kind, in payload order; commit items carry none.
 DETAIL_KEYS = {
-    "pr": ("title", "head", "author", "parent_pr", "conflict_files"),
-    "file": ("upstream_commits", "lines_changed"),
+    "pr": ("title", "head", "author", "parent_pr", "conflict_files", "rebase_command"),
+    "file": ("upstream_commits", "lines_changed", "change", "renamed_to", "copies", "compare_url"),
     "job": ("job_name", "job_url", "failed_step", "log_tail"),
+    "release": ("name", "published_at"),
 }
 # Details a producer may pass in an item; the others are looked up.
 DETAIL_INPUT_KEYS = {
-    "pr": ("head", "parent_pr", "conflict_files"),
-    "file": ("upstream_commits", "lines_changed"),
+    "pr": ("head", "parent_pr", "conflict_files", "rebase_command"),
+    "file": ("upstream_commits", "lines_changed", "change", "renamed_to", "copies", "compare_url"),
     "job": (),
+    "release": ("name", "published_at"),
 }
 COMMIT_KEYS = ("sha", "title", "author", "url")
 
@@ -175,17 +180,17 @@ def _parse_details(kind: str, raw: Any, index: int,
     for key, value in raw.items():
         if value is None:
             details[key] = None
-        elif key == "head":
+        elif key in ("head", "name", "published_at", "rebase_command", "change", "renamed_to", "compare_url"):
             if not isinstance(value, str):
-                raise UsageError(f"item {index} details.head must be a string")
+                raise UsageError(f"item {index} details.{key} must be a string")
             details[key] = _text_or_none(value, environ=environ)
         elif key in ("parent_pr", "lines_changed"):
             if _int_or_none(value) is None or isinstance(value, str):
                 raise UsageError(f"item {index} details.{key} must be a number or null")
             details[key] = value
-        elif key == "conflict_files":
+        elif key in ("conflict_files", "copies"):
             if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
-                raise UsageError(f"item {index} details.conflict_files must be a list of strings")
+                raise UsageError(f"item {index} details.{key} must be a list of strings")
             capped = capped or len(value) > MAX_LIST
             details[key] = [_one_line(v, MAX_FIELD, environ) for v in value[:MAX_LIST]]
         elif key == "upstream_commits":
