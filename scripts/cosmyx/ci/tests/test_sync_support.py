@@ -24,8 +24,10 @@ SYNC_WORKFLOW = ".github/workflows/upstream-sync.yml"
 REPLAY = ".github/cosmyx/dev-replay.json"
 
 
-def replay_json(branches=("ci/cosmyx",), rebase_prs: bool = False) -> str:
+def replay_json(branches=("ci/cosmyx",), rebase_prs: bool = False, decisions=()) -> str:
     data = {"schema": 1, "rebase_prs": rebase_prs, "entries": [{"branch": b} for b in branches]}
+    if decisions:
+        data["decisions"] = list(decisions)
     return json.dumps(data, indent=2) + "\n"
 
 

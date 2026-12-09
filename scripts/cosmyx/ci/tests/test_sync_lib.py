@@ -80,6 +80,14 @@ class ReplayListTest(unittest.TestCase):
         listed = self.parse({"schema": 1, "rebase_prs": True, "entries": [{"branch": "ci/cosmyx"}]})
         self.assertEqual(listed, replay_list.ReplayList(True, ("ci/cosmyx",)))
 
+    def test_decisions(self) -> None:
+        base = {"schema": 1, "entries": [{"branch": "a"}]}
+        self.assertEqual(self.parse(base).decisions, ())
+        self.assertEqual(self.parse({**base, "decisions": ["0243", "0253"]}).decisions, ("0243", "0253"))
+        for bad in ("0243", ["243"], ["02431"], [243], ["0253", "0243"], ["0243", "0243"], ["abcd"]):
+            with self.subTest(bad=bad):
+                self.assert_usage({**base, "decisions": bad})
+
     def test_rebase_prs_defaults_false(self) -> None:
         self.assertFalse(self.parse({"schema": 1, "entries": [{"branch": "a"}]}).rebase_prs)
 
@@ -108,17 +116,23 @@ class ReplayListTest(unittest.TestCase):
 
 
 class PathRulesTest(unittest.TestCase):
+    LISTED = ("0243", "0245", "0253")
+
     def test_allowed(self) -> None:
         for path in (".github/workflows/upstream-sync.yml", "scripts/cosmyx/ci/sync.py",
-                     "wiki/cosmyx-ci/upstream-sync.md", "wiki/decisions/0243-x.md", "wiki/decisions/0252-y.md"):
-            self.assertTrue(regenerate.is_allowed(path), path)
+                     "wiki/cosmyx-ci/upstream-sync.md", "wiki/decisions/0243-x.md", "wiki/decisions/0253-y.md"):
+            self.assertTrue(regenerate.is_allowed(path, self.LISTED), path)
 
     def test_refused(self) -> None:
-        for path in ("CHANGELOG.md", "justfile", "wiki/decisions/README.md", "wiki/decisions/0242-x.md",
-                     "wiki/decisions/0253-x.md", "wiki/decisions/0245-x/y.md", "scripts/cosmyx/sync.py",
+        for path in ("CHANGELOG.md", "justfile", "wiki/decisions/README.md", "wiki/decisions/0244-x.md",
+                     "wiki/decisions/0245-x/y.md", "wiki/decisions/0245.md", "wiki/decisions/0245-x.txt",
+                     "wiki/decisions/x/0245-y.md", "scripts/cosmyx/sync.py",
                      "scripts/cosmyx/tests/test_x.py", ".github_from_upstream/x", "src/a.cpp",
                      "wiki/cosmyx/README.md"):
-            self.assertFalse(regenerate.is_allowed(path), path)
+            self.assertFalse(regenerate.is_allowed(path, self.LISTED), path)
+
+    def test_no_decision_without_a_list(self) -> None:
+        self.assertFalse(regenerate.is_allowed("wiki/decisions/0243-x.md"))
 
     def test_upstream_collisions(self) -> None:
         paths = regenerate.UpstreamPaths(["wiki/Home.md", "scripts/run.sh", "Doc"])
