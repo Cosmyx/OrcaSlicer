@@ -168,8 +168,8 @@ jobs:
       # restore it and discard what they compiled. Objects are keyed on the
       # preprocessed source, the compiler and the flags, so a leg only ever
       # hits its own entries. A failed install costs the caching, not the build.
-      # cl under the Visual Studio generator takes no launcher, so that build
-      # runs without one.
+      # cl under the Visual Studio generator takes no launcher, so that build # Cosmyx
+      # runs without one. # Cosmyx
       - name: Name the compiler cache leg
         if: ${{ !inputs.macos-combine-only && !(runner.os == 'Windows' && env.COMPILER != 'clang') }} # Cosmyx
         shell: bash
@@ -377,7 +377,7 @@ jobs:
         run: ./scripts/build_preset_cache.sh -b "build/$ARCH" "build/$ARCH/OrcaSlicer/OrcaSlicer.app/Contents/Resources/profiles" # Cosmyx
 
       - name: Pack macOS app bundle ${{ inputs.arch }}
-        if: runner.os == 'macOS' && !inputs.macos-combine-only && github.event_name != 'pull_request'
+        if: runner.os == 'macOS' && !inputs.macos-combine-only
         working-directory: ${{ github.workspace }}
         env: # Cosmyx
           ARCH: ${{ inputs.arch }} # Cosmyx
@@ -385,7 +385,7 @@ jobs:
           tar -czvf "OrcaSlicer_Mac_bundle_${ARCH}_${GITHUB_SHA}.tar.gz" -C "build/$ARCH" OrcaSlicer # Cosmyx
 
       - name: Upload macOS app bundle ${{ inputs.arch }}
-        if: runner.os == 'macOS' && !inputs.macos-combine-only && github.event_name != 'pull_request'
+        if: runner.os == 'macOS' && !inputs.macos-combine-only
         uses: actions/upload-artifact@v7
         with:
           name: OrcaSlicer_Mac_bundle_${{ inputs.arch }}_${{ github.sha }}
@@ -604,14 +604,11 @@ jobs:
         run: |
           if ($env:ARCH -eq "arm64") { # Cosmyx
             "BUILD_DIR=build-arm64"  | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
-            $suffix = "_arm64"
+            "ARCH_SUFFIX=_arm64"     | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
           } else {
             "BUILD_DIR=build"        | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
-            $suffix = "_x64"
+            "ARCH_SUFFIX=_x64"       | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
           }
-          # The clang build ships under the plain names; a cl build's artifacts say so.
-          if ($env:COMPILER -ne "clang") { $suffix += "_msvc" } # Cosmyx
-          "ARCH_SUFFIX=$suffix"      | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
 
       - name: setup MSVC
         if: runner.os == 'Windows'
@@ -681,9 +678,6 @@ jobs:
           "ORCA_SIGN_JSIGN=$jar"           | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
           "ORCA_SIGN_CERTFILE=$cert"       | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
           "ORCA_SIGN_KMS_KEY=$env:KMS_KEY" | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
-          # Names the certificate in the signed NSIS plugin cache key, so a new certificate re-signs them.
-          "cert-id=$((Get-FileHash -LiteralPath $cert -Algorithm SHA256).Hash.Substring(0, 16))" |
-            Out-File -Append -FilePath $env:GITHUB_OUTPUT -Encoding utf8
 
       - name: Set up Java for code signing
         if: steps.codesign.outcome == 'success'
@@ -726,7 +720,6 @@ jobs:
           # cache-path is the install directory inside the deps build directory.
           $deps = (Split-Path "$env:GITHUB_WORKSPACE/$env:CACHE_PATH").Replace('\', '/') # Cosmyx
           # -l compiles with Visual Studio's clang-cl and -x builds with Ninja; --msvc --msbuild is cl under the Visual Studio generator.
-          # The clang build is the one that ships: a cl build packs and uploads under _msvc names, and only the clang build is tested, checked and deployed.
           $flags = if ($env:COMPILER -eq "clang") { "-l", "-x" } else { "--msvc", "--msbuild" } # Cosmyx
           .\build_win.bat -s --tests -i --arch $env:ARCH --build-dir $env:BUILD_DIR --deps-dir $deps @flags # Cosmyx
         shell: pwsh
@@ -757,38 +750,20 @@ jobs:
           token_format: access_token
           create_credentials_file: false
 
-      # The NSIS plugins change only with the NSIS version, so they are signed once per certificate and
-      # kept; the signing below skips files that are already signed.
-      - name: Restore signed NSIS plugins
-        id: nsis-plugins
-        if: steps.codesign.outcome == 'success' && !vars.SELF_HOSTED
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ runner.temp }}/nsis/Plugins
-          key: nsis-plugins-signed-${{ env.NSIS_VERSION }}-${{ steps.codesign.outputs.cert-id }}
-
       # Signs what the portable zip, the artifact and the MSIX package ship, the profile validator,
-      # and the NSIS plugins the installer carries. cpack installs the app again for the installer;
-      # ORCA_SIGN_REUSE lets its signing hook copy these signed files instead of signing them again.
+      # and the NSIS plugins the installer carries. The installer build signs its own copy of the
+      # app, since cpack installs the files again.
       - name: Sign Windows binaries
         if: steps.codesign.outcome == 'success'
         shell: pwsh
         env:
           ORCA_SIGN_TOKEN: ${{ steps.codesign_auth.outputs.access_token }}
-          ORCA_SIGN_REUSE: ${{ runner.temp }}/signed-files.json
         run: |
           $paths = @("$env:BUILD_DIR/OrcaSlicer")
           foreach ($extra in 'build/src/Release/OrcaSlicer_profile_validator.exe', "$env:RUNNER_TEMP/nsis/Plugins") {
             if (Test-Path $extra) { $paths += $extra }
           }
           ./scripts/sign_windows.ps1 -Path $paths
-
-      - name: Save signed NSIS plugins
-        if: steps.codesign.outcome == 'success' && !vars.SELF_HOSTED && steps.nsis-plugins.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ runner.temp }}/nsis/Plugins
-          key: nsis-plugins-signed-${{ env.NSIS_VERSION }}-${{ steps.codesign.outputs.cert-id }}
 
       - name: Cosmyx sign Windows binaries # Cosmyx
         if: steps.cosmyx_sign.outputs.enabled == 'true' # Cosmyx
@@ -798,52 +773,17 @@ jobs:
 
       # NSIS is x86-only; it runs (and the installer it emits runs) under ARM64's
       # x86 emulation, packaging the native arm64 payload from build-arm64.
-      # makensis compresses on one core and its signing hook waits on the network, so the installer
-      # builds in the background while the portable zip and the PDB archive are made; "Finish
-      # installer Win" waits for it. cpack installs its own copy of the app from the build tree, and
-      # the others only read build/OrcaSlicer and the PDBs.
-      - name: Start installer Win
-        id: start_installer
+      - name: Create installer Win
         if: runner.os == 'Windows' && !vars.SELF_HOSTED
         working-directory: ${{ github.workspace }}/${{ env.BUILD_DIR }}
         # Read by scripts/sign_windows.ps1 when CMake wired signing into the installer.
         env:
           ORCA_SIGN_TOKEN: ${{ steps.codesign_auth.outputs.access_token }}
-          ORCA_SIGN_REUSE: ${{ runner.temp }}/signed-files.json
-        shell: pwsh
+          # The record the Cosmyx signing step wrote, so the hook copies the files it signed. # Cosmyx
+          ORCA_SIGN_REUSE: ${{ runner.temp }}/signed-files.json # Cosmyx
         run: |
-          $exit = Join-Path $env:RUNNER_TEMP 'cpack.exit'
-          $log = Join-Path $env:RUNNER_TEMP 'cpack.log'
-          # A hidden window of its own, writing its output to a file, holds none of this step's pipes,
-          # so the step ends without waiting for cpack. The exit code is written under another name
-          # and renamed, so the wait never reads half of it.
-          $cpack = Start-Process pwsh -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-Command',
-            "cpack -G NSIS *> '$log'; Set-Content '$exit.tmp' `$LASTEXITCODE; Move-Item '$exit.tmp' '$exit'"
-          Set-Content (Join-Path $env:RUNNER_TEMP 'cpack.pid') $cpack.Id
-
-      - name: Pack app
-        if: runner.os == 'Windows'
-        working-directory: ${{ github.workspace }}/${{ env.BUILD_DIR }}
-        shell: cmd
-        run: '"C:/Program Files/7-Zip/7z.exe" a -tzip "OrcaSlicer_Windows_%ver%%ARCH_SUFFIX%_portable.zip" "%GITHUB_WORKSPACE%/%BUILD_DIR%/OrcaSlicer"' # Cosmyx
-
-      # Also after a failed pack step, so cpack's log is still shown.
-      - name: Finish installer Win
-        if: ${{ !cancelled() && steps.start_installer.outcome == 'success' }}
-        working-directory: ${{ github.workspace }}/${{ env.BUILD_DIR }}
-        timeout-minutes: 30
-        shell: pwsh
-        run: |
-          $exit = Join-Path $env:RUNNER_TEMP 'cpack.exit'
-          $cpackId = Get-Content (Join-Path $env:RUNNER_TEMP 'cpack.pid')
-          while (-not (Test-Path $exit)) {
-            if (-not (Get-Process -Id $cpackId -ErrorAction SilentlyContinue) -and -not (Test-Path $exit)) {
-              throw 'cpack stopped without leaving an exit code.'
-            }
-            Start-Sleep -Seconds 5
-          }
-          Get-Content (Join-Path $env:RUNNER_TEMP 'cpack.log')
-          if ((Get-Content $exit) -ne '0') {
+          cpack -G NSIS
+          if ($LASTEXITCODE -ne 0) {
             # makensis writes its errors, and the signing hook's output, only to this log.
             Get-Content _CPack_Packages/*/NSIS/NSISOutput.log -Tail 80
             exit 1
@@ -877,6 +817,12 @@ jobs:
         with: # Cosmyx
           mode: verify # Cosmyx
           require-installer: ${{ !vars.SELF_HOSTED }} # Cosmyx
+
+      - name: Pack app
+        if: runner.os == 'Windows'
+        working-directory: ${{ github.workspace }}/${{ env.BUILD_DIR }}
+        shell: cmd
+        run: '"C:/Program Files/7-Zip/7z.exe" a -tzip "OrcaSlicer_Windows_%ver%%ARCH_SUFFIX%_portable.zip" "%GITHUB_WORKSPACE%/%BUILD_DIR%/OrcaSlicer"' # Cosmyx
 
       - name: Cosmyx package names windows # Cosmyx
         id: names_win # Cosmyx
@@ -923,12 +869,6 @@ jobs:
       - name: Build slicer and tests
         if: runner.os == 'Linux'
         shell: bash
-        env:
-          # libstdc++'s checks, so the unit tests abort on an out-of-range
-          # access here too. The Flatpak gets them from its SDK's default
-          # flags and was the only leg catching those on pull requests, which
-          # build it only on request.
-          ORCA_EXTRA_BUILD_ARGS: -DSLIC3R_GLIBCXX_ASSERTIONS=ON
         run: |
           # Compile the unit tests (-t) and the slicer on both Linux legs so each arch # Cosmyx
           # (x86_64 + aarch64) is tested by the step below. No -s or -i here: either # Cosmyx
@@ -946,20 +886,37 @@ jobs:
         run: scripts/run_unit_tests.sh build/tests Release # Cosmyx
 
       # Upstream's single call, once Catch2 passed: -s finds the slicer up to # Cosmyx
-      # date and runs the translations, then the package is assembled once, # Cosmyx
-      # -P shipping the system preset caches before -i packs the AppImage. # Cosmyx
-      # Same flags and extra cmake args as the build, so nothing is recompiled. # Cosmyx
+      # date and runs the translations, then the package is assembled once and # Cosmyx
+      # -i packs the AppImage. v2.5.3's build_linux.sh has no -P: the preset # Cosmyx
+      # caches are shipped by the step below, as in v2.5.3's build_orca.yml. # Cosmyx
+      # Same flags as the build, so nothing is recompiled. # Cosmyx
       - name: Package Linux AppImage # Cosmyx
         if: runner.os == 'Linux' # Cosmyx
         shell: bash # Cosmyx
-        env: # Cosmyx
-          ORCA_EXTRA_BUILD_ARGS: -DSLIC3R_GLIBCXX_ASSERTIONS=ON # Cosmyx
         run: | # Cosmyx
-          ./build_linux.sh -isrlLP # Cosmyx
+          ./build_linux.sh -isrlL # Cosmyx
           ./scripts/check_appimage_libs.sh ./build/package ./build/package/bin/orca-slicer
           appimage="./build/OrcaSlicer_Linux_AppImage$(printenv ubuntu-ver-str)${arch_suffix}_${ver}.AppImage" # Cosmyx
           mv -n "./build/OrcaSlicer_Linux_V${ver_pure}.AppImage" "$appimage" # Cosmyx
           chmod +x "$appimage"
+
+      - name: Build system preset cache (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          # Both were packed from resources/ before the caches existed, so the
+          # AppImage is unpacked first and the caches shipped into it and into
+          # the package tree; the source tree keeps its JSONs for later steps.
+          appimage=$(find build -maxdepth 1 -name "OrcaSlicer_Linux_AppImage*.AppImage" | head -1)
+          chmod +x "$appimage"
+          "$appimage" --appimage-extract
+          ./scripts/build_preset_cache.sh -b build build/package/resources/profiles squashfs-root/resources/profiles
+          # The runtime extracts every directory as 0700, and appimagetool (continuous
+          # build 333 onwards) refuses to pack a tree other users cannot read.
+          chmod -R a+rX squashfs-root
+          appimagetool=$(find build -name "appimagetool.AppImage" | head -1)
+          ARCH=$(uname -m) "$appimagetool" --appimage-extract-and-run squashfs-root "$appimage"
+          rm -rf squashfs-root
 
       - name: Run external slicer regression tests
         if: runner.os == 'Linux' && inputs.arch != 'aarch64'
