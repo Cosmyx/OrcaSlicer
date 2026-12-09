@@ -305,11 +305,16 @@ jobs:
 
       # Catch2, on the runner that built it (upstream unit_tests.yml). Only the # Cosmyx
       # arm64 leg builds the tests: the x86_64 build cannot run natively here. # Cosmyx
+      # On a Mac without a screen (a headless self-hosted runner), the tests # Cosmyx
+      # upstream guards with "needs a display" are not run, as upstream skips # Cosmyx
+      # them on a Linux runner without one; every other test runs. # Cosmyx
       - name: Run unit tests mac # Cosmyx
         if: runner.os == 'macOS' && !inputs.macos-combine-only && inputs.arch == 'arm64' # Cosmyx
         timeout-minutes: 20 # Cosmyx
         shell: bash # Cosmyx
-        run: scripts/run_unit_tests.sh build/arm64/tests Release # Cosmyx
+        run: | # Cosmyx
+          just -f scripts/cosmyx/ci/justfile unit-tests-prepare --test-dir build/arm64/tests --sources tests # Cosmyx
+          scripts/run_unit_tests.sh build/arm64/tests Release # Cosmyx
 
       - name: Build system preset cache (macOS)
         if: runner.os == 'macOS' && !inputs.macos-combine-only
