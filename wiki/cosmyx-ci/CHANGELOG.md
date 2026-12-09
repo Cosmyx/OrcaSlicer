@@ -171,6 +171,11 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   **Breaking:** checking a run by hand (`cli.py local` or `resolve`) needs
   `--build-mode dev|release`, never guessed. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
   Decisions: 0252.
+- Fix the first run of the checks: the Linux smoke run unpacks the AppImage
+  found in its artifact folder (it ran a path relative to the wrong folder),
+  and the Windows silent install writes into the folder the check reads (NSIS
+  takes an absolute `/D=` only); a missing uninstaller now names the
+  installer's exit code. Pull request: not opened yet. Decisions: 0252.
 
 ### notify
 
