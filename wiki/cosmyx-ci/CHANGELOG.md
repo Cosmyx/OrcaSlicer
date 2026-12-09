@@ -119,6 +119,12 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   `actions: read` and `pull-requests: read`. **Migration:** n8n now receives
   every run and must filter on `problem` or `outcome`. Pull request:
   [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0253.
+- Make schema 2 notifications robust: a dropped connection, a TLS error or an
+  answer of the wrong shape during a lookup only leaves values null, job logs
+  are read from their end, failed jobs are matched to every workflow job by an
+  explicit name table, secrets are masked before any length cut, and the
+  payload is always strict JSON under 64 KiB. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0253.
 
 <!-- cosmyx-ci-slot: T0b -->
 - Add problem notifications: the `notify` action posts one JSON message to the
