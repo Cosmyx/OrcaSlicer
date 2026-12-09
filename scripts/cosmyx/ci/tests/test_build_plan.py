@@ -247,7 +247,7 @@ class FailedJobsTest(unittest.TestCase):
     def test_problem_by_mode(self) -> None:
         for mode, problem in (("dev", "build-failed"), ("release", "release-failed")):
             with self.subTest(mode):
-                code, out, _ = run_cli(["failed-jobs", "--mode", mode, "--needs-json", json.dumps(self.NEEDS)])
+                code, out, _ = run_cli(["outcome", "--mode", mode, "--needs-json", json.dumps(self.NEEDS)])
                 self.assertEqual(code, 0)
                 values = outputs(out)
                 self.assertEqual(values["problem"], problem)
@@ -255,17 +255,62 @@ class FailedJobsTest(unittest.TestCase):
                 self.assertIn("app", values["summary"])
 
     def test_needs_from_environment_and_bad_json(self) -> None:
-        code, out, _ = run_cli(["failed-jobs", "--mode", "dev"], {"NEEDS_JSON": json.dumps(self.NEEDS)})
+        code, out, _ = run_cli(["outcome", "--mode", "dev"], {"NEEDS_JSON": json.dumps(self.NEEDS)})
         self.assertEqual(code, 0)
         self.assertEqual(len(json.loads(outputs(out)["items"])), 2)
-        self.assertEqual(run_cli(["failed-jobs", "--mode", "dev", "--needs-json", "{"])[0], 2)
-        self.assertEqual(run_cli(["failed-jobs", "--mode", "dev", "--needs-json", "[]"])[0], 2)
+        self.assertEqual(run_cli(["outcome", "--mode", "dev", "--needs-json", "{"])[0], 2)
+        self.assertEqual(run_cli(["outcome", "--mode", "dev", "--needs-json", "[]"])[0], 2)
 
     def test_branch_names_never_reach_outputs_unescaped(self) -> None:
         needs = {"a\nb=c": {"result": "failure"}}
-        code, out, _ = run_cli(["failed-jobs", "--mode", "dev", "--needs-json", json.dumps(needs)])
+        code, out, _ = run_cli(["outcome", "--mode", "dev", "--needs-json", json.dumps(needs)])
         self.assertEqual(code, 0)
-        self.assertEqual(len(out.strip().splitlines()), 3)
+        self.assertEqual(len(out.strip().splitlines()), 6)
+
+    def test_failure_outcome_and_cancelled_only(self) -> None:
+        values = outputs(run_cli(["outcome", "--mode", "dev", "--needs-json", json.dumps(self.NEEDS)])[1])
+        self.assertEqual(values["outcome"], "failure")
+        cancelled = {"tests": {"result": "success"}, "publish": {"result": "cancelled"}}
+        values = outputs(run_cli(["outcome", "--mode", "dev", "--needs-json", json.dumps(cancelled)])[1])
+        self.assertEqual((values["problem"], values["outcome"]), ("build-failed", "cancelled"))
+
+    def test_success_is_build_done_with_context(self) -> None:
+        needs = {"tests": {"result": "success", "outputs": {}},
+                 "plan": {"result": "success", "outputs": {"version": "2.5.2-9", "profile_version": "26.12.41.00"}},
+                 "checks-linux": {"result": "skipped", "outputs": {}}}
+        for mode in ("dev", "release"):
+            with self.subTest(mode):
+                code, out, _ = run_cli(["outcome", "--mode", mode, "--os", "linux", "--dry-run", "false",
+                                        "--needs-json", json.dumps(needs)])
+                self.assertEqual(code, 0)
+                values = outputs(out)
+                self.assertEqual((values["problem"], values["outcome"]), ("build-done", "success"))
+                self.assertEqual(json.loads(values["items"]), [])
+                self.assertEqual(json.loads(values["context"]), {
+                    "mode": mode, "os": "linux", "dry_run": False, "version": "2.5.2-9",
+                    "profile_version": "26.12.41.00"})
+                self.assertIn("2.5.2-9", values["summary"])
+                self.assertEqual(values["release"], "")
+
+    def test_unknown_inputs_are_null(self) -> None:
+        values = outputs(run_cli(["outcome", "--mode", "dev", "--needs-json", "{}"])[1])
+        self.assertEqual(json.loads(values["context"]), {
+            "mode": "dev", "os": None, "dry_run": None, "version": None, "profile_version": None})
+        self.assertIn("version unknown", values["summary"])
+
+    def test_release_links_come_from_the_publish_job(self) -> None:
+        assets = [{"name": "CosmoSlice_Mac_universal_V2.5.2-9.dmg", "url": "https://github.com/r/d/a.dmg"}]
+        needs = {"publish": {"result": "success", "outputs": {
+            "release_url": "https://github.com/Cosmyx/OrcaSlicer/releases/tag/untagged-1",
+            "release_assets": json.dumps(assets)}}}
+        values = outputs(run_cli(["outcome", "--mode", "release", "--needs-json", json.dumps(needs)])[1])
+        self.assertEqual(json.loads(values["release"]), {
+            "url": "https://github.com/Cosmyx/OrcaSlicer/releases/tag/untagged-1", "assets": assets})
+        values = outputs(run_cli(["outcome", "--mode", "dev", "--needs-json", json.dumps(needs)])[1])
+        self.assertEqual(values["release"], "")
+        broken = {"publish": {"result": "success", "outputs": {"release_url": "u", "release_assets": "{"}}}
+        values = outputs(run_cli(["outcome", "--mode", "release", "--needs-json", json.dumps(broken)])[1])
+        self.assertEqual(json.loads(values["release"]), {"url": "u", "assets": []})
 
 
 if __name__ == "__main__":
