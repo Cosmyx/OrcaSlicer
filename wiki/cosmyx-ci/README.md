@@ -28,9 +28,11 @@ Cosmyx-Replay: ci/cosmyx=<sha>
 ```
 
 On `ci/cosmyx` itself the rename commit says `Cosmyx-Replay: none`. A CI
-change lands on both `ci/cosmyx` and `ci/cosmyx-2.5.3`, adjusted where the
-build scripts of the two upstream bases differ. The CI opens no GitHub issue:
-the n8n notification and the run summary are its report ([notify](notify.md)).
+change lands on `ci/cosmyx` first; `ci/cosmyx-2.5.3` then follows by
+`twin-rebuild`, which replays it and re-applies the twin's adaptations to the
+build scripts of its tag ([twin CI branches](upstream-sync.md#twin-ci-branches)).
+The CI opens no GitHub issue: the n8n notification and the run summary are its
+report ([notify](notify.md)).
 
 ## Layout
 
@@ -75,7 +77,8 @@ through unchanged. `just -f scripts/cosmyx/ci/justfile --list` shows them all.
 |---|---|
 | `test` | `run_tests.py`: unittest `tests/test_*.py`, then Pester `tests/*.Tests.ps1` |
 | `notify` | `notify.py send` (see [notify.md](notify.md)) |
-| `sync-targets`, `sync-detect`, `sync-regenerate`, `sync-branches`, `sync-releases`, `sync-outcome` | `sync.py targets`, `detect`, `regenerate`, `branches`, `releases`, `outcome` |
+| `sync-targets`, `sync-detect`, `sync-regenerate`, `sync-branches`, `sync-releases`, `sync-twin`, `sync-outcome` | `sync.py targets`, `detect`, `regenerate`, `branches`, `releases`, `twin`, `outcome` |
+| `twin-rebuild` | `twin.py rebuild`: rebuilds a twin CI branch locally, never pushed (see [upstream-sync.md](upstream-sync.md#twin-ci-branches)) |
 | `guard`, `ack` | `guard.py check`, `guard.py ack` |
 | `build-plan` | `build_plan.py` (plan, versions, feature tests, failed jobs; see [build.md](build.md)) |
 | `profiles-check`, `profiles-compute`, `profiles-stamp` | `profiles.py check`, `profiles.py compute`, `profiles.py stamp` |

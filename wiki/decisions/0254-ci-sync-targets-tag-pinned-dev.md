@@ -43,10 +43,21 @@ is the one channel people read.
   its tag, link, name and publish date). No marker is kept in the repository:
   the notification repeats while the newer release exists, and n8n
   deduplicates on the target and the tag.
+- A twin CI branch is named after its source and the tag (`ci/cosmyx` +
+  `v2.5.3` = `ci/cosmyx-2.5.3`) and holds, after the tag's rename commit, the
+  CI commits of its source replayed by the sync's own code
+  (`Cosmyx-Replayed-From`), then its adaptation commits, each marked
+  `Cosmyx-Twin-Adaptation: <twin>`; nothing else. It follows its source by a
+  local rebuild (`twin-rebuild`: replay, then re-apply the marked adaptations,
+  stop on a conflict, never push) reviewed as a pull request, never by
+  hand-picked commits. On every run, the target that replays a twin sends
+  `twin-behind` (outcome `success`, the missing commits as items) while the
+  twin has not replayed every CI commit of its source; n8n deduplicates.
 - The `decisions` list stays per replayed branch: each replayed tip's copy of
   the file names the decision files its commits may touch.
 - The workflow runs one matrix job per target (`Sync <target>`), steps in
-  order: detect, regenerate, pull request test, release check, guard, outcome.
+  order: detect, regenerate, pull request test, release check, twin check,
+  guard, outcome.
   Each target sends its own notification; the context names the `target` and
   its `upstream_ref`. The guard of a target reads the state file of the CI
   branch it replays last against that target's upstream commit.

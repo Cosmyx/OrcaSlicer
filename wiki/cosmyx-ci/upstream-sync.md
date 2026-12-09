@@ -60,6 +60,71 @@ A target moves only when its upstream reference or a replayed branch moved.
 moves when `ci/cosmyx-2.5.3` moves or when a pull request changes the tag in
 the targets file (with the twin CI branch adjusted to it).
 
+## Twin CI branches
+
+A target pinned to a tag replays a twin of `ci/cosmyx`, named after the tag
+(`ci/cosmyx-2.5.3` for `v2.5.3`): the name of the branch another target
+replays, followed by the tag without its `v`. That name is how the tools find
+a twin's source. The twin is shaped like `ci/cosmyx`, on the tag instead of
+upstream `main`:
+
+```text
+upstream tag commit
+`-- rename commit      computed by sync_lib/regenerate.py, Cosmyx-Replay: none
+    `-- the CI commits of ci/cosmyx, replayed by the sync's own code
+        |               (each carries Cosmyx-Replayed-From: <ci/cosmyx sha>)
+        `-- adaptation commits to the tag's build scripts
+                        (each carries Cosmyx-Twin-Adaptation: <twin branch>)
+```
+
+- Same paths and collision rule as `ci/cosmyx`: only `.github/`,
+  `scripts/cosmyx/ci/`, `wiki/cosmyx-ci/` and the listed decisions.
+- Its own `upstream-github.json`, pinned to the tag: `reviewed_commit` is the
+  tag's commit, `upstream.branch` the tag name, and the blobs are the tag's.
+  The guard of the pinned target therefore stays green until the pin moves.
+- Its copies of upstream files follow the tag, not `main`. The differences
+  of a twin and what it does about each are listed on the twin itself, in
+  `wiki/cosmyx-ci/twin-<version>.md`.
+- Every commit on a twin after its rename commit is either replayed from
+  `ci/cosmyx` or an adaptation that ends with the trailer
+  `Cosmyx-Twin-Adaptation: <twin branch>`. The trailer is how a rebuild finds
+  the adaptations again; a commit with neither is refused.
+
+A CI change lands on `ci/cosmyx` first. The twin then follows by a rebuild,
+never by hand-picked commits:
+
+```sh
+just -f scripts/cosmyx/ci/justfile twin-rebuild ci/cosmyx-2.5.3
+```
+
+`twin-rebuild` (`twin.py rebuild`) works on the local branches: it reads the
+tag from `.github/cosmyx/sync-targets.json`, needs the tag in the local
+repository (`git fetch <upstream> tag v2.5.3`), computes the rename commit,
+replays every CI commit of `ci/cosmyx` with the sync's own replay code,
+re-applies the twin's adaptations on top by a three-way merge, checks that
+the sync can build the target from the result, and moves the local twin branch
+(a worktree holding it must be clean; it is moved with `git reset --keep`).
+The old tip stays in the reflog. It never pushes: the rebuilt twin goes through
+a reviewed pull request like any CI change. Rebuilding an up-to-date twin gives
+the same commits. `--into BRANCH` writes elsewhere, `--dry-run` changes no
+branch, `--source-ref`, `--twin-ref` and `--upstream` take other commits.
+
+When an adaptation no longer applies, the rebuild stops (exit 1): the commits
+rebuilt so far are on the local branch `twin-rebuild/<twin>`, the twin is
+unchanged, and the message names the files and the `git cherry-pick` commands
+that finish the job. Keep the trailer when resolving.
+
+To add an adaptation, commit it on the twin with the trailer in its message.
+To move the pin to a newer tag, create the new twin from the new tag's rename
+commit, rebuild it, adapt it, and change the targets file in the same pull
+request.
+
+The sync notices a twin that lags: on every run, the `twin` step of a target
+that replays a twin lists the CI commits of its source the twin has not
+replayed (by their `Cosmyx-Replayed-From` trailers) and sends `twin-behind`
+(outcome `success`, one `commit` item each, the rebuild command in the
+summary). n8n deduplicates. The step only reports: it never fails the target.
+
 ## The workflow
 
 Job `targets` ("Read the sync targets") lists the targets; job `sync` runs once
@@ -72,6 +137,7 @@ order:
 | `regenerate` | when `changed`: builds the target in a scratch repository, checks it, pushes it atomically: the target with a lease, its previous branch = old tip | `dev_sha`, `previous_sha`, `old_sha`, `pushed`, `upstream_ref` and `upstream_sha` (the reference and commit built on), `ci_branch` and `ci_sha` (the last replayed branch built), `config` (with `--built-config PATH`: the targets file built with, written to PATH) |
 | `branches` | every run, unless the regeneration failed: tests the open pull requests to the target (see below); never pushes | `clean`, `conflicts` |
 | `releases` | for a target pinned to a release tag: reports a newer stable upstream release (`--dry-run` changes nothing; `--upstream-ref` gives the reference built on in this run) | `new_release` |
+| `twin` | for a target that replays a twin CI branch: lists the CI commits of its source the twin has not replayed (see above); never fails | `behind`, `notify_items`, `notify_summary` |
 | `guard` | compares the target's upstream `.github` with the state file of `ci_branch` ([guard](guard.md)); never holds the target back | `copied_changed`, `other_changed` |
 | `outcome` | runs always, dry runs included, and picks the target's notification | |
 
@@ -203,7 +269,8 @@ old and new tip, upstream sha, the guard's other changes). The context names
 the `target` and its `upstream_ref`. A guard failure on a changed copied file
 is notified by the guard step (`guard-upstream-changed`); pull requests in
 conflict by the `branches` step (`prs-in-conflict`); a newer release by the
-`releases` step (`upstream-release-available`). Fields: [notify](notify.md).
+`releases` step (`upstream-release-available`); a twin behind its source by the
+`twin` step (`twin-behind`). Fields: [notify](notify.md).
 
 The CI opens no GitHub issue (decision 0254): the notification and the run
 summary are the report.
@@ -227,6 +294,8 @@ just -f scripts/cosmyx/ci/justfile sync-detect --target DEV --origin <path or UR
 just -f scripts/cosmyx/ci/justfile sync-regenerate --target DEV --origin <path or URL> --dry-run --keep-local refs/cosmyx/new-dev
 just -f scripts/cosmyx/ci/justfile sync-branches --target DEV --dry-run --repo <owner/name>
 just -f scripts/cosmyx/ci/justfile sync-releases --target DEV
+just -f scripts/cosmyx/ci/justfile sync-twin --target DEV --origin <path or URL>
+just -f scripts/cosmyx/ci/justfile twin-rebuild ci/cosmyx-2.5.3 --dry-run
 ```
 
 `--config PATH` reads another targets file. `--keep-local REF` stores the

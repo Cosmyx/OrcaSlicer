@@ -24,6 +24,8 @@ EXPECTED = {
     "sync-branches": "sync.py branches",
     "sync-releases": "sync.py releases",
     "sync-outcome": "sync.py outcome",
+    "sync-twin": "sync.py twin",
+    "twin-rebuild": "twin.py rebuild",
     "guard": "guard.py check",
     "ack": "guard.py ack",
     "build-plan": "build_plan.py",
