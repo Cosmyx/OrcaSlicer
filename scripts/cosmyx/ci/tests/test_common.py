@@ -227,7 +227,7 @@ class CosmyxConfigFilesTest(unittest.TestCase):
         self.assertNotIn(b"\r", raw)
         self.assertTrue(raw.endswith(b"}\n"))
         data = json.loads(raw.decode("utf-8"))
-        self.assertEqual(set(data), {"schema", "rebase_prs", "entries"})
+        self.assertEqual(set(data), {"schema", "rebase_prs", "entries", "decisions"})
         self.assertEqual(data["schema"], 1)
         self.assertIs(data["rebase_prs"], False)
         self.assertEqual(data["entries"], [{"branch": "ci/cosmyx"}])
