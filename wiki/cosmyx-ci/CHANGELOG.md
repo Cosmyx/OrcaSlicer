@@ -35,7 +35,7 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   the pull request, in one issue and to n8n; any failed or cancelled job is
   notified. **Removed:** the
   `mirror`, `mixed` and `workflow-policy` jobs, so `MIXED` and `Orca-Upstream`
-  are no longer updated. Pull request: not opened yet. Decisions: 0245, 0246.
+  are no longer updated. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0245, 0246.
 
 ### guard
 
@@ -46,7 +46,7 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   `ack` recipe records a reviewed change on `ci/cosmyx` and the issue closes on
   the next green run; a file upstream deleted stops being tracked only when
   `ack` names it, since a heavily edited rename looks the same. Pull request:
-  not opened yet. Decisions: 0247.
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0247.
 
 ### build
 
@@ -59,7 +59,7 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   failed, cancelled or timed-out job. Recipes `build-plan` and
   `profiles-compute` added.
   **Removed:** Flatpak, MSIX, PDB and profile validator uploads.
-  Pull request: not opened yet. Decisions: 0248.
+  Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0248.
 
 ### profiles
 
@@ -67,7 +67,7 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 - Check the Cosmyx profiles before every build (version form and increase,
   full inheritance chains) and stamp their version from the build's run
   number, so every build ships profiles newer than the last one. Pull
-  request: not opened yet. Decisions: 0249, 0250.
+  request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0249, 0250.
 
 ### release
 
@@ -78,7 +78,7 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   `RELEASE_PUBLISHER` repository variable may release, dry runs included.
   **Removed:** the `intro` text of the notes. A re-dispatch reuses the tag of
   a failed run on the same base.
-  Pull request: not opened yet. Decisions: 0251.
+  Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0251.
 
 ### signing
 
@@ -103,7 +103,7 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   workflow and its commit status; MSIX, PDB, Flatpak and profile validator
   packages are no longer expected; the "Build all" signing rules.
   **Breaking:** checking a run by hand (`cli.py local` or `resolve`) needs
-  `--build-mode dev|release`, never guessed. Pull request: not opened yet.
+  `--build-mode dev|release`, never guessed. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
   Decisions: 0252.
 
 ### notify
@@ -111,7 +111,7 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 <!-- cosmyx-ci-slot: T0b -->
 - Add problem notifications: the `notify` action posts one JSON message to the
   Cosmyx n8n webhook when a sync or a build needs a human, and never fails the
-  job. Pull request: not opened yet. Decisions: 0244.
+  job. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0244.
 
 ### repo
 
@@ -120,7 +120,7 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   `.github_from_upstream/` so no upstream workflow runs on the fork, a
   Cosmyx-only `.github/` with the replay list and the reviewed upstream state,
   the CI recipes in `scripts/cosmyx/ci/justfile`, the shared script helpers and
-  their test runner. Pull request: not opened yet. Decisions: 0243.
+  their test runner. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0243.
 
 <!-- cosmyx-ci-slot: M -->
 
