@@ -640,6 +640,37 @@ class EnrichTest(NotifyTestCase):
         self.assertIsNotNone(payload["items"][0]["details"]["log_tail"])
         self.assertTrue(any("only its last" in note for note in notes))
 
+    def test_a_wrong_typed_job_url_is_null(self) -> None:
+        for bad in (11, ["https://github.com/x/job/11"], {"href": "u"}, True):
+            api = self.build_api()
+            api.answers[JOBS_PATH]["jobs"][0]["html_url"] = bad
+            payload, _ = notify.make_payload("build-failed", '[{"kind": "job", "id": "tests: failure"}]', "", "{}",
+                                             RUN_ENV, api, NOW)
+            with self.subTest(bad):
+                details = payload["items"][0]["details"]
+                self.assertIsNone(details["job_url"])
+                self.assertEqual(details["job_name"], "Tests (windows-latest)")
+
+    def test_an_unexpected_lookup_error_is_noted_and_left_null(self) -> None:
+        class Broken(FakeApi):
+            def get_json(self, path):
+                raise RuntimeError("unexpected")
+        payload, notes = notify.make_payload("build-failed", '[{"kind": "job", "id": "tests: failure"}]', "", "{}",
+                                             RUN_ENV, Broken(), NOW)
+        self.assertIsNone(payload["context"]["started_at"])
+        self.assertIsNone(payload["artifacts"])
+        self.assertIsNone(payload["items"][0]["details"]["job_url"])
+        self.assertTrue(any("Lookup error (run): RuntimeError" in note for note in notes))
+
+    def test_an_error_outside_a_lookup_never_loses_the_notification(self) -> None:
+        with mock.patch.object(notify_github, "match_jobs", side_effect=KeyError("jobs")):
+            payload, notes = notify.make_payload("build-failed", '[{"kind": "job", "id": "tests: failure"}]', "",
+                                                 "{}", RUN_ENV, self.build_api(), NOW)
+        self.assertEqual(payload["schema"], "cosmyx-ci-notify/2")
+        self.assertIsNone(payload["context"]["started_at"])
+        self.assertEqual(payload["context"]["workflow"], "Cosmyx upstream sync")
+        self.assertTrue(any("Lookups stopped (KeyError" in note for note in notes))
+
     def send_with(self, api, env, dry_run=False):
         buffer = io.StringIO()
         with redirect_stdout(buffer):
