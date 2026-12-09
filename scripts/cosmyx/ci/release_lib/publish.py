@@ -156,3 +156,19 @@ def publish(tag: str, repo: str, body_file: Path, files: Sequence[Path], run: Ru
     if created.returncode != 0:
         raise _failed(created, f"creating draft release {tag}")
     return f"created draft release {tag}"
+
+
+def release_links(tag: str, repo: str, run: Runner) -> dict | None:
+    """URL of the draft release of `tag` and each asset's browser download URL, or None when unreadable."""
+    view = run(["release", "view", tag, *_repo_args(repo), "--json", "url,assets"])
+    if view.returncode != 0:
+        return None
+    try:
+        state = json.loads(view.stdout or "{}")
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(state, dict) or not isinstance(state.get("url"), str):
+        return None
+    assets = [{"name": str(asset.get("name")), "url": str(asset.get("url"))}
+              for asset in state.get("assets") or [] if isinstance(asset, dict) and asset.get("name")]
+    return {"url": state["url"], "assets": sorted(assets, key=lambda asset: asset["name"])}

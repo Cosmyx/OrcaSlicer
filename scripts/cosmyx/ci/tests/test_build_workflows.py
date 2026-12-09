@@ -193,8 +193,8 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(needs(self.jobs["plan"]), {"tests"})
         self.assertEqual(needs(self.jobs["publish"]), {"plan"} | {f"checks-{os_name}" for os_name in OSES})
         self.assertEqual(needs(self.jobs["notify"]), self.JOBS - {"notify"})
-        # A job past its timeout ends cancelled: notify reports it too.
-        self.assertEqual(self.jobs["notify"]["if"], "failure() || cancelled()")
+        # Every run notifies, success included (decision 0253); n8n filters.
+        self.assertEqual(self.jobs["notify"]["if"], "always()")
 
     def test_each_os_chain_needs_only_its_own_os(self) -> None:
         # One OS's failed or skipped leg must never skip another OS's jobs:
@@ -366,8 +366,23 @@ class BuildTest(unittest.TestCase):
     def test_notify(self) -> None:
         step = find(self.wf, "notify", "Notify")
         self.assertEqual(step["uses"], "./.github/actions/notify")
+        self.assertEqual(step["if"], "always()")
         self.assertEqual(set(step["env"]), {"COSMYX_WEBHOOK_URL", "COSMYX_WEB_CREDENTIALS"})
-        self.assertEqual(set(step["with"]), {"problem", "items", "summary"})
+        self.assertEqual(set(step["with"]), {"problem", "outcome", "items", "summary", "context", "release"})
+        for name in ("outcome", "items", "summary", "context", "release"):
+            self.assertIn(f"steps.outcome.outputs.{name}", step["with"][name])
+        decide = find(self.wf, "notify", "Decide what to report")
+        self.assertEqual(decide["id"], "outcome")
+        self.assertEqual(decide["env"]["NEEDS_JSON"], "${{ toJSON(needs) }}")
+        self.assertIn("$JUST build-plan outcome --mode", decide["run"])
+        # Lookups of the run, its jobs, logs and artifacts, and the branch's pull request.
+        self.assertEqual(self.jobs["notify"]["permissions"],
+                         {"contents": "read", "actions": "read", "pull-requests": "read"})
+        # The draft release links reach the notify job through the publish job outputs.
+        outputs = self.jobs["publish"]["outputs"]
+        self.assertEqual(outputs["release_url"], "${{ steps.publish.outputs.release_url }}")
+        self.assertEqual(outputs["release_assets"], "${{ steps.publish.outputs.release_assets }}")
+        self.assertEqual(find(self.wf, "publish", "Create the draft release")["id"], "publish")
 
     def test_checks_call_the_recipes(self) -> None:
         for os_name in OSES:
