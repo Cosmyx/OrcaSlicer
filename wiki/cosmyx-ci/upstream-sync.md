@@ -29,11 +29,11 @@ same inputs always give the same DEV sha.
 
 | Job | Does | Outputs |
 |---|---|---|
-| `detect` | compares the rename commit's trailers with the upstream tip and the replayed branch tips | `changed`, `upstream_sha`, `replay` (`{branch: sha}`) |
-| `regenerate` | builds DEV in a scratch repository, checks it, pushes it atomically: DEV with a lease, `DEV-previous` = old tip | `dev_sha`, `previous_sha` |
+| `detect` | compares the rename commit's trailers with the upstream tip and the replayed branch tips | `changed`, `upstream_sha`, `upstream_branch`, `dev_sha` (current tip), `replay` (`{branch: sha}`) |
+| `regenerate` | builds DEV in a scratch repository, checks it, pushes it atomically: DEV with a lease, `DEV-previous` = old tip | `dev_sha`, `previous_sha`, `old_sha`, `pushed` |
 | `branches` | rebases the open pull requests to DEV, stacks included (see below), only while `rebase_prs` is true | `rebased`, `conflicts` |
 | `guard` | compares upstream's `.github` with the reviewed state ([guard](guard.md)); never holds DEV back | `copied_changed`, `other_changed` |
-| `notify` | runs when any job above failed or was cancelled (`failure() \|\| cancelled()`, as in the build workflow) and sends one notification; not in a dry run | |
+| `notify` | runs after every run (`always()`), dry runs included, and sends one notification chosen by `sync-outcome` | |
 
 ## The rename commit
 
@@ -110,12 +110,17 @@ one comment on the pull request (updated, not repeated), the issue
 
 ## Notifications
 
-The notification list is closed (contract 1.8). The `notify` job sends the
-regeneration's own problem (`sync-replay-failed` or `sync-safety-refused`)
-when it has one, else `sync-replay-failed`, with the result of every job in
-the summary. A guard failure on a changed copied file is notified by the
-guard itself (`guard-upstream-changed`); pull requests in conflict are
-notified by the `branches` job (`prs-in-conflict`).
+Every run is notified, success and dry runs included; n8n filters
+(decision 0253). The `notify` job runs `sync-outcome` (`sync.py outcome`) on
+`toJSON(needs)`: a failed or cancelled job sends the regeneration's own
+problem (`sync-replay-failed` or `sync-safety-refused`) when it has one, else
+`sync-replay-failed`, with the failed jobs as items and the result of every
+job in the summary; a run without failure sends `sync-done` with what DEV
+became (`dev_changed`, old and new DEV sha, upstream sha, rebased pull
+requests, the guard's other changes). A guard failure on a changed copied
+file is notified by the guard itself (`guard-upstream-changed`); pull requests
+in conflict are notified by the `branches` job (`prs-in-conflict`). Fields:
+[notify](notify.md).
 
 ## When something goes wrong
 

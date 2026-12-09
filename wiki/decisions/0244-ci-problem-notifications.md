@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted. Amended by decision 0253: every run is notified, schema 2.
 
 ## Context
 
