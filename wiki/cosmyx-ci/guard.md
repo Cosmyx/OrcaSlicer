@@ -103,9 +103,12 @@ with upstream fetched:
    `ack` writes the current upstream blob of each file, and the reviewed
    commit and tree (which also marks the other listed changes as seen). The
    upstream commit is `--upstream-ref`, or by default
-   `refs/remotes/<remote>/main` (never a local branch of that name) of the
+   `refs/remotes/<remote>/<branch>` (never a local branch of that name) of the
    local remote whose URL ends with the whole `OrcaSlicer/OrcaSlicer` (a fork
-   such as `MyOrcaSlicer/OrcaSlicer` does not count). An upstream commit older
+   such as `MyOrcaSlicer/OrcaSlicer` does not count), `<branch>` being the
+   state's `upstream.branch`. On a twin CI branch that value is a tag
+   (`v2.5.3`): when no remote-tracking branch carries that name and the tag is
+   fetched, `refs/tags/<tag>` is used. An upstream commit older
    than the reviewed one is refused (exit 1): fetch upstream first. Files may be
    given with the host's spelling (`.\.github\workflows\build_orca.yml`,
    `./.github/...`). A file upstream renamed moves to its new path, even when
@@ -115,6 +118,9 @@ with upstream fetched:
    tracked and flagged, and says so, because a deletion may be a rename git
    could not pair. Track the new path by editing the entry by hand, or name
    the file to stop tracking it. A file that is not tracked is refused (exit 2).
+   `ack` ends by naming the CI branch to commit on: the branch replayed last
+   by the sync target whose `upstream_ref` is the state's `upstream.branch`
+   (`.github/cosmyx/sync-targets.json`), else the current branch.
 4. Commit `upstream-github.json` together with the copy change, in one
    `ci(guard)` commit, so the ack and the fix are reviewed together. A file
    acked without a copy change is a recorded "seen, nothing to port".

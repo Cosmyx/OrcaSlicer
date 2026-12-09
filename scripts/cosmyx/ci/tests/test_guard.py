@@ -502,6 +502,45 @@ class AckTest(GuardTestCase):
         self.assertEqual(self.run_cli("ack")[0], 0)
         self.assertEqual(self.repo.state()["reviewed_commit"], head)
 
+    def pin_to_tag(self, head: str, tag: str = "v9.9.9") -> None:
+        state = self.repo.state()
+        state["upstream"]["branch"] = tag
+        (self.repo.path / STATE).write_text(guard.dump_state(state), encoding="utf-8", newline="\n")
+        run_git(self.repo.path, "remote", "add", "orca", "https://github.com/OrcaSlicer/OrcaSlicer.git")
+        run_git(self.repo.path, "tag", "-a", "-m", "release", tag, head)
+
+    def test_ack_defaults_to_the_pinned_tag_of_a_twin_branch(self) -> None:
+        head = self.edit_both()
+        self.pin_to_tag(head)
+        self.assertEqual(self.run_cli("ack")[0], 0)
+        self.assertEqual(self.repo.state()["reviewed_commit"], head)
+
+    def test_ack_prefers_the_remote_branch_over_a_tag_of_the_same_name(self) -> None:
+        head = self.edit_both()
+        self.pin_to_tag(head)
+        older = self.repo.base
+        run_git(self.repo.path, "update-ref", "refs/remotes/orca/v9.9.9", older)
+        self.assertEqual(self.run_cli("ack")[0], 0)
+        self.assertEqual(self.repo.state()["reviewed_commit"], older)
+
+    def test_ack_names_the_replay_branch_of_the_pinned_target(self) -> None:
+        head = self.edit_both()
+        self.pin_to_tag(head)
+        self.repo.write(".github/cosmyx/sync-targets.json", json.dumps({"schema": 1, "targets": [
+            {"branch": "Upstream", "upstream_ref": "main", "replay": ["ci/cosmyx"]},
+            {"branch": "DEV", "upstream_ref": "v9.9.9", "replay": ["ci/cosmyx-9.9.9"]},
+        ]}))
+        code, stdout = self.run_cli("ack")
+        self.assertEqual(code, 0, stdout)
+        self.assertIn("on ci/cosmyx-9.9.9.", stdout)
+
+    def test_ack_names_the_current_branch_without_a_matching_target(self) -> None:
+        head = self.edit_both()
+        code, stdout = self.run_cli("ack", "--upstream-ref", head)
+        self.assertEqual(code, 0, stdout)
+        # The test repository has no sync-targets.json: the checkout's branch is named.
+        self.assertIn("on cosmyx.", stdout)
+
     def test_ack_without_upstream_remote_is_a_usage_error(self) -> None:
         code, stdout = self.run_cli("ack")
         self.assertEqual(code, 2)
