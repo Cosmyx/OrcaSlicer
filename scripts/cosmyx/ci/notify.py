@@ -305,13 +305,15 @@ def run_url(environ: Mapping[str, str]) -> str:
 def _iso_utc(value: Any) -> datetime | None:
     if not isinstance(value, str) or not value:
         return None
+    # A valid ISO string can still fall outside datetime's range once moved to UTC
+    # (OverflowError): an unusable timestamp is unknown, never a crash.
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
+        if parsed.tzinfo is None:
+            return None
+        return parsed.astimezone(timezone.utc)
+    except (ValueError, OverflowError):
         return None
-    if parsed.tzinfo is None:
-        return None
-    return parsed.astimezone(timezone.utc)
 
 
 def base_context(environ: Mapping[str, str], inputs: Mapping[str, Any] | None = None,
@@ -522,6 +524,9 @@ def enrich(problem: str, items: list[dict[str, Any]], inputs: Mapping[str, Any],
         except gh_lookup.LookupFailed as error:
             notes.append(f"Lookup failed ({what}): {error}; left null.")
             return None
+        except Exception as error:  # noqa: BLE001 - a lookup never loses the notification
+            notes.append(f"Lookup error ({what}): {type(error).__name__}: {error}; left null.")
+            return None
 
     run_id = environ.get("GITHUB_RUN_ID", "")
     if api is None or not api.usable or not run_id:
@@ -558,7 +563,9 @@ def enrich(problem: str, items: list[dict[str, Any]], inputs: Mapping[str, Any],
                 job = found[0]
                 details = item.setdefault("details", {})
                 details["job_name"] = _text_or_none(job.get("name"), environ=environ)
-                details["job_url"] = _text_or_none(job.get("html_url"), environ=environ)
+                # Wrong-typed REST values are null, like every looked-up field.
+                url = job.get("html_url")
+                details["job_url"] = _text_or_none(url, environ=environ) if isinstance(url, str) else None
                 details["failed_step"] = _text_or_none(gh_lookup.failed_step(job), environ=environ)
                 job_id = job.get("id")
                 if logs_left > 0 and isinstance(job_id, int) and not isinstance(job_id, bool):
@@ -635,7 +642,12 @@ def make_payload(problem: str, items_json: str, summary: str, context_json: str,
     notes: list[str] = []
     if cut:
         notes.append(f"{cut} items or item lists were cut to fit the notification.")
-    found = enrich(problem, items, inputs, environ, api, now or datetime.now(timezone.utc), notes)
+    now = now or datetime.now(timezone.utc)
+    try:
+        found = enrich(problem, items, inputs, environ, api, now, notes)
+    except Exception as error:  # noqa: BLE001 - enrichment never loses the notification
+        notes.append(f"Lookups stopped ({type(error).__name__}: {error}); looked-up values are null.")
+        found = Enriched(base_context(environ, inputs, None, now))
     if problem in BUILD_PROBLEMS and found.artifacts is None:
         notes.append("Artifacts unknown: the artifact list was not read (lookups off or failed); left null.")
     truncated = bool(cut) or context_cut or release_cut or found.cut
