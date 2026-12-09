@@ -87,6 +87,10 @@ release-publish *args:
 unit-tests-prepare *args:
     {{python}} {{ci}}/display_tests.py prepare "$@"
 
+# Tests: unpack the display tests a Mac without a screen kept off and run exactly those (display_tests.py run)
+display-tests-run *args:
+    {{python}} {{ci}}/display_tests.py run "$@"
+
 # Checks: inspect the built packages (artifact_checks/cli.py check)
 artifact-checks *args:
     {{python}} {{ci}}/artifact_checks/cli.py check "$@"
