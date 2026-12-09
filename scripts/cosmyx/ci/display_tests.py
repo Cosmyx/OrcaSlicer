@@ -47,12 +47,13 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Callable, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -643,27 +644,113 @@ def _inside(path: str, root: str) -> bool:
         return False
 
 
+def _parts(name: str) -> tuple[str, ...]:
+    return tuple(part for part in name.split("/") if part not in ("", "."))
+
+
+def _absolute(name: str) -> bool:
+    return os.path.isabs(name) or name.startswith(("/", "\\")) or bool(PureWindowsPath(name).drive)
+
+
+def _follow(base: Sequence[str], target: str, links: dict[tuple[str, ...], str],
+            depth: int = 0) -> tuple[str, ...] | None:
+    """Where the link target `target`, written in the folder `base`, leads
+    once unpacked, following the links of the bundle itself; None when it
+    leaves the workspace (or loops)."""
+    if depth > 40 or _absolute(target):
+        return None
+    path: list[str] = list(base)
+    for part in target.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not path:
+                return None
+            path.pop()
+            continue
+        path.append(part)
+        if tuple(path) in links:
+            resolved = _follow(path[:-1], links[tuple(path)], links, depth + 1)
+            if resolved is None:
+                return None
+            path = list(resolved)
+    return tuple(path)
+
+
 def _check_members(members: list[tarfile.TarInfo], workspace: Path) -> None:
     """Refuse the whole bundle, before anything is unpacked, when a member is
     not a plain file, folder or link, when it or a link's target leaves the
-    workspace, or when the bundle unpacks to more than MAX_BUNDLE_BYTES."""
+    workspace, or when the bundle unpacks to more than MAX_BUNDLE_BYTES.
+
+    The check runs over the whole member list as the tree it unpacks to, not
+    member by member: a symbolic link may only be a leaf (no member path goes
+    through a member that is a link, wherever that link sits in the bundle),
+    and a link target is followed through the links of the bundle, so links
+    chained together (x -> ., then x/y -> ..) cannot reach out."""
     root = str(workspace.resolve())
     total = 0
+    links = {_parts(m.name): m.linkname for m in members if m.issym()}
+    files: set[tuple[str, ...]] = set()
     for member in members:
         total += max(member.size, 0)
         if not (member.isfile() or member.isdir() or member.issym() or member.islnk()):
             raise CosmyxCIError(f"the bundle holds an unsupported member: {member.name}")
+        parts = _parts(member.name)
         target = os.path.normpath(os.path.join(root, member.name))
-        if os.path.isabs(member.name) or not _inside(target, root):
+        if _absolute(member.name) or ".." in parts or not _inside(target, root) or not (parts or member.isdir()):
             raise CosmyxCIError(f"the bundle holds a path outside the workspace: {member.name}")
-        if member.issym() or member.islnk():
-            base = os.path.dirname(target) if member.issym() else root
-            if os.path.isabs(member.linkname) or not _inside(os.path.normpath(os.path.join(base, member.linkname)),
-                                                             root):
-                raise CosmyxCIError(f"the bundle holds a link leading outside the workspace: "
-                                    f"{member.name} -> {member.linkname}")
+        if any(parts[:i] in links for i in range(1, len(parts))):
+            raise CosmyxCIError(f"the bundle holds a path going through one of its links: {member.name}")
+        if member.issym() and _follow(parts[:-1], member.linkname, links) is None:
+            raise CosmyxCIError(f"the bundle holds a link leading outside the workspace: "
+                                f"{member.name} -> {member.linkname}")
+        if member.islnk() and (_absolute(member.linkname) or _parts(member.linkname) not in files):
+            raise CosmyxCIError(f"the bundle holds a hard link to no earlier file of the bundle: "
+                                f"{member.name} -> {member.linkname}")
+        if member.isfile() or member.islnk():
+            files.add(parts)
+        else:
+            files.discard(parts)
     if total > MAX_BUNDLE_BYTES:
         raise CosmyxCIError(f"the bundle unpacks to {total} bytes, above the {MAX_BUNDLE_BYTES} byte limit")
+
+
+def _extract_checked(tar: tarfile.TarFile, members: list[tarfile.TarInfo], workspace: Path) -> None:
+    """Unpack the checked members one by one, for a Python without tarfile's
+    extraction filters: never an unchecked extractall. Each folder a member
+    goes into is checked against the disk, and nothing is written through a
+    link already there."""
+    workspace.mkdir(parents=True, exist_ok=True)
+    root = str(workspace.resolve())
+    for member in members:
+        parts = _parts(member.name)
+        if not parts:
+            continue
+        dest = Path(root).joinpath(*parts)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if not _inside(os.path.realpath(dest.parent), root):
+            raise CosmyxCIError(f"the bundle could not be unpacked safely: {member.name} leaves the workspace")
+        if os.path.lexists(dest):
+            if member.isdir() and dest.is_dir() and not dest.is_symlink():
+                continue
+            if dest.is_dir() and not dest.is_symlink():
+                raise CosmyxCIError(f"the bundle could not be unpacked safely: {member.name} is a folder")
+            dest.unlink()
+        if member.isdir():
+            dest.mkdir()
+        elif member.issym():
+            if not _inside(os.path.realpath(os.path.join(dest.parent, member.linkname)), root):
+                raise CosmyxCIError(f"the bundle could not be unpacked safely: {member.name} leaves the workspace")
+            os.symlink(member.linkname, dest)
+        else:
+            source = tar.extractfile(member)
+            if source is None:
+                raise CosmyxCIError(f"the bundle could not be unpacked safely: {member.name} has no content")
+            with source, open(dest, "xb") as handle:  # "x" never writes through a link
+                shutil.copyfileobj(source, handle)
+            # As the "data" filter: no setuid/setgid/sticky, no group or other write.
+            mode = (member.mode & 0o755) | 0o600
+            os.chmod(dest, mode if member.mode & 0o100 else mode & ~0o111)
 
 
 def _cell(text: str) -> str:
@@ -689,8 +776,8 @@ def run_bundle(bundle: Path, workspace: Path = Path("."), link_build_root: bool 
             if hasattr(tarfile, "data_filter"):
                 # The "data" filter checks again, against the folders on disk.
                 tar.extractall(workspace, members=members, filter="data")
-            else:  # pragma: no cover - Python without extraction filters
-                tar.extractall(workspace, members=members)
+            else:  # Python without extraction filters: never an unchecked extractall
+                _extract_checked(tar, members, workspace)
         except tarfile.TarError as error:
             raise CosmyxCIError(f"the bundle could not be unpacked safely: {error}") from error
     if link_build_root:
