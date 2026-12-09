@@ -81,6 +81,9 @@ just -f scripts/cosmyx/ci/justfile release-publish --tag v2.5.2.8 --assets-dir a
   the new body and assets, and every other asset on it is deleted, so it holds
   exactly the 7. A published release or a pre-release of the tag is
   refused. Publishing the draft stays a manual step on GitHub.
+- Once the draft is made, it is read back: outputs `release_url` and
+  `release_assets` (JSON `[{name, url}]`) reach the run's notification
+  ([notify](notify.md)). A draft that cannot be read back is only a warning.
 - `--dry-run` checks the inputs and lists the assets, and calls nothing on
   GitHub. The `dry_run` input of `build.yml` skips this job and the push of the
   plan.
