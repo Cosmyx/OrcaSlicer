@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from macos_signing import ADHOC, Context, Settings, SigningError  # noqa: E402
 from macos_signing import discover, dmg, notarize, sign, verify  # noqa: E402
+from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 STEP_NAME = "Cosmyx sign and notarize macOS"
 ENV = {
@@ -152,7 +153,7 @@ def cmd_status(args, run=subprocess.run) -> int:
         return 1
 
     def api(path: str) -> dict:
-        return json.loads(run([gh, "api", path], capture_output=True, text=True, check=True).stdout)
+        return json.loads(run([gh, "api", path], capture_output=True, text=True, encoding="utf-8", check=True).stdout)
 
     runs = api(f"repos/{args.repo}/actions/workflows/build.yml/runs?branch={args.branch}&per_page={args.limit}")
     for item in runs.get("workflow_runs", []):
@@ -195,4 +196,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8_stdio()
     sys.exit(main())

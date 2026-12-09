@@ -196,7 +196,7 @@ class PackageNamesStepTests(unittest.TestCase):
     def run_step(self, stage: str, mode: str = "dev") -> subprocess.CompletedProcess:
         env = {**os.environ, "STAGE": stage, "MODE": mode, "FAKE_LOG": str(self.log),
                "GITHUB_STEP_SUMMARY": str(self.summary), "COSMYX_PYTHON": sys.executable}
-        return subprocess.run([bash(), "step.sh"], cwd=self.root, env=env, capture_output=True, text=True,
+        return subprocess.run([bash(), "step.sh"], cwd=self.root, env=env, capture_output=True, text=True, encoding="utf-8",
                               check=False)
 
     def with_script(self) -> None:

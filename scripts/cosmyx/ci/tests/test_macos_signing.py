@@ -558,7 +558,7 @@ class RealAdhocTests(TempCase):
         ]
         (contents / "Resources" / "python" / "lib" / "module.o").unlink()
         for extra in targets:
-            built = subprocess.run(["cc", *[str(a) for a in extra]], capture_output=True, text=True, check=False)
+            built = subprocess.run(["cc", *[str(a) for a in extra]], capture_output=True, text=True, encoding="utf-8", check=False)
             if built.returncode != 0:
                 self.skipTest(f"cc cannot build here: {built.stderr.strip()[:200]}")
         framework_plist = contents / "Frameworks" / "Bar.framework" / "Versions" / "A" / "Resources" / "Info.plist"
@@ -580,7 +580,7 @@ class RealAdhocTests(TempCase):
         sign.sign_app(self.ctx, self.app)
         verify.verify(self.ctx, [self.app], [])
         display = subprocess.run(["codesign", "-d", "--verbose=4", str(self.app / "Contents" / "Frameworks" / "libfoo.dylib")],
-                                 capture_output=True, text=True, check=False)
+                                 capture_output=True, text=True, encoding="utf-8", check=False)
         self.assertTrue(verify.parse_display(display.stderr).runtime)
 
     def test_byte_flip_is_caught(self) -> None:

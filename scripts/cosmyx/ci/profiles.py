@@ -52,6 +52,7 @@ from common import (  # noqa: E402
     run_main,
     write_summary,
 )
+from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 VENDOR = "Cosmyx"
 LIBRARY = "OrcaFilamentLibrary"
@@ -635,4 +636,5 @@ def main(argv: Iterable[str] | None = None, run: GhRunner | None = None) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8_stdio()
     sys.exit(main())

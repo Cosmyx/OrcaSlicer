@@ -40,7 +40,7 @@ class ExportSubjectTests(unittest.TestCase):
             subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
             subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "model"], check=True)
             sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True,
-                                 text=True).stdout.strip()
+                                 text=True, encoding="utf-8").stdout.strip()
             with mock.patch.object(cli, "REPO_ROOT", repo):
                 self.assertTrue(cli.export_subject(sha, target))
             exported = target / "resources" / "cosmyx" / "models" / name

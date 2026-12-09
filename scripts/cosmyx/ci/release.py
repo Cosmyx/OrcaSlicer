@@ -56,6 +56,7 @@ from common import (  # noqa: E402
     write_summary,
 )
 from release_lib import notes, plan, publish  # noqa: E402
+from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 CHANGELOG = "CHANGELOG.md"
 VERSION_SCRIPT = Path("scripts", "cosmyx", "cosmyx_version.py")
@@ -326,4 +327,5 @@ def main(argv: Iterable[str] | None = None, gh_run: GhRunner | None = None,
 
 
 if __name__ == "__main__":
+    use_utf8_stdio()
     sys.exit(main())
