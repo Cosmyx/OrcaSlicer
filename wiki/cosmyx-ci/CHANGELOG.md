@@ -133,6 +133,15 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   that does, are kept off, under the exact names ctest registered; a failed
   screen probe runs every test and warns. Recipe `unit-tests-prepare` added.
   Pull request: not opened yet. Decisions: 0248.
+- Run the macOS Catch2 tests that need a display on a GitHub-hosted Mac when
+  the self-hosted Mac (a LaunchDaemon, with no GUI session) keeps them off:
+  the arm64 leg uploads exactly those tests with their executables, and the
+  new `display-tests-macos` job runs them and blocks the macOS checks and the
+  release when one fails or is missing. The kept-off list also survives a
+  reused build folder, names with semicolons, same-named helpers in other
+  files, constructors with initializer lists and braces in `#if` branches.
+  Recipe `display-tests-run` added.
+  Pull request: not opened yet. Decisions: 0248.
 
 ### profiles
 

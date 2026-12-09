@@ -150,7 +150,7 @@ class MarkersTest(unittest.TestCase):
         self.check(DEPS, ["build_deps.yml", "build_check_cache.yml"])
 
     def test_build(self) -> None:
-        self.check(BUILD, ["build_all.yml", "build_check_cache.yml", "publish_release.yml"])
+        self.check(BUILD, ["build_all.yml", "build_check_cache.yml", "publish_release.yml", "unit_tests.yml"])
 
     def test_no_marker_breaks_a_shell_line_continuation(self) -> None:
         for path in (BUILD, DEPS, APP):
@@ -163,7 +163,7 @@ UPSTREAM_ONLY = "github.repository == 'OrcaSlicer/OrcaSlicer'"
 
 
 class BuildTest(unittest.TestCase):
-    JOBS = {"tests", "plan", "app-macos-universal", "publish", "notify"} | {
+    JOBS = {"tests", "plan", "app-macos-universal", "display-tests-macos", "publish", "notify"} | {
         f"{kind}-{os_name}" for kind in ("deps", "app", "checks") for os_name in OSES
     }
 
@@ -207,14 +207,17 @@ class BuildTest(unittest.TestCase):
                         ("checks-windows", {"plan", "app-windows"})],
             "macos": [("deps-macos", {"plan"}), ("app-macos", {"plan", "deps-macos"}),
                       ("app-macos-universal", {"plan", "app-macos"}),
-                      ("checks-macos", {"plan", "app-macos-universal"})],
+                      ("display-tests-macos", {"plan", "app-macos"}),
+                      ("checks-macos", {"plan", "app-macos-universal", "display-tests-macos"})],
         }
         for os_name, jobs in chain.items():
             for job_id, expected in jobs:
                 job = self.jobs[job_id]
                 with self.subTest(job_id):
                     self.assertEqual(needs(job), expected)
-                    self.assertEqual(job["if"], f"needs.plan.outputs.has_{os_name} == 'true'")
+                    self.assertTrue(job["if"].startswith(f"needs.plan.outputs.has_{os_name} == 'true'"))
+                    if job_id not in ("display-tests-macos", "checks-macos"):
+                        self.assertEqual(job["if"], f"needs.plan.outputs.has_{os_name} == 'true'")
                     if "strategy" in job:
                         self.assertIs(job["strategy"]["fail-fast"], False)
                         self.assertEqual(
@@ -224,7 +227,7 @@ class BuildTest(unittest.TestCase):
     def test_a_failed_os_skips_only_its_own_chain(self) -> None:
         # Walk the graph as GitHub does (implicit success(): a job runs only
         # when every job it needs succeeded), failing one OS's job each time.
-        def results(failed: str) -> dict[str, str]:
+        def results(failed: str, display_tests: bool = True) -> dict[str, str]:
             done: dict[str, str] = {"tests": "success", "plan": "success"}
             pending = [job for job in self.jobs if job not in done and job != "notify"]
             while pending:
@@ -233,18 +236,35 @@ class BuildTest(unittest.TestCase):
                     if not deps <= set(done):
                         continue
                     pending.remove(job_id)
-                    if any(done[dep] != "success" for dep in deps):
+                    # checks-macos lets a skipped display-tests-macos through (its if).
+                    allowed = {"success", "skipped"} if job_id == "checks-macos" else {"success"}
+                    blocked = any(done[dep] not in (allowed if dep == "display-tests-macos" else {"success"})
+                                  for dep in deps)
+                    if blocked or (job_id == "display-tests-macos" and not display_tests):
                         done[job_id] = "skipped"
                     else:
                         done[job_id] = "failure" if job_id == failed else "success"
             return done
 
+        # No display test kept off: the hosted job is skipped and the chain goes on.
+        done = results("", display_tests=False)
+        self.assertEqual(done["display-tests-macos"], "skipped")
+        self.assertEqual(done["checks-macos"], "success")
+        self.assertEqual(done["publish"], "success")
+        self.assertIn("needs.app-macos.outputs.display-tests == 'true'", self.jobs["display-tests-macos"]["if"])
+        checks_if = self.jobs["checks-macos"]["if"]
+        for part in ("!cancelled()", "needs.app-macos-universal.result == 'success'",
+                     "needs.display-tests-macos.result == 'success'", "needs.display-tests-macos.result == 'skipped'"):
+            self.assertIn(part, checks_if)
+        self.assertNotIn("always()", checks_if)
         for failed, os_name in (("deps-linux", "linux"), ("app-windows", "windows"), ("app-macos", "macos"),
-                                ("app-macos-universal", "macos")):
+                                ("app-macos-universal", "macos"), ("display-tests-macos", "macos")):
             with self.subTest(failed):
                 done = results(failed)
                 for job_id, result in done.items():
                     own = job_id.endswith(os_name) or (os_name == "macos" and job_id == "app-macos-universal")
+                    if failed == "display-tests-macos" and job_id == "app-macos-universal":
+                        own = False  # it does not wait for the display tests
                     if job_id in ("tests", "plan") or not own:
                         if job_id != "publish":
                             self.assertEqual(result, "success", job_id)
@@ -384,6 +404,36 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(outputs["release_assets"], "${{ steps.publish.outputs.release_assets }}")
         self.assertEqual(find(self.wf, "publish", "Create the draft release")["id"], "publish")
 
+    def test_display_tests_macos_runs_the_kept_off_tests_on_a_hosted_mac(self) -> None:
+        job = self.jobs["display-tests-macos"]
+        self.assertEqual(job["name"], "Display tests macos")
+        # A GitHub-hosted arm64 label, never the planned (possibly self-hosted) runner.
+        self.assertEqual(job["runs-on"], "macos-15")
+        self.assertEqual(job["permissions"], {"contents": "read", "actions": "write"})
+        checkout = job["steps"][0]
+        self.assertEqual(checkout["with"]["ref"], "${{ needs.plan.outputs.ref }}")
+        self.assertEqual(checkout["with"]["sparse-checkout"].split(), ["scripts", "tests", "resources"])
+        download = find(self.wf, "display-tests-macos", "Download the display tests")
+        self.assertEqual(download["with"]["name"], "cosmyx-display-tests-macos-arm64")
+        run = find(self.wf, "display-tests-macos", "Run the display tests")
+        self.assertEqual(run["run"].split(" # Cosmyx")[0],
+                         "$JUST display-tests-run --bundle display-tests/cosmyx-display-tests.tar --link-build-root")
+        self.assertNotIn("continue-on-error", run)
+        delete = find(self.wf, "display-tests-macos", "Delete the intermediate artifact")
+        self.assertEqual(delete["with"]["name"], "cosmyx-display-tests-macos-arm64")
+        self.assertNotIn("if", delete)  # only once the tests passed: a rerun still finds it
+        self.assertEqual(step_names(self.wf, "display-tests-macos")[-1], "Delete the intermediate artifact")
+        # The artifact and the output come from build-app.yml.
+        app = load(APP)
+        self.assertEqual(app["on"]["workflow_call"]["outputs"]["display-tests"]["value"],
+                         "${{ jobs.build_orca.outputs.display-tests }}")
+        self.assertEqual(app["jobs"]["build_orca"]["outputs"]["display-tests"],
+                         "${{ steps.display_tests.outputs.skipped }}")
+        upload = find(app, "build_orca", "Upload display tests mac")
+        self.assertEqual(upload["with"]["name"], download["with"]["name"])
+        self.assertEqual(upload["if"], "steps.display_tests.outputs.skipped == 'true'")
+        self.assertIn("display-tests-macos", needs(self.jobs["notify"]))
+
     def test_checks_call_the_recipes(self) -> None:
         for os_name in OSES:
             job = self.jobs[f"checks-{os_name}"]
@@ -468,12 +518,24 @@ class AppTest(unittest.TestCase):
         self.before("Cosmyx sign and notarize macOS", "Upload artifacts mac")
 
     def test_mac_unit_tests_keep_display_tests_off_a_headless_mac(self) -> None:
-        # The ignore list is written into the folder ctest runs, before it runs.
-        lines = [line.split(" # Cosmyx")[0].strip()
-                 for line in find(self.wf, "build_orca", "Run unit tests mac")["run"].splitlines()]
-        self.assertEqual(lines, [
-            "just -f scripts/cosmyx/ci/justfile unit-tests-prepare --test-dir build/arm64/tests --sources tests",
-            "scripts/run_unit_tests.sh build/arm64/tests Release"])
+        # The ignore list is written into the folder ctest runs, before it runs,
+        # and the bundle uploaded before the tests can fail the job.
+        prepare = find(self.wf, "build_orca", "Keep display tests off a Mac without a screen")
+        self.assertEqual(prepare["id"], "display_tests")
+        self.assertIn("inputs.arch == 'arm64'", prepare["if"])
+        self.assertEqual(prepare["run"].split(" # Cosmyx")[0].strip(),
+                         "just -f scripts/cosmyx/ci/justfile unit-tests-prepare --test-dir build/arm64/tests "
+                         '--sources tests --bundle "$RUNNER_TEMP/cosmyx-display-tests.tar"')
+        upload = find(self.wf, "build_orca", "Upload display tests mac")
+        self.assertEqual(upload["with"]["path"], "${{ runner.temp }}/cosmyx-display-tests.tar")
+        self.assertEqual(upload["with"]["retention-days"], 1)
+        self.assertIs(upload["with"]["overwrite"], True)
+        self.assertEqual(upload["with"]["if-no-files-found"], "error")
+        self.before("Build slicer mac", "Keep display tests off a Mac without a screen")
+        self.before("Keep display tests off a Mac without a screen", "Upload display tests mac")
+        self.before("Upload display tests mac", "Run unit tests mac")
+        run = find(self.wf, "build_orca", "Run unit tests mac")["run"]
+        self.assertEqual(run.split(" # Cosmyx")[0].strip(), "scripts/run_unit_tests.sh build/arm64/tests Release")
 
     def test_stamp_uses_the_recipe_and_the_input(self) -> None:
         step = find(self.wf, "build_orca", "Stamp the Cosmyx profile version")
@@ -514,7 +576,7 @@ class AppTest(unittest.TestCase):
             with self.subTest(step["name"]):
                 self.assertEqual(step["with"]["retention-days"], "${{ inputs.retention-days }}")
                 self.assertEqual(step["with"]["if-no-files-found"], "error")
-        self.assertEqual(intermediate, ["Upload macOS app bundle ${{ inputs.arch }}"])
+        self.assertEqual(intermediate, ["Upload display tests mac", "Upload macOS app bundle ${{ inputs.arch }}"])
         self.assertEqual(
             set(packages),
             {"Upload artifacts mac", "Upload artifacts Win zip", "Upload artifacts Win installer", "Upload artifacts Ubuntu"},
@@ -528,8 +590,8 @@ class AppTest(unittest.TestCase):
     def test_no_forbidden_upload(self) -> None:
         for step in self.uploads():
             text = f"{step['name']} {step['with'].get('name', '')} {step['with'].get('path', '')}"
-            if "app bundle" in step["name"]:
-                continue
+            if "app bundle" in step["name"] or step["name"] == "Upload display tests mac":
+                continue  # intermediates, deleted by the job that consumes them
             with self.subTest(step["name"]):
                 self.assertIsNone(FORBIDDEN_UPLOAD.search(text), text)
 

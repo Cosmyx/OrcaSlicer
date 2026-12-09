@@ -21,6 +21,7 @@ on the branch to build. Decision: `wiki/decisions/0248-ci-single-build-entry-poi
 | `deps-<os>` | each leg of the OS | `build-deps.yml`: deps cache lookup, build on a miss. |
 | `app-<os>` | each leg of the OS | `build-app.yml`: stamp, prepare, build, Catch2, preset cache, packaging, package names, signing, upload. |
 | `app-macos-universal` | planned macOS runner | Combines the two macOS legs, signs and notarizes, uploads the DMG. |
+| `display-tests-macos` | `macos-15` (GitHub-hosted, arm64) | Only when the macOS arm64 leg kept display tests off (see below): `display-tests-run` runs exactly those tests. Its failure blocks `checks-macos`. |
 | `checks-<os>` | one runner of the OS | `artifact-checks` and `smoke` on this run's packages. |
 | `publish` | Ubuntu | Release only: `release-publish` makes the draft release. |
 | `notify` | Ubuntu | Every run (`always()`): `build-done` with the artifacts and, in release mode, the draft release; or `build-failed` / `release-failed` with the failed jobs (timeouts included). See [notify](notify.md). |
@@ -43,9 +44,10 @@ it once and every macOS job uses its `macos_runner` output).
 3. Release: the Cosmyx `sign_windows.ps1` copied over the workspace copy.
 4. `prepare` action (branding, catalogues), then the deps cache restore.
 5. Build, then Catch2 (`scripts/run_unit_tests.sh`) on the build runner.
-   On macOS, `unit-tests-prepare` runs first: on a Mac without a screen (a
-   headless self-hosted runner, where AppKit stops a test that opens a window
-   with SIGTRAP), it keeps off the tests upstream guards with
+   On macOS, `unit-tests-prepare` runs first: on a Mac without a screen (the
+   self-hosted runner runs as a LaunchDaemon, with no GUI session, and AppKit
+   stops a test that opens a window with SIGTRAP), it keeps off the tests
+   upstream guards with
    `SKIP("This test needs a display ...")`, the ones upstream skips on a Linux
    runner without a display, through `CTestCustom.cmake` in the test folder,
    and names each one in a warning and the job summary. A guard counts for the
@@ -56,6 +58,22 @@ it once and every macOS job uses its `macos_runner` output).
    template type), and only if `ctest --show-only=json-v1` lists that exact
    name. Only a probe that reports 0 screens keeps tests off: with a screen, or
    when the screen probe fails, every test runs (a failed probe is a warning).
+   The list is written after ctest lists the tests with this script's own
+   previous list set aside, and a name with a semicolon is escaped (`\;`).
+   Of a preprocessor conditional, only the first branch's braces count, and a
+   helper counts only for the cases of its own translation unit (its file and
+   the files that include its header).
+   The tests kept off are not lost: `unit-tests-prepare --bundle` packs their
+   list (executable, Catch2 arguments and working folder, as ctest registered
+   them) with the folders of their executables into one tar, uploaded as
+   `cosmyx-display-tests-macos-arm64` (kept 1 day), and sets the job output
+   `display-tests`. The `display-tests-macos` job then checks out the same
+   commit (`scripts`, `tests`, `resources`) on a GitHub-hosted Mac, which has
+   a GUI session, links the build runner's workspace path to its own (the
+   tests hold absolute paths to `tests/data` and `resources/profiles`), runs
+   each listed test alone by its executable and exact Catch2 arguments, and
+   fails when one fails, is skipped or is not found. A table of the results
+   goes to the job summary; the artifact is deleted once every test passed.
    On Linux, `build_linux.sh -strlL` compiles; `build_linux.sh -irP` packs the
    AppImage with the preset caches after Catch2.
 6. Preset cache, packaging, `package-names`, signing, upload.
