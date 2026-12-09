@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted. Amended by decision 0253: every run is notified, schema 2.
+Accepted. Amended by decision 0253: every run is notified, schema 2. Amended
+by decision 0254: the CI opens no issue, the notification is the report.
 
 ## Context
 

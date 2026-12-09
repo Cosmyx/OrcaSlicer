@@ -23,19 +23,27 @@ test *args:
 notify *args:
     {{python}} {{ci}}/notify.py send "$@"
 
-# Sync: tell whether upstream or a replayed branch moved (sync.py detect)
+# Sync: list the targets of .github/cosmyx/sync-targets.json (sync.py targets)
+sync-targets *args:
+    {{python}} {{ci}}/sync.py targets "$@"
+
+# Sync: tell whether a target's upstream reference or a replayed branch moved (sync.py detect)
 sync-detect *args:
     {{python}} {{ci}}/sync.py detect "$@"
 
-# Sync: rebuild DEV as upstream + rename + replay list (sync.py regenerate)
+# Sync: rebuild a target as upstream + rename + replayed branches (sync.py regenerate)
 sync-regenerate *args:
     {{python}} {{ci}}/sync.py regenerate "$@"
 
-# Sync: rebase the open pull requests onto the new DEV (sync.py branches)
+# Sync: report the open pull requests that do not rebase onto a target (sync.py branches)
 sync-branches *args:
     {{python}} {{ci}}/sync.py branches "$@"
 
-# Sync: the run's notification from the jobs' results (sync.py outcome)
+# Sync: report a stable upstream release newer than a pinned tag (sync.py releases)
+sync-releases *args:
+    {{python}} {{ci}}/sync.py releases "$@"
+
+# Sync: a target's notification from its steps' results (sync.py outcome)
 sync-outcome *args:
     {{python}} {{ci}}/sync.py outcome "$@"
 

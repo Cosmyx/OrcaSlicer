@@ -1,39 +1,37 @@
-"""Rebase the open pull requests to DEV onto the regenerated DEV (decision 0246).
+"""Test whether the open pull requests to a target still rebase onto it (decisions 0246, 0254).
 
-Each pull request whose branch lives in this repository and is not replayed on
-DEV is rebased in a scratch working tree, rerere off, with `--rebase-merges`:
+The sync never rewrites a pull request branch: it only reports. Each pull
+request whose branch lives in this repository and is not a replayed branch is
+rebased in a scratch working tree, rerere off, with `--rebase-merges`, and the
+result is thrown away:
 
-- its old base is read from its own history: the newest DEV commit it
-  contains (a valid rename commit or a replayed commit on top of one), so a
-  branch skipped by a failed run is still rebased by the next one. DEV-previous
-  is kept for rollback only;
+- its old base is read from its own history: the newest commit of a computed
+  branch it contains (a valid rename commit or a replayed commit on top of
+  one). The previous branch of the target is kept for rollback only;
 - a pull request stacked on another one (the open pull request whose old head
-  is its nearest ancestor) is rebased after it, `--onto <parent new tip>
-  <parent old tip>`, and is left untouched when its parent could not be rebased.
+  is its nearest ancestor) is tested after it, `--onto <parent new tip>
+  <parent old tip>`, and is reported as blocked when its parent conflicts.
   A parent whose rebase is empty (its change is already upstream) counts as
   absent: its children go onto the parent's new base;
-- a history that merges a DEV into the branch (GitHub's "Update branch") or
-  holds two different rename commits is never attempted: it needs a manual
+- a history that merges the target into the branch (GitHub's "Update branch")
+  or holds two different rename commits is never attempted: it needs a manual
   rebase.
 
 Rebases are deterministic: the committer is the bot and the committer date is
-the author date, so the same commits rebased onto the same DEV always get the
-same shas, whatever the run or the branch that carries them. A child rebased on
-its own therefore shares its parent's rebased commits, and a rerun after an
-interrupted run rebuilds exactly what the first run pushed.
+the author date, so the same commits rebased onto the same tip always get the
+same shas, and a child shares its parent's rebased commits.
 
-Any stop of the rebase is a conflict: the branch is left untouched and
-reported. A clean result is pushed with a lease on the tip that was rebased, so
-a push made meanwhile by someone else wins.
+Any stop of the rebase is a conflict, reported with the exact command that
+rebases the branch by hand.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
+from typing import Collection, Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
 
 from common import BOT_EMAIL, BOT_NAME, CosmyxCIError
-from sync_lib import regenerate, replay_list, trailers
+from sync_lib import regenerate, trailers
 from sync_lib.github import PullRequest
 from sync_lib.gitops import Remote, WorkRepo
 
@@ -59,10 +57,13 @@ class Conflict:
 @dataclass
 class Outcome:
     skipped_reason: Optional[str] = None
-    rebased: List[PullRequest] = field(default_factory=list)
+    # Pull requests that rebase onto the target without conflict (nothing is pushed).
+    clean: List[PullRequest] = field(default_factory=list)
     conflicts: List[Conflict] = field(default_factory=list)
     # (pull request, why it was left alone without being a conflict)
     left: List[Tuple[PullRequest, str]] = field(default_factory=list)
+    # Number -> tip of the local rebase, in the scratch repository only.
+    new_tips: Dict[int, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -191,29 +192,24 @@ def _stack_order(numbers: Sequence[int], parents: Dict[int, Optional[int] | str]
     return sorted(numbers, key=lambda n: (depth(n), n))
 
 
-def rebase_pulls(repo: WorkRepo, origin: Remote, pulls: Sequence[PullRequest], repository: str,
-                 base: str, previous: str, dry_run: bool) -> Outcome:
+def test_pulls(repo: WorkRepo, origin: Remote, pulls: Sequence[PullRequest], repository: str,
+               base: str, previous: str, replayed: Collection[str]) -> Outcome:
+    """Rebase every eligible pull request onto `base` in the scratch tree; push nothing."""
     heads = repo.remote_heads(origin, [base, previous])
     if heads[base] is None:
         raise CosmyxCIError(f"{base} does not exist on the repository; run the regeneration first.")
     if heads[previous] is None:
-        # Only one regenerated DEV so far: no branch can be on an older one.
+        # Only one computed tip so far: no branch can be on an older one.
         return Outcome(skipped_reason=f"{previous} does not exist yet, so there is nothing to rebase from")
     repo.fetch_branches(origin, {base: BASE_REF})
-    completed = repo.git(["show", f"{BASE_REF}:{replay_list.REPLAY_PATH}"], check=False)
-    if completed.returncode != 0:
-        return Outcome(skipped_reason=f"{base} has no {replay_list.REPLAY_PATH}")
-    listed = replay_list.parse(completed.stdout)
-    if not listed.rebase_prs:
-        return Outcome(skipped_reason=f"rebase_prs is false in {replay_list.REPLAY_PATH}")
 
     outcome = Outcome()
     candidates: List[PullRequest] = []
     for pull in eligible(pulls, base):
         if (pull.head_repo or "").casefold() != repository.casefold():
             outcome.left.append((pull, "branch is in another repository"))
-        elif pull.branch in listed.branches:
-            outcome.left.append((pull, "branch is replayed on DEV"))
+        elif pull.branch in replayed:
+            outcome.left.append((pull, "branch is replayed by the sync"))
         else:
             candidates.append(pull)
     fetched = fetch_pulls(repo, origin, candidates)
@@ -239,8 +235,8 @@ def rebase_pulls(repo: WorkRepo, origin: Remote, pulls: Sequence[PullRequest], r
         by_number[pull.number], old_heads[pull.number], infos[pull.number] = pull, head, info
     parents = find_parents(old_heads, infos)
 
-    # Number -> new tip of every branch rebased cleanly (pushed, or local in a dry run).
-    new_tips: Dict[int, str] = {}
+    # Number -> local new tip of every branch that rebased cleanly.
+    new_tips = outcome.new_tips
     failed: Set[int] = set()
     for number in _stack_order(list(by_number), parents):
         pull, head, info, parent = by_number[number], old_heads[number], infos[number], parents[number]
@@ -284,13 +280,7 @@ def rebase_pulls(repo: WorkRepo, origin: Remote, pulls: Sequence[PullRequest], r
             outcome.left.append((pull, f"no commit of its own on top of {base}; not pushed"))
             new_tips[number] = new
             continue
-        if not dry_run:
-            ok, message = repo.push(origin, [f"{new}:refs/heads/{pull.branch}"],
-                                    leases=[(f"refs/heads/{pull.branch}", head)])
-            if not ok:
-                outcome.left.append((pull, "branch moved during the run; rebased on the next run"))
-                continue
         new_tips[number] = new
-        outcome.rebased.append(pull)
-    outcome.rebased.sort(key=lambda p: p.number)
+        outcome.clean.append(pull)
+    outcome.clean.sort(key=lambda p: p.number)
     return outcome
