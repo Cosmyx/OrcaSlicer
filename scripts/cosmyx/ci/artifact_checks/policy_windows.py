@@ -306,16 +306,18 @@ def collect(artifacts_dir: Path, artifacts: list[Artifact], work: Path, expectat
                 out.records.append(Record("windows", artifact.name, "installed/Uninstall.exe", "signature", "skip",
                                           "silent install disabled (local run)", {"by_design": True}))
             else:
-                installed = work / artifact.name / "installed"
-                # NSIS wants /D= last and unquoted, even with spaces.
-                run([str(installer), "/S", f"/D={installed}"], check=False, timeout=900)
+                # NSIS wants /D= last, unquoted even with spaces, and absolute (it
+                # supports only absolute paths), while the workflow passes a
+                # relative --out: a relative /D= installs nothing where we look.
+                installed = (work / artifact.name / "installed").resolve()
+                done = run([str(installer), "/S", f"/D={installed}"], check=False, timeout=900)
                 uninstaller = installed / "Uninstall.exe"
                 if uninstaller.is_file():
                     out.items.append(Item(artifact.name, "installed/Uninstall.exe", "Uninstall.exe", "installed",
                                           artifact.arch, artifact.msvc, uninstaller))
                 else:
                     out.records.append(Record("windows", artifact.name, "installed/Uninstall.exe", "signature", "fail",
-                                              "the silent install wrote no Uninstall.exe"))
+                                              f"the silent install (exit {done.returncode}) wrote no Uninstall.exe"))
     return out
 
 
