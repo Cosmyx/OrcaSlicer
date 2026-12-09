@@ -403,10 +403,14 @@ jobs: # Cosmyx
   # without a screen (the self-hosted runner is a LaunchDaemon, with no GUI # Cosmyx
   # session) and kept them off: exactly those, on a GitHub-hosted arm64 Mac, # Cosmyx
   # which has one. A failure blocks checks-macos, as any test failure. # Cosmyx
+  # It runs after every successful macOS build and looks for the bundle by # Cosmyx
+  # its exact artifact name, never through a job output: app-macos is a # Cosmyx
+  # matrix and its legs overwrite each other's outputs. No artifact means # Cosmyx
+  # nothing was kept off (a failed upload fails the arm64 leg instead). # Cosmyx
   display-tests-macos: # Cosmyx
     name: Display tests macos # Cosmyx
     needs: [plan, app-macos] # Cosmyx
-    if: needs.plan.outputs.has_macos == 'true' && needs.app-macos.outputs.display-tests == 'true' # Cosmyx
+    if: needs.plan.outputs.has_macos == 'true' # Cosmyx
     runs-on: macos-15 # Cosmyx
     timeout-minutes: 45 # Cosmyx
     permissions: # Cosmyx
@@ -429,15 +433,18 @@ jobs: # Cosmyx
         with: # Cosmyx
           tool: just@1.40.0 # Cosmyx
 
+      # A pattern holding the exact name: no match downloads nothing and # Cosmyx
+      # passes, where `name:` would fail; a real download error still fails. # Cosmyx
       - name: Download the display tests # Cosmyx
         uses: actions/download-artifact@v8 # Cosmyx
         with: # Cosmyx
-          name: cosmyx-display-tests-macos-arm64 # Cosmyx
+          pattern: cosmyx-display-tests-macos-arm64 # Cosmyx
+          merge-multiple: true # Cosmyx
           path: display-tests # Cosmyx
 
       - name: Run the display tests # Cosmyx
         shell: bash # Cosmyx
-        run: $JUST display-tests-run --bundle display-tests/cosmyx-display-tests.tar --link-build-root # Cosmyx
+        run: $JUST display-tests-run --bundle display-tests/cosmyx-display-tests.tar --link-build-root --if-present # Cosmyx
 
       - name: Delete the intermediate artifact # Cosmyx
         uses: geekyeggo/delete-artifact@v6 # Cosmyx
@@ -445,8 +452,8 @@ jobs: # Cosmyx
           name: cosmyx-display-tests-macos-arm64 # Cosmyx
           failOnError: false # Cosmyx
 
-  # Also waits for display-tests-macos, which is skipped when no test was # Cosmyx
-  # kept off: skipped passes, failed or cancelled blocks. # Cosmyx
+  # Also waits for display-tests-macos (which passes when no test was kept # Cosmyx
+  # off): skipped passes, failed or cancelled blocks. # Cosmyx
   checks-macos: # Cosmyx
     name: Checks macos # Cosmyx
     needs: [plan, app-macos-universal, display-tests-macos] # Cosmyx

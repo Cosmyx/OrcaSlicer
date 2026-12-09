@@ -21,7 +21,7 @@ on the branch to build. Decision: `wiki/decisions/0248-ci-single-build-entry-poi
 | `deps-<os>` | each leg of the OS | `build-deps.yml`: deps cache lookup, build on a miss. |
 | `app-<os>` | each leg of the OS | `build-app.yml`: stamp, prepare, build, Catch2, preset cache, packaging, package names, signing, upload. |
 | `app-macos-universal` | planned macOS runner | Combines the two macOS legs, signs and notarizes, uploads the DMG. |
-| `display-tests-macos` | `macos-15` (GitHub-hosted, arm64) | Only when the macOS arm64 leg kept display tests off (see below): `display-tests-run` runs exactly those tests. Its failure blocks `checks-macos`. |
+| `display-tests-macos` | `macos-15` (GitHub-hosted, arm64) | After every successful macOS build: `display-tests-run --if-present` runs exactly the display tests the arm64 leg kept off (see below), or passes with a summary line when it kept none off. Its failure blocks `checks-macos`. |
 | `checks-<os>` | one runner of the OS | `artifact-checks` and `smoke` on this run's packages. |
 | `publish` | Ubuntu | Release only: `release-publish` makes the draft release. |
 | `notify` | Ubuntu | Every run (`always()`): `build-done` with the artifacts and, in release mode, the draft release; or `build-failed` / `release-failed` with the failed jobs (timeouts included). See [notify](notify.md). |
@@ -66,8 +66,12 @@ it once and every macOS job uses its `macos_runner` output).
    The tests kept off are not lost: `unit-tests-prepare --bundle` packs their
    list (executable, Catch2 arguments and working folder, as ctest registered
    them) with the folders of their executables into one tar, uploaded as
-   `cosmyx-display-tests-macos-arm64` (kept 1 day), and sets the job output
-   `display-tests`. The `display-tests-macos` job then checks out the same
+   `cosmyx-display-tests-macos-arm64` (kept 1 day); a failed upload fails the
+   arm64 leg. The `display-tests-macos` job runs after every successful macOS
+   build and looks for that artifact by its exact name, never through a job
+   output (the two legs of the `app-macos` matrix overwrite each other's
+   outputs): no artifact means nothing was kept off, and the job passes with
+   a summary line. When the artifact is there, the job checks out the same
    commit (`scripts`, `tests`, `resources`) on a GitHub-hosted Mac, which has
    a GUI session, links the build runner's workspace path to its own (the
    tests hold absolute paths to `tests/data` and `resources/profiles`), runs

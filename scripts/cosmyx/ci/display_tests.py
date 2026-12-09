@@ -756,11 +756,20 @@ def _cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
 
 
+NOTHING_KEPT_OFF = "### Display tests: none was kept off on the build Mac, nothing to run"
+
+
 def run_bundle(bundle: Path, workspace: Path = Path("."), link_build_root: bool = False,
-               run: Runner = subprocess.run) -> list[tuple[str, str]]:
+               run: Runner = subprocess.run, if_present: bool = False) -> list[tuple[str, str]]:
     """Unpack the bundle into the workspace and run each listed test, alone,
     by its executable and exact Catch2 arguments; (name, result) of each.
-    Fails when a test fails, does not run, or is not found."""
+    Fails when a test fails, does not run, or is not found. With if_present,
+    a bundle that does not exist at all means the build Mac kept nothing off:
+    a summary line and no test, instead of an error."""
+    if if_present and not os.path.lexists(bundle):
+        print(NOTHING_KEPT_OFF.lstrip("# "), flush=True)
+        write_summary(NOTHING_KEPT_OFF)
+        return []
     if not bundle.is_file():
         raise CosmyxCIError(f"{bundle} is not a display-test bundle")
     if bundle.stat().st_size > MAX_BUNDLE_BYTES:
@@ -832,6 +841,8 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run, platfo
     r.add_argument("--link-build-root", action="store_true",
                    help="link the build runner's workspace path to this one (sudo, GitHub-hosted runners only), "
                         "for paths built into the tests")
+    r.add_argument("--if-present", action="store_true",
+                   help="a bundle that does not exist means no test was kept off: exit 0 with a summary line")
     args = parser.parse_args(argv)
 
     def body() -> int:
@@ -839,7 +850,7 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run, platfo
             prepare(Path(args.test_dir), Path(args.sources), platform, run,
                     Path(args.bundle) if args.bundle else None, Path(args.workspace))
         else:
-            run_bundle(Path(args.bundle), Path(args.workspace), args.link_build_root, run)
+            run_bundle(Path(args.bundle), Path(args.workspace), args.link_build_root, run, args.if_present)
         return EXIT_OK
     return run_main(body)
 
