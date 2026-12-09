@@ -392,17 +392,21 @@ class TargetTest(RegenerateCase):
         self.upstream_tag(self.up1, "v1.2.3")
         self.upstream_commit({"src/after.txt": "a\n"})
         config = str(self.config_file(upstream_ref="v1.2.3"))
+        # The replayed branch carries the same targets file: the built one is followed.
+        self.ci_commit({CONFIG: targets_json(upstream_ref="v1.2.3")})
         self.assertEqual(self.sync("detect", "--config", config), 0)
         out = self.outputs()
         self.assertEqual((out["upstream_sha"], out["upstream_kind"], out["upstream_ref"]), (self.up1, "tag", "v1.2.3"))
         self.assertEqual(self.sync("regenerate", "--config", config), 0, self.stdout)
         dev = self.tip(self.origin, "DEV")
         self.assertFalse(self.exists(self.origin, dev, "src/after.txt"))
-        self.assertEqual(self.run_git(["rev-parse", f"{self.dev_chain('DEV')[2][0]}^"], cwd=self.origin), self.up1)
+        rename = next(sha for sha, message in self.dev_chain("DEV") if "Cosmyx-Generated: rename" in message)
+        self.assertEqual(self.run_git(["rev-parse", f"{rename}^"], cwd=self.origin), self.up1)
 
     def test_tag_target_only_moves_with_its_replay_or_its_tag(self) -> None:
         self.upstream_tag(self.up1, "v1.2.3", annotated=False)
         config = str(self.config_file(upstream_ref="v1.2.3"))
+        self.ci_commit({CONFIG: targets_json(upstream_ref="v1.2.3")})
         self.assertEqual(self.sync("regenerate", "--config", config), 0, self.stdout)
         # Upstream main moves: the pinned target does not.
         up2 = self.upstream_commit({"src/c.txt": "c\n"})
@@ -418,6 +422,18 @@ class TargetTest(RegenerateCase):
         newer = str(self.config_file(upstream_ref="v1.2.4"))
         self.sync("detect", "--config", newer)
         self.assertEqual((self.outputs()["changed"], self.outputs()["upstream_sha"]), ("true", up2))
+
+    def test_tag_moved_by_the_replayed_branch_is_reported_as_built(self) -> None:
+        self.upstream_tag(self.up1, "v1.2.3")
+        up2 = self.upstream_commit({"src/c.txt": "c\n"})
+        self.upstream_tag(up2, "v1.2.4")
+        old = str(self.config_file(upstream_ref="v1.2.3"))
+        self.ci_commit({CONFIG: targets_json(upstream_ref="v1.2.4")}, "ci: move DEV to v1.2.4")
+        self.assertEqual(self.sync("regenerate", "--config", old), 0, self.stdout)
+        # The step output and the summary name the reference the target was built on, not the running one.
+        self.assertEqual(self.outputs()["upstream_ref"], "v1.2.4")
+        self.assertIn(f"Upstream `v1.2.4` `{up2[:12]}`", self.summary())
+        self.assertIn("building again", self.stdout)
 
     def test_name_both_branch_and_tag_is_refused(self) -> None:
         self.upstream_tag(self.up1, "main")
