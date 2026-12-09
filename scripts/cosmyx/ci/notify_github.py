@@ -297,6 +297,7 @@ JOB_NAMES: dict[str, tuple[str, ...]] = {
     "app-windows": _leg_names("App {}", "windows"),
     "app-macos": _leg_names("App {}", "macos"),
     "app-macos-universal": ("App macOS universal",),
+    "display-tests-macos": ("Display tests macos",),
     "checks-linux": ("Checks linux",),
     "checks-windows": ("Checks windows",),
     "checks-macos": ("Checks macos",),

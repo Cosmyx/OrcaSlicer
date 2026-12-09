@@ -399,10 +399,58 @@ jobs: # Cosmyx
       OS_NAME: windows # Cosmyx
     steps: *checks-steps # Cosmyx
 
+  # The Catch2 tests that need a display, when the arm64 leg ran on a Mac # Cosmyx
+  # without a screen (the self-hosted runner is a LaunchDaemon, with no GUI # Cosmyx
+  # session) and kept them off: exactly those, on a GitHub-hosted arm64 Mac, # Cosmyx
+  # which has one. A failure blocks checks-macos, as any test failure. # Cosmyx
+  display-tests-macos: # Cosmyx
+    name: Display tests macos # Cosmyx
+    needs: [plan, app-macos] # Cosmyx
+    if: needs.plan.outputs.has_macos == 'true' && needs.app-macos.outputs.display-tests == 'true' # Cosmyx
+    runs-on: macos-15 # Cosmyx
+    timeout-minutes: 45 # Cosmyx
+    permissions: # Cosmyx
+      contents: read # Cosmyx
+      actions: write # Cosmyx
+    steps: # Cosmyx
+      # The tests read tests/data and resources/ by the paths built into them. # Cosmyx
+      - uses: actions/checkout@v7 # Cosmyx
+        with: # Cosmyx
+          lfs: 'false' # Cosmyx
+          ref: ${{ needs.plan.outputs.ref }} # Cosmyx
+          persist-credentials: false # Cosmyx
+          sparse-checkout: | # Cosmyx
+            scripts
+            tests
+            resources
+
+      - name: Install just # Cosmyx
+        uses: taiki-e/install-action@v2 # Cosmyx
+        with: # Cosmyx
+          tool: just@1.40.0 # Cosmyx
+
+      - name: Download the display tests # Cosmyx
+        uses: actions/download-artifact@v8 # Cosmyx
+        with: # Cosmyx
+          name: cosmyx-display-tests-macos-arm64 # Cosmyx
+          path: display-tests # Cosmyx
+
+      - name: Run the display tests # Cosmyx
+        shell: bash # Cosmyx
+        run: $JUST display-tests-run --bundle display-tests/cosmyx-display-tests.tar --link-build-root # Cosmyx
+
+      - name: Delete the intermediate artifact # Cosmyx
+        uses: geekyeggo/delete-artifact@v6 # Cosmyx
+        with: # Cosmyx
+          name: cosmyx-display-tests-macos-arm64 # Cosmyx
+          failOnError: false # Cosmyx
+
+  # Also waits for display-tests-macos, which is skipped when no test was # Cosmyx
+  # kept off: skipped passes, failed or cancelled blocks. # Cosmyx
   checks-macos: # Cosmyx
     name: Checks macos # Cosmyx
-    needs: [plan, app-macos-universal] # Cosmyx
-    if: needs.plan.outputs.has_macos == 'true' # Cosmyx
+    needs: [plan, app-macos-universal, display-tests-macos] # Cosmyx
+    if: needs.plan.outputs.has_macos == 'true' && !cancelled() && needs.app-macos-universal.result == 'success' && (needs.display-tests-macos.result == 'success' || needs.display-tests-macos.result == 'skipped') # Cosmyx
     runs-on: ${{ fromJSON(needs.plan.outputs.checks_runners).macos }} # Cosmyx
     timeout-minutes: 90 # Cosmyx
     permissions: *checks-permissions # Cosmyx
@@ -468,7 +516,7 @@ jobs: # Cosmyx
   # artifacts; pull-requests: read finds the branch's pull request base. # Cosmyx
   notify: # Cosmyx
     name: Notify # Cosmyx
-    needs: [tests, plan, deps-linux, deps-windows, deps-macos, app-linux, app-windows, app-macos, app-macos-universal, checks-linux, checks-windows, checks-macos, publish] # Cosmyx
+    needs: [tests, plan, deps-linux, deps-windows, deps-macos, app-linux, app-windows, app-macos, app-macos-universal, display-tests-macos, checks-linux, checks-windows, checks-macos, publish] # Cosmyx
     if: always() # Cosmyx
     runs-on: ubuntu-latest # Cosmyx
     permissions: # Cosmyx
