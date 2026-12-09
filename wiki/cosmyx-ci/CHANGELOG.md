@@ -261,6 +261,10 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   LF whatever the checkout's `core.autocrlf`, every text read, write and
   subprocess output is decoded as UTF-8, and every CI script writes UTF-8
   to its output. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
+- Decision 0248 records the hosted macOS display-test job, and every CI
+  decision that amends or supersedes another is named back in the other's
+  status; the CI tests fail when one side is missing. Pull request: not
+  opened yet. Decisions: 0244, 0246, 0248, 0253, 0254.
 
 <!-- cosmyx-ci-slot: M -->
 
