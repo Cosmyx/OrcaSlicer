@@ -52,6 +52,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 from typing import Callable, Sequence
@@ -652,45 +653,31 @@ def _absolute(name: str) -> bool:
     return os.path.isabs(name) or name.startswith(("/", "\\")) or bool(PureWindowsPath(name).drive)
 
 
-def _follow(base: Sequence[str], target: str, links: dict[tuple[str, ...], str],
-            depth: int = 0) -> tuple[str, ...] | None:
-    """Where the link target `target`, written in the folder `base`, leads
-    once unpacked, following the links of the bundle itself; None when it
-    leaves the workspace (or loops)."""
-    if depth > 40 or _absolute(target):
-        return None
-    path: list[str] = list(base)
-    for part in target.split("/"):
-        if part in ("", "."):
-            continue
-        if part == "..":
-            if not path:
-                return None
-            path.pop()
-            continue
-        path.append(part)
-        if tuple(path) in links:
-            resolved = _follow(path[:-1], links[tuple(path)], links, depth + 1)
-            if resolved is None:
-                return None
-            path = list(resolved)
-    return tuple(path)
+def _key(parts: Sequence[str]) -> tuple[str, ...]:
+    """A member path as a file system that folds case and Unicode
+    normalization (the default APFS of a macOS runner) sees it."""
+    return tuple(unicodedata.normalize("NFC", part).casefold() for part in parts)
 
 
 def _check_members(members: list[tarfile.TarInfo], workspace: Path) -> None:
-    """Refuse the whole bundle, before anything is unpacked, when a member is
-    not a plain file, folder or link, when it or a link's target leaves the
-    workspace, or when the bundle unpacks to more than MAX_BUNDLE_BYTES.
+    """Refuse the whole bundle, before anything is unpacked, unless every
+    member obeys rules simple enough to be obviously safe. Names are compared
+    after NFC normalization and casefolding, so two spellings one file system
+    takes as one entry count as one name.
 
-    The check runs over the whole member list as the tree it unpacks to, not
-    member by member: a symbolic link may only be a leaf (no member path goes
-    through a member that is a link, wherever that link sits in the bundle),
-    and a link target is followed through the links of the bundle, so links
-    chained together (x -> ., then x/y -> ..) cannot reach out."""
+    - A member is a plain file, folder, symbolic link or hard link, at a
+      relative path with no ".." component, and no two members share a name.
+    - No member path goes through a member that is not a folder (a link
+      included): a link is always a leaf.
+    - A symbolic link target is relative, with no ".." component, and goes
+      through no link of the bundle (its last component may be one, itself
+      checked by the same rules). With no ".." and no link on the way, the
+      target can only lead below the link's own folder.
+    - A hard link names an earlier file of the bundle.
+    - The bundle unpacks to at most MAX_BUNDLE_BYTES."""
     root = str(workspace.resolve())
     total = 0
-    links = {_parts(m.name): m.linkname for m in members if m.issym()}
-    files: set[tuple[str, ...]] = set()
+    kinds: dict[tuple[str, ...], tarfile.TarInfo] = {}
     for member in members:
         total += max(member.size, 0)
         if not (member.isfile() or member.isdir() or member.issym() or member.islnk()):
@@ -699,18 +686,30 @@ def _check_members(members: list[tarfile.TarInfo], workspace: Path) -> None:
         target = os.path.normpath(os.path.join(root, member.name))
         if _absolute(member.name) or ".." in parts or not _inside(target, root) or not (parts or member.isdir()):
             raise CosmyxCIError(f"the bundle holds a path outside the workspace: {member.name}")
-        if any(parts[:i] in links for i in range(1, len(parts))):
-            raise CosmyxCIError(f"the bundle holds a path going through one of its links: {member.name}")
-        if member.issym() and _follow(parts[:-1], member.linkname, links) is None:
-            raise CosmyxCIError(f"the bundle holds a link leading outside the workspace: "
-                                f"{member.name} -> {member.linkname}")
-        if member.islnk() and (_absolute(member.linkname) or _parts(member.linkname) not in files):
+        if not parts:  # the workspace folder itself
+            continue
+        key = _key(parts)
+        if key in kinds:
+            raise CosmyxCIError(f"the bundle holds two members with the same name: "
+                                f"{kinds[key].name} and {member.name}")
+        if member.islnk() and (_absolute(member.linkname) or not (
+                (earlier := kinds.get(_key(_parts(member.linkname)))) and (earlier.isfile() or earlier.islnk()))):
             raise CosmyxCIError(f"the bundle holds a hard link to no earlier file of the bundle: "
                                 f"{member.name} -> {member.linkname}")
-        if member.isfile() or member.islnk():
-            files.add(parts)
-        else:
-            files.discard(parts)
+        kinds[key] = member
+    for key, member in kinds.items():
+        if any(key[:i] in kinds and not kinds[key[:i]].isdir() for i in range(1, len(key))):
+            raise CosmyxCIError(f"the bundle holds a path going through one of its links: {member.name}")
+        if not member.issym():
+            continue
+        steps = [part for part in re.split(r"[/\\]", member.linkname) if part not in ("", ".")]
+        if not member.linkname or _absolute(member.linkname) or ".." in steps:
+            raise CosmyxCIError(f"the bundle holds a link leading outside its folder: "
+                                f"{member.name} -> {member.linkname}")
+        path = key[:-1] + _key(steps)
+        if any(path[:i] in kinds and not kinds[path[:i]].isdir() for i in range(1, len(path))):
+            raise CosmyxCIError(f"the bundle holds a link going through one of its links: "
+                                f"{member.name} -> {member.linkname}")
     if total > MAX_BUNDLE_BYTES:
         raise CosmyxCIError(f"the bundle unpacks to {total} bytes, above the {MAX_BUNDLE_BYTES} byte limit")
 
