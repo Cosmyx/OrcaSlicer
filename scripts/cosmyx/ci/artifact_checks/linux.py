@@ -85,7 +85,9 @@ def extract(appimage: Path, target: Path, exec_ok: bool, run: Runner) -> tuple[P
     root = target / "squashfs-root"
     if exec_ok:
         appimage.chmod(appimage.stat().st_mode | stat.S_IXUSR)
-        done = run([str(appimage), "--appimage-extract"], cwd=target, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+        # Absolute, as it runs from the target folder: a path relative to the
+        # job's folder (the workflow passes --artifacts artifacts) names nothing there.
+        done = run([str(appimage.resolve()), "--appimage-extract"], cwd=target, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         return (root, "") if done.returncode == 0 and root.is_dir() else (None, f"--appimage-extract exit {done.returncode}")
     offset = binfmt.elf_end(appimage)
     if offset is None or shutil.which("unsquashfs") is None:
@@ -106,7 +108,9 @@ def check(artifacts_dir: Path, artifacts: list[Artifact], work: Path, subject: P
         if not files:
             records.append(Record("linux", artifact.name, "", "elf", "fail", "artifact was not downloaded or is empty"))
             continue
-        appimage = files[0]
+        # The AppImage itself, whatever its version or distribution suffix; any
+        # other file the artifact may carry (a checksum) is not the package.
+        appimage = next((p for p in files if p.suffix.lower() == ".appimage"), files[0])
         if artifact.arch != "x86_64":
             fmt = binfmt.detect(appimage)
             ok = fmt is not None and fmt.archs == [artifact.arch]
