@@ -110,6 +110,20 @@ class ReleasesCommandTest(unittest.TestCase):
         self.assertEqual(self.outputs()["new_release"], "false")
         self.assertIn("::warning::", self.stdout)
 
+    def test_upstream_ref_option_wins_over_the_targets_file(self) -> None:
+        # The run that moved DEV to v2.5.4: the running targets file still names v2.5.3.
+        fake = FakeGitHub([release("v2.5.4"), release("v2.5.3")])
+        self.assertEqual(self.run_cli(fake, "v2.5.3", "--upstream-ref", "v2.5.4"), 0, self.stdout)
+        self.assertEqual(self.outputs()["new_release"], "false")
+        fake = FakeGitHub([release("v2.5.5"), release("v2.5.4")])
+        self.assertEqual(self.run_cli(fake, "v2.5.3", "--upstream-ref", "v2.5.4"), 0, self.stdout)
+        self.assertEqual(self.outputs()["notify_summary"], "Upstream release v2.5.5 is available; DEV stays on v2.5.4")
+
+    def test_empty_upstream_ref_option_reads_the_targets_file(self) -> None:
+        fake = FakeGitHub([release("v2.5.4")])
+        self.assertEqual(self.run_cli(fake, "v2.5.3", "--upstream-ref", ""), 0, self.stdout)
+        self.assertEqual(self.outputs()["new_release"], "true")
+
     def test_upstream_repo_option(self) -> None:
         fake = FakeGitHub([release("v2.5.4")])
         self.assertEqual(self.run_cli(fake, "v2.5.3", "--upstream-repo", "Some/Fork"), 0)

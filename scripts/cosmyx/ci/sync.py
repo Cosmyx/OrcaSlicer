@@ -4,9 +4,10 @@ Usage:
 
     sync.py targets    [--config PATH]
     sync.py detect     --target NAME [--config PATH] [--upstream URL] [--force]
-    sync.py regenerate --target NAME [--dry-run] [--keep-local REF] [--work-dir DIR] [--force] [detect options]
+    sync.py regenerate --target NAME [--dry-run] [--keep-local REF] [--built-config PATH] [--work-dir DIR] [--force]
+                       [detect options]
     sync.py branches   --target NAME [--dry-run] [--repo OWNER/NAME]
-    sync.py releases   --target NAME [--dry-run] [--upstream-repo OWNER/NAME]
+    sync.py releases   --target NAME [--dry-run] [--upstream-repo OWNER/NAME] [--upstream-ref REF]
     sync.py outcome    --target NAME [--steps-json JSON] [--dry-run] [--upstream-ref REF]
 
 The targets live in `.github/cosmyx/sync-targets.json`. A target = its
@@ -16,7 +17,9 @@ its replayed branches, in order. `targets` lists them for the workflow matrix;
 `detect` tells whether the upstream reference or a replayed branch moved since
 the target was built (the rename commit records both as trailers);
 `regenerate` computes the target, checks it, then force-pushes it with a lease
-and keeps the old tip on its previous branch; `branches` tests whether the
+and keeps the old tip on its previous branch (its outputs name the upstream
+reference, commit and CI branch it was built on, which every later step of the
+run follows); `branches` tests whether the
 open pull requests to the target still rebase onto it and reports the ones
 that do not, with one comment each (it never pushes); `releases` reports a
 stable upstream release newer than the tag a target is pinned to, on every run
@@ -229,6 +232,15 @@ def keep_local(repo: WorkRepo, sha: str, ref: str) -> None:
     git(["fetch", "-q", "--no-tags", "--no-write-fetch-head", str(repo.path), f"+{KEEP_REF}:{ref}"], cwd=target)
 
 
+def _set_built_outputs(ref: str, upstream_sha: str, replay: Sequence[Tuple[str, str]]) -> None:
+    """What the target is built on: the outputs every later step reads first (detect's only as a fallback)."""
+    set_output("upstream_ref", ref)
+    set_output("upstream_sha", upstream_sha)
+    # The last replayed branch carries the CI files that win, the guard state among them.
+    set_output("ci_branch", replay[-1][0])
+    set_output("ci_sha", replay[-1][1])
+
+
 def _report_regenerate_failure(args: argparse.Namespace, error: CosmyxCIError) -> None:
     """Outputs the notification reads; the sync opens no issue (decision 0254)."""
     problem = "sync-safety-refused" if error.exit_code == EXIT_SAFETY else "sync-replay-failed"
@@ -247,6 +259,7 @@ def _regenerate(args: argparse.Namespace) -> int:
             set_output("previous_sha", "")
             set_output("old_sha", old)
             set_output("pushed", "false")
+            _set_built_outputs(target.upstream_ref, up, list(tips.items()))
             write_summary(f"### Regenerate: {name}\nSkipped: {name} `{old[:12]}` is already built "
                           "from these inputs.")
             return EXIT_OK
@@ -256,6 +269,13 @@ def _regenerate(args: argparse.Namespace) -> int:
         result, built_ref = compute(repo, origin, upstream, full_ref, target)
         if args.keep_local:
             keep_local(repo, result.dev_sha, args.keep_local)
+        if args.built_config and result.config.target(name) is not None:
+            # The targets file the target was built with: the later steps of the run read it, not the
+            # running one, which is older when a reviewed change moved the target's reference or replay.
+            text = repo.git(["show", f"{result.dev_sha}:{targets_lib.CONFIG_PATH}"]).stdout
+            args.built_config.parent.mkdir(parents=True, exist_ok=True)
+            args.built_config.write_bytes(text.encode("utf-8"))
+            set_output("config", str(args.built_config))
         unchanged = result.dev_sha == old
         pushed = False
         if unchanged:
@@ -278,7 +298,7 @@ def _regenerate(args: argparse.Namespace) -> int:
     set_output("old_sha", old or "")
     set_output("pushed", "true" if pushed else "false")
     set_output("previous_sha", "" if unchanged or not old else old)
-    set_output("upstream_ref", built_ref)
+    _set_built_outputs(built_ref, result.upstream_sha, result.replay)
     rows = "\n".join(f"| `{b}` | `{s[:12]}` | {result.replayed[b]} |" for b, s in result.replay)
     write_summary(
         f"### Regenerate: {name}\n{name} `{result.dev_sha[:12]}` {action}.\n\n"
@@ -409,28 +429,29 @@ def cmd_releases(args: argparse.Namespace) -> int:
     """Report a newer stable upstream release on every run while one exists; the receiver deduplicates."""
     _config, target = load_target(args)
     name = target.branch
+    # The reference the target was built on in this run wins over the running targets file.
+    ref = args.upstream_ref or target.upstream_ref
     set_output("new_release", "false")
-    if releases_lib.version(target.upstream_ref) is None:
-        write_summary(f"### Releases: {name}\n{name} follows `{target.upstream_ref}`, not a release tag: "
-                      "nothing to check.")
+    if releases_lib.version(ref) is None:
+        write_summary(f"### Releases: {name}\n{name} follows `{ref}`, not a release tag: nothing to check.")
         return EXIT_OK
     try:
         found = make_github(args.upstream_repo).releases(args.upstream_repo)
-        newer = releases_lib.newer_than(target.upstream_ref, found)
+        newer = releases_lib.newer_than(ref, found)
     except CosmyxCIError as error:
         annotate("warning", f"Could not list the releases of {args.upstream_repo}: {error}")
         write_summary(f"### Releases: {name}\nCould not list the upstream releases; checked again next run.")
         return EXIT_OK
     if newer is None:
-        write_summary(f"### Releases: {name}\nNo stable upstream release newer than `{target.upstream_ref}`.")
+        write_summary(f"### Releases: {name}\nNo stable upstream release newer than `{ref}`.")
         return EXIT_OK
     set_output("new_release", "true")
     set_output("notify_items", json.dumps(_release_items(newer)))
     set_output("notify_summary", f"Upstream release {newer.tag} is available; {name} stays on "
-                                 f"{target.upstream_ref}")
-    annotate("notice", f"Upstream release {newer.tag} is newer than {target.upstream_ref} ({name}).")
+                                 f"{ref}")
+    annotate("notice", f"Upstream release {newer.tag} is newer than {ref} ({name}).")
     write_summary(f"### Releases: {name}\nUpstream release [`{newer.tag}`]({newer.url}) is newer than "
-                  f"`{target.upstream_ref}`. To move {name}, open a pull request that sets its `upstream_ref` to "
+                  f"`{ref}`. To move {name}, open a pull request that sets its `upstream_ref` to "
                   f"`{newer.tag}` in `{targets_lib.CONFIG_PATH}`, with the twin CI branch adjusted to that tag."
                   + (" (Dry run: the notification says dry_run.)" if args.dry_run else ""))
     return EXIT_OK
@@ -501,6 +522,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--dry-run", action="store_true", help="compute and check, push nothing")
     r.add_argument("--keep-local", metavar="REF", help="also store the computed branch as REF in the current "
                                                        "repository")
+    r.add_argument("--built-config", type=Path, metavar="PATH",
+                   help="write the targets file the target was built with to PATH (output `config`)")
 
     b = sub.add_parser("branches", parents=[config, target, base],
                        help="report the open pull requests that do not rebase onto a target")
@@ -513,6 +536,8 @@ def build_parser() -> argparse.ArgumentParser:
     # Accepted for symmetry with the other steps: the check changes nothing, and a dry run still
     # reports (and notifies) a newer release, with dry_run in the notification context.
     rel.add_argument("--dry-run", action="store_true", help="the run is a dry run; the check is the same")
+    rel.add_argument("--upstream-ref", default="",
+                     help="upstream reference the target is built on in this run (default: the targets file's)")
 
     o = sub.add_parser("outcome", parents=[target], help="notification of a target from toJSON(steps)")
     o.add_argument("--steps-json", help="toJSON(steps) of the target job (default: $STEPS_JSON)")

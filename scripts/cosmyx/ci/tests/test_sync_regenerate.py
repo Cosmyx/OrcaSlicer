@@ -314,6 +314,58 @@ class RegenerateTest(RegenerateCase):
         self.assertTrue(rename.endswith("Cosmyx-Replay: ci/extra=" + self.tip(self.origin, "ci/extra")), rename)
 
 
+class BuiltOutputsTest(RegenerateCase):
+    """Regenerate names what the target was built on; the later steps of the run read it first."""
+
+    def move_tag(self) -> str:
+        """DEV built on v1.2.3, then the replayed branch moves it to v1.2.4; returns the v1.2.4 commit."""
+        self.upstream_tag(self.up1, "v1.2.3")
+        up2 = self.upstream_commit({"src/c.txt": "c\n"})
+        self.upstream_tag(up2, "v1.2.4")
+        self.old = str(self.config_file(upstream_ref="v1.2.3"))
+        self.ci_commit({CONFIG: targets_json(upstream_ref="v1.2.3")})
+        self.assertEqual(self.sync("regenerate", "--config", self.old), 0, self.stdout)
+        self.ci_commit({CONFIG: targets_json(upstream_ref="v1.2.4")}, "ci: move DEV to v1.2.4")
+        return up2
+
+    def test_tag_move_outputs_the_new_reference_commit_and_ci_branch(self) -> None:
+        up2 = self.move_tag()
+        built = self.tmp / "built" / "sync-targets.json"
+        self.outputs_file.write_text("", encoding="utf-8")
+        self.assertEqual(self.sync("regenerate", "--config", self.old, "--built-config", str(built)), 0, self.stdout)
+        out = self.outputs()
+        ci = self.tip(self.origin, "ci/cosmyx")
+        self.assertEqual((out["upstream_ref"], out["upstream_sha"]), ("v1.2.4", up2))
+        self.assertEqual((out["ci_branch"], out["ci_sha"]), ("ci/cosmyx", ci))
+        self.assertEqual(out["config"], str(built))
+        # The file of the built tip, byte for byte (show() strips the final newline).
+        self.assertEqual(built.read_text(encoding="utf-8").rstrip("\n"), self.show(self.origin, f"DEV:{CONFIG}"))
+        self.assertEqual(json.loads(built.read_text(encoding="utf-8"))["targets"][0]["upstream_ref"], "v1.2.4")
+
+    def test_skipped_regeneration_outputs_the_running_inputs_and_no_config(self) -> None:
+        self.sync("regenerate")
+        self.outputs_file.write_text("", encoding="utf-8")
+        built = self.tmp / "built.json"
+        self.assertEqual(self.sync("regenerate", "--built-config", str(built)), 0, self.stdout)
+        out = self.outputs()
+        self.assertEqual((out["upstream_ref"], out["upstream_sha"]), ("main", self.up1))
+        self.assertEqual((out["ci_branch"], out["ci_sha"]), ("ci/cosmyx", self.tip(self.origin, "ci/cosmyx")))
+        self.assertNotIn("config", out)
+        self.assertFalse(built.exists())
+
+    def test_no_config_output_without_the_option(self) -> None:
+        self.assertEqual(self.sync("regenerate"), 0, self.stdout)
+        self.assertNotIn("config", self.outputs())
+
+    def test_failed_regeneration_names_nothing_built(self) -> None:
+        # The later steps then fall back to detect's outputs.
+        self.ci_commit({"src/hack.cpp": "x\n"})
+        self.assertEqual(self.sync("regenerate", "--built-config", str(self.tmp / "b.json")), 1)
+        out = self.outputs()
+        for key in ("upstream_ref", "upstream_sha", "ci_branch", "ci_sha", "config"):
+            self.assertNotIn(key, out)
+
+
 class FailureReportTest(RegenerateCase):
     def test_failure_is_reported_through_outputs_only(self) -> None:
         self.ci_commit({"src/hack.cpp": "x\n"})
