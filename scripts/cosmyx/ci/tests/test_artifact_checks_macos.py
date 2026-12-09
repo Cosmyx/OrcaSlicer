@@ -289,7 +289,7 @@ class RealToolTests(unittest.TestCase):
         source.write_text("int main(void) { return 0; }\n", encoding="utf-8")
         self.binary = self.mount / "tool"
         done = subprocess.run(["cc", "-arch", "arm64", "-arch", "x86_64", "-o", str(self.binary), str(source)],
-                              capture_output=True, text=True, check=False)
+                              capture_output=True, text=True, encoding="utf-8", check=False)
         if done.returncode != 0:
             self.skipTest(f"cc cannot build a universal binary here: {done.stderr.strip()[:200]}")
 

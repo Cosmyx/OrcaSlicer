@@ -39,6 +39,7 @@ from sync_lib import regenerate as regen  # noqa: E402
 from sync_lib import replay_list, trailers  # noqa: E402
 from sync_lib.github import TITLE_CONFLICTS, TITLE_REGENERATE, CONFLICT_MARKER, GitHub, run_url  # noqa: E402
 from sync_lib.gitops import UPSTREAM_URL, Remote, WorkRepo, origin_remote  # noqa: E402
+from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 DEV_REF = "refs/cosmyx/dev"
 UPSTREAM_REF = "refs/cosmyx/upstream"
@@ -390,4 +391,5 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8_stdio()
     sys.exit(main())
