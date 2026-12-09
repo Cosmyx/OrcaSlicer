@@ -120,5 +120,49 @@ class DecisionReferencesTest(unittest.TestCase):
                          'sync-targets.json lists under "decisions" a number with no wiki/decisions file')
 
 
+def status_links(text: str) -> dict[str, set[int]]:
+    """The links of a decision's Status section: the numbers it amends or
+    supersedes, and the ones it is amended or superseded by. Only the part of
+    each sentence before its colon counts, so an explanation may cite freely."""
+    match = re.search(r"^## Status\s*$(.*?)(?=^## )", text, re.M | re.S)
+    links: dict[str, set[int]] = {"amends": set(), "amended_by": set(), "supersedes": set(), "superseded_by": set()}
+    if match is None:
+        return links
+    for sentence in re.split(r"(?<=\.)\s+(?=[A-Z])", " ".join(match.group(1).split())):
+        head = sentence.split(":", 1)[0]
+        for key, prefix in (("amended_by", "Amended by"), ("superseded_by", "Superseded by"),
+                            ("amends", "Amends"), ("supersedes", "Supersedes")):
+            if head.startswith(prefix):
+                links[key] |= cited_numbers(head)
+                break
+    return links
+
+
+class StatusSymmetryTest(unittest.TestCase):
+    """A decision that amends or supersedes another says so, and the other says
+    it back, so either file leads to the rule that now applies."""
+
+    def test_status_links_are_read_before_the_colon(self) -> None:
+        text = ("# 0002\n\n## Status\n\nAccepted. Amends decision 0001 (a), decisions 0003 and\n0004. "
+                "Amended by decision 0009: see decision 0007. Supersedes decision 0005.\n\n## Context\n")
+        self.assertEqual(status_links(text), {"amends": {1, 3, 4}, "amended_by": {9}, "supersedes": {5},
+                                              "superseded_by": set()})
+
+    def test_every_ci_decision_link_goes_both_ways(self) -> None:
+        listed = listed_decisions()
+        links = {int(path.name[:4]): status_links(path.read_text(encoding="utf-8"))
+                 for path in DECISIONS.glob("[0-9][0-9][0-9][0-9]-*.md") if int(path.name[:4]) in listed}
+        missing: list[str] = []
+        for number, own in sorted(links.items()):
+            for forward, backward in (("amends", "amended_by"), ("supersedes", "superseded_by")):
+                for other in sorted(own[forward]):
+                    if other in links and number not in links[other][backward]:
+                        missing.append(f"{other:04d} lacks '{backward}' {number:04d}")
+                for other in sorted(own[backward]):
+                    if other in links and number not in links[other][forward]:
+                        missing.append(f"{other:04d} lacks '{forward}' {number:04d}")
+        self.assertEqual(missing, [])
+
+
 if __name__ == "__main__":
     unittest.main()

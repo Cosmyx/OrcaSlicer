@@ -3,7 +3,8 @@
 ## Status
 
 Superseded by decision 0254: the sync never rewrites a pull request
-branch, it only reports the ones that would conflict.
+branch, it only reports the ones that would conflict. Amended by decision
+0253 before that: a dry run is notified too.
 
 ## Context
 
