@@ -114,7 +114,8 @@ class PayloadTest(NotifyTestCase):
                 "repository": "Cosmyx/OrcaSlicer",
                 "workflow": "Cosmyx upstream sync",
                 "problem": problem,
-                "outcome": "success" if problem in ("sync-done", "build-done", "upstream-release-available")
+                "outcome": "success" if problem in ("sync-done", "build-done", "upstream-release-available",
+                                                   "twin-behind")
                 else "failure",
                 "summary": "Replay of ci/cosmyx failed",
                 "run_url": "https://github.com/Cosmyx/OrcaSlicer/actions/runs/123",
@@ -139,7 +140,7 @@ class PayloadTest(NotifyTestCase):
         self.assertEqual(set(notify.PROBLEMS), {
             "sync-replay-failed", "sync-safety-refused", "guard-upstream-changed",
             "prs-in-conflict", "build-failed", "release-failed", "sync-done", "build-done",
-            "upstream-release-available"})
+            "upstream-release-available", "twin-behind"})
         self.assertEqual(set(notify.OUTCOMES), {"success", "failure", "cancelled"})
         self.assertEqual(set(notify.ITEM_KINDS), {"pr", "file", "job", "commit", "release"})
 
