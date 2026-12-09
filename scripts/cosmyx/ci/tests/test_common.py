@@ -222,16 +222,18 @@ class CosmyxConfigFilesTest(unittest.TestCase):
         for path, entry in data["files"].items():
             self.assertEqual(common.git(["rev-parse", f"{commit}:{path}"], cwd=ROOT).stdout.strip(), entry["blob"], path)
 
-    def test_dev_replay(self) -> None:
-        raw = (ROOT / ".github" / "cosmyx" / "dev-replay.json").read_bytes()
+    def test_sync_targets(self) -> None:
+        raw = (ROOT / ".github" / "cosmyx" / "sync-targets.json").read_bytes()
         self.assertNotIn(b"\r", raw)
         self.assertTrue(raw.endswith(b"}\n"))
         data = json.loads(raw.decode("utf-8"))
-        self.assertEqual(set(data), {"schema", "rebase_prs", "entries", "decisions"})
+        self.assertEqual(set(data), {"schema", "targets", "decisions"})
         self.assertEqual(data["schema"], 1)
-        self.assertIs(data["rebase_prs"], False)
-        self.assertEqual(data["entries"], [{"branch": "ci/cosmyx"}])
-
+        self.assertEqual(data["targets"], [
+            {"branch": "Upstream", "upstream_ref": "main", "replay": ["ci/cosmyx"], "previous": "Upstream-previous"},
+            {"branch": "DEV", "upstream_ref": "v2.5.3", "replay": ["ci/cosmyx-2.5.3"], "previous": "DEV-previous"},
+        ])
+        self.assertFalse((ROOT / ".github" / "cosmyx" / "dev-replay.json").exists())
 
 if __name__ == "__main__":
     unittest.main()
