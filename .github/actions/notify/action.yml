@@ -13,10 +13,10 @@ inputs:
     description: >-
       One of sync-replay-failed, sync-safety-refused, guard-upstream-changed,
       prs-in-conflict, build-failed, release-failed, sync-done, build-done,
-      upstream-release-available.
+      upstream-release-available, twin-behind.
     required: true
   outcome:
-    description: success, failure or cancelled; empty means success for *-done problems and upstream-release-available, failure otherwise.
+    description: success, failure or cancelled; empty means success for *-done problems, upstream-release-available and twin-behind, failure otherwise.
     required: false
     default: ""
   items:

@@ -43,6 +43,7 @@ prints the payload and sends nothing.
 | upstream sync | `Sync <target>`, step `outcome` (every run, once per target, `sync-outcome`) | `sync-done`, or `sync-replay-failed` / `sync-safety-refused` with the target's job |
 | upstream sync | `Sync <target>`, step `branches` (when a pull request would conflict) | `prs-in-conflict` |
 | upstream sync | `Sync <target>`, step `releases` (while upstream has a newer stable release than the pinned tag) | `upstream-release-available` |
+| upstream sync | `Sync <target>`, step `twin` (while the target's twin CI branch has not replayed every CI commit of its source) | `twin-behind`, one `commit` item per missing commit |
 | upstream sync | `Sync <target>`, step `guard` (when a copied file changed) | `guard-upstream-changed` |
 | build | `notify` (every run, `build-plan outcome`) | `build-done`, or `build-failed` / `release-failed` with the failed jobs |
 
@@ -56,8 +57,8 @@ release tag.
 
 | Input | Meaning |
 |---|---|
-| `problem` | `sync-replay-failed`, `sync-safety-refused`, `guard-upstream-changed`, `prs-in-conflict`, `build-failed`, `release-failed`, `sync-done`, `build-done` or `upstream-release-available` |
-| `outcome` | `success`, `failure` or `cancelled`; empty: `success` for `*-done` and `upstream-release-available`, else `failure` |
+| `problem` | `sync-replay-failed`, `sync-safety-refused`, `guard-upstream-changed`, `prs-in-conflict`, `build-failed`, `release-failed`, `sync-done`, `build-done`, `upstream-release-available` or `twin-behind` |
+| `outcome` | `success`, `failure` or `cancelled`; empty: `success` for `*-done`, `upstream-release-available` and `twin-behind`, else `failure` |
 | `items` | JSON array of `{ "kind", "id", "url", "details" }`; `kind` is `pr`, `file`, `job`, `commit` or `release`; `url` and `details` are optional |
 | `summary` | one line |
 | `context` | JSON object with any of the context keys below from `parent_branch` on |

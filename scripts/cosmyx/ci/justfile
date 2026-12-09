@@ -47,6 +47,14 @@ sync-releases *args:
 sync-outcome *args:
     {{python}} {{ci}}/sync.py outcome "$@"
 
+# Sync: report the CI commits a target's twin CI branch has not replayed (sync.py twin)
+sync-twin *args:
+    {{python}} {{ci}}/sync.py twin "$@"
+
+# Twin: rebuild a twin CI branch locally from its source CI branch, never pushed (twin.py rebuild)
+twin-rebuild *args:
+    {{python}} {{ci}}/twin.py rebuild "$@"
+
 # Guard: compare upstream .github with the last reviewed state (guard.py check)
 guard *args:
     {{python}} {{ci}}/guard.py check "$@"

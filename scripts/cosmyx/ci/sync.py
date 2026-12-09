@@ -9,6 +9,7 @@ Usage:
     sync.py branches   --target NAME [--dry-run] [--repo OWNER/NAME]
     sync.py releases   --target NAME [--dry-run] [--upstream-repo OWNER/NAME] [--upstream-ref REF]
     sync.py outcome    --target NAME [--steps-json JSON] [--dry-run] [--upstream-ref REF]
+    sync.py twin       --target NAME [--config PATH] [--origin URL]
 
 The targets live in `.github/cosmyx/sync-targets.json`. A target = its
 upstream reference (a branch such as `main`, or a tag such as `v2.5.3`) ->
@@ -24,7 +25,9 @@ open pull requests to the target still rebase onto it and reports the ones
 that do not, with one comment each (it never pushes); `releases` reports a
 stable upstream release newer than the tag a target is pinned to, on every run
 while one exists (the receiver deduplicates); `outcome` turns the steps'
-results into the target's notification. No command opens a GitHub issue.
+results into the target's notification; `twin` reports the CI commits a
+target's twin CI branch has not replayed from its source branch yet (rebuilt
+by hand with `twin.py rebuild`). No command opens a GitHub issue.
 
 Every git command takes `--origin` (path or URL of the fork; default: this
 repository on GitHub, authenticated with UPSTREAM_SYNC_TOKEN). Exit codes: 0
@@ -53,6 +56,7 @@ from sync_lib import regenerate as regen  # noqa: E402
 from sync_lib import releases as releases_lib  # noqa: E402
 from sync_lib import targets as targets_lib  # noqa: E402
 from sync_lib import trailers  # noqa: E402
+from sync_lib import twins as twins_lib  # noqa: E402
 from sync_lib.github import CONFLICT_MARKER, GitHub, run_url  # noqa: E402
 from sync_lib.gitops import UPSTREAM_REPO, UPSTREAM_URL, Remote, WorkRepo, origin_remote  # noqa: E402
 from utf8_stdio import use_utf8_stdio  # noqa: E402
@@ -476,6 +480,68 @@ def cmd_releases(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
+# twin
+# ---------------------------------------------------------------------------
+
+
+def _since_rename_remote(repo: WorkRepo, origin: Remote, branch: str, ref: str) -> List[twins_lib.Record]:
+    """CI commits of a branch on the fork (after its rename commit), fetched only as deep as needed."""
+    for depth in DETECT_DEPTHS:
+        repo.fetch(origin, [f"+refs/heads/{branch}:{ref}"], depth=depth)
+        commits = twins_lib.since_rename(repo, ref, branch)
+        if commits is not None:
+            return commits
+        if int(repo.out(["rev-list", "--count", "--first-parent", ref])) < depth:
+            break
+    raise CosmyxCIError(f"{branch} has no rename commit from the sync; it is not a CI branch.")
+
+
+def cmd_twin(args: argparse.Namespace) -> int:
+    """Report, once per run, the CI commits the target's twin has not replayed (twin-behind). Never fails."""
+    config, target = load_target(args)
+    set_output("behind", "false")
+    twin = target.replay[-1] if target.replay else ""
+    found = twins_lib.source_of(config, twin)
+    if found is None:
+        write_summary(f"### Twin: {target.branch}\n{target.branch} replays no twin CI branch: nothing to check.")
+        return EXIT_OK
+    source = found[0]
+    try:
+        with WorkRepo.create(args.work_dir) as repo:
+            origin = origin_remote(args.origin)
+            source_commits = _since_rename_remote(repo, origin, source, "refs/cosmyx/twin/source")
+            twin_commits = _since_rename_remote(repo, origin, twin, "refs/cosmyx/twin/twin")
+    except CosmyxCIError as error:
+        annotate("warning", f"Could not compare {twin} with {source}: {error}")
+        write_summary(f"### Twin: {target.branch}\nCould not compare `{twin}` with `{source}`; checked again "
+                      "next run.")
+        return EXIT_OK
+    behind = twins_lib.missing(source_commits, twin_commits)
+    if not behind:
+        write_summary(f"### Twin: {target.branch}\n`{twin}` has replayed every CI commit of `{source}`.")
+        return EXIT_OK
+    repository = os.environ.get("GITHUB_REPOSITORY", "")
+    items = []
+    for sha, _parents, message in behind:
+        item = {"kind": "commit", "id": sha}
+        if repository:
+            item["url"] = f"https://github.com/{repository}/commit/{sha}"
+        items.append(item)
+    command = f"just -f scripts/cosmyx/ci/justfile twin-rebuild {twin}"
+    set_output("behind", "true")
+    set_output("notify_items", json.dumps(items))
+    set_output("notify_summary", f"{twin} has not replayed {len(behind)} CI commits of {source}; rebuild it "
+                                 f"with: {command}")
+    annotate("notice", f"{twin} is {len(behind)} CI commits behind {source}.")
+    rows = "\n".join(f"| `{sha[:12]}` | {message.split(chr(10), 1)[0].replace('|', chr(92) + '|')} |"
+                      for sha, _parents, message in behind)
+    write_summary(f"### Twin: {target.branch}\n`{twin}` has not replayed these CI commits of `{source}`. "
+                  f"Rebuild it locally with `{command}`, then push it through a reviewed pull request.\n\n"
+                  f"| Commit | Subject |\n|---|---|\n{rows}\n")
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------------------
 # outcome
 # ---------------------------------------------------------------------------
 
@@ -557,6 +623,9 @@ def build_parser() -> argparse.ArgumentParser:
     rel.add_argument("--upstream-ref", default="",
                      help="upstream reference the target is built on in this run (default: the targets file's)")
 
+    sub.add_parser("twin", parents=[config, target, base],
+                   help="report the CI commits a target's twin CI branch has not replayed")
+
     o = sub.add_parser("outcome", parents=[target], help="notification of a target from toJSON(steps)")
     o.add_argument("--steps-json", help="toJSON(steps) of the target job (default: $STEPS_JSON)")
     o.add_argument("--dry-run", action="store_true", help="the run was a dry run")
@@ -565,7 +634,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 COMMANDS = {"targets": cmd_targets, "detect": cmd_detect, "regenerate": cmd_regenerate,
-            "branches": cmd_branches, "releases": cmd_releases, "outcome": cmd_outcome}
+            "branches": cmd_branches, "releases": cmd_releases, "outcome": cmd_outcome,
+            "twin": cmd_twin}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
