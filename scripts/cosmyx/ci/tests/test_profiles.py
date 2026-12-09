@@ -469,10 +469,10 @@ class CheckTests(TreeCase):
 class EntryPointTests(unittest.TestCase):
     def test_runs_as_a_file_and_usage_errors_exit_2(self) -> None:
         script = CI_DIR / "profiles.py"
-        result = subprocess.run([sys.executable, str(script), "stamp"], capture_output=True, text=True)
+        result = subprocess.run([sys.executable, str(script), "stamp"], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(result.returncode, 2)
         result = subprocess.run([sys.executable, str(script), "check", "--root", str(FIXTURE),
-                                 "--latest-version", "none"], capture_output=True, text=True,
+                                 "--latest-version", "none"], capture_output=True, text=True, encoding="utf-8",
                                 env={**os.environ, "GITHUB_STEP_SUMMARY": "", "GITHUB_RUN_NUMBER": ""})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn("Traceback", result.stderr)
