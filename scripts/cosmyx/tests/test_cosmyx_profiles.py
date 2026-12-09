@@ -68,6 +68,30 @@ class BundleTests(unittest.TestCase):
             with self.subTest(model=model["name"]):
                 self.assertTrue((BUNDLE_DIR / f"{model['name']}_cover.png").is_file())
 
+    def test_model_ids_are_cosmyx_and_unique_across_vendors(self) -> None:
+        # The sidebar caches the printer picture by model_id, and Bambu Lab
+        # behaviour is keyed on its own ids (BL-P001 is the X1 Carbon): a
+        # shared id showed the wrong printer picture after a printer change.
+        expected = {
+            "Cosmyx Nova": "CX-NOVA",
+            "Cosmyx Nova Double Tete": "CX-NOVA-DT",
+            "Cosmyx Nova Haute Temperature": "CX-NOVA-HT",
+            "Cosmyx Nova Metal Ceramique": "CX-NOVA-MC",
+            "Cosmyx Nova can-out": "CX-NOVA-CANOUT",
+            "Cosmyx SuperNova": "CX-SUPERNOVA",
+            "Cosmyx SuperNova Double Tete": "CX-SUPERNOVA-DT",
+            "Cosmyx SuperNova Double Tete Metal Ceramique": "CX-SUPERNOVA-DT-MC",
+        }
+        self.assertEqual({model["name"]: model["model_id"] for model in self.models}, expected)
+        other_ids = set()
+        for path in PROFILES_DIR.glob("*/machine/**/*.json"):
+            if path.relative_to(PROFILES_DIR).parts[0] == VENDOR:
+                continue
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if data.get("type") == "machine_model" and data.get("model_id"):
+                other_ids.add(data["model_id"])
+        self.assertEqual(set(expected.values()) & other_ids, set())
+
     def test_index_paths_exist_with_their_exact_case(self) -> None:
         # The folders are compared name by name so a case mismatch fails on
         # case-insensitive file systems too.
