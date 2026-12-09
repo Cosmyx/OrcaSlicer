@@ -13,7 +13,7 @@ the job: a missing secret or a webhook error is reported in the run summary
 and the script still exits 0. Only a usage error exits 2.
 
 Every run outcome is sent, success included (`sync-done`, `build-done`,
-`upstream-release-available`);
+`upstream-release-available`, `twin-behind`);
 the receiver filters. Schema `cosmyx-ci-notify/2` keeps every field of
 version 1 and adds `outcome`, the run `context`, per-item `details`, the
 build's `artifacts` and draft `release`, and `truncated`. What the workflow does not pass is looked up
@@ -56,10 +56,12 @@ PROBLEMS = (
     "sync-done",
     "build-done",
     "upstream-release-available",
+    "twin-behind",
 )
 # Problems that report a run that ended without failure (a newer upstream
-# release is news, not a failure: the pinned target never moves on its own).
-DONE_PROBLEMS = ("sync-done", "build-done", "upstream-release-available")
+# release or a twin CI branch behind its source is news, not a failure: the
+# pinned target never moves on its own).
+DONE_PROBLEMS = ("sync-done", "build-done", "upstream-release-available", "twin-behind")
 # Problems of the build workflow: their payload lists the run's artifacts.
 BUILD_PROBLEMS = ("build-failed", "release-failed", "build-done")
 OUTCOMES = ("success", "failure", "cancelled")
