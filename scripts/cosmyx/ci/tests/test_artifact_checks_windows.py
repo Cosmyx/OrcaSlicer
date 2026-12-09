@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import struct
 import subprocess
 import sys
@@ -302,19 +303,47 @@ class CollectTests(unittest.TestCase):
             (out / self.EXE).write_bytes(pe_bytes())
             return subprocess.CompletedProcess(args, 0, "", "")
         if args[1:2] == ["/S"]:
+            # As NSIS: /D= takes absolute paths only; a relative one installs nothing there.
+            if not os.path.isabs(args[2][3:]):
+                return subprocess.CompletedProcess(args, 2, "", "")
             target = Path(args[2][3:])
             target.mkdir(parents=True)
             (target / "Uninstall.exe").write_bytes(pe_bytes())
             return subprocess.CompletedProcess(args, 0, "", "")
         raise AssertionError(f"unexpected command {args}")
 
-    def collect(self, install: bool = True):
+    def collect(self, install: bool = True, artifacts_dir: Path | None = None, work: Path | None = None):
         expectations = inventory.load_expectations()
         names = sorted(p.name for p in self.artifacts.iterdir())
         # As cli.downloaded does: the MSIX folder (no longer uploaded, no family) is not checked.
         artifacts = [a for a in (inventory.classify(n, expectations) for n in names) if a is not None]
-        return pw.collect(self.artifacts, artifacts, self.work, expectations, {"COSMYX_7Z": str(self.seven_zip)},
-                          self.fake_run, install)
+        return pw.collect(artifacts_dir or self.artifacts, artifacts, work or self.work, expectations,
+                          {"COSMYX_7Z": str(self.seven_zip)}, self.fake_run, install)
+
+    def test_relative_folders_install_where_the_uninstaller_is_looked_for(self) -> None:
+        # The workflow runs `artifact-checks --artifacts artifacts --out out` from the
+        # checkout: both folders are relative, and NSIS takes /D= absolute only.
+        here = os.getcwd()
+        os.chdir(self.tmp.name)
+        self.addCleanup(os.chdir, here)
+        collected = self.collect(artifacts_dir=Path("artifacts"), work=Path("work"))
+        install = next(c for c in self.calls if c[1:2] == ["/S"])
+        self.assertTrue(os.path.isabs(install[-1][3:]), install)
+        self.assertIn(("installed", "installed/Uninstall.exe"), [(i.role, i.path) for i in collected.items])
+        self.assertFalse([r for r in collected.records if r.status == "fail"], collected.records)
+
+    def test_missing_uninstaller_names_the_installer_exit_code(self) -> None:
+        plain = self.fake_run
+
+        def run(args, **kwargs):
+            if [str(a) for a in args][1:2] == ["/S"]:
+                self.calls.append([str(a) for a in args])
+                return subprocess.CompletedProcess(args, 5, "", "")
+            return plain(args, **kwargs)
+        self.fake_run = run
+        failed = [r for r in self.collect().records if r.status == "fail"]
+        self.assertEqual([r.path for r in failed], ["installed/Uninstall.exe"])
+        self.assertIn("exit 5", failed[0].reason)
 
     def test_collects_every_pe(self) -> None:
         collected = self.collect()

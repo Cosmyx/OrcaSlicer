@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 import signal
 import struct
 import subprocess
@@ -143,6 +144,11 @@ class CheckTests(unittest.TestCase):
     def fake_run(self, args, **kwargs):
         args = [str(a) for a in args]
         self.calls.append(args)
+        if args[-1] == "--appimage-extract":
+            # As subprocess does: a relative program is looked up from the cwd it runs in.
+            program = Path(kwargs.get("cwd") or ".") / args[0]
+            if not program.is_file():
+                raise FileNotFoundError(2, "No such file or directory", args[0])
         if args[-1] == "--appimage-extract" or args[0] == "unsquashfs":
             if args[0] == "unsquashfs":
                 root = Path(args[args.index("-d") + 1])
@@ -184,6 +190,28 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(len(hooked), 1)
         self.assertIn("AppRun", [e["path"] for e in next(iter(manifests.values()))])
         self.assertFalse([r for r in records if "validator" in r.artifact])
+
+    def test_relative_folders_as_the_workflow_passes_them(self) -> None:
+        # The real layout of a dev run: the job downloads each artifact into
+        # artifacts/<artifact name>/ and runs from the checkout with relative
+        # --artifacts and --out; the AppImage name carries the distribution and
+        # version, next to a file that is not the package.
+        name = "OrcaSlicer_Linux_ubuntu_2404_V2.6.0-dev"
+        folder = self.artifacts / name
+        folder.mkdir()
+        (folder / "OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.6.0-dev.AppImage").write_bytes(elf(0x3E))
+        (folder / "A.sha256").write_text("x", encoding="utf-8")
+        here = os.getcwd()
+        os.chdir(self.tmp.name)
+        self.addCleanup(os.chdir, here)
+        artifact = inventory.classify(name, EXPECTATIONS)
+        self.assertIsNotNone(artifact)
+        records = linux.check(Path("artifacts"), [artifact], Path("work"), self.subject, EXPECTATIONS, True,
+                              self.fake_run)
+        status = {r.check: r.status for r in records}
+        self.assertEqual((status["elf"], status["smoke"], status["slice"]), ("pass", "pass", "pass"), records)
+        extract = next(c for c in self.calls if c[-1] == "--appimage-extract")
+        self.assertTrue(extract[0].endswith(".AppImage"), extract)
 
     def fork_check(self, unsquashfs: str | None):
         # shutil.which is pinned so the result does not depend on the host having unsquashfs.
