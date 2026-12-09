@@ -191,7 +191,8 @@ class CosmyxConfigFilesTest(unittest.TestCase):
         data = json.loads((ROOT / ".github" / "cosmyx" / "upstream-github.json").read_text(encoding="utf-8"))
         self.assertEqual(set(data), {"schema", "upstream", "reviewed_commit", "reviewed_tree", "files"})
         self.assertEqual(data["schema"], 1)
-        self.assertEqual(data["upstream"], {"repository": "OrcaSlicer/OrcaSlicer", "branch": "main"})
+        # Twin CI branch: the state is pinned to the tag the DEV target replays it on.
+        self.assertEqual(data["upstream"], {"repository": "OrcaSlicer/OrcaSlicer", "branch": "v2.5.3"})
         self.assertRegex(data["reviewed_commit"], self.HEX40)
         self.assertRegex(data["reviewed_tree"], self.HEX40)
         expected = {
@@ -221,6 +222,16 @@ class CosmyxConfigFilesTest(unittest.TestCase):
         self.assertEqual(common.git(["rev-parse", f"{commit}:.github"], cwd=ROOT).stdout.strip(), data["reviewed_tree"])
         for path, entry in data["files"].items():
             self.assertEqual(common.git(["rev-parse", f"{commit}:{path}"], cwd=ROOT).stdout.strip(), entry["blob"], path)
+
+    def test_upstream_github_is_pinned_to_its_tag(self) -> None:
+        data = json.loads((ROOT / ".github" / "cosmyx" / "upstream-github.json").read_text(encoding="utf-8"))
+        tag = data["upstream"]["branch"]
+        targets = json.loads((ROOT / ".github" / "cosmyx" / "sync-targets.json").read_text(encoding="utf-8"))
+        self.assertIn(tag, [target["upstream_ref"] for target in targets["targets"]])
+        done = common.git(["rev-parse", "-q", "--verify", f"refs/tags/{tag}^{{commit}}"], cwd=ROOT, check=False)
+        if done.returncode != 0:
+            self.skipTest(f"tag {tag} is not in this clone")
+        self.assertEqual(data["reviewed_commit"], done.stdout.strip())
 
     def test_sync_targets(self) -> None:
         raw = (ROOT / ".github" / "cosmyx" / "sync-targets.json").read_bytes()
