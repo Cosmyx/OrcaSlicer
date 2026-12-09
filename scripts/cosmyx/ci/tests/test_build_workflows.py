@@ -467,6 +467,14 @@ class AppTest(unittest.TestCase):
         self.before("Cosmyx package names mac-app", "Cosmyx sign and notarize macOS")
         self.before("Cosmyx sign and notarize macOS", "Upload artifacts mac")
 
+    def test_mac_unit_tests_keep_display_tests_off_a_headless_mac(self) -> None:
+        # The ignore list is written into the folder ctest runs, before it runs.
+        lines = [line.split(" # Cosmyx")[0].strip()
+                 for line in find(self.wf, "build_orca", "Run unit tests mac")["run"].splitlines()]
+        self.assertEqual(lines, [
+            "just -f scripts/cosmyx/ci/justfile unit-tests-prepare --test-dir build/arm64/tests --sources tests",
+            "scripts/run_unit_tests.sh build/arm64/tests Release"])
+
     def test_stamp_uses_the_recipe_and_the_input(self) -> None:
         step = find(self.wf, "build_orca", "Stamp the Cosmyx profile version")
         self.assertIn("profiles-stamp --version", step["run"])
