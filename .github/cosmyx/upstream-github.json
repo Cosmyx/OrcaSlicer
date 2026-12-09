@@ -7,13 +7,13 @@
       ]
     },
     ".github/workflows/build_all.yml": {
-      "blob": "c2c38a4ebade805d1a59598871fc7e566e14a026",
+      "blob": "1aa14d9810355ba31efb2b8d3d6711ac1c3fb064",
       "copies": [
         ".github/workflows/build.yml"
       ]
     },
     ".github/workflows/build_check_cache.yml": {
-      "blob": "b7fdbcdc3d33220f3fa96a57f1177274b105ecae",
+      "blob": "0da6c2b7b479a164e3fab262c7d4ffed3f212505",
       "copies": [
         ".github/workflows/build.yml"
       ]
@@ -25,35 +25,35 @@
       ]
     },
     ".github/workflows/build_orca.yml": {
-      "blob": "891e984983d10375046277b502718ecacf9ee04c",
+      "blob": "15293ff9700818d75e1f3c7bd2e5203c58123ec8",
       "copies": [
         ".github/workflows/build-app.yml"
       ]
     },
     ".github/workflows/publish_release.yml": {
-      "blob": "78d06046e4865ae95aff3637f953605970607d00",
+      "blob": "eafe131f47dd25b06d2a32eec89559c0f7bff53e",
       "copies": [
         ".github/workflows/build.yml"
       ]
     },
     ".github/workflows/unit_tests.yml": {
-      "blob": "df9375c9a3877180c76be1ba875bccedc403854c",
+      "blob": "f5850d9fd72bb436e01fc547005d368cb28a7386",
       "copies": [
         ".github/workflows/build-app.yml"
       ]
     },
     "scripts/sign_windows.ps1": {
-      "blob": "fb2ecf481b4f2f46ae3bf6e79c7d15dad567d45b",
+      "blob": "c900f52d9cede6ede0db3c61d3cdf94fb44e51c1",
       "copies": [
         ".github/actions/sign-windows/sign_windows.ps1"
       ]
     }
   },
-  "reviewed_commit": "8f7fe7b54be74effac0cad498dbeb4c604940c57",
-  "reviewed_tree": "1b243df930c142858ea45e04853b3b985759b0a6",
+  "reviewed_commit": "40c05129f566f3aef354ef4f9a6b3761fc678365",
+  "reviewed_tree": "8992d84cbbf6ba3ff56eead9356e9ee3ff2703df",
   "schema": 1,
   "upstream": {
-    "branch": "main",
+    "branch": "v2.5.3",
     "repository": "OrcaSlicer/OrcaSlicer"
   }
 }
