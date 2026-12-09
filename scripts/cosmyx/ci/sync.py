@@ -6,7 +6,7 @@ Usage:
     sync.py detect     --target NAME [--config PATH] [--upstream URL] [--force]
     sync.py regenerate --target NAME [--dry-run] [--keep-local REF] [--work-dir DIR] [--force] [detect options]
     sync.py branches   --target NAME [--dry-run] [--repo OWNER/NAME]
-    sync.py releases   --target NAME [--upstream-repo OWNER/NAME]
+    sync.py releases   --target NAME [--dry-run] [--upstream-repo OWNER/NAME]
     sync.py outcome    --target NAME [--steps-json JSON] [--dry-run] [--upstream-ref REF]
 
 The targets live in `.github/cosmyx/sync-targets.json`. A target = its
@@ -192,20 +192,33 @@ def _fetch_inputs(repo: WorkRepo, origin: Remote, upstream: Remote, full_ref: st
     return up, [(b, repo.out(["rev-parse", refs[b]])) for b in branches]
 
 
+# Builds of one target in one run: the first, then at most two rebuilds that follow its built targets file.
+MAX_BUILDS = 3
+
+
 def compute(repo: WorkRepo, origin: Remote, upstream: Remote, full_ref: str,
-            target: targets_lib.Target) -> regen.Result:
-    """Build the target; when the built tip replays other branches for it, build once more from those."""
-    branches = target.replay
-    for _ in range(2):
+            target: targets_lib.Target) -> Tuple[regen.Result, str]:
+    """Build the target, then follow its own built targets file: (result, upstream reference built on).
+
+    The running targets file may be older than the one the replayed branches
+    carry: a reviewed pull request may change the target's replay or its
+    `upstream_ref` (the documented way to move a tag-pinned target). The target
+    is built again from the built file until both agree, so the pushed tip
+    always sits on the reference its own file names.
+    """
+    branches, ref = target.replay, target.upstream_ref
+    for _ in range(MAX_BUILDS):
         up, tips = _fetch_inputs(repo, origin, upstream, full_ref, branches)
         result = regen.build(repo, up, tips)
         built = result.config.target(target.branch)
-        if built is None or built.replay == branches:
-            return result
-        annotate("notice", f"The replayed branches change the replay of {target.branch} in "
-                           f"{targets_lib.CONFIG_PATH}; building again from it.")
-        branches = built.replay
-    raise CosmyxCIError(f"{targets_lib.CONFIG_PATH} changes again after a second build; fix the replay of "
+        if built is None or (built.replay == branches and built.upstream_ref == ref):
+            return result, ref
+        annotate("notice", f"The replayed branches change the replay or the upstream reference of "
+                           f"{target.branch} in {targets_lib.CONFIG_PATH}; building again from it.")
+        if built.upstream_ref != ref:
+            full_ref, _kind, _sha = repo.upstream_ref(upstream, built.upstream_ref)
+        branches, ref = built.replay, built.upstream_ref
+    raise CosmyxCIError(f"{targets_lib.CONFIG_PATH} still changes after {MAX_BUILDS} builds; fix the entry of "
                         f"{target.branch} on the replayed branch so it names itself.")
 
 
@@ -240,7 +253,7 @@ def _regenerate(args: argparse.Namespace) -> int:
         if old:
             # The old tip is pushed again as the previous branch: its objects must be here.
             repo.fetch(origin, [f"+refs/heads/{name}:{DEV_REF}"])
-        result = compute(repo, origin, upstream, full_ref, target)
+        result, built_ref = compute(repo, origin, upstream, full_ref, target)
         if args.keep_local:
             keep_local(repo, result.dev_sha, args.keep_local)
         unchanged = result.dev_sha == old
@@ -265,10 +278,11 @@ def _regenerate(args: argparse.Namespace) -> int:
     set_output("old_sha", old or "")
     set_output("pushed", "true" if pushed else "false")
     set_output("previous_sha", "" if unchanged or not old else old)
+    set_output("upstream_ref", built_ref)
     rows = "\n".join(f"| `{b}` | `{s[:12]}` | {result.replayed[b]} |" for b, s in result.replay)
     write_summary(
         f"### Regenerate: {name}\n{name} `{result.dev_sha[:12]}` {action}.\n\n"
-        f"Upstream `{target.upstream_ref}` `{result.upstream_sha[:12]}`, rename commit "
+        f"Upstream `{built_ref}` `{result.upstream_sha[:12]}`, rename commit "
         f"`{result.rename_sha[:12]}`.\n\n"
         f"| Replayed branch | Tip | Commits |\n|---|---|---|\n{rows}\n"
         + (f"\nKept locally as `{args.keep_local}`.\n" if args.keep_local else "")
@@ -312,6 +326,15 @@ def _conflict_comment(conflict: branches_lib.Conflict, base: str) -> str:
     if not conflict.manual and (conflict.files or conflict.command):
         files = "\n\nFiles in conflict:" + ("".join(f"\n- `{f}`" for f in conflict.files) or "\n- (no file listed)")
     return f"{head}{files}\n\n{_fix_text(conflict, base)}\n\nRun: {run_url()}"
+
+
+def _left_comment(why: str, base: str) -> str:
+    """State of a pull request the rebase test left alone, for its existing comment."""
+    if why == f"already on {base}" or why.startswith("no commit of its own"):
+        state = f"this branch is up to date with `{base}`; nothing to rebase"
+    else:
+        state = f"this branch was not tested ({why})"
+    return f"The Cosmyx upstream sync checked this pull request against `{base}`: {state}. Run: {run_url()}"
 
 
 def cmd_branches(args: argparse.Namespace) -> int:
@@ -358,11 +381,12 @@ def cmd_branches(args: argparse.Namespace) -> int:
                             + ", ".join(f"#{n}" for n in conflicts))
     if args.dry_run:
         return EXIT_OK
-    # One comment per pull request, updated in place on every run: never a duplicate. A pull request
-    # that rebases cleanly again only gets its existing comment updated.
+    # One comment per pull request, updated in place on every run: never a duplicate, never stale. Only a
+    # conflict creates one; every other pull request that already has one gets it updated to its state.
     writes = [(c.pull.number, _conflict_comment(c, base), True) for c in outcome.conflicts]
-    writes += [(p.number, f"The Cosmyx upstream sync regenerated `{base}`; this branch now rebases cleanly onto "
-                          f"it. Run: {run_url()}", False) for p in outcome.clean]
+    writes += [(p.number, f"The Cosmyx upstream sync tested this branch against `{base}`: it now rebases "
+                          f"cleanly onto it. Run: {run_url()}", False) for p in outcome.clean]
+    writes += [(p.number, _left_comment(why, base), False) for p, why in outcome.left]
     for number, body, create in writes:
         try:
             github.upsert_marked_comment(number, CONFLICT_MARKER, body, create=create)
@@ -407,7 +431,8 @@ def cmd_releases(args: argparse.Namespace) -> int:
     annotate("notice", f"Upstream release {newer.tag} is newer than {target.upstream_ref} ({name}).")
     write_summary(f"### Releases: {name}\nUpstream release [`{newer.tag}`]({newer.url}) is newer than "
                   f"`{target.upstream_ref}`. To move {name}, open a pull request that sets its `upstream_ref` to "
-                  f"`{newer.tag}` in `{targets_lib.CONFIG_PATH}`, with the twin CI branch adjusted to that tag.")
+                  f"`{newer.tag}` in `{targets_lib.CONFIG_PATH}`, with the twin CI branch adjusted to that tag."
+                  + (" (Dry run: the notification says dry_run.)" if args.dry_run else ""))
     return EXIT_OK
 
 
@@ -485,6 +510,9 @@ def build_parser() -> argparse.ArgumentParser:
     rel = sub.add_parser("releases", parents=[config, target],
                          help="report a stable upstream release newer than a pinned tag")
     rel.add_argument("--upstream-repo", default=UPSTREAM_REPO, help="owner/name of the upstream repository")
+    # Accepted for symmetry with the other steps: the check changes nothing, and a dry run still
+    # reports (and notifies) a newer release, with dry_run in the notification context.
+    rel.add_argument("--dry-run", action="store_true", help="the run is a dry run; the check is the same")
 
     o = sub.add_parser("outcome", parents=[target], help="notification of a target from toJSON(steps)")
     o.add_argument("--steps-json", help="toJSON(steps) of the target job (default: $STEPS_JSON)")
