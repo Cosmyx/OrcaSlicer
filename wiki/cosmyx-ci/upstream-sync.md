@@ -118,6 +118,9 @@ branches carry. When the built tip's targets file names another replay or
 another `upstream_ref` for the target, the target is built again from it, so
 the pushed tip always sits on the reference its own file names. A file that
 still changes after three builds stops the target (`sync-replay-failed`).
+Once the push succeeded, the outputs that name what was pushed are written
+at once; a later failure (the built targets file, the summary) is reported
+as `sync-replay-failed` with a summary that names the pushed tip.
 
 When the regeneration ran, it is the single source of truth for the rest of
 the run: every later step reads its outputs (upstream reference and commit,

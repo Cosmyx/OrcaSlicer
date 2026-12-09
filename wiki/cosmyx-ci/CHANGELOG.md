@@ -25,6 +25,11 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### sync
 
+- A regeneration that pushed its target and then failed (writing the built
+  targets file or the summary) now reports a failure that names the pushed
+  tip, instead of a failed run that looks like the target never moved. Pull
+  request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions:
+  0254.
 - The run that moves a target to a new upstream reference now follows what
   the regeneration built in every later step: the notifications pair the new
   tag with its own commit, the guard compares with the upstream `.github` the
