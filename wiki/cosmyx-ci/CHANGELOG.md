@@ -25,6 +25,13 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### sync
 
+- Fix three holes of the sync targets: a dry run no longer fails the release
+  check on `--dry-run`; a pull request that moves DEV's `upstream_ref` gets DEV
+  rebuilt on the new tag in the same run (the notification names it); and the
+  pull requests are tested on every run, so the Cosmyx comment of a pull
+  request rebased by hand, already on the target or left alone is updated
+  instead of still claiming a conflict. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0254.
 - **Breaking:** the sync regenerates the targets of
   `.github/cosmyx/sync-targets.json`, which replaces
   `.github/cosmyx/dev-replay.json` (and its `rebase_prs`): `Upstream` follows

@@ -11,6 +11,7 @@ CI_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CI_DIR))
 
 import common  # noqa: E402
+import sync  # noqa: E402
 
 ROOT = common.repo_root()
 WORKFLOW = ROOT / ".github" / "workflows" / "upstream-sync.yml"
@@ -70,7 +71,9 @@ class WorkflowTest(unittest.TestCase):
         ids = re.findall(r"(?m)^        id: (\w+)$", block)
         self.assertEqual(ids, ["detect", "regenerate", "branches", "releases", "guard", "outcome"])
         self.assertIn("if: steps.detect.outputs.changed == 'true'", self.step_block("regenerate"))
-        self.assertIn("if: steps.regenerate.outcome == 'success'", self.step_block("branches"))
+        # The pull requests are tested on every run, so a comment never goes stale (decision 0254).
+        self.assertIn("if: steps.regenerate.outcome == 'success' || steps.regenerate.outcome == 'skipped'",
+                      self.step_block("branches"))
         for step in ("releases", "guard"):
             self.assertIn("if: always() && steps.detect.outcome == 'success'", self.step_block(step))
         self.assertIn("if: always()", self.step_block("outcome"))
@@ -120,6 +123,9 @@ class WorkflowTest(unittest.TestCase):
         block = job_block(self.text, "sync")
         self.assertIn("STEPS_JSON: ${{ toJSON(steps) }}", block)
         self.assertIn('sync-outcome --target "$TARGET" --upstream-ref "$UPSTREAM_REF"', block)
+        # A tag moved by the replayed branch is built in the same run: the notification names the built one.
+        self.assertIn("UPSTREAM_REF: ${{ steps.regenerate.outputs.upstream_ref || steps.detect.outputs.upstream_ref }}",
+                      block)
         self.assertIn("if: always() && steps.outcome.outputs.skip != 'true'", block)
         for name in ("outcome", "items", "summary", "context"):
             self.assertIn(f"{name}: ${{{{ steps.outcome.outputs.{name}", block)
@@ -144,6 +150,26 @@ class WorkflowTest(unittest.TestCase):
         checkouts = self.text.count("uses: actions/checkout@")
         self.assertEqual(checkouts, 3)
         self.assertEqual(self.text.count("persist-credentials: false"), checkouts)
+
+
+class WorkflowFlagsTest(unittest.TestCase):
+    """Every flag the workflow passes to a sync.py subcommand is accepted by that subcommand's parser."""
+
+    def test_every_flag_passed_is_accepted(self) -> None:
+        text = WORKFLOW.read_text(encoding="utf-8")
+        subparsers = next(a for a in sync.build_parser()._actions if a.choices and "detect" in a.choices)
+        # Each `run:` block of the workflow, as written (the shell variables hold the optional flags).
+        blocks = re.findall(r"(?ms)^ +run: \|\n(.*?)(?=^ {0,8}\S|^      - |\Z)", text)
+        blocks += re.findall(r"(?m)^ +run: (?!\|)(.*)$", text)
+        checked = set()
+        for block in blocks:
+            for recipe in re.findall(r"just -f scripts/cosmyx/ci/justfile sync-([\w-]+)", block):
+                command = subparsers.choices[recipe]
+                flags = set(re.findall(r"(?<![\w-])(--[a-z][a-z-]*)", block))
+                unknown = flags - set(command._option_string_actions)
+                self.assertFalse(unknown, f"sync.py {recipe} does not accept {sorted(unknown)}")
+                checked.add(recipe)
+        self.assertEqual(checked, {"targets", "detect", "regenerate", "branches", "releases", "outcome"})
 
 
 if __name__ == "__main__":
