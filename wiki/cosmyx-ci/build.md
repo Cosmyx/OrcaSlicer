@@ -23,7 +23,7 @@ on the branch to build. Decision: `wiki/decisions/0248-ci-single-build-entry-poi
 | `app-macos-universal` | planned macOS runner | Combines the two macOS legs, signs and notarizes, uploads the DMG. |
 | `checks-<os>` | one runner of the OS | `artifact-checks` and `smoke` on this run's packages. |
 | `publish` | Ubuntu | Release only: `release-publish` makes the draft release. |
-| `notify` | Ubuntu | On a failed or cancelled job (timeouts included): `build-failed` or `release-failed` with the failed jobs. |
+| `notify` | Ubuntu | Every run (`always()`): `build-done` with the artifacts and, in release mode, the draft release; or `build-failed` / `release-failed` with the failed jobs (timeouts included). See [notify](notify.md). |
 
 `<os>` is `linux`, `windows` or `macos`. Each OS is its own chain: a job
 needs only `plan` and the jobs of its OS, so a failed Windows leg never skips
