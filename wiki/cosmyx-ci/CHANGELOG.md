@@ -25,6 +25,32 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### sync
 
+- **Breaking:** the sync regenerates the targets of
+  `.github/cosmyx/sync-targets.json`, which replaces
+  `.github/cosmyx/dev-replay.json` (and its `rebase_prs`): `Upstream` follows
+  upstream `main` with `ci/cosmyx` replayed (previous tip on
+  `Upstream-previous`), and `DEV` is pinned to the upstream tag `v2.5.3` with
+  the twin CI branch `ci/cosmyx-2.5.3` replayed (previous tip on
+  `DEV-previous`), so DEV only moves through a reviewed change of its CI branch
+  or of the pinned tag. One matrix job per target, each with its own
+  notification naming the target. **Migration:** today's DEV becomes
+  `Upstream`; push `ci/cosmyx-2.5.3`, then regenerate DEV once by hand with
+  this code. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
+  Decisions: 0254.
+- **Breaking:** the sync never rewrites a pull request any more: it tests each
+  open pull request to a target against it and reports the ones that would
+  conflict, with the exact rebase command, in one comment updated in place and
+  in the `prs-in-conflict` notification. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0254.
+- Report a stable upstream release newer than the tag DEV is pinned to with
+  the new notification `upstream-release-available`, on every run while it
+  exists (n8n deduplicates); DEV never moves to it on its own. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0254.
+- **Removed:** the GitHub issues of the sync (regeneration failed, pull
+  requests in rebase conflict) and the `issues: write` permission: the
+  notification and the run summary are the report. Close the open
+  `Cosmyx upstream sync: ...` issues by hand. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0254.
 - List the CI decisions DEV may replay in `.github/cosmyx/dev-replay.json`
   (`decisions`, now 0243 to 0253) instead of a fixed range in the sync code,
   read at each replayed branch tip, so a new CI decision only adds its number
@@ -46,6 +72,13 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### guard
 
+- **Removed:** the guard issue and the `--issue` option of `guard.py check`:
+  each file item of `guard-upstream-changed` now carries the kind of change,
+  the renamed path, our copies and the upstream comparison link, and the run
+  turns green again on the first sync after the ack. The guard runs once per
+  sync target, on the state file of the CI branch the target replays. Pull
+  request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
+  Decisions: 0254.
 <!-- cosmyx-ci-slot: T2 -->
 - Add the upstream `.github` guard: each sync fails only when upstream changes
   a file we copy (now including `scripts/sign_windows.ps1`), lists the other
@@ -115,6 +148,13 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### notify
 
+- Add to schema `cosmyx-ci-notify/2` the context keys `target` and
+  `upstream_ref`, the problem `upstream-release-available` (outcome
+  `success`), the item kind `release` (`name`, `published_at`), the pull
+  request detail `rebase_command` and the file details `change`,
+  `renamed_to`, `copies` and `compare_url`; `rebased_prs` is now always empty.
+  Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
+  Decisions: 0254.
 - Notify every sync and build run, success and dry runs included, with the
   new `sync-done` and `build-done` problems, and move the payload to
   `cosmyx-ci-notify/2`: every version 1 field is kept, and `outcome`, the run
