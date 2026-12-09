@@ -269,13 +269,6 @@ def _regenerate(args: argparse.Namespace) -> int:
         result, built_ref = compute(repo, origin, upstream, full_ref, target)
         if args.keep_local:
             keep_local(repo, result.dev_sha, args.keep_local)
-        if args.built_config and result.config.target(name) is not None:
-            # The targets file the target was built with: the later steps of the run read it, not the
-            # running one, which is older when a reviewed change moved the target's reference or replay.
-            text = repo.git(["show", f"{result.dev_sha}:{targets_lib.CONFIG_PATH}"]).stdout
-            args.built_config.parent.mkdir(parents=True, exist_ok=True)
-            args.built_config.write_bytes(text.encode("utf-8"))
-            set_output("config", str(args.built_config))
         unchanged = result.dev_sha == old
         pushed = False
         if unchanged:
@@ -294,6 +287,14 @@ def _regenerate(args: argparse.Namespace) -> int:
                 raise CosmyxCIError(f"Pushing {name} failed; nothing was pushed (atomic push): {message}")
             action = f"pushed; {previous} = `{old[:12]}`" if old else f"pushed (first {name})"
             pushed = True
+        if args.built_config and result.config.target(name) is not None:
+            # The targets file the target was built with: the later steps of the run read it, not the
+            # running one, which is older when a reviewed change moved the target's reference or replay.
+            # Written only once the push succeeded (or in a dry run): a failed regeneration names nothing.
+            text = repo.git(["show", f"{result.dev_sha}:{targets_lib.CONFIG_PATH}"]).stdout
+            args.built_config.parent.mkdir(parents=True, exist_ok=True)
+            args.built_config.write_bytes(text.encode("utf-8"))
+            set_output("config", str(args.built_config))
     set_output("dev_sha", result.dev_sha)
     set_output("old_sha", old or "")
     set_output("pushed", "true" if pushed else "false")
