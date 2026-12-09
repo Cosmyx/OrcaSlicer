@@ -43,11 +43,19 @@ where the rules can change without a CI change.
   value is null, never guessed, and a failed lookup adds a note to the run
   summary without failing the step.
 - Bounds: lists are capped (20 entries), a log tail is the 30 lines before the
-  job's last error mark, without timestamps or colours, and the whole payload
-  stays under 64 KiB. Anything cut sets `truncated: true`.
+  job's last error mark, read from the end of the log (its last 512 KiB),
+  without timestamps or colours, and the whole payload stays under 64 KiB,
+  cut in a fixed order down to its strings. Anything cut sets
+  `truncated: true`. The payload is always strict JSON: no NaN, no lone
+  surrogate.
+- A failed job is matched to its GitHub job through an explicit table of the
+  workflows' job display names, checked against the workflows by a test, never
+  by guessing from words. Any network or protocol error of a lookup, and any
+  answer of the wrong shape, only leaves the affected values null.
 - Security is unchanged: secrets reach the script through the environment
   only, the webhook credential travels in the `token` header, redirects are not
-  followed with a token, and every string of the payload is masked again. Log
+  followed with a token, and every string of the payload is masked again,
+  before any length bound cuts it. Log
   tails are the only text taken from a run, as GitHub serves them with its own
   secret masking; file contents are never sent.
 

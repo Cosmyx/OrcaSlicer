@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import http.client
 import json
+import os
+import re
+import ssl
 import sys
 import threading
 import unittest
@@ -12,7 +16,15 @@ from pathlib import Path
 CI_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CI_DIR))
 
+import build_plan  # noqa: E402
 import notify_github as gh  # noqa: E402
+
+try:
+    import yaml
+except ImportError:  # pragma: no cover - depends on the interpreter
+    yaml = None
+
+WORKFLOWS = CI_DIR.parents[2] / ".github" / "workflows"
 
 API = "https://api.github.com"
 REPO = "Cosmyx/OrcaSlicer"
@@ -100,6 +112,152 @@ class ClientTest(unittest.TestCase):
         with self.assertRaises(gh.LookupFailed):
             client.get_log(1)
         self.assertEqual(len(seen), 1)
+
+
+class NetworkErrorTest(unittest.TestCase):
+    def test_every_protocol_error_is_a_lookup_failure(self) -> None:
+        errors = [http.client.IncompleteRead(b"", 5), http.client.RemoteDisconnected("gone"),
+                  ssl.SSLError("bad record"), UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad"),
+                  ConnectionResetError("reset")]
+        for error in errors:
+            with self.subTest(type(error).__name__):
+                client, _ = api({f"{API}/x": error})
+                with self.assertRaises(gh.LookupFailed):
+                    client.get_json("x")
+
+    def test_non_finite_numbers_and_deep_nesting_are_not_json(self) -> None:
+        client, _ = api({f"{API}/nan": (200, {}, b'{"n": NaN}'), f"{API}/inf": (200, {}, b"[-Infinity]"),
+                         f"{API}/deep": (200, {}, b"[" * 100000 + b"]" * 100000)})
+        for path in ("nan", "inf", "deep"):
+            with self.subTest(path), self.assertRaises(gh.LookupFailed):
+                client.get_json(path)
+
+
+class LogTailFetchTest(unittest.TestCase):
+    """A job log is read from its end, and the cut is reported."""
+
+    def serve(self, body: bytes, honour_range: bool) -> tuple[gh.GitHubApi, list[str]]:
+        ranges: list[str] = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:  # noqa: N802
+                wanted = self.headers.get("Range") or ""
+                ranges.append(wanted)
+                match = re.fullmatch(r"bytes=-(\d+)", wanted)
+                if honour_range and match:
+                    start = max(0, len(body) - int(match.group(1)))
+                    self.send_response(206)
+                    self.send_header("Content-Range", f"bytes {start}-{len(body) - 1}/{len(body)}")
+                    part = body[start:]
+                else:
+                    self.send_response(200)
+                    part = body
+                self.send_header("Content-Length", str(len(part)))
+                self.end_headers()
+                self.wfile.write(part)
+
+            def log_message(self, *args) -> None:
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.addCleanup(server.server_close)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        return gh.GitHubApi(dict(ENV, GITHUB_API_URL=f"http://127.0.0.1:{server.server_address[1]}")), ranges
+
+    def big_log(self) -> bytes:
+        return b"compiling unit\n" * (gh.LOG_FETCH_BYTES // 10) + b"##[error]the real failure\n"
+
+    def test_range_answer_gives_the_end_and_marks_the_cut(self) -> None:
+        for honour in (True, False):
+            with self.subTest(honour_range=honour):
+                client, ranges = self.serve(self.big_log(), honour)
+                log = client.get_log(3)
+                self.assertEqual(ranges, [f"bytes=-{gh.LOG_FETCH_BYTES}"])
+                self.assertTrue(log.cut)
+                self.assertLessEqual(len(log), gh.LOG_FETCH_BYTES)
+                self.assertTrue(log.startswith("compiling unit\n"))
+                self.assertIn("the real failure", gh.log_tail(log))
+
+    def test_short_log_is_whole_and_not_cut(self) -> None:
+        for honour in (True, False):
+            with self.subTest(honour_range=honour):
+                client, _ = self.serve(b"one\n##[error]two\n", honour)
+                log = client.get_log(3)
+                self.assertEqual(log, "one\n##[error]two\n")
+                self.assertFalse(log.cut)
+
+    def test_fetch_that_returns_the_whole_log_is_cut_to_its_end(self) -> None:
+        client, _ = api({f"{API}/repos/{REPO}/actions/jobs/7/logs": (200, {}, self.big_log())})
+        log = client.get_log(7)
+        self.assertTrue(log.cut)
+        self.assertTrue(log.endswith("##[error]the real failure\n"))
+
+
+class ShapeTest(unittest.TestCase):
+    """Answers of the wrong shape degrade field by field to None."""
+
+    def test_wrong_types_become_none(self) -> None:
+        client, _ = api({
+            f"{API}/repos/{REPO}/actions/runs/5": (200, {}, {
+                "run_started_at": 5, "event": ["x"], "run_number": 1.5, "run_attempt": True,
+                "actor": "alice", "triggering_actor": {"login": 7}}),
+            f"{API}/repos/{REPO}/pulls/3": (200, {}, {"title": {"t": 1}, "user": "zoe", "head": ["x"]}),
+            f"{API}/repos/{REPO}/actions/runs/5/artifacts?per_page=100&page=1": (200, {}, {"artifacts": [
+                {"id": "1", "name": 3, "size_in_bytes": 1.5, "expires_at": None, "archive_download_url": 9}]}),
+        })
+        self.assertEqual(gh.run_info(client, "5"), dict.fromkeys(
+            ("started_at", "event", "actor", "triggering_actor", "run_number", "run_attempt")))
+        self.assertEqual(gh.pull_info(client, "3"), {"title": None, "author": None, "head": None})
+        found, _ = gh.run_artifacts(client, "5", "https://github.com", 5)
+        self.assertEqual(found, [dict.fromkeys(("name", "size_bytes", "expires_at", "url", "api_download_url"))])
+        self.assertIsNone(gh.failed_step({"steps": "abc"}))
+        self.assertIsNone(gh.failed_step({"steps": [{"name": 5, "conclusion": "failure"}]}))
+
+
+def _require_yaml() -> None:
+    if yaml is None:
+        if os.environ.get("COSMYX_REQUIRE_YAML", "").strip() == "1":
+            raise AssertionError("PyYAML is required (COSMYX_REQUIRE_YAML=1) but is not installed")
+        raise unittest.SkipTest("PyYAML is not installed; the Linux tests job runs these with it")
+
+
+def _expanded_names(job: dict) -> set[str]:
+    """Every display name a workflow job can take, its matrix expanded."""
+    template = job.get("name")
+    expression = re.search(r"\$\{\{\s*matrix\.(\w+)\s*\}\}", template)
+    if expression is None:
+        return {template}
+    matrix = (job.get("strategy") or {}).get("matrix")
+    if isinstance(matrix, dict):
+        values = matrix[expression.group(1)]
+    else:
+        family = re.search(r"needs\.plan\.outputs\.(\w+)_matrix", matrix).group(1)
+        values = [leg[expression.group(1)] for leg in build_plan.LEGS[family]]
+    return {template.replace(expression.group(0), str(value)) for value in values}
+
+
+class JobNamesTest(unittest.TestCase):
+    """Every job id of the Cosmyx workflows resolves to its GitHub display name."""
+
+    def test_every_workflow_job_resolves_to_its_name(self) -> None:
+        _require_yaml()
+        for workflow in ("build.yml", "upstream-sync.yml"):
+            jobs = yaml.safe_load((WORKFLOWS / workflow).read_text(encoding="utf-8"))["jobs"]
+            keys = list(jobs)
+            for key, job in jobs.items():
+                with self.subTest(workflow=workflow, job=key):
+                    names = _expanded_names(job)
+                    self.assertEqual(set(gh.JOB_NAMES.get(key, ())), names)
+                    github_jobs = [{"id": n, "name": name} for n, name in enumerate(sorted(names))]
+                    github_jobs += [{"id": 99, "name": f"{sorted(names)[0]} / Build OrcaSlicer"}]
+                    matched = gh.match_jobs(keys, github_jobs)
+                    self.assertEqual(matched[key], github_jobs)
+                    self.assertTrue(all(not found for other, found in matched.items() if other != key))
+
+    def test_unknown_names_and_keys_match_nothing(self) -> None:
+        matched = gh.match_jobs(["branches", "nope"], [{"name": "Rebase"}, {"name": 5}, {}])
+        self.assertEqual(matched, {"branches": [], "nope": []})
 
 
 class CollectorTest(unittest.TestCase):
