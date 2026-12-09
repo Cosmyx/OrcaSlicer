@@ -210,6 +210,36 @@ jobs:
             "upstream_ref": ${{ toJSON(steps.regenerate.outputs.upstream_ref || steps.detect.outputs.upstream_ref) }},
             "upstream_sha": ${{ toJSON(steps.regenerate.outputs.upstream_sha || steps.detect.outputs.upstream_sha) }}}
 
+      # A target that replays a twin CI branch (ci/cosmyx-2.5.3 for v2.5.3)
+      # reports the CI commits of its source branch the twin has not replayed
+      # yet; the twin is rebuilt by hand (twin-rebuild) and goes through a
+      # reviewed pull request. Notified on every run while it lags; n8n
+      # deduplicates. Report only: it never fails the target.
+      - name: Check the twin CI branch
+        id: twin
+        if: always() && steps.detect.outcome == 'success'
+        continue-on-error: true
+        env:
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+        run: just -f scripts/cosmyx/ci/justfile sync-twin --target "$TARGET"
+
+      - name: Notify the twin behind its source
+        if: always() && steps.twin.outputs.behind == 'true'
+        uses: ./.github/actions/notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          problem: twin-behind
+          outcome: success
+          items: ${{ steps.twin.outputs.notify_items }}
+          summary: ${{ steps.twin.outputs.notify_summary }}
+          context: >-
+            {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
+            "target": ${{ toJSON(matrix.target) }},
+            "upstream_ref": ${{ toJSON(steps.regenerate.outputs.upstream_ref || steps.detect.outputs.upstream_ref) }},
+            "dev_sha": ${{ toJSON(steps.regenerate.outputs.dev_sha || steps.detect.outputs.dev_sha) }}}
+
       # Owned by the guard (decision 0247). It reads the CI branch the target
       # replays last, whose upstream-github.json follows the target's upstream
       # reference, and compares it with the upstream commit the target was built on.

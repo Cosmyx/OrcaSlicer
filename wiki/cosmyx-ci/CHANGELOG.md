@@ -88,6 +88,15 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   notified. **Removed:** the
   `mirror`, `mixed` and `workflow-policy` jobs, so `MIXED` and `Orca-Upstream`
   are no longer updated. Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0245, 0246.
+- Add `twin-rebuild`, which rebuilds a twin CI branch such as
+  `ci/cosmyx-2.5.3` locally: its tag's rename commit, every CI commit of
+  `ci/cosmyx` replayed with the sync's own code, then the twin's adaptation
+  commits, found by their `Cosmyx-Twin-Adaptation` trailer and re-applied; it
+  stops on a conflict with the steps to finish and never pushes. The sync now
+  sends `twin-behind` on every run while the twin lags its source, with the
+  missing commits. **Migration:** mark each adaptation commit of a twin with
+  `Cosmyx-Twin-Adaptation: <twin branch>` before its first rebuild. Pull
+  request: not opened yet. Decisions: 0254.
 
 ### guard
 

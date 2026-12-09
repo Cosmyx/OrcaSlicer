@@ -69,15 +69,18 @@ class WorkflowTest(unittest.TestCase):
     def test_steps_in_order_and_conditions(self) -> None:
         block = job_block(self.text, "sync")
         ids = re.findall(r"(?m)^        id: (\w+)$", block)
-        self.assertEqual(ids, ["detect", "regenerate", "branches", "releases", "guard", "outcome"])
+        self.assertEqual(ids, ["detect", "regenerate", "branches", "releases", "twin", "guard", "outcome"])
         self.assertIn("if: steps.detect.outputs.changed == 'true'", self.step_block("regenerate"))
         # The pull requests are tested on every run, so a comment never goes stale (decision 0254).
         self.assertIn("if: steps.regenerate.outcome == 'success' || steps.regenerate.outcome == 'skipped'",
                       self.step_block("branches"))
-        for step in ("releases", "guard"):
+        for step in ("releases", "twin", "guard"):
             self.assertIn("if: always() && steps.detect.outcome == 'success'", self.step_block(step))
+        # The twin check only reports: it never fails the target.
+        self.assertIn("continue-on-error: true", self.step_block("twin"))
+        self.assertIn("UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}", self.step_block("twin"))
         self.assertIn("if: always()", self.step_block("outcome"))
-        for step in ("detect", "regenerate", "branches", "releases"):
+        for step in ("detect", "regenerate", "branches", "releases", "twin"):
             self.assertIn('--target "$TARGET"', self.step_block(step))
 
     def test_guard_never_holds_a_target_back(self) -> None:
@@ -125,7 +128,7 @@ class WorkflowTest(unittest.TestCase):
         recipes = set(re.findall(r"(?m)^([a-z][\w-]*)(?: [^:]*)?:", JUSTFILE.read_text(encoding="utf-8")))
         used = re.findall(r"just -f (?:guard-src/)?scripts/cosmyx/ci/justfile ([\w-]+)", self.text)
         self.assertEqual(set(used), {"sync-targets", "sync-detect", "sync-regenerate", "sync-branches",
-                                     "sync-releases", "sync-outcome", "guard"})
+                                     "sync-releases", "sync-outcome", "sync-twin", "guard"})
         self.assertTrue(set(used) <= recipes, set(used) - recipes)
 
     def test_push_token_and_no_secret_on_command_line(self) -> None:
@@ -137,14 +140,19 @@ class WorkflowTest(unittest.TestCase):
 
     def test_notify_problems(self) -> None:
         self.assertIn("problem: ${{ steps.outcome.outputs.problem || 'sync-replay-failed' }}", self.text)
-        for problem in ("prs-in-conflict", "guard-upstream-changed", "upstream-release-available"):
+        for problem in ("prs-in-conflict", "guard-upstream-changed", "upstream-release-available", "twin-behind"):
             self.assertIn(f"problem: {problem}", self.text)
         self.assertIn("if: always() && steps.releases.outputs.new_release == 'true'", self.text)
+        # A twin behind its source is news, sent once per run while it lags (n8n deduplicates).
+        self.assertIn("if: always() && steps.twin.outputs.behind == 'true'", self.text)
+        self.assertEqual(self.text.count("problem: twin-behind"), 1)
+        twin_notify = self.text[self.text.index("problem: twin-behind"):]
+        self.assertIn("outcome: success", twin_notify[:200])
         # Dry runs notify too (decision 0253): the payload says dry_run, n8n filters.
         self.assertEqual(self.text.count("!inputs.dry_run"), 0)
-        self.assertEqual(self.text.count('{"dry_run": ${{ toJSON(inputs.dry_run || false) }}'), 4)
+        self.assertEqual(self.text.count('{"dry_run": ${{ toJSON(inputs.dry_run || false) }}'), 5)
         # Every per-target notification names its target (decision 0254).
-        self.assertEqual(self.text.count('"target": ${{ toJSON(matrix.target) }}'), 3)
+        self.assertEqual(self.text.count('"target": ${{ toJSON(matrix.target) }}'), 4)
 
     def test_every_target_notifies(self) -> None:
         block = job_block(self.text, "sync")
@@ -196,7 +204,7 @@ class WorkflowFlagsTest(unittest.TestCase):
                 unknown = flags - set(command._option_string_actions)
                 self.assertFalse(unknown, f"sync.py {recipe} does not accept {sorted(unknown)}")
                 checked.add(recipe)
-        self.assertEqual(checked, {"targets", "detect", "regenerate", "branches", "releases", "outcome"})
+        self.assertEqual(checked, {"targets", "detect", "regenerate", "branches", "releases", "twin", "outcome"})
 
 
 if __name__ == "__main__":
