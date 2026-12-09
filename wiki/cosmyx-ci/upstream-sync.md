@@ -3,14 +3,44 @@
 Workflow `.github/workflows/upstream-sync.yml` ("Cosmyx upstream sync"), at
 23:00 and 11:00 UTC and on demand (`dry_run`, `force`). Script:
 `scripts/cosmyx/ci/sync.py` with `sync_lib/`. Decisions: 0245 (regenerated
-DEV), 0246 (rebase of the open pull requests), 0247 (guard).
+branches), 0254 (sync targets, tag-pinned DEV, report only, no issue), 0247
+(guard).
 
-## What DEV is
+## The targets
+
+`.github/cosmyx/sync-targets.json` lists the branches the sync regenerates:
+
+```json
+{
+  "schema": 1,
+  "targets": [
+    {"branch": "Upstream", "upstream_ref": "main", "replay": ["ci/cosmyx"], "previous": "Upstream-previous"},
+    {"branch": "DEV", "upstream_ref": "v2.5.3", "replay": ["ci/cosmyx-2.5.3"], "previous": "DEV-previous"}
+  ],
+  "decisions": ["0243", "..."]
+}
+```
+
+- `branch`: the branch regenerated and force-pushed.
+- `upstream_ref`: a branch (`main`) or a tag (`v2.5.3`) of upstream. A name
+  that is both is refused; an annotated tag is read as its commit.
+- `replay`: the branches replayed on it, in order. `ci/cosmyx` targets upstream
+  `main`; `ci/cosmyx-2.5.3` is its twin, adjusted to the build scripts of the
+  tag.
+- `previous`: the branch that keeps the target's old tip, for rollback.
+- `decisions`: the `wiki/decisions` files a replayed commit may touch. Each
+  replayed branch carries its own copy of the file; the numbers listed by the
+  copies at the replayed tips are allowed.
+
+Every other key is refused (exit 2); `rebase_prs` is gone. DEV is the default
+branch and runs the cron, so DEV's copy of the file is the one read.
+
+## What a target is
 
 ```text
-upstream main tip
+upstream reference (main tip, or the commit of the pinned tag)
 `-- rename commit      .github moved to .github_from_upstream, computed from the tree
-    `-- replayed commits of each branch of .github/cosmyx/dev-replay.json, in order
+    `-- replayed commits of each branch of the target's replay, in order
 ```
 
 The rename commit records the inputs:
@@ -23,17 +53,30 @@ Cosmyx-Replay: ci/cosmyx=<sha>
 
 Each replayed commit keeps author, author date, committer date and message,
 gets the bot as committer and the trailer `Cosmyx-Replayed-From: <sha>`. The
-same inputs always give the same DEV sha.
+same inputs always give the same sha.
 
-## Jobs
+A target moves only when its upstream reference or a replayed branch moved.
+`Upstream` therefore follows upstream `main`; `DEV`, pinned to a tag, only
+moves when `ci/cosmyx-2.5.3` moves or when a pull request changes the tag in
+the targets file (with the twin CI branch adjusted to it).
 
-| Job | Does | Outputs |
+## The workflow
+
+Job `targets` ("Read the sync targets") lists the targets; job `sync` runs once
+per target (matrix, `Sync <target>`, `fail-fast: false`), with these steps in
+order:
+
+| Step id | Does | Outputs |
 |---|---|---|
-| `detect` | compares the rename commit's trailers with the upstream tip and the replayed branch tips | `changed`, `upstream_sha`, `upstream_branch`, `dev_sha` (current tip), `replay` (`{branch: sha}`) |
-| `regenerate` | builds DEV in a scratch repository, checks it, pushes it atomically: DEV with a lease, `DEV-previous` = old tip | `dev_sha`, `previous_sha`, `old_sha`, `pushed` |
-| `branches` | rebases the open pull requests to DEV, stacks included (see below), only while `rebase_prs` is true | `rebased`, `conflicts` |
-| `guard` | compares upstream's `.github` with the reviewed state ([guard](guard.md)); never holds DEV back | `copied_changed`, `other_changed` |
-| `notify` | runs after every run (`always()`), dry runs included, and sends one notification chosen by `sync-outcome` | |
+| `detect` | compares the rename commit's trailers with the upstream reference and the replayed branch tips | `changed`, `target`, `upstream_sha`, `upstream_ref`, `upstream_kind` (`branch` or `tag`), `dev_sha` (current tip), `replay` (`{branch: sha}`), `ci_branch` and `ci_sha` (the last replayed branch) |
+| `regenerate` | when `changed`: builds the target in a scratch repository, checks it, pushes it atomically: the target with a lease, its previous branch = old tip | `dev_sha`, `previous_sha`, `old_sha`, `pushed` |
+| `branches` | after a regeneration: tests the open pull requests to the target (see below); never pushes | `clean`, `conflicts` |
+| `releases` | for a target pinned to a release tag: reports a newer stable upstream release | `new_release` |
+| `guard` | compares the target's upstream `.github` with the state file of `ci_branch` ([guard](guard.md)); never holds the target back | `copied_changed`, `other_changed` |
+| `outcome` | runs always, dry runs included, and picks the target's notification | |
+
+A broken targets file fails the `targets` job, which then notifies
+`sync-replay-failed` itself, since no target job runs.
 
 ## The rename commit
 
@@ -41,112 +84,136 @@ A commit counts as a rename commit only when it carries the
 `Cosmyx-Generated: rename` trailer **and**:
 
 - it has one parent, an upstream commit: no `Cosmyx-*` trailer, and a tree
-  with neither `.github_from_upstream` nor `.github/cosmyx/dev-replay.json`;
+  with neither `.github_from_upstream` nor a sync configuration
+  (`.github/cosmyx/sync-targets.json`, or the former
+  `.github/cosmyx/dev-replay.json`);
 - its tree is exactly the computed rename of that parent (every path moved
   from `.github/` to `.github_from_upstream/`, nothing else);
 - it is not a replayed commit (no `Cosmyx-Replayed-From`).
 
 Any other commit carrying the trailer (a commit that documents it, say) is
-replayed like any other commit. This refines contract 1.5, which skipped every
-commit carrying the trailer. `detect` reads the same rule on DEV's first
-parents.
+replayed like any other commit. `detect` reads the same rule on the target's
+first parents.
 
 ## What a replayed branch may contain
 
-The range of a branch runs from its merge base with upstream, cut after its
-newest valid rename commit (after an upstream force-push the merge base drops
-below it, and the abandoned upstream commits, merges included, are cut off).
-In what is left:
+The range of a branch runs from its merge base with the upstream commit, cut
+after its newest valid rename commit (after an upstream force-push the merge
+base drops below it, and the abandoned upstream commits, merges included, are
+cut off). In what is left:
 
 - no merge commit;
 - only paths under `.github/`, `scripts/cosmyx/ci/`, `wiki/cosmyx-ci/`, or
   the files `wiki/decisions/NNNN-<slug>.md` whose number `decisions` lists in
-  the `.github/cosmyx/dev-replay.json` of a replayed branch tip;
+  the `.github/cosmyx/sync-targets.json` of a replayed branch tip;
 - no path upstream has, compared without case;
 - commits that apply in order on what the replay wrote before.
 
-Anything else stops the run before any push: DEV stays as it was, the issue
-`Cosmyx upstream sync: DEV regeneration failed` says why, and n8n gets
-`sync-replay-failed`. A DEV without `.github/workflows/upstream-sync.yml` or
-`.github/cosmyx/dev-replay.json` is refused with exit 3
-(`sync-safety-refused`). The issue is closed by the next good run.
+Anything else stops the target before any push: it stays as it was and the
+notification `sync-replay-failed` says why. A computed tip without
+`.github/workflows/upstream-sync.yml` or `.github/cosmyx/sync-targets.json` is
+refused with exit 3 (`sync-safety-refused`): both targets carry the full CI.
+When the built tip's targets file replays other branches for the target, the
+target is built once more from that list.
 
-## How the pull requests are rebased
+## How the pull requests are tested
 
-The job lists every open pull request whose base is DEV or the branch of
-another listed pull request, from this repository and not replayed on DEV.
-It does nothing until `DEV-previous` exists (only one regenerated DEV so far).
+The sync never rewrites a pull request branch (decision 0254). After a
+regeneration, the `branches` step lists every open pull request whose base is
+the target or the branch of another listed pull request, from this repository
+and not a replayed branch of any target. It does nothing until the target's
+previous branch exists. Each one is rebased in a scratch repository, and the
+result is thrown away:
 
-- **Old base**: read from the branch itself, never from `DEV-previous`: the
-  newest DEV commit it contains that is not on the current DEV (a valid rename
-  commit, or a replayed commit on top of one). The branch is rebased with
-  `git rebase --rebase-merges --onto DEV <old base>`. A branch a failed run
-  skipped is therefore rebased by the next run, whatever DEV it was on.
-  `DEV-previous` is kept for rollback only.
+- **Old base**: read from the branch itself: the newest commit of a computed
+  target it contains that is not on the current tip (a valid rename commit, or
+  a replayed commit on top of one). The test is
+  `git rebase --rebase-merges --onto <target> <old base>`.
 - **Stacks**: the parent of a pull request is the open pull request whose old
-  head is the nearest ancestor of its old head, read from git (not from the
-  base GitHub shows). Parents are rebased first; a child is rebased with
-  `--onto <parent new tip> <parent old tip>`. When the parent is in conflict,
-  the child is left untouched and reported as `blocked by #<parent>`. A parent
-  whose rebase is empty (its change is already upstream) is left alone and
-  counts as absent: its children go onto DEV, or onto the nearest ancestor
-  that still has commits of its own.
-- **Determinism**: every rebase runs with the bot as committer and
-  `--committer-date-is-author-date` (git 2.29 or later, merges included), so
-  the same commits rebased onto the same DEV always get the same shas. A child
-  rebased on its own (branched before its parent's last commit, or left behind
-  by an interrupted run that already pushed the parent) rebuilds its copy of
-  the parent's commits with the parent's new shas, and so stays stacked on it.
-  A rerun pushes nothing for a branch already on DEV.
-- **Manual rebase**: a branch that merges a DEV into itself (GitHub's
-  "Update branch") or holds two different rename commits is never attempted.
-  Its comment gives the exact command,
-  `git rebase --rebase-merges --onto origin/DEV <old base> <branch>`, and says
-  never to use "Update branch" on these pull requests.
+  head is the nearest ancestor of its old head, read from git. Parents are
+  tested first; a child is tested with `--onto <parent new tip> <parent old
+  tip>`. When the parent conflicts, the child is reported as
+  `blocked by #<parent>`. A parent whose rebase is empty (its change is already
+  upstream) counts as absent: its children go onto the target, or onto the
+  nearest ancestor that still has commits of its own.
+- **Determinism**: every test rebase runs with the bot as committer and
+  `--committer-date-is-author-date`, so the same commits rebased onto the same
+  tip always get the same shas, and a child shares its parent's rebased
+  commits.
+- **Manual rebase**: a branch that merges the target into itself (GitHub's
+  "Update branch") or holds two different rename commits is never tested; it
+  is reported with the command to rebase it by hand.
 
-Conflicts, blocked children and manual rebases are each reported the same way:
-one comment on the pull request (updated, not repeated), the issue
-`Cosmyx upstream sync: pull requests in rebase conflict`, and n8n gets
-`prs-in-conflict`.
+A pull request that would conflict gets one comment (marker
+`<!-- cosmyx-ci:rebase-conflict -->`), updated in place on every run so it
+never piles up, with the files in conflict and the exact command:
+`git rebase --rebase-merges --onto origin/<target> <old base> <branch>`, or
+onto the parent branch for a stacked one, after the parent is rebased and
+pushed. A pull request that rebases cleanly again only gets that existing
+comment updated. The step summary and the `prs-in-conflict` notification carry
+the same command per pull request (`rebase_command`). A dry run comments
+nothing.
+
+## A newer upstream release
+
+A target pinned to a release tag (`vX.Y.Z`) never moves on its own. The
+`releases` step lists the upstream releases; when a stable one (neither draft
+nor prerelease, plain `vX.Y.Z` tag) is newer than the pinned tag, the run sends
+`upstream-release-available` (outcome `success`) with the release as an item:
+tag, link, name and publish date. Nothing is recorded in the repository: the
+notification repeats on every run while the newer release exists, and n8n
+deduplicates on the target and the tag. A target that follows a branch is not
+checked. A failure to list the releases is a warning; the next run checks
+again.
+
+To move DEV, open a pull request that changes its `upstream_ref` in
+`.github/cosmyx/sync-targets.json`, together with the twin CI branch adjusted
+to the new tag; the next sync regenerates DEV from it.
 
 ## Notifications
 
-Every run is notified, success and dry runs included; n8n filters
-(decision 0253). The `notify` job runs `sync-outcome` (`sync.py outcome`) on
-`toJSON(needs)`: a failed or cancelled job sends the regeneration's own
-problem (`sync-replay-failed` or `sync-safety-refused`) when it has one, else
-`sync-replay-failed`, with the failed jobs as items and the result of every
-job in the summary; a run without failure sends `sync-done` with what DEV
-became (`dev_changed`, old and new DEV sha, upstream sha, rebased pull
-requests, the guard's other changes). A guard failure on a changed copied
-file is notified by the guard itself (`guard-upstream-changed`); pull requests
-in conflict are notified by the `branches` job (`prs-in-conflict`). Fields:
-[notify](notify.md).
+Every target of every run is notified, success and dry runs included; n8n
+filters (decision 0253). The `outcome` step runs `sync-outcome`
+(`sync.py outcome`) on `toJSON(steps)`: a failed or cancelled step sends the
+regeneration's own problem (`sync-replay-failed` or `sync-safety-refused`)
+when it has one, else `sync-replay-failed`, with the target's job
+(`Sync <target>`) as item and the result of every step in the summary; a run
+without failure sends `sync-done` with what the target became (`dev_changed`,
+old and new tip, upstream sha, the guard's other changes). The context names
+the `target` and its `upstream_ref`. A guard failure on a changed copied file
+is notified by the guard step (`guard-upstream-changed`); pull requests in
+conflict by the `branches` step (`prs-in-conflict`); a newer release by the
+`releases` step (`upstream-release-available`). Fields: [notify](notify.md).
+
+The CI opens no GitHub issue (decision 0254): the notification and the run
+summary are the report.
 
 ## When something goes wrong
 
 - **Replay refused**: fix the commit on the replayed branch (rebase it onto its
   upstream base without merges, move the path), then start the sync by hand.
-- **Lease refused**: DEV was pushed during the run; start the sync again.
-- **Pull request in conflict**: the branch is untouched; its comment lists the
-  files and the exact command (`git rebase --rebase-merges --onto origin/DEV
-  <old base> <branch>`, or onto the parent branch for a stacked one); resolve,
-  then `git push --force-with-lease`.
-- **Roll back DEV**: `DEV-previous` is the tip before the last regeneration.
+- **Lease refused**: the target was pushed during the run; start the sync again.
+- **Pull request in conflict**: the branch is untouched; its comment and the
+  notification give the files and the exact command; resolve, then
+  `git push --force-with-lease`.
+- **Roll back a target**: its previous branch (`DEV-previous`,
+  `Upstream-previous`) is the tip before the last regeneration.
 
 ## Running it by hand
 
 ```sh
-just -f scripts/cosmyx/ci/justfile sync-detect --origin <path or URL>
-just -f scripts/cosmyx/ci/justfile sync-regenerate --origin <path or URL> --dry-run --keep-local refs/cosmyx/new-dev
-just -f scripts/cosmyx/ci/justfile sync-branches --dry-run --repo <owner/name>
+just -f scripts/cosmyx/ci/justfile sync-targets
+just -f scripts/cosmyx/ci/justfile sync-detect --target DEV --origin <path or URL>
+just -f scripts/cosmyx/ci/justfile sync-regenerate --target DEV --origin <path or URL> --dry-run --keep-local refs/cosmyx/new-dev
+just -f scripts/cosmyx/ci/justfile sync-branches --target DEV --dry-run --repo <owner/name>
+just -f scripts/cosmyx/ci/justfile sync-releases --target DEV
 ```
 
-`--keep-local REF` stores the computed DEV in the repository the command runs
-from. `--work-dir DIR` reuses a scratch repository, so upstream is fetched once.
-Without `--origin` the scripts use `GITHUB_REPOSITORY` and the
-`UPSTREAM_SYNC_TOKEN` secret, sent as an HTTP header scoped to the fork, never
-on a command line.
+`--config PATH` reads another targets file. `--keep-local REF` stores the
+computed tip in the repository the command runs from. `--work-dir DIR` reuses a
+scratch repository, so upstream is fetched once. Without `--origin` the
+scripts use `GITHUB_REPOSITORY` and the `UPSTREAM_SYNC_TOKEN` secret, sent as
+an HTTP header scoped to the fork, never on a command line.
 
 Exit codes: 0 done or nothing to do, 1 refused or failed, 2 usage error,
 3 safety refusal.
