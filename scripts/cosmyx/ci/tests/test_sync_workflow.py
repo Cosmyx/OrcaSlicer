@@ -92,11 +92,12 @@ class WorkflowTest(unittest.TestCase):
     def test_later_steps_follow_what_regenerate_built(self) -> None:
         # The regeneration may build on a reference or replay the running targets file does not name yet (a
         # reviewed change on the replayed branch): every step after it reads regenerate's outputs first and
-        # detect's only when the regeneration was skipped.
+        # detect's only when the regeneration was skipped. That covers the target's tip (dev_sha) too: a run
+        # where nothing moved still tests and notifies against the current tip.
         block = job_block(self.text, "sync")
         later = block[block.index("id: regenerate"):]
         later = later[later.index("\n      - "):]
-        keys = ("upstream_ref", "upstream_sha", "ci_branch", "ci_sha")
+        keys = ("upstream_ref", "upstream_sha", "ci_branch", "ci_sha", "dev_sha")
         for key in keys:
             with self.subTest(key=key):
                 bare = re.findall(rf"(?<!\|\| )steps\.detect\.outputs\.{key}\b", later)
