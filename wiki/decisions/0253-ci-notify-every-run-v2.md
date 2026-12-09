@@ -3,7 +3,9 @@
 ## Status
 
 Accepted. Amends decision 0244 (payload and when it is sent), and the "notify
-nothing in a dry run" rule of decisions 0246 and 0248.
+nothing in a dry run" rule of decisions 0246 and 0248. Amended by decision
+0254: the context names the sync target, new problem
+`upstream-release-available`.
 
 ## Context
 
