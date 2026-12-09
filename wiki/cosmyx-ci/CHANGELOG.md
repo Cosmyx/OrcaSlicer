@@ -149,6 +149,13 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   `--link-build-root` only works on a GitHub-hosted runner and
   never replaces an existing path.
   Pull request: not opened yet. Decisions: 0248.
+- Run the hosted macOS display-test job after every successful macOS build
+  and let it find the tests the arm64 leg kept off by their artifact name:
+  it no longer depends on a job output of the two-leg macOS matrix, which the
+  last leg to finish could overwrite and so skip the display tests silently.
+  No artifact means nothing was kept off and the job passes with a summary
+  line (`display-tests-run --if-present`); a failed upload fails the arm64
+  leg. Pull request: not opened yet. Decisions: 0248.
 
 ### profiles
 
