@@ -139,7 +139,9 @@ jobs:
 
       - name: Test the open pull requests
         id: branches
-        if: steps.regenerate.outcome == 'success'
+        # Every run, also when the target did not move: a branch rebased by
+        # hand must get its comment updated without waiting for the target.
+        if: steps.regenerate.outcome == 'success' || steps.regenerate.outcome == 'skipped'
         # Report only: nothing is pushed. A conflict is reported (summary, one
         # comment on the pull request, notification), never a failure.
         env:
@@ -253,7 +255,7 @@ jobs:
         if: always()
         env:
           STEPS_JSON: ${{ toJSON(steps) }}
-          UPSTREAM_REF: ${{ steps.detect.outputs.upstream_ref }}
+          UPSTREAM_REF: ${{ steps.regenerate.outputs.upstream_ref || steps.detect.outputs.upstream_ref }}
         run: |
           args=
           if [ "$DRY_RUN" = "true" ]; then args=--dry-run; fi
