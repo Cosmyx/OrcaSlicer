@@ -120,13 +120,22 @@ meaning; the others are new. Every key is always present: an unknown value is
 | `file` | `upstream_commits` (`[{sha, title, author, url}]`, newest first, since the reviewed commit), `lines_changed` |
 
 `commit` items carry no details. A job item `<job>: <result>` is matched to
-the failed jobs of the run whose display name holds the words of `<job>`
-(`app-macos` -> `App macOS arm64 / Build OrcaSlicer`).
+the failed jobs of the run through an explicit table of display names
+(`JOB_NAMES` in `notify_github.py`): each workflow job id maps to the `name:`
+of the job in `build.yml` or `upstream-sync.yml`, its matrix expanded (the
+build legs come from `build_plan.LEGS`). A job of a reusable workflow shows as
+`<caller name> / <job name>` and is matched on its caller part (`app-macos` ->
+`App macOS arm64 / Build OrcaSlicer`, `branches` -> `Rebase the open pull
+requests`). A test checks the table against both workflows, so renaming a job
+without the table fails the CI tests.
 
-`log_tail` is the job log as GitHub serves it, already masked by GitHub, cut
-to the 30 non-empty lines before its last `##[error]` line, without
-timestamps, colours or control characters, 300 characters per line and 6000
-in all. It is masked again like every other string.
+`log_tail` comes from the end of the job log as GitHub serves it, already
+masked by GitHub. Only the last 512 KiB are read: a `Range` request, or, when
+the storage ignores it, a stream that keeps the last bytes and gives up past
+64 MiB. When the beginning was not read, its first partial line is dropped and
+the run summary says so. The text is masked again first, then cut to the 30
+non-empty lines before its last `##[error]` line, without timestamps, colours
+or control characters, 300 characters per line and 6000 in all.
 
 ### `artifacts` and `release`
 
@@ -161,19 +170,28 @@ read`, `actions: read` and `pull-requests: read`. A log download redirects to
 signed storage: the redirect is followed without the token, and only over
 https.
 
-A lookup that fails (no token, HTTP error, timeout of 15 seconds, unexpected
-answer) leaves its values `null` and adds `Lookup failed (<what>): <reason>`
-to the run summary. `--no-lookup` turns lookups off.
+A lookup that fails (no token, HTTP error, timeout of 15 seconds, connection
+dropped mid-answer, TLS error, an answer that is not strict JSON) leaves its
+values `null` and adds `Lookup failed (<what>): <reason>` to the run summary.
+An answer of the wrong shape degrades field by field: a value of an unexpected
+type (a string where a login object is expected, a float where an integer is)
+is `null`. `--no-lookup` turns lookups off.
 
 ## Bounds
 
 At most 100 items, 20 entries per list (conflict files, upstream commits,
 rebased pull requests, other changes, release assets), 50 artifacts; values
-are flattened to one line and cut to 500 characters (summary and titles 300).
-The encoded payload stays under 64 KiB: log tails are cut to their last 10
-lines, then dropped, then item details are dropped from the last item back,
-then items from the end. Any cut sets `truncated: true` and adds a line to the
-run summary.
+are masked, then flattened to one line and cut to 500 characters (summary and
+titles 300), so a cut never leaves part of a secret visible.
+The encoded payload stays under 64 KiB. Cuts are made in this order, stopping
+as soon as it fits: log tails to their last 10 lines, log tails, item details
+from the last item back, artifacts from the end, release assets from the end,
+items from the end, then every string of the payload to 64 characters. Any cut
+sets `truncated: true` and adds a line to the run summary.
+
+The payload is always strict JSON in UTF-8: NaN and infinities become `null`
+and lone surrogates (which JSON input may carry) are replaced, so encoding
+cannot fail. Invalid input still exits 2 without a traceback.
 
 ## Delivery
 

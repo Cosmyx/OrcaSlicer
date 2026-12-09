@@ -630,6 +630,16 @@ class EnrichTest(NotifyTestCase):
         self.assertEqual(json.loads(out)["schema"], "cosmyx-ci-notify/2")
         self.assertIn("Lookup failed", self.summary_text())
 
+    def test_a_log_read_from_its_end_is_noted(self) -> None:
+        api = self.build_api()
+        log = notify_github.LogText(self.LOG)
+        log.cut = True
+        api.logs = {11: log}
+        payload, notes = notify.make_payload("build-failed", '[{"kind": "job", "id": "tests: failure"}]', "", "{}",
+                                             RUN_ENV, api, NOW)
+        self.assertIsNotNone(payload["items"][0]["details"]["log_tail"])
+        self.assertTrue(any("only its last" in note for note in notes))
+
     def send_with(self, api, env, dry_run=False):
         buffer = io.StringIO()
         with redirect_stdout(buffer):
@@ -690,6 +700,82 @@ class BoundsTest(unittest.TestCase):
         self.assertLessEqual(len(notify.encode_payload(payload)), notify.MAX_PAYLOAD_BYTES)
         self.assertTrue(payload["truncated"])
         self.assertTrue(any("cut" in note for note in notes))
+
+
+class StrictJsonTest(unittest.TestCase):
+    """The payload always encodes as strict JSON in UTF-8."""
+
+    def test_non_finite_numbers_and_lone_surrogates_are_encoded(self) -> None:
+        payload = {"a": float("nan"), "b": [float("inf"), "x\ud800y"], "c": {"\udfff": 1.5}, "d": object()}
+        text = notify.encode_payload(payload).decode("utf-8")
+        data = json.loads(text, parse_constant=lambda name: self.fail(f"{name} in the payload"))
+        self.assertIsNone(data["a"])
+        self.assertIsNone(data["b"][0])
+        self.assertTrue(data["b"][1].startswith("x") and data["b"][1].endswith("y"))
+        self.assertIn("\ufffd", data["b"][1])
+        self.assertEqual(list(data["c"].values()), [1.5])
+        self.assertIsInstance(data["d"], str)
+
+    def test_lone_surrogates_in_inputs_are_replaced(self) -> None:
+        payload, _ = notify.make_payload("build-failed", '[{"kind": "pr", "id": "\\ud800"}]', "s\udc80",
+                                         '{"version": "\\udfff"}', GITHUB_ENV, None, NOW)
+        for value in (payload["items"][0]["id"], payload["summary"], payload["context"]["version"]):
+            value.encode("utf-8")
+
+
+class RedactBeforeCutTest(unittest.TestCase):
+    """No bound leaves the start of a secret unmasked."""
+
+    SECRET = "Kq7Zx9Wv" * 6
+
+    def test_one_line_masks_before_it_cuts(self) -> None:
+        env = {"COSMYX_WEB_CREDENTIALS": self.SECRET}
+        text = notify._one_line("p" * 20 + self.SECRET, 30, env)
+        self.assertNotIn(self.SECRET[:5], text)
+
+    def test_summary_and_items_cut_after_masking(self) -> None:
+        env = dict(GITHUB_ENV, COSMYX_WEB_CREDENTIALS=self.SECRET)
+        summary = "s" * (notify.MAX_SUMMARY - 10) + self.SECRET
+        items = json.dumps([{"kind": "pr", "id": "i" * (notify.MAX_FIELD - 10) + self.SECRET}])
+        payload, _ = notify.make_payload("prs-in-conflict", items, summary, "{}", env, None, NOW)
+        self.assertNotIn(self.SECRET[:5], notify.encode_payload(payload).decode("utf-8"))
+
+    def test_log_tail_masks_before_it_cuts_lines(self) -> None:
+        env = {"COSMYX_WEB_CREDENTIALS": self.SECRET}
+        line = "p" * (notify_github.LOG_LINE_CHARS - 5) + self.SECRET
+        self.assertNotIn(self.SECRET[:5], notify_github.log_tail(line + "\n##[error]x\n", env))
+
+
+class FitOrderTest(unittest.TestCase):
+    """fit_payload cuts artifacts, then release assets, then items, then strings."""
+
+    def payload(self, artifacts: int, assets: int, items: int, long: int = 400) -> dict:
+        artifact = {"name": "n" * long, "size_bytes": 1, "expires_at": None, "url": "u" * long,
+                    "api_download_url": "a" * long}
+        return notify.build_payload(
+            "build-done", [{"kind": "commit", "id": f"{n}" + "c" * long} for n in range(items)], "x", GITHUB_ENV,
+            artifacts=[dict(artifact) for _ in range(artifacts)],
+            release={"url": "r", "assets": [{"name": "a" * long, "url": "b" * long} for _ in range(assets)]})
+
+    def test_artifacts_go_before_release_assets_before_items(self) -> None:
+        fitted = notify.fit_payload(self.payload(50, 20, 10), limit=30000)
+        self.assertLessEqual(len(notify.encode_payload(fitted)), 30000)
+        self.assertTrue(fitted["truncated"])
+        self.assertEqual(len(fitted["items"]), 10)
+        self.assertEqual(len(fitted["release"]["assets"]), 20)
+        self.assertLess(len(fitted["artifacts"]), 50)
+        fitted = notify.fit_payload(self.payload(50, 20, 10), limit=8000)
+        self.assertEqual(fitted["artifacts"], [])
+        self.assertLess(len(fitted["release"]["assets"]), 20)
+        self.assertEqual(len(fitted["items"]), 10)
+
+    def test_strings_are_cut_last_and_the_bound_holds(self) -> None:
+        env = dict(GITHUB_ENV, GITHUB_REPOSITORY="r" * 100000)
+        payload = notify.build_payload("build-done", [], "x", env)
+        fitted = notify.fit_payload(payload)
+        self.assertLessEqual(len(notify.encode_payload(fitted)), notify.MAX_PAYLOAD_BYTES)
+        self.assertTrue(fitted["truncated"])
+        self.assertLessEqual(len(fitted["repository"]), notify.MIN_STRING)
 
 
 class CommandLineV2Test(NotifyTestCase):
