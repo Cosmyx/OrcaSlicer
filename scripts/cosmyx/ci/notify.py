@@ -98,6 +98,8 @@ MAX_LOG_LOOKUPS = 10
 MAX_ARTIFACTS = 50
 MAX_RELEASE_ASSETS = 20
 MAX_PAYLOAD_BYTES = 64 * 1024
+# Bound of one run summary note: notes may quote exception or job text.
+MAX_NOTE = 300
 SHORT_LOG_LINES = 10
 TIMEOUT_SECONDS = 15
 
@@ -655,7 +657,8 @@ def make_payload(problem: str, items_json: str, summary: str, context_json: str,
                                         outcome, found.artifacts, release))
     if payload["truncated"]:
         notes.append(f"The notification was cut (lists capped, or to {MAX_PAYLOAD_BYTES} bytes).")
-    return payload, [redact(note, environ) for note in notes]
+    # Each note is masked, flattened and bounded, so external text in it can never add a summary line.
+    return payload, [_one_line(note, MAX_NOTE, environ) for note in notes]
 
 
 def send(problem: str, items_json: str, summary: str, dry_run: bool,

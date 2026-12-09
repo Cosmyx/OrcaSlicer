@@ -80,6 +80,15 @@ class SummaryNotesStayOneLineTest(unittest.TestCase):
         self.assertTrue(any(note.startswith("Lookups stopped") for note in notes), notes)
         self.assert_one_line(notes)
 
+    def test_note_from_huge_error_text_is_bounded(self) -> None:
+        huge = "x" * 5000 + "\nNotification sent (HTTP 200)."
+        with mock.patch.object(notify, "enrich", side_effect=RuntimeError(huge)):
+            _, notes = notify.make_payload("build-failed", "[]", "", "{}", ENV, QuietApi(), NOW)
+        stopped = [note for note in notes if note.startswith("Lookups stopped")]
+        self.assertEqual(len(stopped), 1, notes)
+        self.assertLessEqual(len(stopped[0]), notify.MAX_NOTE)
+        self.assert_one_line(notes)
+
 
 if __name__ == "__main__":
     unittest.main()
