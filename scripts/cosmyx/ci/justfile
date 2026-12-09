@@ -19,7 +19,7 @@ default:
 test *args:
     {{python}} {{ci}}/run_tests.py "$@"
 
-# Send a problem notification to the n8n webhook (notify.py send)
+# Send a run notification to the n8n webhook (notify.py send)
 notify *args:
     {{python}} {{ci}}/notify.py send "$@"
 
@@ -34,6 +34,10 @@ sync-regenerate *args:
 # Sync: rebase the open pull requests onto the new DEV (sync.py branches)
 sync-branches *args:
     {{python}} {{ci}}/sync.py branches "$@"
+
+# Sync: the run's notification from the jobs' results (sync.py outcome)
+sync-outcome *args:
+    {{python}} {{ci}}/sync.py outcome "$@"
 
 # Guard: compare upstream .github with the last reviewed state (guard.py check)
 guard *args:
