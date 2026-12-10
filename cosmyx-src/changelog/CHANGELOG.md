@@ -36,6 +36,12 @@ heading is ignored by the release notes.
 
 ### CI
 
+- Build: a build on the self-hosted Mac starts from the committed tree again:
+  the files an earlier build branded, or the catalogues it dropped, no longer
+  leak into the next build, and a new commit that changes one of them no
+  longer fails the checkout. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0256.
+
 - Repo: **Migration:** the fork's branches change roles. `Upstream` follows
   upstream `main` with the Cosmyx CI and becomes the default branch; `DEV` is
   pinned to an upstream release tag and moves only when a publisher
@@ -116,8 +122,9 @@ heading is ignored by the release notes.
 - Build: every pull request to DEV runs "Cosmyx PR checks" on Linux, macOS
   and Windows (hosted runners, read-only, no secret, so fork pull requests
   too): the CI script tests, the feature script tests, the decision register
-  check and the profile checks, the same list the build runs before it
-  compiles. A new push cancels the previous run, and each check stops after
+  check and the profile checks (Linux only), the same list the build runs
+  before it compiles. The feature tests run in the branding mode of the build
+  (strict in release mode). A new push cancels the previous run, and each check stops after
   45 minutes, as the build's tests do. Pull request:
   [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0256.
 
