@@ -1,0 +1,84 @@
+# Cosmyx tests: the one list of tests run before a build and on every pull request
+# (decision 0256). The `tests` job of build.yml and the Cosmyx PR checks (checks.yml)
+# both call it after their checkout, so the two can never drift apart. Every step is a
+# recipe of scripts/cosmyx/ci/justfile; the feature-owned scripts behind them are
+# discovered (absent: a notice in dev, a failure in release for the feature tests).
+name: Cosmyx tests
+description: >-
+  Run the Cosmyx CI script tests, the feature script tests, the decision register check
+  and, on Linux, the profile checks. Sets up Python 3.12 and just. Works on Linux, macOS
+  and Windows runners.
+
+inputs:
+  mode:
+    description: "Build mode: dev (a missing feature test runner is skipped) or release (it fails)."
+    required: false
+    default: dev
+  run-number:
+    description: >-
+      Run number the profile version is checked against (build.yml's own). Empty: the
+      check only requires that some build of the file's version can still be newer.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: '3.12'
+
+    - name: Install just
+      uses: taiki-e/install-action@v2
+      with:
+        tool: just@1.40.0
+
+    - name: Install the Linux test tools
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update -qq && sudo apt-get install -y -qq gettext
+        python -m pip install --quiet pyyaml
+
+    - name: Install Pester 5
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        if (-not (Get-Module -ListAvailable Pester | Where-Object { $_.Version -ge [version]'5.0.0' })) {
+          Install-Module Pester -MinimumVersion 5.0.0 -Force -SkipPublisherCheck -Scope CurrentUser
+        }
+
+    - name: Run the Cosmyx CI script tests
+      shell: bash
+      env:
+        COSMYX_REQUIRE_PESTER: ${{ runner.os == 'Windows' && '1' || '0' }}
+        COSMYX_REQUIRE_YAML: ${{ runner.os == 'Linux' && '1' || '0' }}
+      run: just -f scripts/cosmyx/ci/justfile test
+
+    - name: Run the feature script tests
+      shell: bash
+      env:
+        COSMYX_REQUIRE_PESTER: ${{ runner.os == 'Windows' && '1' || '0' }}
+        COSMYX_REQUIRE_GETTEXT: ${{ runner.os == 'Linux' && '1' || '0' }}
+        MODE: ${{ inputs.mode }}
+      run: just -f scripts/cosmyx/ci/justfile build-plan feature-tests --mode "$MODE"
+
+    - name: Check the decision register
+      shell: bash
+      run: just -f scripts/cosmyx/ci/justfile build-plan decisions
+
+    # Without a run number the runner's own GITHUB_RUN_NUMBER is dropped: a pull
+    # request's run number is not a build number.
+    - name: Check the Cosmyx profiles
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUN_NUMBER: ${{ inputs.run-number }}
+      run: |
+        if [ -n "$RUN_NUMBER" ]; then
+          just -f scripts/cosmyx/ci/justfile profiles-check --run-number "$RUN_NUMBER"
+        else
+          unset GITHUB_RUN_NUMBER
+          just -f scripts/cosmyx/ci/justfile profiles-check
+        fi
