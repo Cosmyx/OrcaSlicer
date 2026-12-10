@@ -20,7 +20,9 @@ Usage:
 3. reports two lists, "merge directly without conflict" and "conflicts" (per
    pull request: title, branch, conflicting files, whether it conflicts alone
    or only after earlier pull requests, its stacked parent), in the run
-   summary and as the `integration-report` notification items.
+   summary and as the `integration-report` notification items: one item per
+   open pull request, an untested one included, bounded so the notification
+   carries them all.
 
 Nothing but the integration branch is ever pushed, and a conflict never fails
 the run. Exit codes: 0 reported, 1 failed (the push was refused, a git or
@@ -59,6 +61,9 @@ EXISTING_REF = "refs/cosmyx/integration"
 MERGE_ENV = {"GIT_AUTHOR_NAME": BOT_NAME, "GIT_AUTHOR_EMAIL": BOT_EMAIL, "GIT_AUTHOR_DATE": "@0 +0000",
              "GIT_COMMITTER_NAME": BOT_NAME, "GIT_COMMITTER_EMAIL": BOT_EMAIL, "GIT_COMMITTER_DATE": "@0 +0000"}
 MAX_TITLE = 200
+# Share of the notification the items may take: the rest is left to the
+# context and to the titles and authors notify.py looks up.
+ITEMS_BUDGET = notify.MAX_PAYLOAD_BYTES // 2
 
 
 def make_github(repo: str) -> GitHub:
@@ -211,9 +216,14 @@ class PullResult:
     conflicts_with: Tuple[int, ...] = ()
     # git could not merge it at all (unrelated history, ...).
     error: Optional[str] = None
+    # Why it was not tested at all (its head could not be fetched), or None.
+    untested: Optional[str] = None
 
     @property
-    def mergeable(self) -> bool:
+    def mergeable(self) -> Optional[bool]:
+        """None when it was not tested."""
+        if self.untested is not None:
+            return None
         return self.alone_clean and self.stack_clean and self.error is None
 
     @property
@@ -228,15 +238,47 @@ class Report:
     left: List[Tuple[PullRequest, str]] = field(default_factory=list)
 
 
-def merge(repo: WorkRepo, ours: str, theirs: str) -> Tuple[Optional[str], Tuple[str, ...], Optional[str]]:
-    """In-memory merge: (tree, (), None) when clean, (None, files, None) on conflict, (None, (), error)."""
-    done = repo.git(["merge-tree", "--write-tree", "-z", "--name-only", "--no-messages", ours, theirs], check=False)
+@dataclass(frozen=True)
+class Merged:
+    """Result of one in-memory merge."""
+
+    # Tree of the clean merge, or None.
+    tree: Optional[str] = None
+    # Files left in conflict.
+    files: Tuple[str, ...] = ()
+    # Every path git's conflict messages name: a rename conflict also names
+    # the path the file came from, which the files above do not show.
+    paths: Tuple[str, ...] = ()
+    # git could not merge at all.
+    error: Optional[str] = None
+
+
+def _conflict_paths(messages: Sequence[str]) -> Set[str]:
+    """Paths of the `-z` informational messages: <count> NUL <path>... NUL <type> NUL <message> NUL."""
+    paths: Set[str] = set()
+    index = 0
+    while index < len(messages) and messages[index]:
+        try:
+            count = int(messages[index])
+        except ValueError:
+            break
+        paths.update(p for p in messages[index + 1:index + 1 + count] if p)
+        index += count + 3
+    return paths
+
+
+def merge(repo: WorkRepo, ours: str, theirs: str) -> Merged:
+    """In-memory merge of `theirs` onto `ours` (git merge-tree, nothing written to a branch)."""
+    done = repo.git(["merge-tree", "--write-tree", "-z", "--name-only", ours, theirs], check=False)
     parts = done.stdout.split("\0")
     if done.returncode == 0:
-        return parts[0].strip(), (), None
+        return Merged(tree=parts[0].strip())
     if done.returncode == 1:
-        return None, tuple(sorted({p for p in parts[1:] if p})), None
-    return None, (), " ".join(redact(done.stderr or done.stdout).split())[:300] or f"exit {done.returncode}"
+        # <tree> NUL <conflicted file> NUL ... NUL NUL <messages>
+        end = parts.index("", 1) if "" in parts[1:] else len(parts)
+        files = {p for p in parts[1:end] if p}
+        return Merged(files=tuple(sorted(files)), paths=tuple(sorted(files | _conflict_paths(parts[end + 1:]))))
+    return Merged(error=" ".join(redact(done.stderr or done.stdout).split())[:300] or f"exit {done.returncode}")
 
 
 def fetch_pulls(repo: WorkRepo, origin: Remote, pulls: Sequence[PullRequest]) -> Dict[int, str]:
@@ -266,8 +308,9 @@ def try_merges(repo: WorkRepo, dev: str, ordered: Sequence[PullRequest], heads: 
     changed: Dict[int, Set[str]] = {}
 
     def files_of(number: int) -> Set[str]:
+        # Without rename detection a rename lists both its old and its new path.
         if number not in changed:
-            out = repo.git(["diff", "--name-only", "-z", f"{dev}...{heads[number]}"]).stdout
+            out = repo.git(["diff", "--name-only", "--no-renames", "-z", f"{dev}...{heads[number]}"]).stdout
             changed[number] = {p for p in out.split("\0") if p}
         return changed[number]
 
@@ -278,23 +321,25 @@ def try_merges(repo: WorkRepo, dev: str, ordered: Sequence[PullRequest], heads: 
         parent = parents.get(pull.number)
         result = PullResult(pull, parent if isinstance(parent, int) else None)
         report.results.append(result)
-        _, files, error = merge(repo, dev, head)
-        if error:
-            result.error, result.alone_clean, result.stack_clean = error, False, False
+        alone = merge(repo, dev, head)
+        if alone.error:
+            result.error, result.alone_clean, result.stack_clean = alone.error, False, False
             continue
-        result.alone_clean, result.alone_files = not files, files
-        tree, files, error = merge(repo, state, head)
-        if tree is None:
-            result.stack_clean, result.stack_files = False, files
+        result.alone_clean, result.alone_files = not alone.files, alone.files
+        stacked = merge(repo, state, head)
+        if stacked.tree is None:
+            result.stack_clean, result.stack_files = False, stacked.files
             if result.alone_clean:
-                touched = [n for n in merged if files_of(n) & set(files)]
+                # A rename conflict sits at the new path; the pull request that
+                # caused it may only have touched the old one.
+                touched = [n for n in merged if files_of(n) & set(stacked.paths)]
                 # Never an empty list: an empty one means "conflicts with DEV itself".
                 result.conflicts_with = tuple(touched or merged)
-                if error:
-                    result.error = error
+                if stacked.error:
+                    result.error = stacked.error
             continue
-        state = repo.out(["commit-tree", tree, "-p", state, "-p", head, "-m", f"Merge pull request #{pull.number}"],
-                         env=MERGE_ENV)
+        state = repo.out(["commit-tree", stacked.tree, "-p", state, "-p", head, "-m",
+                          f"Merge pull request #{pull.number}"], env=MERGE_ENV)
         merged.append(pull.number)
     return report
 
@@ -329,11 +374,33 @@ def describe(result: PullResult) -> str:
     return line
 
 
+def _bounded(files: Sequence[str], limit: int) -> List[str]:
+    """At most `limit` files, then a "+N more" marker for the rest."""
+    if len(files) <= limit:
+        return list(files)
+    return list(files[:limit]) + [f"+{len(files) - limit} more"]
+
+
 def notify_items(report: Report) -> List[dict]:
-    return [{"kind": "pr", "id": str(r.pull.number), "url": r.pull.url,
-             "details": {"head": r.pull.branch, "parent_pr": r.parent, "mergeable": r.mergeable,
-                         "conflict_files": list(r.conflict_files), "conflicts_with": list(r.conflicts_with)}}
-            for r in report.results]
+    """One `pr` item per open pull request, the untested ones last, within ITEMS_BUDGET bytes.
+
+    The conflict file lists are cut (with a "+N more" marker) until the items
+    fit: notify.py would otherwise drop whole items, and every pull request
+    must stay in the notification.
+    """
+    results = report.results + [PullResult(p, untested=why) for p, why in report.left]
+    items: List[dict] = []
+    for limit in range(notify.MAX_LIST - 1, -1, -1):
+        items = []
+        for r in results:
+            details = {"head": r.pull.branch, "parent_pr": r.parent, "mergeable": r.mergeable,
+                       "conflict_files": _bounded(r.conflict_files, limit), "conflicts_with": list(r.conflicts_with)}
+            if r.untested is not None:
+                details["reason"] = r.untested
+            items.append({"kind": "pr", "id": str(r.pull.number), "url": r.pull.url, "details": details})
+        if len(json.dumps(items).encode("utf-8")) <= ITEMS_BUDGET:
+            break
+    return items
 
 
 def summary_markdown(report: Report, branch: BranchState, dev: str, dry_run: bool, order_source: str,

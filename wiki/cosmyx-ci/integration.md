@@ -70,14 +70,19 @@ The run summary has:
   the cumulative order;
 - **Conflicts**: per pull request, its title, branch, conflicting files and
   either "conflicts alone with DEV" or "merges alone, conflicts only after
-  #a, #b" (the earlier pull requests whose own changes touch a conflicting
-  file, else every one merged before it), and "stacked on #n" when it is;
+  #a, #b" (the earlier pull requests whose own changes touch a path git
+  names in the conflict, the old path of a renamed file included, else every
+  one merged before it), and "stacked on #n" when it is;
 - **Not tested**: the pull requests whose head could not be fetched.
 
 The notification is `integration-report` ([notify.md](notify.md)), outcome
-`success`, one `pr` item per tested pull request with the details `head`,
-`parent_pr`, `mergeable`, `conflict_files` and `conflicts_with` (`[]` when it
-conflicts with DEV itself); the title and author are looked up. The context
+`success`, one `pr` item per open pull request to DEV with the details
+`head`, `parent_pr`, `mergeable`, `conflict_files` and `conflicts_with` (`[]`
+when it conflicts with DEV itself); an untested one has `mergeable: null` and
+its `reason`. The title and author are looked up. Every pull request keeps its
+item: when the items would take more than half the notification, the conflict
+file lists are cut, ending with a `+N more` marker, until they fit. The items
+and summary reach the notify action as files (`items-file`, `summary-file`). The context
 gives `dry_run`, `version`, `dev_sha`, `target` (the integration branch) and
 `parent_branch` (DEV).
 
