@@ -51,6 +51,10 @@ sync-outcome *args:
 sync-twin *args:
     {{python}} {{ci}}/sync.py twin "$@"
 
+# Integration: put integration/<version> at the DEV tip and dry-run every open PR's merge (integration.py check)
+integration-check *args:
+    {{python}} {{ci}}/integration.py check "$@"
+
 # Twin: rebuild a twin CI branch locally from its source CI branch, never pushed (twin.py rebuild)
 twin-rebuild *args:
     {{python}} {{ci}}/twin.py rebuild "$@"

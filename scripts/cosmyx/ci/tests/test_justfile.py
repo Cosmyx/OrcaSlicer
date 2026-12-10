@@ -29,6 +29,7 @@ EXPECTED = {
     "dev-inputs": "dev.py inputs",
     "dev-land": "dev.py land",
     "dev-outcome": "dev.py outcome",
+    "integration-check": "integration.py check",
     "guard": "guard.py check",
     "ack": "guard.py ack",
     "build-plan": "build_plan.py",

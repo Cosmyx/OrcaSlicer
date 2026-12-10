@@ -264,7 +264,7 @@ class JobNamesTest(unittest.TestCase):
 
     def test_every_workflow_job_resolves_to_its_name(self) -> None:
         _require_yaml()
-        for workflow in ("build.yml", "upstream-sync.yml", "dev.yml"):
+        for workflow in ("build.yml", "upstream-sync.yml", "dev.yml", "integration.yml"):
             jobs = yaml.safe_load((WORKFLOWS / workflow).read_text(encoding="utf-8"))["jobs"]
             keys = list(jobs)
             for key, job in jobs.items():

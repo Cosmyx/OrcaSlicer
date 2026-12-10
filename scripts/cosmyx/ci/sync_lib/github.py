@@ -45,6 +45,8 @@ class PullRequest:
     head_repo: Optional[str]
     # Branch the pull request targets; None when unknown (taken as the rebase base).
     base: Optional[str] = None
+    # Title as GitHub serves it (untrusted text); None when unknown.
+    title: Optional[str] = None
 
 
 def run_url(environ: Optional[Dict[str, str]] = None) -> str:
@@ -88,11 +90,12 @@ class GitHub:
     def open_pulls(self, base: Optional[str] = None) -> List[PullRequest]:
         """Open pull requests targeting `base`, or every open pull request when `base` is None."""
         jq = ('.[] | {number, url: .html_url, branch: .head.ref, sha: .head.sha, '
-              'head_repo: .head.repo.full_name, base: .base.ref} | @json')
+              'head_repo: .head.repo.full_name, base: .base.ref, title} | @json')
         query = ["-f", "state=open"] + (["-f", f"base={base}"] if base else [])
         rows = self._lines(["--paginate", "-X", "GET", f"repos/{self.repo}/pulls", *query,
                             "-f", "per_page=100", "--jq", jq])
-        return [PullRequest(int(r["number"]), r["url"], r["branch"], r["sha"], r.get("head_repo"), r.get("base"))
+        return [PullRequest(int(r["number"]), r["url"], r["branch"], r["sha"], r.get("head_repo"), r.get("base"),
+                            r["title"] if isinstance(r.get("title"), str) else None)
                 for r in rows]
 
     def _marked_comments(self, number: int, marker: str) -> List[dict]:
