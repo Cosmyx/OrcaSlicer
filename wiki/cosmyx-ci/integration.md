@@ -9,7 +9,9 @@ It never merges a pull request and pushes nothing but the integration branch.
 
 Actions tab, "Cosmyx integration", Run workflow. Only the logins listed in the
 `RELEASE_PUBLISHER` repository variable may run it (the release gate,
-`release-publisher`, is its first step that acts).
+`release-publisher`, is its first step that acts). It checks both
+`github.triggering_actor` and `github.actor`, so a re-run by anyone else is
+refused.
 
 | Input | Default | Meaning |
 |---|---|---|
