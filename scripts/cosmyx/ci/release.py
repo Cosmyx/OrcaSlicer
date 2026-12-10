@@ -17,8 +17,11 @@ release mode, dry runs included) refuses the run unless every `--actor`
 refused) is listed in the repository variable RELEASE_PUBLISHER (logins
 separated by commas); an unset or empty list refuses everyone. The workflow
 bot, the actor of a build release.yml dispatched, passes only when
-`--release-run` names a dispatched release.yml run whose two actors are
-publishers.
+`--release-run` (digits only, refused before any API call) names a
+dispatched release.yml run of this repository, read back with that very id,
+whose two actors are publishers, which is in progress, queued or ended in
+success, and which started before this build run ($GITHUB_RUN_ID, read back
+too) was created and did not end before it.
 
 `cut` (release.yml `prepare` job) picks the integration branch (default: the
 `integration/*` branch with the newest tip commit) and the version (default:
@@ -330,16 +333,29 @@ def commit_dates(root: Path, remote: str, names: Sequence[str]) -> dict[str, int
     return dates
 
 
+def read_run(gh_run: GhRunner, repo: str, run_id: int, what: str) -> dict:
+    """GET repos/<repo>/actions/runs/<id>, checked to be that very run."""
+    result = gh_run(["api", f"repos/{repo or '{owner}/{repo}'}/actions/runs/{run_id}"])
+    if result.returncode != 0:
+        raise plan.ReleaseError(f"cannot read the {what} {run_id}: {(result.stderr or '').strip()}")
+    try:
+        run = json.loads(result.stdout or "{}")
+    except json.JSONDecodeError as error:
+        raise plan.ReleaseError(f"cannot read the {what} {run_id}: {error}") from error
+    dispatch.check_read_back(run, run_id, repo)
+    return run
+
+
 def cmd_publisher(args: argparse.Namespace, gh_run: GhRunner) -> int:
     """Every actor given must be a publisher; the workflow bot only for a "Cosmyx release" run of one."""
     lines = []
     for actor in dispatch.unique(args.actor):
         if actor == dispatch.WORKFLOW_BOT and args.release_run:
-            result = gh_run(["api", f"repos/{args.repo or '{owner}/{repo}'}/actions/runs/{args.release_run}"])
-            if result.returncode != 0:
-                raise plan.ReleaseError(f"cannot read the release run {args.release_run}:"
-                                        f" {(result.stderr or '').strip()}")
-            publisher = dispatch.check_release_run(json.loads(result.stdout or "{}"), args.publishers)
+            release_id = dispatch.check_run_id(args.release_run, "release_run")
+            build_id = dispatch.check_run_id(os.environ.get("GITHUB_RUN_ID", ""), "GITHUB_RUN_ID")
+            release_run = read_run(gh_run, args.repo, release_id, "release run")
+            publisher = dispatch.check_release_run(release_run, args.publishers)
+            dispatch.check_release_window(release_run, read_run(gh_run, args.repo, build_id, "build run"))
             lines.append(f"@{actor} may make a release: it started this build for 'Cosmyx release' run"
                          f" {args.release_run} of @{publisher}, listed in RELEASE_PUBLISHER")
         else:
