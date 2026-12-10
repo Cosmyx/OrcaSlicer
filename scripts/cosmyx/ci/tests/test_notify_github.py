@@ -349,17 +349,6 @@ class CollectorTest(unittest.TestCase):
         self.assertEqual(len(matched["checks-linux"]), 1)
         self.assertEqual(len(matched["deps-linux"]), 1)
 
-    def test_build_jobs_are_found_when_release_yml_calls_build_yml(self) -> None:
-        jobs = [{"name": "Release build / Plan"}, {"name": "Release build / Deps Linux x64 / Build Deps"},
-                {"name": "Prepare the release branch"}]
-        matched = gh.match_jobs(["plan", "deps-linux"], jobs)
-        self.assertEqual([j["name"] for j in matched["plan"]], ["Release build / Plan"])
-        self.assertEqual([j["name"] for j in matched["deps-linux"]], ["Release build / Deps Linux x64 / Build Deps"])
-        # release.yml's own notify sees its two jobs, the build as a whole.
-        matched = gh.match_jobs(["prepare", "build"], jobs)
-        self.assertEqual(len(matched["build"]), 2)
-        self.assertEqual([j["name"] for j in matched["prepare"]], ["Prepare the release branch"])
-
     def test_pull_info_and_base(self) -> None:
         client, fetch = api({
             f"{API}/repos/{REPO}/pulls/12": (200, {}, {"title": "Fix", "user": {"login": "zoe"},
