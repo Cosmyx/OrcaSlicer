@@ -294,8 +294,8 @@ def sync_job_names(root: Path = REPO_ROOT) -> tuple[str, ...]:
 
 
 # GitHub display name of every workflow job, by job id: the `name:` of the job
-# in .github/workflows/upstream-sync.yml, dev.yml, build.yml, integration.yml and release.yml, with each
-# matrix expanded (build.yml's matrix legs come from build_plan.LEGS). A job
+# in .github/workflows/upstream-sync.yml, dev.yml, build.yml, integration.yml
+# and release.yml, with each matrix expanded (build.yml's matrix legs come from build_plan.LEGS). A job
 # of a reusable workflow shows as "<caller name> / <job name>"; the caller part
 # is matched. release.yml dispatches build.yml rather than calling it, so each
 # run only lists its own jobs. tests/test_notify_github.py checks this table
