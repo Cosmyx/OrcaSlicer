@@ -30,9 +30,10 @@ BUILD_WORKFLOW = ".github/workflows/build.yml"
 # for the builds run on DEV.
 REQUIRED_PATHS = (SYNC_WORKFLOW, DEV_WORKFLOW, BUILD_WORKFLOW, targets_lib.CONFIG_PATH)
 
-# Paths a replayed commit may touch (contract 1.1), plus the decision files
-# whose numbers the sync targets file names under "decisions".
-ALLOWED_PREFIXES = (".github/", "scripts/cosmyx/ci/", "wiki/cosmyx-ci/")
+# Paths a replayed commit may touch (contract 1.1; cosmyx-src/changelog/ holds
+# the CosmoSlice changelogs the CI seeds and records its own entries in), plus
+# the decision files whose numbers the sync targets file names under "decisions".
+ALLOWED_PREFIXES = (".github/", "scripts/cosmyx/ci/", "wiki/cosmyx-ci/", "cosmyx-src/changelog/")
 _DECISION_RE = re.compile(r"^wiki/decisions/([0-9]{4})-[^/]+\.md$")
 
 ZERO_SHA = "0" * 40
