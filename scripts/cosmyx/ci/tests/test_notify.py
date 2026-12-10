@@ -114,8 +114,9 @@ class PayloadTest(NotifyTestCase):
                 "repository": "Cosmyx/OrcaSlicer",
                 "workflow": "Cosmyx upstream sync",
                 "problem": problem,
-                "outcome": "success" if problem in ("sync-done", "build-done", "upstream-release-available",
-                                                   "twin-behind", "integration-report")
+                "outcome": "success" if problem in ("sync-done", "build-done", "release-done",
+                                                   "upstream-release-available", "twin-behind",
+                                                   "integration-report")
                 else "failure",
                 "summary": "Replay of ci/cosmyx failed",
                 "run_url": "https://github.com/Cosmyx/OrcaSlicer/actions/runs/123",
@@ -141,7 +142,7 @@ class PayloadTest(NotifyTestCase):
     def test_problem_list_is_the_contract(self) -> None:
         self.assertEqual(set(notify.PROBLEMS), {
             "sync-replay-failed", "sync-safety-refused", "guard-upstream-changed",
-            "prs-in-conflict", "build-failed", "release-failed", "sync-done", "build-done",
+            "prs-in-conflict", "build-failed", "release-failed", "sync-done", "build-done", "release-done",
             "upstream-release-available", "twin-behind", "twin-conflict",
             "integration-report"})
         self.assertEqual(set(notify.OUTCOMES), {"success", "failure", "cancelled"})
@@ -700,7 +701,33 @@ class ReleaseTest(unittest.TestCase):
                 notify.parse_release(bad)
         payload, _ = notify.make_payload("build-done", "[]", "", "{}", GITHUB_ENV, None, NOW,
                                          release_json='{"url": "https://github.com/r/1", "assets": []}')
-        self.assertEqual(payload["release"], {"url": "https://github.com/r/1", "assets": []})
+        self.assertEqual(payload["release"], {"url": "https://github.com/r/1", "assets": [], "changelog": None})
+
+    def test_the_release_changelog_keeps_its_lines_is_masked_and_bounded(self) -> None:
+        env = dict(GITHUB_ENV, COSMYX_WEBHOOK_URL="https://hooks.example.invalid/secret-hook")
+        text = "# CosmoSlice 2.5.2-9\r\n\n## Changelog\n\n- see https://hooks.example.invalid/secret-hook\n"
+        release, cut = notify.parse_release(json.dumps({"url": None, "assets": [], "changelog": text}), env)
+        self.assertFalse(cut)
+        self.assertTrue(release["changelog"].startswith("# CosmoSlice 2.5.2-9\n\n## Changelog\n\n- see "))
+        self.assertNotIn("secret-hook", release["changelog"])
+        release, cut = notify.parse_release(json.dumps({"changelog": "x\n" * notify.MAX_CHANGELOG}))
+        self.assertTrue(cut)
+        self.assertEqual(len(release["changelog"]), notify.MAX_CHANGELOG)
+        with self.assertRaises(notify.UsageError):
+            notify.parse_release('{"changelog": 5}')
+        payload, notes = notify.make_payload("release-done", "[]", "", "{}", GITHUB_ENV, None, NOW,
+                                             release_json=json.dumps({"url": "u", "assets": [], "changelog": "c"}))
+        self.assertEqual((payload["problem"], payload["outcome"]), ("release-done", "success"))
+        self.assertEqual(payload["release"]["changelog"], "c")
+
+    def test_the_changelog_goes_before_the_items_when_the_payload_is_too_big(self) -> None:
+        items = [{"kind": "commit", "id": "c" * 400} for _ in range(100)]
+        payload = notify.build_payload("release-done", items, "x", GITHUB_ENV,
+                                       release={"url": "u", "assets": [], "changelog": "n" * 6000})
+        fitted = notify.fit_payload(payload, limit=len(notify.encode_payload(payload)) - 100)
+        self.assertIsNone(fitted["release"]["changelog"])
+        self.assertEqual(len(fitted["items"]), 100)
+        self.assertTrue(fitted["truncated"])
 
 
 class BoundsTest(unittest.TestCase):

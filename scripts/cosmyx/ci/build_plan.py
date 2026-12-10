@@ -254,23 +254,37 @@ def failed_items(needs: Mapping[str, object], run_url: str = "") -> list[dict[st
     return items
 
 
-def _release(publish: Mapping[str, object]) -> dict[str, object] | None:
-    """Draft release {url, assets} from the publish job's outputs, or None."""
+def _changelog(plan_out: Mapping[str, object]) -> str | None:
+    """The release notes the plan job passed as one JSON string, or None."""
+    try:
+        text = json.loads(plan_out.get("changelog") or "null")
+    except (json.JSONDecodeError, TypeError):
+        return None
+    return text if isinstance(text, str) and text else None
+
+
+def _release(publish: Mapping[str, object], changelog: str | None = None) -> dict[str, object] | None:
+    """Draft release {url, assets, changelog} from the publish job's outputs and the plan's notes, or None."""
     outputs = publish.get("outputs") if isinstance(publish.get("outputs"), dict) else {}
     url = outputs.get("release_url") if isinstance(outputs, dict) else None
     if not isinstance(url, str) or not url:
-        return None
+        # No draft (a failed or dry run): the notes still tell what the release holds.
+        return {"url": None, "assets": [], "changelog": changelog} if changelog else None
     try:
         assets = json.loads(outputs.get("release_assets") or "[]")
     except (json.JSONDecodeError, TypeError):
         assets = []
     if not isinstance(assets, list):
         assets = []
-    return {"url": url, "assets": [a for a in assets if isinstance(a, dict) and set(a) <= {"name", "url"}]}
+    release: dict[str, object] = {
+        "url": url, "assets": [a for a in assets if isinstance(a, dict) and set(a) <= {"name", "url"}]}
+    if changelog:
+        release["changelog"] = changelog
+    return release
 
 
 def cmd_outcome(args: argparse.Namespace) -> int:
-    """Notification of the run: build-done when no job failed, else the failed jobs."""
+    """Notification of the run: build-done (release-done in release mode) when no job failed, else the failed jobs."""
     check_mode(args.mode)
     raw = args.needs_json if args.needs_json is not None else os.environ.get("NEEDS_JSON", "{}")
     try:
@@ -294,7 +308,7 @@ def cmd_outcome(args: argparse.Namespace) -> int:
         "profile_version": plan_out.get("profile_version") or None,
     }
     publish = needs.get("publish") if isinstance(needs.get("publish"), dict) else {}
-    release = _release(publish) if args.mode == "release" else None
+    release = _release(publish, _changelog(plan_out)) if args.mode == "release" else None
     if items:
         problem = "release-failed" if args.mode == "release" else "build-failed"
         outcome = "failure" if any(item["id"].endswith(": failure") for item in items) else "cancelled"
@@ -302,7 +316,8 @@ def cmd_outcome(args: argparse.Namespace) -> int:
         names = ", ".join(" ".join(item["id"].rsplit(":", 1)[0].split()) for item in items)
         summary = f"Cosmyx build ({args.mode}) failed in {names}"
     else:
-        problem, outcome = "build-done", "success"
+        problem = "release-done" if args.mode == "release" else "build-done"
+        outcome = "success"
         summary = " ".join(f"Cosmyx build ({args.mode}) succeeded: version {context['version'] or 'unknown'}, "
                            f"profiles {context['profile_version'] or 'unknown'}".split())
     emit(
