@@ -6,6 +6,8 @@ Accepted. Amended by decision 0253: `notify` runs on every run, a dry run
 included. Amended on 2026-12-09 (user decision, no new number): the
 GitHub-hosted `display-tests-macos` job runs, on a Mac with a screen, the
 Catch2 tests the self-hosted Mac keeps off, and `checks-macos` waits for it.
+Amended by decision 0256: the `tests` job runs its tests through the shared
+tests action, also used by the pull request checks.
 
 ## Context
 
