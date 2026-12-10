@@ -51,7 +51,8 @@ class ReleasesCommandTest(unittest.TestCase):
         self.output = self.tmp / "out.txt"
         self.summary = self.tmp / "summary.md"
         env = {"GITHUB_OUTPUT": str(self.output), "GITHUB_STEP_SUMMARY": str(self.summary),
-               "GITHUB_REPOSITORY": "Cosmyx/OrcaSlicer", "GITHUB_RUN_ID": "9", "GITHUB_SERVER_URL": "https://github.com"}
+               "GITHUB_REPOSITORY": "Cosmyx/OrcaSlicer", "GITHUB_RUN_ID": "9", "GITHUB_SERVER_URL": "https://github.com",
+               "RUNNER_TEMP": str(self.tmp)}
         patcher = mock.patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -73,12 +74,16 @@ class ReleasesCommandTest(unittest.TestCase):
                 result[name] = value
         return result
 
+    def notify_items(self) -> list:
+        """The items handed to the notify action, read from the file the output names."""
+        return json.loads(Path(self.outputs()["notify_items_file"]).read_text(encoding="utf-8"))
+
     def test_newer_release_is_notified(self) -> None:
         fake = FakeGitHub([release("v2.6.0", prerelease=True), release("v2.5.4"), release("v2.5.3")])
         self.assertEqual(self.run_cli(fake), 0, self.stdout)
         out = self.outputs()
         self.assertEqual(out["new_release"], "true")
-        self.assertEqual(json.loads(out["notify_items"]), [{
+        self.assertEqual(self.notify_items(), [{
             "kind": "release", "id": "v2.5.4", "url": "https://github.com/OrcaSlicer/OrcaSlicer/releases/tag/v2.5.4",
             "details": {"name": "OrcaSlicer v2.5.4", "published_at": "2026-12-01T10:00:00Z"}}])
         self.assertIn("v2.5.4", out["notify_summary"])
@@ -95,7 +100,7 @@ class ReleasesCommandTest(unittest.TestCase):
     def test_no_newer_release_notifies_nothing(self) -> None:
         self.assertEqual(self.run_cli(FakeGitHub([release("v2.5.4")]), "v2.5.4"), 0)
         self.assertEqual(self.outputs()["new_release"], "false")
-        self.assertNotIn("notify_items", self.outputs())
+        self.assertNotIn("notify_items_file", self.outputs())
 
     def test_branch_target_is_not_checked(self) -> None:
         fake = FakeGitHub([release("v9.0.0")])

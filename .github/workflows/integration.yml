@@ -116,7 +116,10 @@ jobs:
         with:
           problem: integration-report
           outcome: ${{ steps.check.outcome == 'success' && 'success' || (cancelled() && 'cancelled' || 'failure') }}
-          items: >-
-            ${{ steps.check.outputs.notify_items || '[{"kind": "job", "id": "integration: failure"}]' }}
-          summary: ${{ steps.check.outputs.notify_summary || 'The Cosmyx integration check failed before its report' }}
+          # The report's items and summary come as files; a check that failed
+          # before writing them leaves the paths empty and the inline values go.
+          items-file: ${{ steps.check.outputs.notify_items_file }}
+          items: '[{"kind": "job", "id": "integration: failure"}]'
+          summary-file: ${{ steps.check.outputs.notify_summary_file }}
+          summary: The Cosmyx integration check failed before its report
           context: ${{ steps.check.outputs.notify_context || '{}' }}

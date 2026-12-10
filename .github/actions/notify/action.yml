@@ -5,6 +5,10 @@
 # command line. The job token (github.token) reads the run, its jobs, logs and
 # artifacts and the pull requests: the calling job needs `actions: read` and
 # `pull-requests: read`. This action never fails the job.
+# Items and summaries that can grow (lists of pull requests, files or commits)
+# come as files written by the producing step (items-file, summary-file):
+# Linux caps each environment variable and argument at 128 KiB, so they never
+# go through either. The inline items and summary stay for short fixed values.
 name: Cosmyx notify
 description: Send one run notification to the Cosmyx n8n webhook.
 
@@ -23,8 +27,16 @@ inputs:
     description: JSON array of {kind, id, url, details}; kind is pr, file, job, commit or release.
     required: false
     default: "[]"
+  items-file:
+    description: Path of a file holding the items JSON; wins over items when set.
+    required: false
+    default: ""
   summary:
     description: One line shown in the notification.
+    required: false
+    default: ""
+  summary-file:
+    description: Path of a file holding the summary; wins over summary when set.
     required: false
     default: ""
   context:
@@ -53,7 +65,9 @@ runs:
         NOTIFY_PROBLEM: ${{ inputs.problem }}
         NOTIFY_OUTCOME: ${{ inputs.outcome }}
         NOTIFY_ITEMS: ${{ inputs.items }}
+        NOTIFY_ITEMS_FILE: ${{ inputs.items-file }}
         NOTIFY_SUMMARY: ${{ inputs.summary }}
+        NOTIFY_SUMMARY_FILE: ${{ inputs.summary-file }}
         NOTIFY_CONTEXT: ${{ inputs.context }}
         NOTIFY_RELEASE: ${{ inputs.release }}
       run: |
@@ -61,7 +75,9 @@ runs:
           --problem "$NOTIFY_PROBLEM" \
           --outcome "$NOTIFY_OUTCOME" \
           --items-json "$NOTIFY_ITEMS" \
+          --items-file "$NOTIFY_ITEMS_FILE" \
           --summary "$NOTIFY_SUMMARY" \
+          --summary-file "$NOTIFY_SUMMARY_FILE" \
           --context-json "$NOTIFY_CONTEXT" \
           --release-json "$NOTIFY_RELEASE" \
           || echo "::warning::Cosmyx notify could not run; the job result is unchanged."

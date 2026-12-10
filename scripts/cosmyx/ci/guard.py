@@ -59,6 +59,7 @@ from common import (  # noqa: E402
     set_output,
     write_summary,
 )
+import notify  # noqa: E402
 from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 STATE_RELPATH = ".github/cosmyx/upstream-github.json"
@@ -498,9 +499,8 @@ def cmd_check(args: argparse.Namespace, cwd: Path) -> int:
         }
         items.append({"kind": "file", "id": change.path, "url": f"{base}/commits/{commit}/{change.path}",
                       "details": details})
-    set_output("notify_items", json.dumps(items))
-    set_output("notify_summary", f"{len(copied)} copied upstream file(s) changed at upstream {commit[:10]}"
-               if copied else "")
+    notify.write_outputs(items, f"{len(copied)} copied upstream file(s) changed at upstream {commit[:10]}"
+                         if copied else "")
     write_summary(body)
     if result.red:
         annotate("error", f"Upstream changed {len(copied)} file(s) we copy: {', '.join(copied)}. Port them, "
