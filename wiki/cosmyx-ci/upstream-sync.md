@@ -174,7 +174,14 @@ its summary. The step never holds the other steps back.
 ## Cosmyx DEV
 
 Workflow `.github/workflows/dev.yml` ("Cosmyx DEV", job `dev`, "Rebuild DEV"),
-`workflow_dispatch` only, in the sync's concurrency group. Inputs:
+`workflow_dispatch` only, in its own concurrency group `cosmyx-dev`
+(`cancel-in-progress: false`). It pushes DEV, `DEV-previous` and the twin,
+the scheduled sync pushes `Upstream`: they share no branch, so they may run
+at the same time, and a queued sync can never cancel a pending rebuild. Two
+rebuilds never push at once: a second dispatch waits for the running one.
+GitHub keeps at most one pending run per group, so a third dispatch replaces
+a pending second one, which is cancelled before it starts and sends no
+notification; dispatch again once the running rebuild ends. Inputs:
 
 - `upstream_ref`: upstream tag, branch or full sha to build DEV on; empty:
   the one the targets file at `ci_ref` names for DEV;
@@ -189,19 +196,22 @@ Steps, in order (`sync_lib/outcome.py` `DEV_STEPS`):
 | `publisher` | refuses an actor not listed in the `RELEASE_PUBLISHER` variable, the release gate's check (decision 0251), dry runs included | |
 | `inputs` | `dev.py inputs`: refuses a target that is not manual or has no twin, resolves `upstream_ref` and `ci_ref`, fetches them and the twin into the checkout | `target`, `upstream_ref`, `upstream_sha`, `source`, `ci_sha`, `twin`, `twin_sha` |
 | `twin` | `twin-rebuild` from `ci_sha`, the twin's tip and `upstream_sha`, into the local branch `cosmyx-dev/twin` (dry runs included: local only); a conflicting adaptation fails it | `tip`, `old_tip`, `changed`; on a conflict `problem` (`twin-conflict`), `conflict_files`, `notify_items`, `notify_summary` |
-| `land` | `dev.py land`: pushes the rebuilt twin with a lease on `twin_sha`; nothing when unchanged or in a dry run | `pushed` |
-| `regenerate` | `sync-regenerate --manual --upstream-ref <ref> --replay-ref ci/cosmyx-dev=refs/heads/cosmyx-dev/twin`: DEV = upstream reference + rename + the rebuilt twin, pushed atomically with DEV-previous and a lease, with the safety refusals; kept locally as `refs/cosmyx/dev/built` | as in the sync |
+| `land` | `dev.py land`: pushes the rebuilt twin with a lease on `twin_sha`; nothing when unchanged or in a dry run; a refused push reads the twin's tip on the fork again | `pushed`; on a failure `fork_tip` (empty when it cannot be read) |
+| `regenerate` | `sync-regenerate --manual --upstream-ref <ref> --replay-ref ci/cosmyx-dev=refs/heads/cosmyx-dev/twin`: DEV = upstream reference + rename + the rebuilt twin, pushed atomically with DEV-previous and a lease, with the safety refusals; kept locally as `refs/cosmyx/dev/built`. When DEV is already built from these inputs nothing is pushed, and DEV's current tip is kept locally instead, so the later steps still run on it | as in the sync |
 | `guard` | the rebuilt twin's state file against `upstream_sha` ([guard](guard.md)); never holds DEV back | as in the sync |
 | `branches` | `sync-branches --base-ref refs/cosmyx/dev/built`: the open pull requests to DEV tested against the new DEV, report only (one comment each, see below) | as in the sync |
 | `outcome` | `dev.py outcome`: always, the run's notification | |
 
 The twin push and the regeneration run only when every earlier step
 succeeded: a refused publisher, a bad input or a conflicting adaptation
-pushes nothing. Every run sends one notification
+pushes nothing. A dispatch with nothing new is a success: DEV and the twin
+stay as they are, the pull requests are tested against DEV's current tip and
+the notification is `sync-done` "Nothing moved". Every run sends one notification
 (`sync-done`, `twin-conflict`, `sync-replay-failed`, `sync-safety-refused`),
 with the job `Rebuild DEV` as item on a failure, and a context that names the
 `target` (DEV), `upstream_ref`, `ci_ref` (the `ci/cosmyx` commit replayed up
-to), `twin_sha` (the twin's tip on the fork once the run ended) and
+to), `twin_sha` (the twin's tip on the fork once the run ended: after a refused
+twin push, the tip read on the fork then, `null` when it cannot be read) and
 `previous_twin_sha` (its tip before, when the run moved it). The guard and the
 pull requests in conflict send their own notifications, as in the sync.
 
@@ -392,7 +402,8 @@ just -f scripts/cosmyx/ci/justfile dev-outcome --target DEV --steps-json '<toJSO
 ```
 
 `--config PATH` reads another targets file. `--keep-local REF` stores the
-computed tip in the repository the command runs from. `--work-dir DIR` reuses a
+computed tip in the repository the command runs from (the current tip when
+the target is already built from these inputs). `--work-dir DIR` reuses a
 scratch repository, so upstream is fetched once. Without `--origin` the
 scripts use `GITHUB_REPOSITORY` and the `UPSTREAM_SYNC_TOKEN` secret, sent as
 an HTTP header scoped to the fork, never on a command line.

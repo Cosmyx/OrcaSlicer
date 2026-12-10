@@ -82,12 +82,14 @@ class DevWorkflowTest(unittest.TestCase):
         self.assertRegex(self.job, r"(?m)^    timeout-minutes: 90$")
         self.assertIn("TARGET: DEV", self.job)
 
-    def test_permissions_and_shared_concurrency(self) -> None:
+    def test_permissions_and_own_concurrency(self) -> None:
         self.assertNotIn("issues: write", self.text)
-        # The sync's group: a rebuild of DEV and a scheduled sync never run at once.
+        # Its own group, never cancelled: two rebuilds of DEV never push at once, and a queued sync
+        # (group cosmyx-upstream-sync, which pushes Upstream only) cannot replace a pending rebuild.
         for line in ("contents: write", "pull-requests: write", "actions: read",
-                     "group: cosmyx-upstream-sync", "cancel-in-progress: false"):
+                     "group: cosmyx-dev", "cancel-in-progress: false"):
             self.assertIn(line, self.text)
+        self.assertNotIn("cosmyx-upstream-sync", self.text)
 
     def test_steps_in_order(self) -> None:
         ids = re.findall(r"(?m)^        id: (\w+)$", self.job)

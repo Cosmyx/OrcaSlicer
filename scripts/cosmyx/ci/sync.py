@@ -331,8 +331,13 @@ def _regenerate(args: argparse.Namespace) -> int:
             set_output("old_sha", old)
             set_output("pushed", "false")
             _set_built_outputs(target.upstream_ref, up, list(tips.items()))
+            if args.keep_local:
+                # Nothing moved, yet the later steps still work on the target (the pull request test reads
+                # --keep-local): its current tip is what they get.
+                repo.fetch(origin, [f"+refs/heads/{name}:{DEV_REF}"])
+                keep_local(repo, old, args.keep_local)
             write_summary(f"### Regenerate: {name}\nSkipped: {name} `{old[:12]}` is already built "
-                          "from these inputs.")
+                          "from these inputs." + (f" Kept locally as `{args.keep_local}`." if args.keep_local else ""))
             return EXIT_OK
         if old:
             # The old tip is pushed again as the previous branch: its objects must be here.
@@ -696,7 +701,7 @@ def build_parser() -> argparse.ArgumentParser:
     r = sub.add_parser("regenerate", parents=[config, target, base, inputs], help="rebuild and push a target")
     r.add_argument("--dry-run", action="store_true", help="compute and check, push nothing")
     r.add_argument("--keep-local", metavar="REF", help="also store the computed branch as REF in the current "
-                                                       "repository")
+                                                       "repository (its current tip when nothing moved)")
     r.add_argument("--built-config", type=Path, metavar="PATH",
                    help="write the targets file the target was built with to PATH (output `config`)")
     r.add_argument("--manual", action="store_true",

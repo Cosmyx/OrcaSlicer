@@ -60,8 +60,10 @@ is the one channel people read.
   twin and pushed atomically with `DEV-previous` and a lease, the guard, the
   pull request report, and one notification for every outcome (the context
   names the target, `upstream_ref`, `ci_ref` and the twin's old and new tips;
-  `twin-conflict` carries the conflicting adaptation and its files). It shares
-  the sync's concurrency group.
+  `twin-conflict` carries the conflicting adaptation and its files). It has
+  its own concurrency group, never cancelled: it shares no branch with the
+  sync, which pushes `Upstream`, and a queued sync must not cancel a pending
+  rebuild.
 - DEV never follows a new OrcaSlicer release on its own. On every run where
   upstream has a stable release (neither draft nor prerelease, tag
   `vX.Y.Z`) newer than the pinned tag, the run sends

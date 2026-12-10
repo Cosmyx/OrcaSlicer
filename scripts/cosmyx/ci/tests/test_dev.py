@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import sys
 import unittest
 from contextlib import redirect_stdout
 from typing import Dict, Optional
+from unittest import mock
 
 from test_sync_support import CI_DIR
 from test_sync_twins import CONFIG_TEXT, TWIN, TwinCase
@@ -282,6 +284,21 @@ class OutcomeTest(unittest.TestCase):
         self.assertEqual(got["problem"], "sync-done")
         self.assertIn("DEV is manual", got["summary"])
         self.assertFalse(got["context"]["dev_changed"])
+
+    def test_a_failed_twin_push_names_the_tip_read_on_the_fork_or_null(self) -> None:
+        steps = {s: {"outcome": "success", "outputs": {}} for s in outcome_lib.DEV_STEPS}
+        steps["inputs"]["outputs"] = {"twin_sha": "a" * 40, "twin": TWIN}
+        steps["twin"]["outputs"] = {"tip": "b" * 40}
+        steps["regenerate"] = {"outcome": "skipped", "outputs": {}}
+        for fork_tip, expected in (("e" * 40, "e" * 40), ("", None)):
+            with self.subTest(fork_tip=fork_tip):
+                steps["land"] = {"outcome": "failure", "outputs": {"fork_tip": fork_tip}}
+                out = io.StringIO()
+                with redirect_stdout(out), mock.patch.dict("os.environ", {"GITHUB_OUTPUT": ""}):
+                    self.assertEqual(dev.main(["outcome", "--target", "DEV", "--steps-json", json.dumps(steps)]), 0)
+                context = json.loads(re.search(r"(?m)^context=(.*)$", out.getvalue()).group(1))
+                self.assertEqual(context["twin_sha"], expected)
+                self.assertIsNone(context["previous_twin_sha"])
 
 
 if __name__ == "__main__":
