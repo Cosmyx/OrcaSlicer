@@ -223,7 +223,9 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   `release/<version>` and starts the Cosmyx build on it in release mode, which
   runs as any dispatched build (its own commit and run number) and sends the
   release notification. Only publishers may release, re-runs included: a
-  re-run by anyone else is refused. **Breaking:** release branches are named
+  re-run by anyone else is refused, and a build started by the workflow bot
+  passes only for the running or successful release run that started it.
+  **Breaking:** release branches are named
   `release/<version>` (no date) and are an exact copy of the released commit:
   the tag sits on that commit and no release notes commit is added; a tag or
   branch left on another commit is refused before anything is pushed and must
