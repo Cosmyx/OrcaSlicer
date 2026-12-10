@@ -71,7 +71,7 @@ just -f scripts/cosmyx/ci/justfile guard --upstream-ref <upstream sha> [--report
   only, the guard stays green.
 
 Outputs: `copied_changed` and `other_changed` (JSON lists of upstream paths),
-`notify_items` and `notify_summary` (for the `guard-upstream-changed`
+`notify_items_file`, `notify_summary_file` and `notify_summary` (for the `guard-upstream-changed`
 notification). Each file item carries what the report says about it: the kind
 of `change` (`changed`, `deleted`, `renamed`), `renamed_to`, our `copies`
 concerned, the upstream commits that touched it since its reviewed commit (at
