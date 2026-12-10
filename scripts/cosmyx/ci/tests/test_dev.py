@@ -211,7 +211,27 @@ class RebuildTest(DevCase):
         self.push(self.origin, moved, TWIN)
         self.assertEqual(self.call(dev.main, ["land", "--twin", TWIN, "--old", old, "--new", self.ci1,
                                               *self.remotes()]), 1)
-        self.assertIn("lease refused", self.stdout)
+        self.assertIn(f"{TWIN} changed on the repository during the run", self.stdout)
+        self.assertEqual(self.tip(self.origin, TWIN), moved)
+        outputs = self.outputs()
+        self.assertEqual((outputs["problem"], outputs["fork_tip"]), ("twin-conflict", moved))
+        self.assertIn("dispatch again", outputs["notify_summary"])
+
+    def test_a_twin_moved_during_the_run_stops_unchanged_and_dry_runs_too(self) -> None:
+        # The check does not depend on a push: an unchanged rebuild and a dry run refuse as well.
+        self.checkout(TWIN)
+        self.assertEqual(self.inputs(), 0)
+        old = self.outputs()["twin_sha"]
+        moved = self.adapt({"wiki/cosmyx-ci/build.md": "# Build\n"})
+        self.push(self.origin, moved, TWIN)
+        for args in (["--new", old], ["--new", self.ci1, "--dry-run"]):
+            with self.subTest(args=args):
+                self.outputs_file.write_text("", encoding="utf-8")
+                self.assertEqual(self.call(dev.main, ["land", "--twin", TWIN, "--old", old, *args,
+                                                      *self.remotes()]), 1)
+                outputs = self.outputs()
+                self.assertEqual((outputs["problem"], outputs["fork_tip"]), ("twin-conflict", moved))
+                self.assertNotIn("pushed", outputs)
         self.assertEqual(self.tip(self.origin, TWIN), moved)
 
 
