@@ -13,7 +13,7 @@ the job: a missing secret or a webhook error is reported in the run summary
 and the script still exits 0. Only a usage error exits 2.
 
 Every run outcome is sent, success included (`sync-done`, `build-done`,
-`upstream-release-available`, `twin-behind`);
+`upstream-release-available`, `twin-behind`, `integration-report`);
 the receiver filters. Schema `cosmyx-ci-notify/2` keeps every field of
 version 1 and adds `outcome`, the run `context`, per-item `details`, the
 build's `artifacts` and draft `release`, and `truncated`. What the workflow does not pass is looked up
@@ -58,11 +58,13 @@ PROBLEMS = (
     "upstream-release-available",
     "twin-behind",
     "twin-conflict",
+    "integration-report",
 )
 # Problems that report a run that ended without failure (a newer upstream
 # release or a twin CI branch behind its source is news, not a failure: the
-# pinned target never moves on its own).
-DONE_PROBLEMS = ("sync-done", "build-done", "upstream-release-available", "twin-behind")
+# pinned target never moves on its own; an integration report lists conflicts
+# but never fails, decision 0255).
+DONE_PROBLEMS = ("sync-done", "build-done", "upstream-release-available", "twin-behind", "integration-report")
 # Problems of the build workflow: their payload lists the run's artifacts.
 BUILD_PROBLEMS = ("build-failed", "release-failed", "build-done")
 OUTCOMES = ("success", "failure", "cancelled")
@@ -83,14 +85,15 @@ CONTEXT_BOOL_KEYS = ("dry_run", "dev_changed")
 CONTEXT_LIST_KEYS = {"rebased_prs": int, "guard_other_changed": str}
 # Details per item kind, in payload order; commit items carry none.
 DETAIL_KEYS = {
-    "pr": ("title", "head", "author", "parent_pr", "conflict_files", "rebase_command"),
+    "pr": ("title", "head", "author", "parent_pr", "conflict_files", "rebase_command", "mergeable",
+           "conflicts_with"),
     "file": ("upstream_commits", "lines_changed", "change", "renamed_to", "copies", "compare_url"),
     "job": ("job_name", "job_url", "failed_step", "log_tail"),
     "release": ("name", "published_at"),
 }
 # Details a producer may pass in an item; the others are looked up.
 DETAIL_INPUT_KEYS = {
-    "pr": ("head", "parent_pr", "conflict_files", "rebase_command"),
+    "pr": ("head", "parent_pr", "conflict_files", "rebase_command", "mergeable", "conflicts_with"),
     "file": ("upstream_commits", "lines_changed", "change", "renamed_to", "copies", "compare_url"),
     "job": (),
     "release": ("name", "published_at"),
@@ -192,6 +195,16 @@ def _parse_details(kind: str, raw: Any, index: int,
             if _int_or_none(value) is None or isinstance(value, str):
                 raise UsageError(f"item {index} details.{key} must be a number or null")
             details[key] = value
+        elif key == "mergeable":
+            if not isinstance(value, bool):
+                raise UsageError(f"item {index} details.mergeable must be true, false or null")
+            details[key] = value
+        elif key == "conflicts_with":
+            if not isinstance(value, list) or not all(_int_or_none(v) is not None and not isinstance(v, str)
+                                                      for v in value):
+                raise UsageError(f"item {index} details.conflicts_with must be a list of numbers")
+            capped = capped or len(value) > MAX_LIST
+            details[key] = value[:MAX_LIST]
         elif key in ("conflict_files", "copies"):
             if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
                 raise UsageError(f"item {index} details.{key} must be a list of strings")
