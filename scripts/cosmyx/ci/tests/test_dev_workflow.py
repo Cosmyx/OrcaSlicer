@@ -103,9 +103,12 @@ class DevWorkflowTest(unittest.TestCase):
     def test_publisher_gate_is_the_release_gate(self) -> None:
         gate = self.step("publisher")
         self.assertNotIn("if:", gate)
-        self.assertIn("ACTOR: ${{ github.actor }}", gate)
+        # A re-run keeps github.actor as the first dispatcher: the attempt's
+        # triggering_actor is checked too, so a re-run by anyone else is refused.
+        self.assertIn("ACTOR: ${{ github.triggering_actor }}", gate)
+        self.assertIn("FIRST_ACTOR: ${{ github.actor }}", gate)
         self.assertIn("PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }}", gate)
-        self.assertIn('release-publisher --actor="$ACTOR" --publishers="$PUBLISHERS"', gate)
+        self.assertIn('release-publisher --actor="$ACTOR" --actor="$FIRST_ACTOR" --publishers="$PUBLISHERS"', gate)
         build = BUILD.read_text(encoding="utf-8")
         # The release build also names the first actor and the release run (bot dispatch from release.yml).
         self.assertRegex(build, r'release-publisher --actor="\$ACTOR" .*--publishers="\$PUBLISHERS"')
