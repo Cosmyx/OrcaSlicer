@@ -47,7 +47,8 @@ prints the payload and sends nothing.
 | upstream sync | `Sync <target>`, step `guard` (when a copied file changed) | `guard-upstream-changed` |
 | Cosmyx DEV | `Rebuild DEV`, step `outcome` (every run, `dev-outcome`) | `sync-done`, or `twin-conflict` (an adaptation of the twin no longer applies: the adaptation as a `commit` item, one `file` item per file in conflict) / `sync-replay-failed` / `sync-safety-refused` with the job |
 | Cosmyx DEV | `Rebuild DEV`, steps `branches` and `guard` | `prs-in-conflict`, `guard-upstream-changed`, as in the sync |
-| build | `notify` (every run, `build-plan outcome`) | `build-done`, or `build-failed` / `release-failed` with the failed jobs |
+| build | `notify` (every run, `build-plan outcome`) | `build-done` (dev) or `release-done` (release), or `build-failed` / `release-failed` with the failed jobs |
+| release | `notify` (only when `prepare` failed: the build never ran) | `release-failed` with the job |
 | integration | `Integration check`, step `Notify` (every run, [integration.md](integration.md)) | `integration-report`: outcome `success` with one `pr` item per open pull request to DEV, conflicts included; `failure` with the job when the check failed before its report or its push was refused |
 
 A sync target whose only failure is the guard on a copied file sends only the
@@ -72,14 +73,14 @@ file is not set or cannot be read (a warning says so).
 
 | Input | Meaning |
 |---|---|
-| `problem` | `sync-replay-failed`, `sync-safety-refused`, `guard-upstream-changed`, `prs-in-conflict`, `build-failed`, `release-failed`, `sync-done`, `build-done`, `upstream-release-available`, `twin-behind`, `twin-conflict` or `integration-report` |
+| `problem` | `sync-replay-failed`, `sync-safety-refused`, `guard-upstream-changed`, `prs-in-conflict`, `build-failed`, `release-failed`, `sync-done`, `build-done`, `release-done`, `upstream-release-available`, `twin-behind`, `twin-conflict` or `integration-report` |
 | `outcome` | `success`, `failure` or `cancelled`; empty: `success` for `*-done`, `upstream-release-available`, `twin-behind` and `integration-report`, else `failure` |
 | `items` | JSON array of `{ "kind", "id", "url", "details" }`; `kind` is `pr`, `file`, `job`, `commit` or `release`; `url` and `details` are optional |
 | `items-file` | path of a file holding the `items` JSON; wins over `items` when set |
 | `summary` | one line |
 | `summary-file` | path of a file holding the summary; wins over `summary` when set |
 | `context` | JSON object with any of the context keys below from `parent_branch` on |
-| `release` | JSON `{ "url", "assets": [{ "name", "url" }] }` of the draft release; empty for none |
+| `release` | JSON `{ "url", "assets": [{ "name", "url" }], "changelog" }` of the draft release; `changelog` optional; empty for none |
 
 The details a producer may pass: `pr` -> `head`, `parent_pr`,
 `conflict_files`, `rebase_command`, `mergeable`, `conflicts_with`, `attribution`, `reason`; `file` -> `upstream_commits`,
@@ -182,9 +183,15 @@ both stop working when the artifact expires (7 days in dev mode).
 Intermediate artifacts the run already deleted are not listed.
 
 `release` is the draft release of a release build, read back by the `publish`
-job: its `url` and each asset's browser download link. It is `null` in dev
-mode, in a release dry run and when the publish job did not finish. A draft is
-only visible to people with write access to the repository.
+job: its `url` and each asset's browser download link, and `changelog`, the
+release notes the plan rendered (the global and the profiles changelogs, see
+[release](release.md)) as Markdown: the one field that keeps its line breaks,
+masked and cut to 6000 characters, and the first thing dropped (set to
+`null`) after the assets when the payload is over its byte limit. `url` is
+`null` and `assets` empty when there is no draft (a dry run, a failed or
+unfinished publish job) but the plan rendered notes; `release` is `null` in
+dev mode and when there are neither. A draft is only visible to people with
+write access to the repository.
 
 ## Lookups and permissions
 
