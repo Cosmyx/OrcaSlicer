@@ -1,0 +1,142 @@
+# Cosmyx release: release the tip of an integration branch (decision 0251).
+#
+# Dispatch it from the Actions tab ("Cosmyx release", Run workflow). Only the
+# logins listed in the RELEASE_PUBLISHER variable may run it, dry runs
+# included. It:
+# 1. picks the integration branch (default: the integration/* branch with the
+#    newest tip) and the version (default: from its name, integration/<version>),
+#    and creates release/<version> on that exact commit with a leased push; a
+#    release branch already on it is kept, one on any other commit refuses the
+#    run. Nothing is ever committed to, moved on or deleted from it.
+# 2. runs the full Cosmyx build (build.yml, called) in release mode on
+#    release/<version>: all three OS, Windows and macOS signed, the tag on the
+#    same commit, the 7 packages, the draft release with the global and
+#    profiles changelogs and the profile version marker, and its notification
+#    (release-done or release-failed).
+# dry_run creates no branch, tag or draft: the build runs on the integration
+# branch (or on release/<version> when it already is on the same commit).
+name: Cosmyx release
+
+on:
+  workflow_dispatch:
+    inputs:
+      integration:
+        description: 'Integration branch to release (empty: the newest integration/*)'
+        required: false
+        type: string
+        default: ''
+      version:
+        description: 'Release version, for example 2.5.2.8 (empty: from the integration branch name)'
+        required: false
+        type: string
+        default: ''
+      dry_run:
+        description: 'Push no branch or tag and create no draft'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cosmyx-release
+  cancel-in-progress: false
+
+env:
+  JUST: just -f scripts/cosmyx/ci/justfile
+
+jobs:
+  prepare:
+    name: Prepare the release branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      ref: ${{ steps.cut.outputs.ref }}
+      version: ${{ steps.cut.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: 'false'
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just@1.40.0
+
+      # First step, dry runs included: only RELEASE_PUBLISHER may release.
+      - name: Restrict to the release publishers
+        env:
+          ACTOR: ${{ github.actor }}
+          PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }}
+        run: $JUST release-publisher --actor="$ACTOR" --publishers="$PUBLISHERS"
+
+      - name: Cut the release branch
+        id: cut
+        env:
+          INTEGRATION: ${{ inputs.integration }}
+          VERSION: ${{ inputs.version }}
+          PUSH: ${{ !inputs.dry_run && '--push' || '' }}
+        run: $JUST release-cut --integration="$INTEGRATION" --version="$VERSION" $PUSH --github-output "$GITHUB_OUTPUT"
+
+  # The whole build, reused as is: build.yml in release mode on the release
+  # branch. Its jobs ask for these permissions; the caller grants them.
+  build:
+    name: Release build
+    needs: prepare
+    permissions:
+      contents: write
+      actions: write
+      id-token: write
+      pull-requests: read
+    uses: ./.github/workflows/build.yml
+    with:
+      os: all
+      mode: release
+      dry_run: ${{ inputs.dry_run }}
+      ref: ${{ needs.prepare.outputs.ref }}
+      release_version: ${{ needs.prepare.outputs.version }}
+    secrets: inherit
+
+  # The build sends its own notification. This job reports a run that never
+  # reached it: a refused publisher or a refused cut (decision 0253).
+  notify:
+    name: Notify
+    needs: [prepare, build]
+    if: always() && needs.prepare.result != 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: 'false'
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just@1.40.0
+
+      - name: Decide what to report
+        id: outcome
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: $JUST build-plan outcome --mode release --os all --dry-run "$DRY_RUN" --github-output "$GITHUB_OUTPUT"
+
+      - name: Notify
+        if: always()
+        uses: ./.github/actions/notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          problem: ${{ steps.outcome.outputs.problem || 'release-failed' }}
+          outcome: ${{ steps.outcome.outputs.outcome }}
+          items: ${{ steps.outcome.outputs.items || '[]' }}
+          summary: ${{ steps.outcome.outputs.summary || 'Cosmyx release outcome could not be computed' }}
+          context: ${{ steps.outcome.outputs.context || '{}' }}
+          release: ${{ steps.outcome.outputs.release }}

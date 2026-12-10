@@ -217,6 +217,19 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   directory rename conflict names the pull request that renamed the folder,
   and an unknown culprit is flagged `attribution: "approximate"`.
   Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0255.
+<!-- cosmyx-ci-slot: T10 -->
+- Add the "Cosmyx release" workflow: a publisher dispatches it on an
+  integration branch (by default the newest), it copies that branch's tip to
+  `release/<version>` and runs the Cosmyx build on it in release mode, now
+  callable by other workflows. **Breaking:** release branches are named
+  `release/<version>` (no date) and are an exact copy of the released commit:
+  the tag sits on that commit and no release notes commit is added; a tag or
+  branch left on another commit is refused and must be deleted by hand. The
+  release notes give a global and a profiles changelog, read from
+  `cosmyx-src/changelog/CHANGELOG.md` and `CHANGELOG_PROFILES.md` (a missing
+  file says so); they also reach the run summary and the notification, and a
+  successful release now notifies `release-done` instead of `build-done`.
+  Pull request: not opened yet. Decisions: 0251, 0253.
 
 <!-- cosmyx-ci-slot: T4b -->
 - Make releases from the Cosmyx build itself: version check against the

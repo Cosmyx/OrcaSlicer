@@ -50,8 +50,7 @@ class PreviousReleaseBreakerTests(unittest.TestCase):
         # say "Changes since v2.5.2.8" and drop every entry made between v2.5.2.7 (the
         # release users have) and the abandoned tag.
         state = test_release.remote({"v2.5.2.7": "7" * 40, "v2.5.2.8": "8" * 40}, {"DEV": test_release.BASE})
-        made = plan.make_plan("2.5.2-9", "refs/heads/DEV", state, ["v2.5.2.7"], test_release.DAY,
-                              test_release.BASE, test_release.no_parent)
+        made = plan.make_plan("2.5.2-9", "refs/heads/DEV", state, ["v2.5.2.7"], test_release.BASE)
         self.assertEqual(made.previous_tag, "v2.5.2.7")
 
 

@@ -1,47 +1,98 @@
-# Cosmyx release mode
+# Cosmyx release
 
-`build.yml` dispatched with `mode: release` (on all three OS) makes a release
-of the version already in the code; the release never bumps it. The script is
-`scripts/cosmyx/ci/release.py`; decision 0251.
+A release ships the tip of an integration branch, as it is, as the version
+already in its code; nothing is bumped and nothing is committed. Two entry
+points share the same scripts (`scripts/cosmyx/ci/release.py`, decision 0251):
+
+- **`release.yml`, "Cosmyx release"** (the usual way): cuts `release/<version>`
+  from an integration branch, then runs the whole Cosmyx build on it.
+- **`build.yml` dispatched with `mode: release`**: releases the dispatched
+  branch directly (the same plan and publish jobs, without the cut).
 
 ## Who may release
 
 Only the logins listed in the repository variable `RELEASE_PUBLISHER`
 (Settings > Secrets and variables > Actions > Variables, comma-separated) may
-make a release. The `plan` job checks it first, before anything is pushed,
-signed or drafted, in every release run including dry runs, so a dry run is
-how to check the setting. An unset or empty variable refuses everyone. Dev
-builds are not restricted.
+make a release. `release.yml` checks it in its first step, and the `plan` job
+of `build.yml` checks it again in release mode, before anything is pushed,
+signed or drafted, dry runs included, so a dry run is how to check the
+setting. An unset or empty variable refuses everyone. Dev builds are not
+restricted.
 
 ```sh
 just -f scripts/cosmyx/ci/justfile release-publisher --actor=<login> --publishers=<RELEASE_PUBLISHER>
 ```
 
-## Plan (`plan` job)
+## "Cosmyx release" (`release.yml`)
+
+Dispatch only. Inputs:
+
+| Input | Default | Meaning |
+|---|---|---|
+| `integration` | the `integration/*` branch whose tip commit is the newest | Branch to release. |
+| `version` | from the branch name, `integration/<version>` (`2.5.2-8`, `v2.5.2.8` and `2.5.2.8` all give `2.5.2.8`) | Release version; the code on the branch must carry it. |
+| `dry_run` | `false` | Push no branch or tag, create no draft. |
+
+1. `prepare` job: the publisher check, then the cut:
+
+   ```sh
+   just -f scripts/cosmyx/ci/justfile release-cut [--integration integration/<version>] [--version V] [--push]
+   ```
+
+   `release/<version>` is created on the integration tip with a leased push
+   (`--force-with-lease=refs/heads/release/<version>:`, so it is created only
+   if nobody created it meanwhile). It is a byte-for-byte copy: the same commit
+   as the integration tip. A release branch already on that commit is kept (a
+   re-run); one on any other commit refuses the run. The CI never moves or
+   deletes a branch or a tag. Outputs: `integration`, `version`, `branch`,
+   `sha` and `ref`, the branch the build runs on (`release/<version>`, or the
+   integration branch in a dry run where the release branch does not exist).
+2. `build` job: `build.yml` called (`workflow_call`) with `mode: release`,
+   `os: all`, `ref` and `release_version`. It is the same build as a
+   dispatched one, run on `release/<version>`: tests, plan (tag), the three OS
+   signed, checks, the draft release with the 7 deliverables and the profile
+   version marker, and its notification. No build step is duplicated in
+   `release.yml`.
+3. `notify` job: only when `prepare` did not succeed (the build never ran and
+   sent nothing): `release-failed` with the job.
+
+## Plan (`plan` job of `build.yml`)
 
 ```sh
-just -f scripts/cosmyx/ci/justfile release-plan --ref refs/heads/<branch> [--write] [--push]
+just -f scripts/cosmyx/ci/justfile release-plan --ref refs/heads/<branch> [--expect-version V] [--write] [--push]
 ```
 
-1. The base is the dispatched branch: never a tag, never a `release/*` branch.
+1. The base is the branch the build runs on: `release/<version>` (called by
+   `release.yml`) or the dispatched branch the release is cut from. Never a
+   tag; a `release/*` branch of another version is refused.
 2. The version comes from `scripts/cosmyx/cosmyx_version.py version`
    (`2.5.2-8`); a base with an upstream suffix (`2.6.0-dev-8`) is refused. It
    gives the release version `2.5.2.8`, the tag `v2.5.2.8` and the branch
-   `release/2.5.2.8_<YYYYMMDD>` (UTC date of the run).
+   `release/2.5.2.8`. `--expect-version` (the `release_version` input) refuses
+   any other version in the code.
 3. A version already published, or not newer than the newest published
    release, is refused: bump `patch_version` in the code.
 4. The branding check runs as the release build will, on the release ref
    (`COSMYX_BRAND_REF=refs/heads/release/...`); any error refuses the release
    before anything is pushed.
-5. The notes are the `CHANGELOG.md` entries added since the previous release:
-   the newest published GitHub release (not a draft, not a pre-release) whose
-   convention tag is below this version. A tag that was never published, such
-   as one left by an abandoned run, is never the previous release. Breaking changes,
-   removals and migrations first, the rest grouped by area.
-6. `--push` (which implies `--write`) commits the notes as
-   `cosmyx-src/release-notes/v<version>.md` on the new release branch, tags that
-   commit `v<version>` (annotated), and pushes branch and tag in one atomic
-   push. Without `--push` it is a dry run: nothing leaves the runner.
+5. The notes hold two changelogs since the previous release (the newest
+   published GitHub release, not a draft, not a pre-release, whose convention
+   tag is below this version; a tag that was never published is never the
+   previous release):
+   - **Changelog**: the new entries of `cosmyx-src/changelog/CHANGELOG.md`;
+   - **Profiles changelog**: the new entries of
+     `cosmyx-src/changelog/CHANGELOG_PROFILES.md`.
+
+   A file missing on the release commit makes its section say exactly
+   `<path> is missing`, and the release goes on. There is no other source (no
+   git log).
+6. `--push` (which implies `--write`) tags the base commit `v<version>`
+   (annotated) and pushes the tag, with `release/<version>` on that same
+   commit when the branch does not exist yet (leased push, created only if
+   absent), in one atomic push. Nothing is committed: the notes file
+   (`out/release-notes/v<version>.md`) stays on the runner and reaches the
+   `publish` job as an artifact. Without `--push` it is a dry run: nothing
+   leaves the runner.
 
 `scripts/cosmyx/cosmyx_version.py` or the branding engine
 (`scripts/cosmyx/branding/cli.py`) missing from the branch fails the release:
@@ -49,22 +100,53 @@ both belong to feature branches, and a release is made from the integration
 branch.
 
 Outputs: `display`, `version`, `tag`, `branch`, `base`, `notes`, `previous`,
-`ref` (the commit every later job checks out: the tagged notes commit, or the
-base in a dry run) and `reused`.
+`ref` (the commit every later job checks out: the base itself), `reused` and
+`changelog` (the notes as one JSON string, at most 6000 characters, for the
+notification). The run summary shows the notes in full.
 
 ### A failed release run
 
 The tag and the branch are pushed before the build, so a failed build leaves
-them. Dispatching again on the same base reuses them when the tag points to
-that base or to the notes commit made on it, a commit whose only parent is
-the base and whose only change is the tag's notes file (`reused=true`, same `ref`, the
-branch of the first run). A tag on any other commit, or a release branch that
-does not match the tag, is refused with what to delete by hand. The CI never
-deletes a tag. Bumping `patch_version` instead leaves the old tag behind; it
-is never published, so the next notes still start from the last published
-release.
+them. Starting again on the same commit reuses them (`reused=true`); a tag or
+a release branch on any other commit is refused with what to delete by hand.
+The CI never deletes a tag or a branch. Bumping `patch_version` instead
+leaves the old tag behind; it is never published, so the next notes still
+start from the last published release.
 
-## Publish (`publish` job)
+## Changelog files
+
+Both files share one format, documented at the top of each file:
+
+```markdown
+# Title, then free text (the rules): ignored
+
+## Unreleased
+
+### Area
+
+- One entry: what changed, for someone reading the release. Pull request: #N.
+  Continuation lines start with two spaces.
+
+## 2.5.2.8
+
+- An entry of the published release 2.5.2.8.
+```
+
+- Periods are releases, newest first: `## Unreleased` for the next release,
+  then one `## <version>` per published release (`2.5.2.8`, `v2.5.2.8` or
+  `2.5.2-8`). Any other `## ` heading (such as `## Rules`) and everything
+  under it is ignored.
+- `### Area` headings are optional; entries without one come first.
+- An entry is a `- ` line and its two-space continuation lines. HTML comments
+  (slot markers) and blank lines end an entry and are ignored.
+- **Breaking:**, **Removed:** or **Migration:** in an entry lists it first, in
+  its own group.
+- An entry counts as new when the same entry (area and text) is not in the
+  file at the previous release's tag: moving entries from `Unreleased` to
+  their version period after a release changes nothing, a rewritten entry
+  comes back.
+
+## Publish (`publish` job of `build.yml`)
 
 ```sh
 just -f scripts/cosmyx/ci/justfile release-publish --tag v2.5.2.8 --assets-dir assets \
@@ -85,5 +167,11 @@ just -f scripts/cosmyx/ci/justfile release-publish --tag v2.5.2.8 --assets-dir a
   `release_assets` (JSON `[{name, url}]`) reach the run's notification
   ([notify](notify.md)). A draft that cannot be read back is only a warning.
 - `--dry-run` checks the inputs and lists the assets, and calls nothing on
-  GitHub. The `dry_run` input of `build.yml` skips this job and the push of the
-  plan.
+  GitHub. The `dry_run` input skips this job's draft and the plan's push.
+
+## Notification
+
+The build's `notify` job sends `release-done` (outcome `success`) when every
+job succeeded, `release-failed` otherwise, with the draft URL and assets when
+the draft exists and the notes as `release.changelog` (see
+[notify](notify.md)).

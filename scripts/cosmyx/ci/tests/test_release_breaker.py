@@ -139,19 +139,17 @@ class TagReuseBreakerTests(unittest.TestCase):
     clone = test_release.CliTests.clone
 
     def test_a_tag_on_a_foreign_commit_above_the_base_is_not_reused(self) -> None:
-        # Task T4: "re-run on the same base reuses an existing tag that points to the same
-        # commit, otherwise exit 1"; decision 0251: reuse when the tag is on the base or on
-        # "its notes commit". The plan only checks that the tagged commit's first parent is
-        # the base, so a tag on any commit made on top of the base (here one that changes
-        # code, not the notes) is reused, and the release builds that commit.
+        # Decision 0251: the release branch is an exact copy of its base and the
+        # tag is on that same commit. A tag and branch on any commit made on top
+        # of the base (here one that changes code) are refused, never built.
         (self.root / "README").write_text("not release notes\n", encoding="utf-8")
-        self.git(self.root, "checkout", "-q", "-b", "release/2.5.2.9_20261202")
+        self.git(self.root, "checkout", "-q", "-b", "release/2.5.2.9")
         self.git(self.root, "add", "README")
         self.git(self.root, "commit", "-q", "-m", "foreign")
         self.git(self.root, "tag", "-a", "v2.5.2.9", "-m", "foreign")
-        self.git(self.root, "push", "-q", "origin", "release/2.5.2.9_20261202", "v2.5.2.9")
+        self.git(self.root, "push", "-q", "origin", "release/2.5.2.9", "v2.5.2.9")
         before = self.remote_refs()
-        code, text, _ = self.run_cli("--date", "20261205", "--push", root=self.clone())
+        code, text, _ = self.run_cli("--push", root=self.clone())
         self.assertEqual(code, 1, text)
         self.assertEqual(self.remote_refs(), before)
 

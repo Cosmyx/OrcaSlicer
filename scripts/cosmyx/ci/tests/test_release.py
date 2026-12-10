@@ -1,15 +1,15 @@
 """Tests for scripts/cosmyx/ci/release.py plan and release_lib (decision 0251).
 
-Ported from the RELEASE mode of #136 (scripts/cosmyx/tests/test_release.py):
-release names, refusals, notes from the CHANGELOG, the branding gate; plus
-the published-release check, the tag reuse of a re-dispatch and the push.
+Release names, refusals, the global and profiles changelogs from
+cosmyx-src/changelog/, the branding gate, the published-release check, the reuse of a
+re-dispatch, the push (tag and release branch on the base commit, nothing
+committed) and the cut of release/<version> from an integration branch.
 The command line runs on a throwaway repository with a local bare remote;
 GitHub is a fake, nothing leaves the machine.
 """
 
 from __future__ import annotations
 
-import datetime as dt
 import io
 import json
 import os
@@ -25,21 +25,21 @@ CI_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CI_DIR))
 
 import release  # noqa: E402
+from release_lib import cut as cut_lib  # noqa: E402
 from release_lib import notes, plan  # noqa: E402
 
-DAY = dt.date(2026, 12, 2)
 BASE = "b" * 40
 
-HEADER = """# Changelog
+HEADER = """# CosmoSlice changelog
 
 ## Rules
 
-- Every change records one line here.
+- Every change records one entry here.
 - Slot markers (`<!-- cosmyx-slot: Tn -->`) reserve a place.
 
 """
 
-OLD = HEADER + """## 2026-11
+OLD = HEADER + """## Unreleased
 
 ### repo
 
@@ -57,7 +57,8 @@ OLD = HEADER + """## 2026-11
 <!-- cosmyx-slot: T9 -->
 """
 
-NEW = HEADER + """## 2026-12
+# The next release: the old entries moved to their release period, new ones under Unreleased.
+NEW = HEADER + """## Unreleased
 
 ### CI-release
 
@@ -65,7 +66,13 @@ NEW = HEADER + """## 2026-12
 - Add the Cosmyx build workflow
   with DEV and RELEASE modes. Pull request: #140.
 
-## 2026-11
+### GUI
+
+<!-- cosmyx-slot: T26 -->
+- Check for updates on the Cosmyx releases. **Removed:** the
+  "stable updates only" box. Pull request: #122.
+
+## 2.5.2.8
 
 ### repo
 
@@ -78,14 +85,30 @@ NEW = HEADER + """## 2026-12
 - Show the version as `2.5.2-8`
   in the About dialog. Pull request: #93.
 
-<!-- cosmyx-slot: T26 -->
-- Check for updates on the Cosmyx releases. **Removed:** the
-  "stable updates only" box. Pull request: #122.
-
 ### CI-release
 
 <!-- cosmyx-slot: T9 -->
 - Sign Windows release builds. Pull request: #96.
+"""
+
+PROFILES_OLD = """# CosmoSlice profiles changelog
+
+## 2.5.2.8
+
+- Add the Cosmyx X0 printer. Pull request: #120.
+"""
+
+PROFILES_NEW = """# CosmoSlice profiles changelog
+
+## Unreleased
+
+### Cosmyx
+
+- Add the Cosmyx X1 printer and its PLA presets. Pull request: #150.
+
+## 2.5.2.8
+
+- Add the Cosmyx X0 printer. Pull request: #120.
 """
 
 # Stand-ins for the feature-owned scripts, run by subprocess as the real ones.
@@ -109,16 +132,12 @@ def remote(tags=None, branches=None) -> plan.RemoteState:
     return plan.RemoteState(tags or {}, branches or {})
 
 
-def no_parent(tag: str, commit: str):  # pragma: no cover - must not be called
-    raise AssertionError("no tag: nothing to look up")
-
-
 class NameTests(unittest.TestCase):
     def test_release_version_tag_and_branch(self) -> None:
         version = plan.release_version("2.5.2-8")
         self.assertEqual(version, "2.5.2.8")
         self.assertEqual(plan.tag_name(version), "v2.5.2.8")
-        self.assertEqual(plan.branch_name(version, DAY), "release/2.5.2.8_20261202")
+        self.assertEqual(plan.branch_name(version), "release/2.5.2.8")
         self.assertEqual(plan.release_version("2.10.0-12"), "2.10.0.12")
 
     def test_a_development_or_suffixed_base_is_refused(self) -> None:
@@ -127,22 +146,30 @@ class NameTests(unittest.TestCase):
             with self.subTest(display=display), self.assertRaises(plan.ReleaseError):
                 plan.release_version(display)
 
+    def test_normalize_version_accepts_the_usual_spellings(self) -> None:
+        for text in ("2.5.2.8", "v2.5.2.8", "2.5.2-8", " V2.5.2-8 "):
+            with self.subTest(text=text):
+                self.assertEqual(plan.normalize_version(text), "2.5.2.8")
+        for text in ("", "2.5.2", "2.6.0-dev-8", "x2.5.2.8", "2.5.2.8_20261202", "2.5.2.08"):
+            with self.subTest(text=text), self.assertRaises(plan.ReleaseError):
+                plan.normalize_version(text)
+
     def test_tag_display_version(self) -> None:
         self.assertEqual(plan.tag_display_version("v2.5.2.8"), "2.5.2-8")
         for tag in ("2.5.2.8", "v2.5.2", "v2.5.2.08", "v2.5.2.8-rc"):
             with self.subTest(tag=tag), self.assertRaises(plan.ReleaseError):
                 plan.tag_display_version(tag)
 
-    def test_the_base_must_be_a_branch_and_not_a_release_branch(self) -> None:
+    def test_the_base_must_be_a_branch(self) -> None:
         self.assertEqual(plan.base_branch("refs/heads/integration/v2.5.2"), "integration/v2.5.2")
         self.assertEqual(plan.base_branch("refs/heads/DEV"), "DEV")
-        for ref in ("refs/tags/v2.5.2.8", "refs/heads/release/2.5.2.8_20261202", "DEV", "refs/pull/1/merge",
-                    "refs/heads/"):
+        self.assertEqual(plan.base_branch("refs/heads/release/2.5.2.8"), "release/2.5.2.8")
+        for ref in ("refs/tags/v2.5.2.8", "DEV", "refs/pull/1/merge", "refs/heads/"):
             with self.subTest(ref=ref), self.assertRaises(plan.ReleaseError):
                 plan.base_branch(ref)
 
     def test_upstream_version_of_the_notes(self) -> None:
-        made = plan.make_plan("2.5.2-8", "refs/heads/DEV", remote(), [], DAY, BASE, no_parent)
+        made = plan.make_plan("2.5.2-8", "refs/heads/DEV", remote(), [], BASE)
         self.assertEqual(made.upstream, "2.5.2")
 
 
@@ -151,83 +178,79 @@ class RefusalTests(unittest.TestCase):
         tags = {t: "c" * 40 for t in ("v3.0", "v4.0", "v2.5.2.7", "v2.5.1.9", "v2.5.2.10")}
         # The previous release is the newest published one below the version: v2.5.2.7.
         made = plan.make_plan("2.5.2-8", "refs/heads/integration/v2.5.2", remote(tags, {"DEV": BASE}),
-                              ["v3.0", "v2.5.2.7", "v2.5.1.9"], DAY, BASE, no_parent)
+                              ["v3.0", "v2.5.2.7", "v2.5.1.9"], BASE)
         self.assertEqual((made.version, made.tag, made.branch, made.base_branch, made.previous_tag,
-                          made.reuse_commit),
-                         ("2.5.2.8", "v2.5.2.8", "release/2.5.2.8_20261202", "integration/v2.5.2", "v2.5.2.7", None))
-        self.assertEqual(made.notes_path, "cosmyx-src/release-notes/v2.5.2.8.md")
+                          made.tag_exists, made.branch_exists),
+                         ("2.5.2.8", "v2.5.2.8", "release/2.5.2.8", "integration/v2.5.2", "v2.5.2.7", False, False))
+        self.assertEqual(made.notes_path, "out/release-notes/v2.5.2.8.md")
 
     def test_a_published_release_of_the_version_is_refused(self) -> None:
         with self.assertRaisesRegex(plan.ReleaseError, "release v2.5.2.8 is already published"):
-            plan.make_plan("2.5.2-8", "refs/heads/DEV", remote(), ["v2.5.2.8"], DAY, BASE, no_parent)
+            plan.make_plan("2.5.2-8", "refs/heads/DEV", remote(), ["v2.5.2.8"], BASE)
 
     def test_a_version_older_than_the_newest_published_is_refused(self) -> None:
         with self.assertRaisesRegex(plan.ReleaseError, "not newer than the published release v2.5.2.10"):
-            plan.make_plan("2.5.2-8", "refs/heads/DEV", remote(), ["v2.5.2.7", "v2.5.2.10", "v9.0"], DAY, BASE,
-                           no_parent)
+            plan.make_plan("2.5.2-8", "refs/heads/DEV", remote(), ["v2.5.2.7", "v2.5.2.10", "v9.0"], BASE)
 
     def test_older_published_releases_do_not_block(self) -> None:
-        made = plan.make_plan("2.5.2-8", "refs/heads/DEV", remote(), ["v2.5.2.7", "v3.0", "nightly"], DAY, BASE,
-                              no_parent)
+        made = plan.make_plan("2.5.2-8", "refs/heads/DEV", remote(), ["v2.5.2.7", "v3.0", "nightly"], BASE)
         self.assertEqual(made.tag, "v2.5.2.8")
 
-    def test_a_release_branch_without_tag_is_refused(self) -> None:
-        with self.assertRaisesRegex(plan.ReleaseError, "release/2.5.2.8_20261130 exists without tag v2.5.2.8"):
-            plan.make_plan("2.5.2-8", "refs/heads/DEV", remote({}, {"release/2.5.2.8_20261130": "d" * 40}), [],
-                           DAY, BASE, no_parent)
+    def test_the_expected_version_must_be_the_code_version(self) -> None:
+        made = plan.make_plan("2.5.2-8", "refs/heads/DEV", remote(), [], BASE, "2.5.2-8")
+        self.assertEqual(made.version, "2.5.2.8")
+        with self.assertRaisesRegex(plan.ReleaseError, "the release asked for is 2.5.2.9 but the code on DEV says"):
+            plan.make_plan("2.5.2-8", "refs/heads/DEV", remote(), [], BASE, "v2.5.2.9")
+
+    def test_the_release_branch_is_a_base_only_for_its_own_version(self) -> None:
+        state = remote({}, {"release/2.5.2.8": BASE})
+        made = plan.make_plan("2.5.2-8", "refs/heads/release/2.5.2.8", state, [], BASE)
+        self.assertEqual((made.base_branch, made.branch, made.branch_exists, made.tag_exists),
+                         ("release/2.5.2.8", "release/2.5.2.8", True, False))
+        with self.assertRaisesRegex(plan.ReleaseError, "release/2.5.2.7 is a release branch"):
+            plan.make_plan("2.5.2-8", "refs/heads/release/2.5.2.7", state, [], BASE)
+        with self.assertRaisesRegex(plan.ReleaseError, "is not on the remote"):
+            plan.make_plan("2.5.2-8", "refs/heads/release/2.5.2.8", remote(), [], BASE)
+
+    def test_a_release_branch_on_another_commit_is_refused_and_never_deleted(self) -> None:
+        with self.assertRaises(plan.ReleaseError) as caught:
+            plan.make_plan("2.5.2-8", "refs/heads/DEV", remote({}, {"release/2.5.2.8": "d" * 40}), [], BASE)
+        message = str(caught.exception)
+        self.assertIn("branch release/2.5.2.8 already exists on commit dddddddddddd", message)
+        self.assertIn("the CI never deletes a tag or a branch", message)
 
     def test_other_versions_do_not_block(self) -> None:
-        state = remote({"v2.5.2.80": "c" * 40}, {"release/2.5.2.80_20261130": "c" * 40, "release/2.5.2.7_x": BASE})
-        made = plan.make_plan("2.5.2-8", "refs/heads/DEV", state, [], DAY, BASE, no_parent)
-        self.assertIsNone(made.reuse_commit)
+        state = remote({"v2.5.2.80": "c" * 40}, {"release/2.5.2.80": "c" * 40, "release/2.5.2.7": "c" * 40,
+                                                 "release/2.5.2.8_20261130": "c" * 40})
+        made = plan.make_plan("2.5.2-8", "refs/heads/DEV", state, [], BASE)
+        self.assertFalse(made.tag_exists or made.branch_exists)
 
-    def test_a_tag_on_the_notes_commit_of_this_base_is_reused(self) -> None:
-        notes_commit = "e" * 40
-        state = remote({"v2.5.2.8": notes_commit}, {"release/2.5.2.8_20261130": notes_commit})
-        seen = []
+    def test_a_tag_and_branch_on_the_base_are_reused(self) -> None:
+        made = plan.make_plan("2.5.2-8", "refs/heads/DEV", remote({"v2.5.2.8": BASE}, {"release/2.5.2.8": BASE}),
+                              [], BASE)
+        self.assertTrue(made.tag_exists and made.branch_exists)
 
-        def parent(tag, commit):
-            seen.append((tag, commit))
-            return BASE
-
-        made = plan.make_plan("2.5.2-8", "refs/heads/DEV", state, [], DAY, BASE, parent)
-        self.assertEqual(made.reuse_commit, notes_commit)
-        self.assertEqual(made.branch, "release/2.5.2.8_20261130")
-        self.assertEqual(seen, [("v2.5.2.8", notes_commit)])
-
-    def test_a_tag_on_the_base_itself_is_reused(self) -> None:
-        state = remote({"v2.5.2.8": BASE}, {"release/2.5.2.8_20261130": BASE})
-        made = plan.make_plan("2.5.2-8", "refs/heads/DEV", state, [], DAY, BASE, no_parent)
-        self.assertEqual(made.reuse_commit, BASE)
+    def test_a_tag_on_the_base_without_its_branch_gets_the_branch(self) -> None:
+        made = plan.make_plan("2.5.2-8", "refs/heads/DEV", remote({"v2.5.2.8": BASE}), [], BASE)
+        self.assertEqual((made.tag_exists, made.branch_exists), (True, False))
 
     def test_a_tag_on_another_commit_is_refused_and_never_deleted(self) -> None:
-        state = remote({"v2.5.2.8": "f" * 40}, {"release/2.5.2.8_20261130": "f" * 40})
+        # The release branch is an exact copy of its base: a tag one commit
+        # above it (an old notes commit included) is another commit.
+        state = remote({"v2.5.2.8": "f" * 40}, {"release/2.5.2.8": BASE})
         with self.assertRaises(plan.ReleaseError) as caught:
-            plan.make_plan("2.5.2-8", "refs/heads/DEV", state, [], DAY, BASE, lambda tag, commit: "a" * 40)
+            plan.make_plan("2.5.2-8", "refs/heads/DEV", state, [], BASE)
         message = str(caught.exception)
         self.assertIn("tag v2.5.2.8 already exists on commit ffffffffffff", message)
-        self.assertIn("delete tag v2.5.2.8 and its release branch (release/2.5.2.8_20261130) by hand", message)
+        self.assertIn("delete tag v2.5.2.8 and branch release/2.5.2.8 (whichever exists) by hand", message)
         self.assertIn("the CI never deletes a tag", message)
-
-    def test_a_reused_tag_needs_its_branch(self) -> None:
-        notes_commit = "e" * 40
-        for branches in ({}, {"release/2.5.2.8_20261130": "9" * 40},
-                         {"release/2.5.2.8_20261130": notes_commit, "release/2.5.2.8_20261201": "9" * 40}):
-            with self.subTest(branches=branches), self.assertRaisesRegex(plan.ReleaseError, "by hand"):
-                plan.make_plan("2.5.2-8", "refs/heads/DEV", remote({"v2.5.2.8": notes_commit}, branches), [],
-                               DAY, BASE, lambda tag, commit: BASE)
+        self.assertNotIn("or bump patch_version", message)
+        self.assertIn("never published", message)
 
     def test_a_tag_never_published_is_not_the_previous_release(self) -> None:
         tags = {t: "c" * 40 for t in ("v2.5.2.7", "v2.5.2.8")}
-        made = plan.make_plan("2.5.2-9", "refs/heads/DEV", remote(tags, {"DEV": BASE}), [], DAY, BASE, no_parent)
+        made = plan.make_plan("2.5.2-9", "refs/heads/DEV", remote(tags, {"DEV": BASE}), [], BASE)
         self.assertIsNone(made.previous_tag)
-
-    def test_the_refusal_does_not_advise_leaving_a_tag_as_the_next_base(self) -> None:
-        state = remote({"v2.5.2.8": "f" * 40}, {"release/2.5.2.8_20261130": "f" * 40})
-        with self.assertRaises(plan.ReleaseError) as caught:
-            plan.make_plan("2.5.2-8", "refs/heads/DEV", state, [], DAY, BASE, lambda tag, commit: "a" * 40)
-        self.assertNotIn("or bump patch_version", str(caught.exception))
-        self.assertIn("never published", str(caught.exception))
 
     def test_published_tags_skip_drafts_and_prereleases(self) -> None:
         fake = FakeReleases(["v2.5.2.7"])
@@ -239,11 +262,45 @@ class RefusalTests(unittest.TestCase):
         self.assertEqual(plan.previous_release(["v2.5.2.10", "v2.5.2.9", "v2.4.9.20"], "2.5.2.11"), "v2.5.2.10")
 
     def test_parse_ls_remote_peels_annotated_tags(self) -> None:
-        output = ("a\trefs/heads/DEV\nb\trefs/heads/release/2.5.2.8_20261202\nc\trefs/tags/v2.5.2.7\n"
+        output = ("a\trefs/heads/DEV\nb\trefs/heads/release/2.5.2.8\nc\trefs/tags/v2.5.2.7\n"
                   "d\trefs/tags/v2.5.2.7^{}\ne\trefs/pull/3/head\nf\trefs/tags/light\ngarbage\n")
         state = plan.parse_ls_remote(output)
         self.assertEqual(dict(state.tags), {"v2.5.2.7": "d", "light": "f"})
-        self.assertEqual(dict(state.branches), {"DEV": "a", "release/2.5.2.8_20261202": "b"})
+        self.assertEqual(dict(state.branches), {"DEV": "a", "release/2.5.2.8": "b"})
+
+
+class CutTests(unittest.TestCase):
+    TIP = "a" * 40
+
+    def test_the_newest_integration_branch_by_tip_date(self) -> None:
+        dates = {"integration/2.5.2-8": 100, "integration/2.5.3-1": 300, "integration/2.5.2-9": 200}
+        self.assertEqual(cut_lib.newest(dates, dates), "integration/2.5.3-1")
+        self.assertEqual(cut_lib.newest(["integration/a", "integration/b"], {"integration/a": 5, "integration/b": 5}),
+                         "integration/b")
+        with self.assertRaisesRegex(plan.ReleaseError, "no integration/\\* branch"):
+            cut_lib.newest([], {})
+
+    def test_the_version_comes_from_the_branch_name_unless_given(self) -> None:
+        branches = {"integration/2.5.2-8": self.TIP, "integration/next": self.TIP}
+        made = cut_lib.make_cut("integration/2.5.2-8", "", branches)
+        self.assertEqual((made.version, made.branch, made.sha, made.action),
+                         ("2.5.2.8", "release/2.5.2.8", self.TIP, cut_lib.CREATE))
+        self.assertEqual(cut_lib.make_cut("integration/next", "v2.5.2.9", branches).branch, "release/2.5.2.9")
+        with self.assertRaisesRegex(plan.ReleaseError, "give the version input"):
+            cut_lib.make_cut("integration/next", "", branches)
+
+    def test_refusals(self) -> None:
+        with self.assertRaisesRegex(plan.ReleaseError, "not an integration branch"):
+            cut_lib.make_cut("DEV", "", {"DEV": self.TIP})
+        with self.assertRaisesRegex(plan.ReleaseError, "not on the remote"):
+            cut_lib.make_cut("integration/2.5.2-8", "", {})
+
+    def test_a_release_branch_on_the_tip_is_kept_on_another_commit_refused(self) -> None:
+        branches = {"integration/2.5.2-8": self.TIP, "release/2.5.2.8": self.TIP}
+        self.assertEqual(cut_lib.make_cut("integration/2.5.2-8", "", branches).action, cut_lib.KEEP)
+        branches["release/2.5.2.8"] = "b" * 40
+        with self.assertRaisesRegex(plan.ReleaseError, "exact copy of its integration tip"):
+            cut_lib.make_cut("integration/2.5.2-8", "", branches)
 
 
 class NotesTests(unittest.TestCase):
@@ -254,8 +311,15 @@ class NotesTests(unittest.TestCase):
             ("GUI", "Show the version as `2.5.2-8` in the About dialog. Pull request: #93."),
         ])
 
+    def test_periods_are_unreleased_or_a_version(self) -> None:
+        text = ("## Unreleased\n- a\n## v2.5.2.8\n- b\n## 2.5.2-7\n- c\n## 2026-11\n- d\n"
+                "## Rules\n- e\n## 2.5.2\n- f\n")
+        self.assertEqual([e.text for e in notes.parse(text)], ["a", "b", "c"])
+        self.assertEqual(notes.parse(text)[0].area, "")
+
     def test_only_entries_added_since_the_previous_release(self) -> None:
         texts = [e.text for e in notes.new_entries(NEW, OLD)]
+        # Entries moved from Unreleased to their release period are not new.
         self.assertEqual(len(texts), 3)
         self.assertTrue(texts[0].startswith("Add the Cosmyx build workflow with DEV"))
         self.assertNotIn("Add the foundation. Pull request: #86.", texts)
@@ -268,32 +332,54 @@ class NotesTests(unittest.TestCase):
         self.assertEqual([e.text for e in notes.new_entries(rewritten, OLD)],
                          ["Add the foundation. Pull request: #86, amended."])
 
+    def render(self, global_entries, profile_entries, previous="v2.5.2.7") -> str:
+        return notes.render("2.5.2-8", "2.5.2", previous, global_entries, profile_entries)
+
     def test_render_puts_breaking_first_and_groups_by_area(self) -> None:
-        text = notes.render("2.5.2-8", "2.5.2", notes.new_entries(NEW, OLD), "v2.5.2.7")
+        text = self.render(notes.new_entries(NEW, OLD), [])
         lines = text.splitlines()
         self.assertEqual(lines[0], "# CosmoSlice 2.5.2-8")
         self.assertEqual(lines[2], "Based on OrcaSlicer 2.5.2. Changes since v2.5.2.7.")
-        breaking = text.index("## Breaking changes, removals and migrations")
-        self.assertLess(breaking, text.index("## Build and release"))
-        self.assertIn("- Application: Check for updates on the Cosmyx releases. **Removed:**", text)
-        self.assertNotIn("## Application", text)
+        breaking = text.index("### Breaking changes, removals and migrations")
+        self.assertLess(text.index("## Changelog\n"), breaking)
+        self.assertLess(breaking, text.index("### CI-release"))
+        self.assertIn("- GUI: Check for updates on the Cosmyx releases. **Removed:**", text)
+        self.assertNotIn("### GUI", text)
         self.assertEqual(text.count("Check for updates on the Cosmyx releases"), 1)
         self.assertNotIn("cosmyx-slot", text)
-        self.assertNotIn("Every change records one line", text)
+        self.assertNotIn("Every change records one entry", text)
         self.assertTrue(text.endswith("\n") and not text.endswith("\n\n"))
 
     def test_render_without_entries(self) -> None:
-        text = notes.render("2.5.2-8", "2.5.2", [], None)
+        text = self.render([], [], previous=None)
         self.assertEqual(text.splitlines()[2],
                          "Based on OrcaSlicer 2.5.2. First Cosmyx release: every change of the fork.")
-        self.assertIn("No change recorded", text)
+        self.assertIn("## Changelog\n\nNo change recorded", text)
+        self.assertIn("## Profiles changelog\n\nNo change recorded", text)
+
+    def test_the_profiles_section_comes_from_its_own_file(self) -> None:
+        text = self.render(notes.new_entries(NEW, OLD), notes.new_entries(PROFILES_NEW, PROFILES_OLD))
+        global_part, profiles_part = text.split("## Profiles changelog\n", 1)
+        self.assertNotIn("Cosmyx X1", global_part)
+        self.assertEqual(profiles_part.strip(),
+                         "### Cosmyx\n\n- Add the Cosmyx X1 printer and its PLA presets. Pull request: #150.")
+
+    def test_a_missing_file_says_so_in_its_section_only(self) -> None:
+        text = self.render(None, None)
+        self.assertEqual(text, "# CosmoSlice 2.5.2-8\n\nBased on OrcaSlicer 2.5.2. Changes since v2.5.2.7.\n\n"
+                               "## Changelog\n\ncosmyx-src/changelog/CHANGELOG.md is missing\n\n"
+                               "## Profiles changelog\n\ncosmyx-src/changelog/CHANGELOG_PROFILES.md is missing\n")
+        text = self.render([], None)
+        self.assertIn("## Changelog\n\nNo change recorded", text)
+        self.assertIn("CHANGELOG_PROFILES.md is missing", text)
+        self.assertNotIn("CHANGELOG.md is missing", text)
 
     def test_crlf_changelog_parses_like_lf(self) -> None:
         self.assertEqual(notes.parse(NEW.replace("\n", "\r\n")), notes.parse(NEW))
 
-    def test_unknown_area_keeps_its_name(self) -> None:
-        text = notes.render("2.5.2-8", "2.5.2", [notes.Entry("tools", "A thing.")], None)
-        self.assertIn("## tools\n\n- A thing.", text)
+    def test_entries_without_area_come_first_without_heading(self) -> None:
+        text = self.render([notes.Entry("tools", "A thing."), notes.Entry("", "Plain.")], [])
+        self.assertIn("## Changelog\n\n- Plain.\n\n### tools\n\n- A thing.", text)
 
 
 class FakeReleases:
@@ -310,6 +396,10 @@ class FakeReleases:
             return subprocess.CompletedProcess(args, 1, "", self.fail)
         assert args[:2] == ["api", "--paginate"] and args[2].endswith("/releases"), args
         return subprocess.CompletedProcess(args, 0, "".join(f"{t}\n" for t in self.published), "")
+
+
+GLOBAL = Path(*notes.GLOBAL_PATH.split("/"))
+PROFILES = Path(*notes.PROFILES_PATH.split("/"))
 
 
 class CliTests(unittest.TestCase):
@@ -329,7 +419,8 @@ class CliTests(unittest.TestCase):
         (scripts / "branding" / "cli.py").write_text(FAKE_BRANDING, encoding="utf-8")
         (self.root / "branding_exit.txt").write_text("0", encoding="utf-8")
         self.set_display("2.5.2-8")
-        (self.root / "CHANGELOG.md").write_bytes(OLD.encode("utf-8"))
+        (self.root / GLOBAL).parent.mkdir(parents=True)
+        (self.root / GLOBAL).write_bytes(OLD.encode("utf-8"))
         self.git(self.root, "add", "-A")
         self.git(self.root, "commit", "-q", "-m", "old")
         self.git(self.root, "tag", "-a", "v2.5.2.8", "-m", "CosmoSlice 2.5.2-8")
@@ -337,8 +428,11 @@ class CliTests(unittest.TestCase):
         self.git(self.root, "push", "-q", "origin", "integration/v2.5.2", "v2.5.2.8")
         self.git(self.root, "tag", "-d", "v2.5.2.8")  # the CI checkout has no tags: the CLI fetches what it needs
         self.set_display("2.5.2-9")
-        (self.root / "CHANGELOG.md").write_bytes(NEW.encode("utf-8"))
-        self.git(self.root, "commit", "-q", "-am", "new")
+        (self.root / GLOBAL).write_bytes(NEW.encode("utf-8"))
+        # The profiles file is new since v2.5.2.8: every entry of it is listed.
+        (self.root / PROFILES).write_bytes(PROFILES_NEW.encode("utf-8"))
+        self.git(self.root, "add", "-A")
+        self.git(self.root, "commit", "-q", "-m", "new")
         self.git(self.root, "push", "-q", "origin", "integration/v2.5.2")
         self.base_sha = self.git(self.root, "rev-parse", "HEAD").strip()
         self.env = mock.patch.dict(os.environ, {}, clear=False)
@@ -366,12 +460,13 @@ class CliTests(unittest.TestCase):
         out = self.git(self.root, "ls-remote", str(self.remote))
         return {line.split("\t")[1]: line.split("\t")[0] for line in out.splitlines()}
 
-    def run_cli(self, *args: str, root: Path | None = None, published=()) -> tuple[int, str, dict]:
+    def run_cli(self, *args: str, root: Path | None = None, published=(),
+                ref: str = "refs/heads/integration/v2.5.2") -> tuple[int, str, dict]:
         output = Path(self.tmp.name) / "github_output"
         output.write_text("", encoding="utf-8")
         out = io.StringIO()
         with redirect_stdout(out):
-            code = release.main(["--root", str(root or self.root), "plan", "--ref", "refs/heads/integration/v2.5.2",
+            code = release.main(["--root", str(root or self.root), "plan", "--ref", ref,
                                  "--github-output", str(output), *args], gh_run=FakeReleases(published))
         values = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
         return code, out.getvalue(), values
@@ -379,45 +474,81 @@ class CliTests(unittest.TestCase):
     def test_dry_run_plans_and_pushes_nothing(self) -> None:
         before = self.remote_refs()
         # v2.5.2.8 is a published release (the notes start there), not only a tag.
-        code, text, values = self.run_cli("--date", "20261202", published=["v2.5.2.8"])
+        code, text, values = self.run_cli(published=["v2.5.2.8"])
         self.assertEqual(code, 0, text)
-        self.assertIn("Release 2.5.2-9: tag v2.5.2.9, branch release/2.5.2.9_20261202, from integration/v2.5.2",
-                      text)
+        self.assertIn("Release 2.5.2-9: tag v2.5.2.9, branch release/2.5.2.9, from integration/v2.5.2", text)
         self.assertIn("Changes since v2.5.2.8.", text)
         self.assertIn("Add the Cosmyx build workflow with DEV and RELEASE modes.", text)
         self.assertNotIn("Add the foundation.", text)
+        self.assertIn("### Cosmyx\n\n- Add the Cosmyx X1 printer", text.split("## Profiles changelog\n", 1)[1])
         self.assertIn("Dry run: no branch or tag pushed", text)
-        self.assertFalse((self.root / "cosmyx-src").exists())
+        self.assertFalse((self.root / "out").exists())
         self.assertEqual(self.remote_refs(), before)
+        changelog = json.loads(values.pop("changelog"))
+        self.assertTrue(changelog.startswith("# CosmoSlice 2.5.2-9\n"))
+        self.assertIn("Cosmyx X1", changelog)
         self.assertEqual(values, {
-            "display": "2.5.2-9", "version": "2.5.2.9", "tag": "v2.5.2.9", "branch": "release/2.5.2.9_20261202",
-            "base": "integration/v2.5.2", "notes": "cosmyx-src/release-notes/v2.5.2.9.md", "previous": "v2.5.2.8",
+            "display": "2.5.2-9", "version": "2.5.2.9", "tag": "v2.5.2.9", "branch": "release/2.5.2.9",
+            "base": "integration/v2.5.2", "notes": "out/release-notes/v2.5.2.9.md", "previous": "v2.5.2.8",
             "ref": self.base_sha, "reused": "false"})
+
+    def test_missing_changelog_files_say_so_and_the_release_goes_on(self) -> None:
+        self.git(self.root, "rm", "-q", "-r", "cosmyx-src")
+        self.git(self.root, "commit", "-q", "-m", "no changelog")
+        code, text, values = self.run_cli("--write", published=["v2.5.2.8"])
+        self.assertEqual(code, 0, text)
+        written = (self.root / "out" / "release-notes" / "v2.5.2.9.md").read_text(encoding="utf-8")
+        self.assertIn("## Changelog\n\ncosmyx-src/changelog/CHANGELOG.md is missing\n", written)
+        self.assertIn("## Profiles changelog\n\ncosmyx-src/changelog/CHANGELOG_PROFILES.md is missing\n", written)
+        self.assertEqual(json.loads(values["changelog"]), written)
+
+    def test_the_changelog_output_is_bounded_and_one_line(self) -> None:
+        long = "x" * (release.MAX_CHANGELOG * 2)
+        encoded = release.bounded_changelog(long + "\nsecond line")
+        self.assertNotIn("\n", encoded)
+        self.assertEqual(len(json.loads(encoded)), release.MAX_CHANGELOG)
 
     def test_write_creates_the_notes_file_in_lf_and_pushes_nothing(self) -> None:
         before = self.remote_refs()
-        code, text, _ = self.run_cli("--date", "20261202", "--write")
+        code, text, _ = self.run_cli("--write")
         self.assertEqual(code, 0, text)
-        data = (self.root / "cosmyx-src" / "release-notes" / "v2.5.2.9.md").read_bytes()
+        data = (self.root / "out" / "release-notes" / "v2.5.2.9.md").read_bytes()
         self.assertNotIn(b"\r\n", data)
         self.assertTrue(data.decode("utf-8").startswith("# CosmoSlice 2.5.2-9\n\nBased on OrcaSlicer 2.5.2."))
         self.assertEqual(self.remote_refs(), before)
 
-    def test_push_creates_branch_and_annotated_tag_on_the_notes_commit(self) -> None:
-        code, text, values = self.run_cli("--date", "20261202", "--push")
+    def test_push_puts_branch_and_annotated_tag_on_the_base_itself(self) -> None:
+        code, text, values = self.run_cli("--push")
         self.assertEqual(code, 0, text)
         refs = self.remote_refs()
-        commit = refs["refs/heads/release/2.5.2.9_20261202"]
-        self.assertEqual(refs["refs/tags/v2.5.2.9^{}"], commit)
-        self.assertNotEqual(refs["refs/tags/v2.5.2.9"], commit)  # annotated
-        self.assertEqual(values["ref"], commit)
-        self.assertEqual(self.git(self.remote, "rev-parse", f"{commit}^1").strip(), self.base_sha)
-        files = self.git(self.remote, "diff", "--name-only", self.base_sha, commit).split()
-        self.assertEqual(files, ["cosmyx-src/release-notes/v2.5.2.9.md"])
-        message = self.git(self.remote, "log", "-1", "--format=%B", commit)
-        self.assertIn("docs(release): add the release notes of CosmoSlice 2.5.2-9", message)
-        self.assertNotIn("Co-Authored-By", message)
+        # The release branch is an exact copy of the base: no commit is added.
+        self.assertEqual(refs["refs/heads/release/2.5.2.9"], self.base_sha)
+        self.assertEqual(refs["refs/tags/v2.5.2.9^{}"], self.base_sha)
+        self.assertNotEqual(refs["refs/tags/v2.5.2.9"], self.base_sha)  # annotated
+        self.assertEqual(values["ref"], self.base_sha)
         self.assertEqual(refs["refs/heads/integration/v2.5.2"], self.base_sha)
+        self.assertIn("Pushed tag `v2.5.2.9` and branch `release/2.5.2.9`", text)
+        message = self.git(self.remote, "for-each-ref", "--format=%(contents)", "refs/tags/v2.5.2.9")
+        self.assertNotIn("Co-Authored-By", message)
+
+    def test_push_from_the_release_branch_adds_only_the_tag(self) -> None:
+        self.git(self.root, "push", "-q", "origin", f"{self.base_sha}:refs/heads/release/2.5.2.9")
+        self.git(self.root, "checkout", "-q", "-b", "release/2.5.2.9")
+        code, text, values = self.run_cli("--push", "--expect-version", "2.5.2.9",
+                                          ref="refs/heads/release/2.5.2.9")
+        self.assertEqual(code, 0, text)
+        refs = self.remote_refs()
+        self.assertEqual(refs["refs/heads/release/2.5.2.9"], self.base_sha)
+        self.assertEqual(refs["refs/tags/v2.5.2.9^{}"], self.base_sha)
+        self.assertEqual(values["base"], "release/2.5.2.9")
+        self.assertIn("Pushed tag `v2.5.2.9`.", text)
+
+    def test_a_wrong_expected_version_refuses_before_anything_is_pushed(self) -> None:
+        before = self.remote_refs()
+        code, text, _ = self.run_cli("--push", "--expect-version", "2.5.2.10")
+        self.assertEqual(code, 1)
+        self.assertIn("the release asked for is 2.5.2.10", text)
+        self.assertEqual(self.remote_refs(), before)
 
     def clone(self) -> Path:
         """A fresh shallow checkout of the base, as a re-dispatched job gets."""
@@ -430,26 +561,21 @@ class CliTests(unittest.TestCase):
         return other
 
     def test_a_re_dispatch_on_the_same_base_reuses_tag_and_branch(self) -> None:
-        code, text, first = self.run_cli("--date", "20261202", "--push")
+        code, text, first = self.run_cli("--push")
         self.assertEqual(code, 0, text)
         before = self.remote_refs()
-        other = self.clone()
-        code, text, again = self.run_cli("--date", "20261205", "--push", root=other)
+        code, text, again = self.run_cli("--push", root=self.clone())
         self.assertEqual(code, 0, text)
         self.assertEqual(again["ref"], first["ref"])
-        self.assertEqual(again["branch"], "release/2.5.2.9_20261202")
+        self.assertEqual(again["branch"], "release/2.5.2.9")
         self.assertEqual(again["reused"], "true")
         self.assertEqual(self.remote_refs(), before)
         self.assertIn("Reused tag `v2.5.2.9`", text)
-        written = (other / "cosmyx-src" / "release-notes" / "v2.5.2.9.md").read_text(encoding="utf-8")
-        committed = self.git(self.remote, "show", f"{first['ref']}:cosmyx-src/release-notes/v2.5.2.9.md")
-        self.assertEqual(written, committed)
 
     def test_a_re_dispatch_on_a_moved_base_is_refused(self) -> None:
-        code, text, _ = self.run_cli("--date", "20261202", "--push")
+        code, text, _ = self.run_cli("--push")
         self.assertEqual(code, 0, text)
         (self.root / "README").write_text("moved\n", encoding="utf-8")
-        self.git(self.root, "switch", "-q", "integration/v2.5.2")
         self.git(self.root, "add", "README")
         self.git(self.root, "commit", "-q", "-m", "moved")
         before = self.remote_refs()
@@ -485,13 +611,22 @@ class CliTests(unittest.TestCase):
         before = self.remote_refs()
         summary = Path(self.tmp.name) / "summary"
         with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}):
-            code, text, _ = self.run_cli("--date", "20261202", "--push")
+            code, text, _ = self.run_cli("--push")
         self.assertEqual(code, 1)
         self.assertIn("branding check fails on the release ref", text)
-        self.assertIn("ref refs/heads/release/2.5.2.9_20261202", text)
+        self.assertIn("ref refs/heads/release/2.5.2.9", text)
         self.assertIn("No branch or tag was pushed", text)
         self.assertEqual(self.remote_refs(), before)
         self.assertIn("### Release refused", summary.read_text(encoding="utf-8"))
+
+    def test_the_summary_carries_the_notes(self) -> None:
+        summary = Path(self.tmp.name) / "summary"
+        with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}):
+            code, text, _ = self.run_cli(published=["v2.5.2.8"])
+        self.assertEqual(code, 0, text)
+        written = summary.read_text(encoding="utf-8")
+        self.assertIn("#### Release notes", written)
+        self.assertIn("## Profiles changelog", written)
 
     def test_a_github_failure_is_reported(self) -> None:
         out = io.StringIO()
@@ -518,6 +653,89 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0, out.getvalue())
         self.assertIn(f"ref={self.base_sha}\n", target.read_text(encoding="utf-8"))
 
+
+class CutCliTests(unittest.TestCase):
+    """`release.py cut` against a local bare remote with integration branches."""
+
+    tearDown = CliTests.tearDown
+    configure = CliTests.configure
+    set_display = CliTests.set_display
+    git = staticmethod(CliTests.git)
+    remote_refs = CliTests.remote_refs
+
+    def setUp(self) -> None:
+        CliTests.setUp(self)
+        # The fixture's branch is not an integration branch of this test: only `base` stays.
+        self.git(self.root, "push", "-q", "origin", "HEAD:refs/heads/base", ":refs/heads/integration/v2.5.2")
+
+    def push_integration(self, name: str, when: str) -> str:
+        env = {**os.environ, "GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when}
+        subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", name], cwd=self.root, check=True, env=env)
+        self.git(self.root, "push", "-q", "origin", f"HEAD:refs/heads/{name}")
+        return self.git(self.root, "rev-parse", "HEAD").strip()
+
+    def cut(self, *args: str) -> tuple[int, str, dict]:
+        work = Path(self.tmp.name) / "cut"
+        if not work.exists():
+            self.git(Path(self.tmp.name), "clone", "-q", "--depth", "1", "-b", "base",
+                     self.remote.as_uri(), str(work))
+        output = Path(self.tmp.name) / "cut_output"
+        output.write_text("", encoding="utf-8")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = release.main(["--root", str(work), "cut", "--github-output", str(output), *args])
+        values = dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines())
+        return code, out.getvalue(), values
+
+    def test_defaults_to_the_newest_integration_branch_and_its_version(self) -> None:
+        old = self.push_integration("integration/2.5.2-9", "2026-12-01T10:00:00Z")
+        new = self.push_integration("integration/2.5.3-1", "2026-12-05T10:00:00Z")
+        self.git(self.root, "push", "-q", "origin", f"{old}:refs/heads/integration/2.5.2-9", "--force")
+        before = self.remote_refs()
+        code, text, values = self.cut()
+        self.assertEqual(code, 0, text)
+        self.assertEqual(values, {"integration": "integration/2.5.3-1", "version": "2.5.3.1",
+                                  "branch": "release/2.5.3.1", "sha": new,
+                                  "ref": "refs/heads/integration/2.5.3-1"})
+        self.assertEqual(self.remote_refs(), before)  # dry run
+        self.assertIn("Dry run", text)
+
+    def test_push_creates_the_release_branch_on_the_exact_tip(self) -> None:
+        tip = self.push_integration("integration/2.5.2-9", "2026-12-01T10:00:00Z")
+        code, text, values = self.cut("--integration", "integration/2.5.2-9", "--push")
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.remote_refs()["refs/heads/release/2.5.2.9"], tip)
+        self.assertEqual(values["ref"], "refs/heads/release/2.5.2.9")
+        # A re-run keeps it and pushes nothing.
+        before = self.remote_refs()
+        code, text, values = self.cut("--integration", "refs/heads/integration/2.5.2-9", "--push")
+        self.assertEqual(code, 0, text)
+        self.assertIn("already on", text)
+        self.assertEqual(self.remote_refs(), before)
+
+    def test_a_release_branch_on_another_commit_is_refused_and_kept(self) -> None:
+        tip = self.push_integration("integration/2.5.2-9", "2026-12-01T10:00:00Z")
+        self.git(self.root, "push", "-q", "origin", f"{self.base_sha}:refs/heads/release/2.5.2.9")
+        code, text, _ = self.cut("--integration", "integration/2.5.2-9", "--push")
+        self.assertEqual(code, 1)
+        self.assertIn("exact copy of its integration tip", text)
+        refs = self.remote_refs()
+        self.assertEqual(refs["refs/heads/release/2.5.2.9"], self.base_sha)
+        self.assertNotEqual(tip, self.base_sha)
+
+    def test_the_version_input_overrides_the_name(self) -> None:
+        self.push_integration("integration/next", "2026-12-01T10:00:00Z")
+        code, text, values = self.cut("--integration", "integration/next", "--version", "v2.5.2.9")
+        self.assertEqual(code, 0, text)
+        self.assertEqual(values["branch"], "release/2.5.2.9")
+        code, text, _ = self.cut("--integration", "integration/next")
+        self.assertEqual(code, 1)
+        self.assertIn("give the version input", text)
+
+    def test_no_integration_branch_is_refused(self) -> None:
+        code, text, _ = self.cut()
+        self.assertEqual(code, 1)
+        self.assertIn("no integration/* branch", text)
 
 
 class PublisherTests(unittest.TestCase):
