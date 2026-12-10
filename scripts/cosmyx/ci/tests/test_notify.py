@@ -115,7 +115,7 @@ class PayloadTest(NotifyTestCase):
                 "workflow": "Cosmyx upstream sync",
                 "problem": problem,
                 "outcome": "success" if problem in ("sync-done", "build-done", "upstream-release-available",
-                                                   "twin-behind")
+                                                   "twin-behind", "integration-report")
                 else "failure",
                 "summary": "Replay of ci/cosmyx failed",
                 "run_url": "https://github.com/Cosmyx/OrcaSlicer/actions/runs/123",
@@ -124,7 +124,8 @@ class PayloadTest(NotifyTestCase):
                 "context": context,
                 "items": [dict(items[0], details={"title": None, "head": None, "author": None,
                                                   "parent_pr": None, "conflict_files": None,
-                                                  "rebase_command": None})],
+                                                  "rebase_command": None, "mergeable": None,
+                                                  "conflicts_with": None})],
                 "artifacts": None,
                 "release": None,
                 "truncated": False,
@@ -140,7 +141,8 @@ class PayloadTest(NotifyTestCase):
         self.assertEqual(set(notify.PROBLEMS), {
             "sync-replay-failed", "sync-safety-refused", "guard-upstream-changed",
             "prs-in-conflict", "build-failed", "release-failed", "sync-done", "build-done",
-            "upstream-release-available", "twin-behind", "twin-conflict"})
+            "upstream-release-available", "twin-behind", "twin-conflict",
+            "integration-report"})
         self.assertEqual(set(notify.OUTCOMES), {"success", "failure", "cancelled"})
         self.assertEqual(set(notify.ITEM_KINDS), {"pr", "file", "job", "commit", "release"})
 
@@ -581,7 +583,7 @@ class EnrichTest(NotifyTestCase):
         payload, _ = notify.make_payload("prs-in-conflict", items, "", "{}", RUN_ENV, self.build_api(), NOW)
         self.assertEqual(payload["items"][0]["details"], {
             "title": "feat: thing", "head": "feat/t", "author": "zoe", "parent_pr": None,
-            "conflict_files": ["src/a.cpp"], "rebase_command": None})
+            "conflict_files": ["src/a.cpp"], "rebase_command": None, "mergeable": None, "conflicts_with": None})
 
     def test_every_lookup_failure_degrades_to_null_with_a_note(self) -> None:
         api = FakeApi({})
