@@ -117,7 +117,8 @@ heading is ignored by the release notes.
   and Windows (hosted runners, read-only, no secret, so fork pull requests
   too): the CI script tests, the feature script tests, the decision register
   check and the profile checks, the same list the build runs before it
-  compiles. A new push cancels the previous run. Pull request:
+  compiles. A new push cancels the previous run, and each check stops after
+  45 minutes, as the build's tests do. Pull request:
   [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0256.
 
 - Build: every build installs the Cosmyx languages before the translations

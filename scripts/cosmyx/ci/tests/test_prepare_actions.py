@@ -212,6 +212,17 @@ class PrepareTests(unittest.TestCase):
                 self.assertEqual(self.logged(), ["cli.py mode"])
                 self.assertEqual(self.exported(), [])
 
+    def test_a_hung_brand_mode_times_out_with_an_error(self) -> None:
+        self.all_scripts()
+        (self.root / "scripts" / "cosmyx" / "branding" / "cli.py").write_text(
+            "import time\ntime.sleep(60)\n", encoding="utf-8")
+        with mock.patch.object(prepare, "MODE_TIMEOUT_SECONDS", 1):
+            code, out = self.run_prepare("dev")
+        self.assertEqual(code, 1)
+        self.assertIn("::error::scripts/cosmyx/branding/cli.py mode did not finish within 1 seconds", out)
+        self.assertEqual(self.exported(), [])
+        self.assertEqual(self.logged(), [])
+
     def test_dev_skips_an_absent_script(self) -> None:
         self.script("scripts/cosmyx/worktree_clean.py")
         code, out = self.run_prepare("dev")
