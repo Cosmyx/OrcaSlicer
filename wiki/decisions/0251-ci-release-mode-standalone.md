@@ -5,6 +5,9 @@
 Accepted. Takes over the RELEASE mode of the earlier dispatcher workflow for
 the Cosmyx build. Amended by decision 0254 (2026-12-10): the same
 `RELEASE_PUBLISHER` check gates the Cosmyx DEV workflow, which rebuilds DEV.
+Amended by decision 0255: the gate also covers the Cosmyx integration
+workflow, and the release pushes use `UPSTREAM_SYNC_TOKEN` as the integration
+branch does.
 Amended on 2026-12-10 (user decision, no new number): the
 "Cosmyx release" workflow releases an integration branch tip through
 `release/<version>`, an exact copy of it, by calling the Cosmyx build; nothing
@@ -94,6 +97,9 @@ publish workflow is no longer active on the fork.
     commit itself, and the tag and (when it does not exist yet) the branch
     `release/<version>` go in one atomic, leased push. A release branch is
     always an exact copy of what was tested on its integration branch.
+  - the cut's push and this one use `UPSTREAM_SYNC_TOKEN`, sent through the
+    environment only: the release commit changes `.github/workflows`
+    compared with the default branch, which the job token cannot push.
 - No `intro` input: the notes come from the changelogs only. A `dry_run`
   input pushes nothing and creates no draft.
 - A failed run leaves its branch and tag. A re-dispatch on the same commit
