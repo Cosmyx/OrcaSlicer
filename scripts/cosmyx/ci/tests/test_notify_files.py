@@ -136,6 +136,11 @@ class ActionAndWorkflowsTest(unittest.TestCase):
             with self.subTest(step=step):
                 self.assertIn(f"items-file: ${{{{ steps.{step}.outputs.notify_items_file }}}}", sync)
                 self.assertIn(f"summary-file: ${{{{ steps.{step}.outputs.notify_summary_file }}}}", sync)
+        dev = (WORKFLOWS / "dev.yml").read_text(encoding="utf-8")
+        for step in ("guard", "branches", "outcome"):
+            with self.subTest(workflow="dev.yml", step=step):
+                self.assertIn(f"items-file: ${{{{ steps.{step}.outputs.notify_items_file }}}}", dev)
+                self.assertIn(f"summary-file: ${{{{ steps.{step}.outputs.notify_summary_file }}}}", dev)
         integration = (WORKFLOWS / "integration.yml").read_text(encoding="utf-8")
         self.assertIn("items-file: ${{ steps.check.outputs.notify_items_file }}", integration)
         self.assertIn("summary-file: ${{ steps.check.outputs.notify_summary_file }}", integration)
