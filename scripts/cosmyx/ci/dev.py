@@ -12,7 +12,10 @@ The scheduled sync never regenerates a target marked `"mode": "manual"`
 release publisher, rebuilds it in order: `inputs` resolves what to build and
 fetches it into the current repository; `twin.py rebuild` rebuilds the twin
 CI branch (`ci/cosmyx-dev`) from the source CI commit and the twin's
-adaptations; `land` pushes the rebuilt twin with a lease on its old tip;
+adaptations; `land` checks the fork's twin still has the tip the run started
+from (a twin moved during the run stops the job, problem `twin-conflict`,
+even when the rebuild left it unchanged) and pushes the rebuilt twin with a
+lease on that tip;
 `sync.py regenerate --manual` rebuilds the target from the upstream reference
 and the rebuilt twin and pushes it with its previous branch; the guard and
 `sync.py branches` report; `outcome` turns the steps' results into the
@@ -125,8 +128,30 @@ def cmd_inputs(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _twin_moved(twin: str, tip: Optional[str], message: str) -> CosmyxCIError:
+    """Refuse the run: the fork's twin is no longer the tip the run started from.
+
+    The notification names the fork's actual tip, read now, never the one the run started from (empty
+    when it cannot be read), and reports problem twin-conflict.
+    """
+    set_output("fork_tip", tip or "")
+    set_output("problem", "twin-conflict")
+    set_output("notify_summary", f"{twin} changed during the run, nothing was pushed: dispatch again.")
+    return CosmyxCIError(f"{message}; nothing was pushed, dispatch again.")
+
+
 def cmd_land(args: argparse.Namespace) -> int:
-    """Push the rebuilt twin with a lease on the tip it was rebuilt from; nothing in a dry run."""
+    """Check the fork's twin still has the tip the run started from, then push the rebuilt twin.
+
+    The check runs every time, dry runs and unchanged rebuilds included, so DEV is never built from a
+    twin that an adaptation pushed during the run has left behind. The push itself keeps a lease on
+    that tip for the race between the check and the push; a dry run pushes nothing.
+    """
+    repo, origin = _here(), origin_remote(args.origin)
+    tip = repo.remote_heads(origin, [args.twin])[args.twin]
+    if tip != args.old:
+        raise _twin_moved(args.twin, tip, f"{args.twin} changed on the repository during the run "
+                                          f"({args.old[:12]} -> {(tip or 'deleted')[:12]})")
     if args.new == args.old:
         set_output("pushed", "false")
         write_summary(f"### Cosmyx DEV: {args.twin}\nUnchanged (`{args.new[:12]}`): nothing to push.")
@@ -135,20 +160,18 @@ def cmd_land(args: argparse.Namespace) -> int:
         set_output("pushed", "false")
         write_summary(f"### Cosmyx DEV: {args.twin}\nDry run: `{args.old[:12]}` -> `{args.new[:12]}` not pushed.")
         return EXIT_OK
-    repo, origin = _here(), origin_remote(args.origin)
     ok, message = repo.push(origin, [f"{args.new}:refs/heads/{args.twin}"],
                             leases=[(f"refs/heads/{args.twin}", args.old)])
     if not ok:
-        # Someone may have pushed the twin during the run: the notification names the fork's actual tip,
-        # read now, never the one the run started from (empty when it cannot be read).
         try:
             tip = repo.remote_heads(origin, [args.twin])[args.twin]
         except CosmyxCIError:
             tip = None
+        if "stale info" in message:
+            raise _twin_moved(args.twin, tip, f"Pushing {args.twin} failed: it moved on the repository during "
+                                              f"the run (lease refused)")
         set_output("fork_tip", tip or "")
-        reason = "it moved on the repository during the run (lease refused)" if "stale info" in message \
-            else message
-        raise CosmyxCIError(f"Pushing {args.twin} failed, nothing was pushed: {reason}")
+        raise CosmyxCIError(f"Pushing {args.twin} failed, nothing was pushed: {message}")
     set_output("pushed", "true")
     write_summary(f"### Cosmyx DEV: {args.twin}\nPushed with a lease: `{args.old[:12]}` -> `{args.new[:12]}`.")
     return EXIT_OK
@@ -219,7 +242,7 @@ def build_parser() -> argparse.ArgumentParser:
     i.add_argument("--origin", help="path or URL of the fork (default: GITHUB_REPOSITORY with the sync token)")
     i.add_argument("--upstream", default=UPSTREAM_URL, help="upstream repository URL or path")
 
-    land = sub.add_parser("land", help="push the rebuilt twin with a lease on its old tip")
+    land = sub.add_parser("land", help="check the twin did not move, then push the rebuilt twin with a lease")
     land.add_argument("--twin", required=True, help="twin CI branch")
     land.add_argument("--old", required=True, help="tip the twin was rebuilt from (the lease)")
     land.add_argument("--new", required=True, help="rebuilt tip, a commit of the current repository")
