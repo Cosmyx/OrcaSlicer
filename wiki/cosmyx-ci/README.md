@@ -13,11 +13,14 @@ so no upstream file is ever edited for it.
   `.github/cosmyx/` (the sync targets and the reviewed state of upstream's
   `.github`).
 
-The sync regenerates, never merges, each target of
-`.github/cosmyx/sync-targets.json` ([upstream-sync.md](upstream-sync.md),
-decision 0254): `Upstream` from upstream `main` with `ci/cosmyx` replayed, and
-`DEV` from the pinned release tag `v2.5.3` with its twin CI branch
-`ci/cosmyx-2.5.3` replayed. A target is its upstream commit, then the rename
+Each target of `.github/cosmyx/sync-targets.json` is regenerated, never merged
+([upstream-sync.md](upstream-sync.md), decision 0254): `Upstream` from
+upstream `main` with `ci/cosmyx` replayed, by the scheduled sync, and `DEV`
+from the pinned release tag `v2.5.3` with its twin CI branch `ci/cosmyx-dev`
+replayed, only by the manually dispatched Cosmyx DEV workflow
+([Cosmyx DEV](upstream-sync.md#cosmyx-dev)). `Upstream` is the default branch:
+the scheduled and dispatched workflows are read from it, and feature pull
+requests must target `DEV` explicitly. A target is its upstream commit, then the rename
 commit, then the commits of its replayed branches, in order. The rename commit
 carries the trailers that tell the sync what the target was built from:
 
@@ -28,16 +31,17 @@ Cosmyx-Replay: ci/cosmyx=<sha>
 ```
 
 On `ci/cosmyx` itself the rename commit says `Cosmyx-Replay: none`. A CI
-change lands on `ci/cosmyx` first; `ci/cosmyx-2.5.3` then follows by
-`twin-rebuild`, which replays it and re-applies the twin's adaptations to the
-build scripts of its tag ([twin CI branches](upstream-sync.md#twin-ci-branches)).
+change lands on `ci/cosmyx` first; `ci/cosmyx-dev` then follows when Cosmyx
+DEV is dispatched: it replays `ci/cosmyx` and re-applies the twin's
+adaptations to the build scripts of the tag, ordinary commits on
+`ci/cosmyx-dev` ([twin CI branches](upstream-sync.md#twin-ci-branches)).
 The CI opens no GitHub issue: the n8n notification and the run summary are its
 report ([notify](notify.md)).
 
 ## Layout
 
 ```text
-.github/workflows/        build.yml, build-deps.yml, build-app.yml, upstream-sync.yml
+.github/workflows/        build.yml, build-deps.yml, build-app.yml, upstream-sync.yml, dev.yml
 .github/actions/          apt-install-deps, prepare, package-names, sign-macos, sign-windows, notify
 .github/cosmyx/           sync-targets.json, upstream-github.json
 scripts/cosmyx/ci/        the scripts behind the recipes, their tests in tests/
@@ -79,6 +83,7 @@ through unchanged. `just -f scripts/cosmyx/ci/justfile --list` shows them all.
 | `notify` | `notify.py send` (see [notify.md](notify.md)) |
 | `sync-targets`, `sync-detect`, `sync-regenerate`, `sync-branches`, `sync-releases`, `sync-twin`, `sync-outcome` | `sync.py targets`, `detect`, `regenerate`, `branches`, `releases`, `twin`, `outcome` |
 | `twin-rebuild` | `twin.py rebuild`: rebuilds a twin CI branch locally, never pushed (see [upstream-sync.md](upstream-sync.md#twin-ci-branches)) |
+| `dev-inputs`, `dev-land`, `dev-outcome` | `dev.py inputs`, `land`, `outcome`: the steps of Cosmyx DEV (see [upstream-sync.md](upstream-sync.md#cosmyx-dev)) |
 | `guard`, `ack` | `guard.py check`, `guard.py ack` |
 | `build-plan` | `build_plan.py` (plan, versions, feature tests, failed jobs; see [build.md](build.md)) |
 | `profiles-check`, `profiles-compute`, `profiles-stamp` | `profiles.py check`, `profiles.py compute`, `profiles.py stamp` |
