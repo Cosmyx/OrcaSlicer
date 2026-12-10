@@ -102,7 +102,8 @@ upstream reference commit (the tag's)
   The guard of the pinned target therefore stays green until the pin moves.
 - Its copies of upstream files follow the tag, not `main`. The differences
   of a twin and what it does about each are listed on the twin itself, in
-  `wiki/cosmyx-ci/twin-<version>.md`.
+  `wiki/cosmyx-ci/twin.md`: the name carries no version, so moving the pin
+  updates that page on the same branch.
 - Every commit after its rename commit that does not carry
   `Cosmyx-Replayed-From` is an adaptation: DEV takes its workflows from the
   twin, so they are changed with ordinary commits there. The trailer
@@ -387,6 +388,10 @@ summary are the report.
 - **Twin conflict**: an adaptation of `ci/cosmyx-dev` no longer applies on
   `ci/cosmyx`; nothing was pushed. Resolve it as
   [Twin CI branches](#twin-ci-branches) says, then dispatch Cosmyx DEV.
+- **DEV refused after the twin landed**: Cosmyx DEV pushes the twin before it
+  regenerates DEV, so a safety refusal or a refused lease on DEV leaves the
+  twin moved and DEV where it was. Nothing is lost: fix the cause and dispatch
+  Cosmyx DEV again; the twin is then already up to date and only DEV moves.
 - **Pull request in conflict**: the branch is untouched; its comment and the
   notification give the files and the exact command; resolve, then
   `git push --force-with-lease`.
