@@ -11,12 +11,20 @@ on the branch to build. Decision: `wiki/decisions/0248-ci-single-build-entry-poi
 | `os` | `all` (default), `macos`, `windows`, `linux` | OS built. A release refuses anything but `all`. |
 | `mode` | `dev` (default), `release` | `dev`: packages kept 7 days, Windows unsigned. `release`: release branch and tag on the built commit, Windows signed, draft release. |
 | `dry_run` | `false` (default) | Release only: everything except pushing the branch and tag and creating the draft. |
+| `release_version` | empty (default) | Release only, set by "Cosmyx release": the version the code must carry. |
+| `release_run` | empty (default) | Release only, set by "Cosmyx release": the id of the run that started this build, for the publisher check. |
 
-The "Cosmyx release" workflow ([release](release.md)) calls this workflow
-(`workflow_call`) with the same inputs plus `ref`, the full ref of the branch
-to build (`refs/heads/release/<version>`), and `release_version`, the version
-the code must carry. The `tests` and `plan` jobs check out `ref` (the
-dispatched commit when empty); every later job builds the plan's `ref`.
+The "Cosmyx release" workflow ([release](release.md)) dispatches this workflow
+through the REST API on `release/<version>`, with `mode: release`, `os: all`,
+`release_version` and `release_run`. It is never called (`workflow_call`): a
+called workflow runs in the caller's context, so its checkouts would default
+to the caller's commit and `run_number`, the profile version counter
+(decision 0250), would be the caller's. The `tests`, `plan` and `notify`
+jobs check out `github.sha`, the commit the run was dispatched on; every
+other job, `build-deps.yml` and `build-app.yml` included, checks out the
+plan's `ref`, that same commit. A static test
+(`test_every_checkout_takes_the_commit_of_this_run`) refuses a checkout that
+names neither.
 
 ## Jobs
 
