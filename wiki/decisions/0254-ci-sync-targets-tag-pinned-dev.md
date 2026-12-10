@@ -5,7 +5,8 @@
 Accepted. Amends decision 0244 (the CI opens no issue, the notification is
 the report), decision 0245 (what is regenerated and from which upstream
 reference), decision 0247 (the guard opens no issue) and decision 0253 (the
-context names the target, new problem `upstream-release-available`).
+context names the target, new problems `upstream-release-available` and
+`twin-behind`).
 Supersedes decision 0246: the sync never rewrites a pull request branch.
 
 ## Context
@@ -49,10 +50,17 @@ is the one channel people read.
   (`Cosmyx-Replayed-From`), then its adaptation commits, each marked
   `Cosmyx-Twin-Adaptation: <twin>`; nothing else. It follows its source by a
   local rebuild (`twin-rebuild`: replay, then re-apply the marked adaptations,
-  stop on a conflict, never push) reviewed as a pull request, never by
-  hand-picked commits. On every run, the target that replays a twin sends
-  `twin-behind` (outcome `success`, the missing commits as items) while the
-  twin has not replayed every CI commit of its source; n8n deduplicates.
+  stop on a conflict, never push), never by hand-picked commits. The rebuilt
+  twin is not a fast-forward of the old one, so it is reviewed in a pull
+  request used for review only: a human lands the reviewed tip with
+  `git push --force-with-lease` on the old tip and closes the pull request,
+  which is never merged (a merge, squash or rebase-merge would leave a twin
+  the next rebuild refuses or adaptations applied twice). On every run, the
+  target that replays a twin sends `twin-behind` (outcome `success`, the
+  missing commits as items) while the twin has not replayed every CI commit of
+  its source; n8n deduplicates. A twin that cannot be compared (a merge or a
+  commit with neither trailer on it, a fetch error) fails the twin check, and
+  the target's notification sends `twin-behind` with outcome `failure`.
 - The `decisions` list stays per replayed branch: each replayed tip's copy of
   the file names the decision files its commits may touch.
 - The workflow runs one matrix job per target (`Sync <target>`), steps in
