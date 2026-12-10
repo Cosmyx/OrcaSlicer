@@ -13,10 +13,13 @@
 #   repository default and published to a draft release. dry_run does # Cosmyx
 #   everything but push the branch and tag and create the draft. # Cosmyx
 # # Cosmyx
-# The "Cosmyx release" workflow (release.yml) calls this one in release mode # Cosmyx
-# on release/<version> (workflow_call): `ref` is then the branch to build, # Cosmyx
-# `release_version` the version the code must carry. Dispatched, both are # Cosmyx
-# empty and the run builds the dispatched branch. # Cosmyx
+# The "Cosmyx release" workflow (release.yml) dispatches this one in release # Cosmyx
+# mode on release/<version> through the REST API, with `release_version`, # Cosmyx
+# the version the code must carry, and `release_run`, its own run id. It is # Cosmyx
+# never called (workflow_call): a called workflow runs in the caller's # Cosmyx
+# context, so its checkouts and run_number would be the caller's. Every job # Cosmyx
+# checks out github.sha, the commit this run was dispatched on, or the plan's # Cosmyx
+# ref, which is that same commit. # Cosmyx
 # # Cosmyx
 # Never rename this file: run_number feeds the profile version (decision 0250). # Cosmyx
 name: Cosmyx build # Cosmyx
@@ -47,28 +50,13 @@ on: # Cosmyx
         required: false # Cosmyx
         type: boolean # Cosmyx
         default: false # Cosmyx
-  workflow_call: # Cosmyx
-    inputs: # Cosmyx
-      os: # Cosmyx
-        description: 'OS to build (a release always builds all)' # Cosmyx
-        required: false # Cosmyx
-        type: string # Cosmyx
-        default: all # Cosmyx
-      mode: # Cosmyx
-        description: 'dev or release' # Cosmyx
-        required: true # Cosmyx
-        type: string # Cosmyx
-      dry_run: # Cosmyx
-        description: 'release only: push no branch or tag and create no draft' # Cosmyx
-        required: false # Cosmyx
-        type: boolean # Cosmyx
-        default: false # Cosmyx
-      ref: # Cosmyx
-        description: 'full ref of the branch to build (refs/heads/...)' # Cosmyx
-        required: true # Cosmyx
-        type: string # Cosmyx
       release_version: # Cosmyx
-        description: 'release only: refuse a code version other than this one' # Cosmyx
+        description: 'release only, set by Cosmyx release: refuse a code version other than this one' # Cosmyx
+        required: false # Cosmyx
+        type: string # Cosmyx
+        default: '' # Cosmyx
+      release_run: # Cosmyx
+        description: 'release only, set by Cosmyx release: the run that started this build' # Cosmyx
         required: false # Cosmyx
         type: string # Cosmyx
         default: '' # Cosmyx
@@ -77,7 +65,7 @@ permissions: # Cosmyx
   contents: read # Cosmyx
 
 concurrency: # Cosmyx
-  group: cosmyx-build-${{ inputs.ref || github.ref }} # Cosmyx
+  group: cosmyx-build-${{ github.ref }} # Cosmyx
   cancel-in-progress: false # Cosmyx
 
 env: # Cosmyx
@@ -100,7 +88,7 @@ jobs: # Cosmyx
       - uses: actions/checkout@v7 # Cosmyx
         with: # Cosmyx
           lfs: 'false' # Cosmyx
-          ref: ${{ inputs.ref || github.sha }} # Cosmyx
+          ref: ${{ github.sha }} # Cosmyx
 
       - uses: actions/setup-python@v7 # Cosmyx
         with: # Cosmyx
@@ -152,8 +140,10 @@ jobs: # Cosmyx
     name: Plan # Cosmyx
     needs: tests # Cosmyx
     runs-on: ubuntu-latest # Cosmyx
+    # actions: read reads the release_run of the publisher gate. # Cosmyx
     permissions: # Cosmyx
       contents: write # Cosmyx
+      actions: read # Cosmyx
     outputs: # Cosmyx
       matrix: ${{ steps.plan.outputs.matrix }} # Cosmyx
       linux_matrix: ${{ steps.plan.outputs.linux_matrix }} # Cosmyx
@@ -176,7 +166,7 @@ jobs: # Cosmyx
       - uses: actions/checkout@v7 # Cosmyx
         with: # Cosmyx
           lfs: 'false' # Cosmyx
-          ref: ${{ inputs.ref || github.sha }} # Cosmyx
+          ref: ${{ github.sha }} # Cosmyx
 
       - name: Read the build commit # Cosmyx
         id: head # Cosmyx
@@ -189,12 +179,18 @@ jobs: # Cosmyx
 
       # First release step, dry runs included: only the logins listed in the # Cosmyx
       # RELEASE_PUBLISHER variable may tag, sign and draft (decision 0251). # Cosmyx
+      # The run's actor and this attempt's are both checked (a re-run by # Cosmyx
+      # anyone else is refused); the workflow bot passes only for the # Cosmyx
+      # release_run of a publisher's "Cosmyx release". # Cosmyx
       - name: Restrict to the release publishers # Cosmyx
         if: inputs.mode == 'release' # Cosmyx
         env: # Cosmyx
-          ACTOR: ${{ github.actor }} # Cosmyx
+          GH_TOKEN: ${{ github.token }} # Cosmyx
+          ACTOR: ${{ github.triggering_actor }} # Cosmyx
+          FIRST_ACTOR: ${{ github.actor }} # Cosmyx
           PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }} # Cosmyx
-        run: $JUST release-publisher --actor="$ACTOR" --publishers="$PUBLISHERS" # Cosmyx
+          RELEASE_RUN: ${{ inputs.release_run }} # Cosmyx
+        run: $JUST release-publisher --actor="$ACTOR" --actor="$FIRST_ACTOR" --publishers="$PUBLISHERS" --release-run="$RELEASE_RUN" # Cosmyx
 
       - name: Plan the legs # Cosmyx
         id: plan # Cosmyx
@@ -222,7 +218,7 @@ jobs: # Cosmyx
         env: # Cosmyx
           GH_TOKEN: ${{ github.token }} # Cosmyx
           PUSH: ${{ !inputs.dry_run && '--push' || '' }} # Cosmyx
-          BUILD_REF: ${{ inputs.ref || github.ref }} # Cosmyx
+          BUILD_REF: ${{ github.ref }} # Cosmyx
           EXPECT_VERSION: ${{ inputs.release_version }} # Cosmyx
         run: | # Cosmyx
           git config user.name "github-actions[bot]" # Cosmyx
@@ -256,6 +252,7 @@ jobs: # Cosmyx
     with: &deps-with # Cosmyx
       os: ${{ matrix.os }} # Cosmyx
       arch: ${{ matrix.arch }} # Cosmyx
+      ref: ${{ needs.plan.outputs.ref }} # Cosmyx
       force-build: false # Cosmyx
     secrets: inherit # Cosmyx
 
@@ -574,6 +571,7 @@ jobs: # Cosmyx
       - uses: actions/checkout@v7 # Cosmyx
         with: # Cosmyx
           lfs: 'false' # Cosmyx
+          ref: ${{ github.sha }} # Cosmyx
 
       - name: Install just # Cosmyx
         uses: taiki-e/install-action@v2 # Cosmyx

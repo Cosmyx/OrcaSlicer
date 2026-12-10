@@ -190,7 +190,7 @@ def parse_ls_remote(output: str) -> RemoteState:
     return RemoteState(tags, branches)
 
 
-def _manual_cleanup(tag: str, branch: str) -> str:
+def manual_cleanup(tag: str, branch: str) -> str:
     return (f"delete tag {tag} and branch {branch} (whichever exists) by hand, then start the release again;"
             " the CI never deletes a tag or a branch. Bumping patch_version instead leaves them behind: they are"
             " never published, so the next notes still start from the last published release")
@@ -217,11 +217,11 @@ def make_plan(display: str, ref: str, remote: RemoteState, published: Iterable[s
     if tagged is not None and tagged != base_sha:
         raise ReleaseError(
             f"tag {tag} already exists on commit {tagged[:12]}, not on this base ({base_sha[:12]}):"
-            f" {_manual_cleanup(tag, branch)}")
+            f" {manual_cleanup(tag, branch)}")
     if on_branch is not None and on_branch != base_sha:
         raise ReleaseError(
             f"branch {branch} already exists on commit {on_branch[:12]}, not on this base ({base_sha[:12]}):"
-            f" {_manual_cleanup(tag, branch)}")
+            f" {manual_cleanup(tag, branch)}")
     if on_branch is None and base == branch:
         raise ReleaseError(f"{branch} is not on the remote: start the release again")
     return Plan(display, version, tag, branch, base, previous, tagged is not None, on_branch is not None)

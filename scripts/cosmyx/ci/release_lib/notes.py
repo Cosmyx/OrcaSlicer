@@ -20,7 +20,8 @@ wiki/cosmyx-ci/release.md):
 
 Periods are `## Unreleased` or `## <version>` (`2.5.2.8`, `v2.5.2.8` or
 `2.5.2-8`); any other `## ` heading (such as `## Rules`) and everything under
-it is ignored, as are HTML comments (slot markers) and any other line.
+it is ignored, as are HTML comments (single or multi-line, slot markers and
+commented-out templates), fenced code blocks (``` or ~~~) and any other line.
 
 The notes list the entries of the file on the release commit absent from the
 same file at the previous published release's tag: an entry is compared as a
@@ -41,6 +42,9 @@ PROFILES_PATH = "cosmyx-src/changelog/CHANGELOG_PROFILES.md"
 PERIOD = re.compile(r"## (?:Unreleased|[vV]?[0-9]+\.[0-9]+\.[0-9]+[.-][0-9]+)\s*$")
 AREA = re.compile(r"### (.+?)\s*$")
 FLAGS = ("**Breaking:**", "**Removed:**", "**Migration:**")
+FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+COMMENT_OPEN = "<!--"
+COMMENT_CLOSE = "-->"
 
 
 @dataclass(frozen=True)
@@ -51,6 +55,54 @@ class Entry:
     @property
     def flagged(self) -> bool:
         return any(flag in self.text for flag in FLAGS)
+
+
+def visible_lines(changelog: str) -> list[str]:
+    """The lines of the file with HTML comments and fenced code blocks blanked out.
+
+    A comment may open and close on one line or span several; an unclosed one
+    runs to the end of the file, as in HTML. A fence closes on a line opening
+    with the same character, at least as long. A line that held only hidden
+    text becomes blank, so it still ends the entry above it.
+    """
+    lines: list[str] = []
+    fence = ""
+    in_comment = False
+    for line in changelog.replace("\r\n", "\n").split("\n"):
+        if fence:
+            marker = FENCE.match(line)
+            if marker and marker.group(1)[0] == fence[0] and len(marker.group(1)) >= len(fence) \
+                    and not line[marker.end():].strip():
+                fence = ""
+            lines.append("")
+            continue
+        if not in_comment:
+            marker = FENCE.match(line)
+            if marker:
+                fence = marker.group(1)
+                lines.append("")
+                continue
+        kept = []
+        rest = line
+        while rest:
+            if in_comment:
+                end = rest.find(COMMENT_CLOSE)
+                if end < 0:
+                    rest = ""
+                else:
+                    in_comment = False
+                    rest = rest[end + len(COMMENT_CLOSE):]
+            else:
+                start = rest.find(COMMENT_OPEN)
+                if start < 0:
+                    kept.append(rest)
+                    rest = ""
+                else:
+                    kept.append(rest[:start])
+                    in_comment = True
+                    rest = rest[start + len(COMMENT_OPEN):]
+        lines.append("".join(kept))
+    return lines
 
 
 def parse(changelog: str) -> list[Entry]:
@@ -66,7 +118,7 @@ def parse(changelog: str) -> list[Entry]:
             entries.append(Entry(area, " ".join(current)))
         current = None
 
-    for raw in changelog.replace("\r\n", "\n").split("\n"):
+    for raw in visible_lines(changelog):
         line = raw.rstrip()
         if line.startswith("## "):
             close()
@@ -86,7 +138,7 @@ def parse(changelog: str) -> list[Entry]:
         elif line.startswith("  ") and current is not None and line.strip():
             current.append(line.strip())
         else:
-            # A blank line, a slot marker or any other text ends the entry.
+            # A blank line, a hidden comment or code block, or any other text ends the entry.
             close()
     close()
     return entries
