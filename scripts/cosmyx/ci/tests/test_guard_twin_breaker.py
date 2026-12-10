@@ -3,7 +3,7 @@
 A twin CI branch pins its state file to an upstream tag and holds its own
 copies (wiki/cosmyx-ci/upstream-sync.md, "Twin CI branches"). The guard docs
 say `ack` is run on the CI branch the report names: `ci/cosmyx`, or
-`ci/cosmyx-2.5.3` for DEV (wiki/cosmyx-ci/guard.md, "Acknowledging a
+`ci/cosmyx-dev` for DEV (wiki/cosmyx-ci/guard.md, "Acknowledging a
 change"). What `ack` then prints must send the state commit to that branch,
 not to `ci/cosmyx`, whose state is pinned to upstream `main`.
 """

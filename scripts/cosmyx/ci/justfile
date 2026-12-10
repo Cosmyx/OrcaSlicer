@@ -55,6 +55,18 @@ sync-twin *args:
 twin-rebuild *args:
     {{python}} {{ci}}/twin.py rebuild "$@"
 
+# DEV: resolve and fetch what the manual rebuild of DEV builds (dev.py inputs)
+dev-inputs *args:
+    {{python}} {{ci}}/dev.py inputs "$@"
+
+# DEV: push the rebuilt twin CI branch with a lease on its old tip (dev.py land)
+dev-land *args:
+    {{python}} {{ci}}/dev.py land "$@"
+
+# DEV: the manual rebuild's notification from its steps' results (dev.py outcome)
+dev-outcome *args:
+    {{python}} {{ci}}/dev.py outcome "$@"
+
 # Guard: compare upstream .github with the last reviewed state (guard.py check)
 guard *args:
     {{python}} {{ci}}/guard.py check "$@"
