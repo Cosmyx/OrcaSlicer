@@ -103,7 +103,9 @@ jobs:
           if [ ! -e .git ] || ! command -v git >/dev/null 2>&1; then exit 0; fi # Cosmyx
           # A cancelled run can leave git's index lock behind; a runner runs one job # Cosmyx
           # at a time, and actions/checkout removes it too. # Cosmyx
-          if [ -f .git/index.lock ]; then rm -f .git/index.lock; fi # Cosmyx
+          if [ -f .git/index.lock ] && ! rm -f .git/index.lock; then # Cosmyx
+            echo "::warning::git's stale index lock cannot be removed; actions/checkout will deal with it." # Cosmyx
+          fi # Cosmyx
           listing="$RUNNER_TEMP/cosmyx-ls-files" # Cosmyx
           if ! git ls-files -v -z > "$listing"; then # Cosmyx
             echo "::warning::git cannot read the kept workspace; actions/checkout will deal with it." # Cosmyx
