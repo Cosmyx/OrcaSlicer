@@ -15,7 +15,10 @@
 #    adaptation commits, reviewed in the twin's own pull request. An
 #    adaptation that no longer applies stops the job: nothing is pushed and
 #    the notification (twin-conflict) names the files;
-# 4. push the rebuilt twin with a lease on the tip it was rebuilt from;
+# 4. check the fork's twin still has the tip the run started from (read once
+#    in step 2), dry runs and unchanged rebuilds included: a twin moved
+#    during the run stops the job before DEV is built (twin-conflict,
+#    dispatch again); then push the rebuilt twin with a lease on that tip;
 # 5. regenerate DEV = upstream reference + rename + the rebuilt twin and push
 #    it with DEV-previous, atomically, with a lease, with the sync's safety
 #    refusals;
@@ -30,8 +33,10 @@
 # change to it reaches the dispatch at the next Upstream sync. It has its
 # own concurrency group: it pushes DEV and the twin, the scheduled sync
 # pushes Upstream, so the two share no branch, and a queued sync can never
-# cancel a pending rebuild. Two rebuilds never run at once; GitHub keeps one
-# pending run per group, so a third dispatch replaces a pending second one.
+# cancel a pending rebuild. The group key includes dry_run: a dry run pushes
+# nothing, so it never queues behind, nor cancels, a pending real rebuild.
+# Two real rebuilds never run at once; GitHub keeps one pending run per
+# group, so a third real dispatch replaces a pending second one.
 #
 # Token: the pushes use UPSTREAM_SYNC_TOKEN (PAT with the workflow scope);
 # gh calls use github.token. Details: wiki/cosmyx-ci/upstream-sync.md,
@@ -62,7 +67,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: cosmyx-dev
+  group: cosmyx-dev-${{ inputs.dry_run || false }}
   cancel-in-progress: false
 
 jobs:

@@ -84,10 +84,11 @@ class DevWorkflowTest(unittest.TestCase):
 
     def test_permissions_and_own_concurrency(self) -> None:
         self.assertNotIn("issues: write", self.text)
-        # Its own group, never cancelled: two rebuilds of DEV never push at once, and a queued sync
-        # (group cosmyx-upstream-sync, which pushes Upstream only) cannot replace a pending rebuild.
+        # Its own group, never cancelled: two real rebuilds of DEV never push at once, a queued sync
+        # (group cosmyx-upstream-sync, which pushes Upstream only) cannot replace a pending rebuild, and
+        # a dry run (its own group, keyed on dry_run) cannot replace a pending real rebuild either.
         for line in ("contents: write", "pull-requests: write", "actions: read",
-                     "group: cosmyx-dev", "cancel-in-progress: false"):
+                     "group: cosmyx-dev-${{ inputs.dry_run || false }}", "cancel-in-progress: false"):
             self.assertIn(line, self.text)
         self.assertNotIn("cosmyx-upstream-sync", self.text)
 
