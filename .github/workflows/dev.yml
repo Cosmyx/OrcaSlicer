@@ -87,12 +87,15 @@ jobs:
         with:
           tool: just@1.40.0
 
+      # Both the run's actor and the actor of this attempt are checked, so a
+      # re-run by anyone else is refused (decisions 0251, 0254).
       - name: Restrict to the release publishers
         id: publisher
         env:
-          ACTOR: ${{ github.actor }}
+          ACTOR: ${{ github.triggering_actor }}
+          FIRST_ACTOR: ${{ github.actor }}
           PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }}
-        run: just -f scripts/cosmyx/ci/justfile release-publisher --actor="$ACTOR" --publishers="$PUBLISHERS"
+        run: just -f scripts/cosmyx/ci/justfile release-publisher --actor="$ACTOR" --actor="$FIRST_ACTOR" --publishers="$PUBLISHERS"
 
       - name: Resolve the inputs
         id: inputs

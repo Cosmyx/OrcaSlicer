@@ -65,12 +65,15 @@ jobs:
         with:
           tool: just@1.40.0
 
-      # First step that acts: only the release publishers go further.
+      # First step that acts: only the release publishers go further. Both
+      # the run's actor and the actor of this attempt are checked, so a re-run
+      # by anyone else is refused (decisions 0251, 0255).
       - name: Restrict to the release publishers
         env:
-          ACTOR: ${{ github.actor }}
+          ACTOR: ${{ github.triggering_actor }}
+          FIRST_ACTOR: ${{ github.actor }}
           PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }}
-        run: $JUST release-publisher --actor="$ACTOR" --publishers="$PUBLISHERS"
+        run: $JUST release-publisher --actor="$ACTOR" --actor="$FIRST_ACTOR" --publishers="$PUBLISHERS"
 
       - name: Check out DEV
         uses: actions/checkout@v7
