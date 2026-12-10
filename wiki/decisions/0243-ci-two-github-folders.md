@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted.
+Accepted. Amended on 2026-12-10 (user decision, no new number): the CI may
+also touch `cosmyx-src/changelog/**`, and its changelog moved there, as the
+`### CI` area of the global CosmoSlice changelog.
 
 ## Context
 
@@ -26,10 +28,11 @@ all of them.
   (`none` on `ci/cosmyx` itself), so a run knows what DEV was built from.
 - The CI lives on one branch, `ci/cosmyx`, with a linear history and a fixed
   set of paths: `.github/**` (Cosmyx files only), `scripts/cosmyx/ci/**`,
-  `wiki/cosmyx-ci/**` and decisions 0243 to 0252. It never adds the root
-  `CHANGELOG.md` or `justfile`, `wiki/decisions/README.md`,
-  `scripts/cosmyx/*.py`, `scripts/cosmyx/tests/**`, nor any path upstream has.
-  The CI changelog is `wiki/cosmyx-ci/CHANGELOG.md` and its recipes are in
+  `wiki/cosmyx-ci/**`, `cosmyx-src/changelog/**` and decisions 0243 to
+  0252. It never adds the root `CHANGELOG.md` or `justfile`,
+  `wiki/decisions/README.md`, `scripts/cosmyx/*.py`, `scripts/cosmyx/tests/**`,
+  nor any path upstream has. The CI changelog is the `### CI` area of
+  `cosmyx-src/changelog/CHANGELOG.md` and its recipes are in
   `scripts/cosmyx/ci/justfile`.
 - Upstream workflow logic we need is copied into the Cosmyx workflows;
   `.github/cosmyx/upstream-github.json` records the upstream blob of each
