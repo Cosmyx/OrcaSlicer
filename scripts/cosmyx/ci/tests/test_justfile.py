@@ -38,6 +38,7 @@ EXPECTED = {
     "profiles-stamp": "profiles.py stamp",
     "release-publisher": "release.py publisher",
     "release-cut": "release.py cut",
+    "release-dispatch": "release.py dispatch",
     "release-plan": "release.py plan",
     "release-publish": "release.py publish",
     "artifact-checks": "artifact_checks/cli.py check",
