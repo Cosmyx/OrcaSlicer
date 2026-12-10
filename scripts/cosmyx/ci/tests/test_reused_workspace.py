@@ -158,6 +158,42 @@ class ClearStepRunTest(unittest.TestCase):
         for relative in HIDDEN[1:]:
             self.assertEqual((self.root / relative).read_text(encoding="utf-8"), "committed\n", relative)
 
+    def test_a_failing_update_index_is_a_warning_not_a_failed_job(self) -> None:
+        git(self.root, "init", "-q")
+        (self.root / "a.txt").write_text("a\n", encoding="utf-8", newline="\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "base")
+        git(self.root, "update-index", "--skip-worktree", "a.txt")
+        # A git that lists the index but cannot write it, whatever the cause.
+        shim_dir = self.tmp / "shim"
+        shim_dir.mkdir()
+        shim = shim_dir / "git"
+        real = Path(shutil.which("git")).as_posix()
+        shim.write_bytes(('#!/usr/bin/env bash\n'
+                          'if [ "$1" = update-index ]; then cat >/dev/null; echo "fatal: cannot write" >&2; exit 128; fi\n'
+                          f'exec "{real}" "$@"\n').encode("utf-8"))
+        shim.chmod(0o755)
+        env = {**os.environ, "RUNNER_TEMP": str(self.tmp),
+               "PATH": str(shim_dir) + os.pathsep + os.environ.get("PATH", "")}
+        done = subprocess.run([shutil.which("bash"), "--noprofile", "--norc", "-eo", "pipefail",
+                               str(self.tmp / "step.sh")], cwd=self.root, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("::warning::git cannot clear the skip-worktree bits", done.stdout)
+
+    def test_a_stale_index_lock_is_removed_and_the_bits_cleared(self) -> None:
+        git(self.root, "init", "-q")
+        (self.root / "a.txt").write_text("a\n", encoding="utf-8", newline="\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "base")
+        git(self.root, "update-index", "--skip-worktree", "a.txt")
+        (self.root / ".git" / "index.lock").write_bytes(b"")
+        done = self.run_step()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("::warning::", done.stdout)
+        self.assertFalse((self.root / ".git" / "index.lock").exists())
+        self.assertEqual(hidden(self.root), [])
+
 
 def load_prepare():
     spec = importlib.util.spec_from_file_location("cosmyx_prepare_reused", PREPARE)

@@ -336,14 +336,19 @@ jobs: # Cosmyx
         shell: bash # Cosmyx
         run: | # Cosmyx
           if [ ! -e .git ] || ! command -v git >/dev/null 2>&1; then exit 0; fi # Cosmyx
+          # A cancelled run can leave git's index lock behind; a runner runs one job # Cosmyx
+          # at a time, and actions/checkout removes it too. # Cosmyx
+          if [ -f .git/index.lock ]; then rm -f .git/index.lock; fi # Cosmyx
           listing="$RUNNER_TEMP/cosmyx-ls-files" # Cosmyx
           if ! git ls-files -v -z > "$listing"; then # Cosmyx
             echo "::warning::git cannot read the kept workspace; actions/checkout will deal with it." # Cosmyx
             exit 0 # Cosmyx
           fi # Cosmyx
-          while IFS= read -r -d '' entry; do # Cosmyx
+          if ! while IFS= read -r -d '' entry; do # Cosmyx
             case "$entry" in "S "*) printf '%s\0' "${entry#S }" ;; esac # Cosmyx
-          done < "$listing" | git update-index --no-skip-worktree -z --stdin # Cosmyx
+          done < "$listing" | git update-index --no-skip-worktree -z --stdin; then # Cosmyx
+            echo "::warning::git cannot clear the skip-worktree bits; actions/checkout will deal with it." # Cosmyx
+          fi # Cosmyx
 
       - uses: actions/checkout@v7 # Cosmyx
         with: # Cosmyx
