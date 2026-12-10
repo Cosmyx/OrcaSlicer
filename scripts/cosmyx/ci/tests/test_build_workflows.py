@@ -1,6 +1,6 @@
-"""Static tests of the Cosmyx build workflows (contract 1.10, decision 0248).
+"""Static tests of the Cosmyx build workflows (contract 1.10, decisions 0248 and 0251).
 
-They read .github/workflows/{build,build-deps,build-app}.yml and the
+They read .github/workflows/{build,build-deps,build-app,release}.yml and the
 apt-install-deps action as YAML. PyYAML is not in the standard library: when
 it is missing these tests skip with that reason, unless COSMYX_REQUIRE_YAML=1
 (set by the Linux tests job of build.yml, which installs it), where a missing
@@ -32,6 +32,7 @@ UPSTREAM = ROOT / ".github_from_upstream"
 BUILD = WORKFLOWS / "build.yml"
 DEPS = WORKFLOWS / "build-deps.yml"
 APP = WORKFLOWS / "build-app.yml"
+RELEASE = WORKFLOWS / "release.yml"
 APT = ROOT / ".github" / "actions" / "apt-install-deps" / "action.yml"
 MARK = "# Cosmyx"
 
@@ -79,7 +80,7 @@ def needs(job: dict) -> set[str]:
 
 class FilesTest(unittest.TestCase):
     def test_files_parse_and_are_lf(self) -> None:
-        for path in (BUILD, DEPS, APP, APT):
+        for path in (BUILD, DEPS, APP, APT, RELEASE):
             with self.subTest(path.name):
                 raw = path.read_bytes()
                 self.assertNotIn(b"\r", raw)
@@ -95,7 +96,7 @@ class FilesTest(unittest.TestCase):
         self.assertEqual(APT.read_bytes(), upstream.read_bytes().replace(b"\r\n", b"\n"))
 
     def test_no_event_trigger_but_dispatch_and_call(self) -> None:
-        self.assertEqual(set(load(BUILD)["on"]), {"workflow_dispatch"})
+        self.assertEqual(set(load(BUILD)["on"]), {"workflow_dispatch", "workflow_call"})
         self.assertEqual(set(load(DEPS)["on"]), {"workflow_call"})
         self.assertEqual(set(load(APP)["on"]), {"workflow_call"})
         for path in (BUILD, DEPS, APP):
@@ -184,7 +185,7 @@ class BuildTest(unittest.TestCase):
         self.assertIs(inputs["dry_run"]["default"], False)
 
     def test_concurrency(self) -> None:
-        self.assertEqual(self.wf["concurrency"]["group"], "cosmyx-build-${{ github.ref }}")
+        self.assertEqual(self.wf["concurrency"]["group"], "cosmyx-build-${{ inputs.ref || github.ref }}")
         self.assertIs(self.wf["concurrency"]["cancel-in-progress"], False)
 
     def test_job_ids_and_graph(self) -> None:
@@ -297,6 +298,27 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(step["if"], "inputs.mode == 'release'")
         self.assertEqual(step["env"]["PUSH"], "${{ !inputs.dry_run && '--push' || '' }}")
         self.assertIn("release-plan", step["run"])
+        # Called by release.yml, the plan builds the given branch and checks the version.
+        self.assertEqual(step["env"]["BUILD_REF"], "${{ inputs.ref || github.ref }}")
+        self.assertEqual(step["env"]["EXPECT_VERSION"], "${{ inputs.release_version }}")
+        self.assertIn('--ref "$BUILD_REF"', step["run"])
+        self.assertIn('--expect-version="$EXPECT_VERSION"', step["run"])
+        self.assertEqual(self.jobs["plan"]["outputs"]["changelog"], "${{ steps.release.outputs.changelog }}")
+
+    def test_callable_with_the_dispatch_inputs_and_the_ref_to_build(self) -> None:
+        # release.yml reuses this workflow as is: same inputs, plus the branch
+        # to build and the version it must carry; no other trigger.
+        called = self.wf["on"]["workflow_call"]["inputs"]
+        self.assertEqual(set(called), {"os", "mode", "dry_run", "ref", "release_version"})
+        self.assertIs(called["ref"]["required"], True)
+        self.assertEqual(called["dry_run"]["type"], "boolean")
+        for job_id in ("tests", "plan"):
+            with self.subTest(job_id):
+                checkout = self.jobs[job_id]["steps"][0]
+                self.assertEqual(checkout["uses"], "actions/checkout@v7")
+                self.assertEqual(checkout["with"]["ref"], "${{ inputs.ref || github.sha }}")
+        self.assertEqual(self.jobs["plan"]["outputs"]["ref"],
+                         "${{ steps.release.outputs.ref || steps.head.outputs.sha }}")
 
     def test_release_publisher_gate_comes_first(self) -> None:
         # Only RELEASE_PUBLISHER may release (decision 0251): the check runs in
@@ -465,6 +487,83 @@ class BuildTest(unittest.TestCase):
         for job_id, job in self.jobs.items():
             for step in job.get("steps", []):
                 with self.subTest((job_id, step.get("name"))):
+                    self.assertNotRegex(step.get("run", ""), r"\bpython3?\s+[\w./-]+\.py\b")
+
+
+class ReleaseWorkflowTest(unittest.TestCase):
+    """release.yml: the "Cosmyx release" job (decision 0251)."""
+
+    def setUp(self) -> None:
+        self.wf = load(RELEASE)
+        self.jobs = self.wf["jobs"]
+        self.text = RELEASE.read_text(encoding="utf-8")
+
+    def test_dispatch_only_with_its_inputs(self) -> None:
+        self.assertEqual(self.wf["name"], "Cosmyx release")
+        self.assertEqual(set(self.wf["on"]), {"workflow_dispatch"})
+        inputs = self.wf["on"]["workflow_dispatch"]["inputs"]
+        self.assertEqual(set(inputs), {"integration", "version", "dry_run"})
+        self.assertEqual((inputs["integration"]["default"], inputs["version"]["default"]), ("", ""))
+        self.assertIs(inputs["dry_run"]["default"], False)
+        self.assertEqual(self.wf["permissions"], {"contents": "read"})
+        self.assertIs(self.wf["concurrency"]["cancel-in-progress"], False)
+
+    def test_the_publisher_gate_comes_first(self) -> None:
+        names = step_names(self.wf, "prepare")
+        gate = find(self.wf, "prepare", "Restrict to the release publishers")
+        self.assertEqual(names.index("Restrict to the release publishers"), 2)  # after checkout and just
+        self.assertNotIn("if", gate)
+        self.assertEqual(gate["env"], {"ACTOR": "${{ github.actor }}", "PUBLISHERS": "${{ vars.RELEASE_PUBLISHER }}"})
+        self.assertIn("$JUST release-publisher", gate["run"])
+        self.assertLess(names.index("Restrict to the release publishers"), names.index("Cut the release branch"))
+        self.assertEqual(needs(self.jobs["build"]), {"prepare"})
+
+    def test_the_cut_pushes_only_outside_dry_run_and_never_forces_or_deletes(self) -> None:
+        step = find(self.wf, "prepare", "Cut the release branch")
+        self.assertEqual(step["env"]["PUSH"], "${{ !inputs.dry_run && '--push' || '' }}")
+        self.assertIn("$JUST release-cut", step["run"])
+        self.assertEqual(self.jobs["prepare"]["permissions"], {"contents": "write"})
+        for word in ("--delete", "push -f", "--force ", "git tag -d", "git branch -D", "gh release delete"):
+            with self.subTest(word):
+                self.assertNotIn(word, self.text)
+        # The lease and the refusal live in release.py (tests/test_release.py).
+        source = (CI_DIR / "release.py").read_text(encoding="utf-8")
+        self.assertIn('f"--force-with-lease=refs/heads/{made.branch}:"', source)
+        self.assertNotIn("--delete", source)
+        self.assertNotIn('"-d"', source)
+
+    def test_the_build_is_build_yml_called_in_release_mode_on_the_release_branch(self) -> None:
+        job = self.jobs["build"]
+        self.assertEqual(job["uses"], "./.github/workflows/build.yml")
+        self.assertEqual(job["secrets"], "inherit")
+        self.assertEqual(job["with"], {
+            "os": "all", "mode": "release", "dry_run": "${{ inputs.dry_run }}",
+            "ref": "${{ needs.prepare.outputs.ref }}", "release_version": "${{ needs.prepare.outputs.version }}"})
+        self.assertEqual(set(job["with"]), set(load(BUILD)["on"]["workflow_call"]["inputs"]))
+        # The caller grants every permission a job of build.yml asks for.
+        granted = job["permissions"]
+        for build_job in load(BUILD)["jobs"].values():
+            for scope, level in build_job.get("permissions", {}).items():
+                with self.subTest(scope=scope):
+                    self.assertIn(granted.get(scope), (level, "write"))
+        # No build logic is duplicated here.
+        for word in ("build-app.yml", "build-deps.yml", "release-plan", "release-publish ", "artifact-checks"):
+            self.assertNotIn(word, self.text)
+
+    def test_its_own_notify_reports_only_a_run_that_never_built(self) -> None:
+        job = self.jobs["notify"]
+        self.assertEqual(job["if"], "always() && needs.prepare.result != 'success'")
+        self.assertEqual(needs(job), {"prepare", "build"})
+        step = find(self.wf, "notify", "Notify")
+        self.assertEqual(step["uses"], "./.github/actions/notify")
+        self.assertIn("'release-failed'", step["with"]["problem"])
+        self.assertIn("--mode release", find(self.wf, "notify", "Decide what to report")["run"])
+
+    def test_run_blocks_take_no_expression(self) -> None:
+        for job_id, job in self.jobs.items():
+            for step in job.get("steps", []):
+                with self.subTest((job_id, step.get("name"))):
+                    self.assertNotIn("${{", step.get("run", ""))
                     self.assertNotRegex(step.get("run", ""), r"\bpython3?\s+[\w./-]+\.py\b")
 
 

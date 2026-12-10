@@ -99,7 +99,11 @@ profiles-compute *args:
 release-publisher *args:
     {{python}} {{ci}}/release.py publisher "$@"
 
-# Release: check the version and prepare notes, branch and tag (release.py plan)
+# Release: create release/<version> on the integration tip (release.py cut)
+release-cut *args:
+    {{python}} {{ci}}/release.py cut "$@"
+
+# Release: check the version, render the notes, tag and push the release branch (release.py plan)
 release-plan *args:
     {{python}} {{ci}}/release.py plan "$@"
 

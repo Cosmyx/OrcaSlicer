@@ -3,19 +3,22 @@
 The version is the one already in the code (`scripts/cosmyx/cosmyx_version.py
 version`): a display version `2.5.2-8` gives the release version `2.5.2.8`,
 the tag `v2.5.2.8` (the convention of the in-app update check) and the branch
-`release/2.5.2.8_<YYYYMMDD>` (UTC date of the run). Nothing is bumped.
+`release/2.5.2.8`. Nothing is bumped.
 
-A failed release run leaves its branch and tag pushed. Dispatching again on the
-same base reuses them when the tag points to that base or to the notes commit
-made on it; any other tag of that name is refused. The CI never deletes a tag.
+The release branch is an exact copy of the commit it is cut from: no commit is
+ever added to it, and the tag is put on that same commit. The base is either a
+branch the release is cut from (the plan creates `release/<version>` on its
+tip) or `release/<version>` itself, cut from the integration branch by the
+"Cosmyx release" workflow. A failed release run leaves its branch and tag
+pushed; dispatching again reuses them when they are on the same commit as the
+base, and refuses anything else. The CI never deletes a tag or a branch.
 """
 
 from __future__ import annotations
 
-import datetime as dt
 import re
 from dataclasses import dataclass
-from typing import Callable, Iterable, Mapping
+from typing import Iterable, Mapping
 
 # A release base has no upstream suffix: `2.6.0-dev-8` cannot be tagged.
 RELEASE_DISPLAY = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(0|[1-9][0-9]*)", re.ASCII)
@@ -23,8 +26,9 @@ NUMBER = r"(?:0|[1-9][0-9]{0,8})"
 TAG = re.compile(rf"v({NUMBER})\.({NUMBER})\.({NUMBER})\.({NUMBER})", re.ASCII)
 BRANCH_PREFIX = "refs/heads/"
 RELEASE_BRANCH_PREFIX = "release/"
-# Where the release notes are committed on the release branch (a Cosmyx folder).
-NOTES_DIR = "cosmyx-src/release-notes"
+# Where the plan writes the release notes on the runner; never committed (the
+# release branch is an exact copy of its base): they reach the draft body.
+NOTES_DIR = "out/release-notes"
 PRODUCT = "CosmoSlice"
 
 
@@ -43,10 +47,11 @@ class Plan:
     display: str  # 2.5.2-8
     version: str  # 2.5.2.8
     tag: str  # v2.5.2.8
-    branch: str  # release/2.5.2.8_20261202
-    base_branch: str  # the branch the workflow was dispatched on
+    branch: str  # release/2.5.2.8
+    base_branch: str  # the branch the build runs on: the one the release is cut from, or the release branch
     previous_tag: str | None  # the release the notes start from
-    reuse_commit: str | None  # commit of an existing tag reused on a re-dispatch
+    tag_exists: bool = False  # the tag is already on the remote, on the base (a re-dispatch)
+    branch_exists: bool = False  # the release branch is already on the remote, on the base
 
     @property
     def notes_path(self) -> str:
@@ -84,19 +89,30 @@ def tag_name(version: str) -> str:
     return tag
 
 
-def branch_name(version: str, today: dt.date) -> str:
-    return f"{RELEASE_BRANCH_PREFIX}{version}_{today:%Y%m%d}"
+def branch_name(version: str) -> str:
+    return f"{RELEASE_BRANCH_PREFIX}{version}"
+
+
+def normalize_version(text: str) -> str:
+    """A release version as the user may type it: 2.5.2.8, v2.5.2.8 or 2.5.2-8 all give 2.5.2.8."""
+    value = (text or "").strip()
+    value = value[1:] if value[:1] in ("v", "V") else value
+    match = RELEASE_DISPLAY.fullmatch(value)
+    if match:
+        return ".".join(match.groups())
+    tag = f"v{value}"
+    if TAG.fullmatch(tag):
+        return value
+    raise ReleaseError(f"{text!r} is not a release version: give it as <base>.<patch>, for example 2.5.2.8")
 
 
 def base_branch(ref: str) -> str:
-    """The branch a release starts from: refs/heads/<name>, never a tag, never a release branch."""
+    """The branch a release builds from: refs/heads/<name>, never a tag."""
     if not ref.startswith(BRANCH_PREFIX):
         raise ReleaseError(f"a release starts from a branch, {ref!r} is not one: pick a branch in 'Use workflow from'")
     name = ref[len(BRANCH_PREFIX):]
     if not name:
         raise ReleaseError(f"{ref!r} names no branch")
-    if name.startswith(RELEASE_BRANCH_PREFIX):
-        raise ReleaseError(f"{name} is already a release branch: release from the branch it was cut from")
     return name
 
 
@@ -174,38 +190,38 @@ def parse_ls_remote(output: str) -> RemoteState:
     return RemoteState(tags, branches)
 
 
-def _manual_cleanup(tag: str, branches: Iterable[str]) -> str:
-    names = ", ".join(sorted(branches)) or "none"
-    return (f"delete tag {tag} and its release branch ({names}) by hand, then start the release again; the CI"
-            " never deletes a tag. Bumping patch_version instead leaves them behind: they are never published,"
-            " so the next notes still start from the last published release")
+def _manual_cleanup(tag: str, branch: str) -> str:
+    return (f"delete tag {tag} and branch {branch} (whichever exists) by hand, then start the release again;"
+            " the CI never deletes a tag or a branch. Bumping patch_version instead leaves them behind: they are"
+            " never published, so the next notes still start from the last published release")
 
 
-def make_plan(display: str, ref: str, remote: RemoteState, published: Iterable[str], today: dt.date,
-              base_sha: str, parent_of: Callable[[str, str], str | None]) -> Plan:
+def make_plan(display: str, ref: str, remote: RemoteState, published: Iterable[str], base_sha: str,
+              expect_version: str = "") -> Plan:
     base = base_branch(ref)
     version = release_version(display)
+    if expect_version and normalize_version(expect_version) != version:
+        raise ReleaseError(
+            f"the release asked for is {normalize_version(expect_version)} but the code on {base} says {display}"
+            f" ({version}): release the version in the code, or fix patch_version on the integration branch")
     tag = tag_name(version)
+    branch = branch_name(version)
+    if base.startswith(RELEASE_BRANCH_PREFIX) and base != branch:
+        raise ReleaseError(f"{base} is a release branch, but the code says {display}: a release builds from"
+                           f" {branch} or from the branch it is cut from")
     check_published(version, published)
-    prefix = f"{RELEASE_BRANCH_PREFIX}{version}_"
-    taken = {name: sha for name, sha in remote.branches.items() if name.startswith(prefix)}
     published = list(published)
     previous = previous_release(published, version)
     tagged = remote.tags.get(tag)
-    if tagged is None:
-        if taken:
-            raise ReleaseError(
-                f"release branch {', '.join(sorted(taken))} exists without tag {tag}: delete it by hand, then start"
-                " the release again")
-        return Plan(display, version, tag, branch_name(version, today), base, previous, None)
-    if tagged != base_sha and parent_of(tag, tagged) != base_sha:
+    on_branch = remote.branches.get(branch)
+    if tagged is not None and tagged != base_sha:
         raise ReleaseError(
-            f"tag {tag} already exists on commit {tagged[:12]}, which is neither this base ({base_sha[:12]}) nor"
-            f" the notes commit of a release made from it: {_manual_cleanup(tag, taken)}")
-    on_tag = sorted(name for name, sha in taken.items() if sha == tagged)
-    others = sorted(name for name, sha in taken.items() if sha != tagged)
-    if not on_tag or others:
+            f"tag {tag} already exists on commit {tagged[:12]}, not on this base ({base_sha[:12]}):"
+            f" {_manual_cleanup(tag, branch)}")
+    if on_branch is not None and on_branch != base_sha:
         raise ReleaseError(
-            f"tag {tag} is on this base but its release branch does not match (expected one branch {prefix}* on"
-            f" {tagged[:12]}): {_manual_cleanup(tag, taken)}")
-    return Plan(display, version, tag, on_tag[0], base, previous, tagged)
+            f"branch {branch} already exists on commit {on_branch[:12]}, not on this base ({base_sha[:12]}):"
+            f" {_manual_cleanup(tag, branch)}")
+    if on_branch is None and base == branch:
+        raise ReleaseError(f"{branch} is not on the remote: start the release again")
+    return Plan(display, version, tag, branch, base, previous, tagged is not None, on_branch is not None)

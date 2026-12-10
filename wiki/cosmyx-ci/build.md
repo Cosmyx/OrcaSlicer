@@ -9,8 +9,14 @@ on the branch to build. Decision: `wiki/decisions/0248-ci-single-build-entry-poi
 | Input | Values | Effect |
 |---|---|---|
 | `os` | `all` (default), `macos`, `windows`, `linux` | OS built. A release refuses anything but `all`. |
-| `mode` | `dev` (default), `release` | `dev`: packages kept 7 days, Windows unsigned. `release`: release branch and tag, Windows signed, draft release. |
+| `mode` | `dev` (default), `release` | `dev`: packages kept 7 days, Windows unsigned. `release`: release branch and tag on the built commit, Windows signed, draft release. |
 | `dry_run` | `false` (default) | Release only: everything except pushing the branch and tag and creating the draft. |
+
+The "Cosmyx release" workflow ([release](release.md)) calls this workflow
+(`workflow_call`) with the same inputs plus `ref`, the full ref of the branch
+to build (`refs/heads/release/<version>`), and `release_version`, the version
+the code must carry. The `tests` and `plan` jobs check out `ref` (the
+dispatched commit when empty); every later job builds the plan's `ref`.
 
 ## Jobs
 
@@ -24,7 +30,7 @@ on the branch to build. Decision: `wiki/decisions/0248-ci-single-build-entry-poi
 | `display-tests-macos` | `macos-15` (GitHub-hosted, arm64) | After every successful macOS build: `display-tests-run --if-present` runs exactly the display tests the arm64 leg kept off (see below), or passes with a summary line when it kept none off. Its failure blocks `checks-macos`. |
 | `checks-<os>` | one runner of the OS | `artifact-checks` and `smoke` on this run's packages. |
 | `publish` | Ubuntu | Release only: `release-publish` makes the draft release. |
-| `notify` | Ubuntu | Every run (`always()`): `build-done` with the artifacts and, in release mode, the draft release; or `build-failed` / `release-failed` with the failed jobs (timeouts included). See [notify](notify.md). |
+| `notify` | Ubuntu | Every run (`always()`): `build-done` (dev) or `release-done` (release) with the artifacts and, in release mode, the draft release and its notes; or `build-failed` / `release-failed` with the failed jobs (timeouts included). See [notify](notify.md). |
 
 `<os>` is `linux`, `windows` or `macos`. Each OS is its own chain: a job
 needs only `plan` and the jobs of its OS, so a failed Windows leg never skips
