@@ -1,6 +1,6 @@
 """Apply the Cosmyx build-time edits to the checked-out tree (prepare action).
 
-    python3 .github/actions/prepare/prepare.py [--mode dev|release] [--root DIR]
+    python3 .github/actions/prepare/prepare.py [--mode dev|release] [--root DIR] [--only-brand-mode]
 
 The edits belong to feature branches, not to the CI (decision 0243): the
 languages (scripts/cosmyx/languages.py), the translation graft
@@ -12,14 +12,25 @@ build of a branch without it skips that step with a notice (once per script);
 a release build fails at the first missing script, in the order below, and
 names it, so a release never ships unbranded or with the wrong languages.
 
-Order (decision 0256): the fast tests of those scripts (COSMYX_TEST_PROFILE=
-prepare, each file only when the branch has it), then languages install, graft,
-branding apply, languages drop, and hide last so it covers every edit.
+Order (decision 0256): the committed tree is restored first, then the fast
+tests of those scripts (COSMYX_TEST_PROFILE=prepare, each file only when the
+branch has it), then languages install, graft, branding apply, languages drop,
+and hide last so it covers every edit.
+
+Restoring the committed tree: a self-hosted runner keeps its workspace from one
+run to the next, and `hide` leaves git's skip-worktree bit on every file an
+earlier run edited or deleted. actions/checkout's reset and clean leave those
+files alone, so before its first edit prepare clears every skip-worktree bit and
+checks the files out of HEAD. This is done here, not by worktree_clean.py: that
+script belongs to the feature branches and may be absent.
 
 The branding mode is chosen before the tests and exported as COSMYX_BRAND_MODE
 (to the scripts run here and, through GITHUB_ENV, to the later steps): always
 `strict` in release mode; in dev mode what `branding/cli.py mode` prints, and
-left as it is when the branch has no branding engine.
+left as it is when the branch has no branding engine. `--only-brand-mode`
+chooses and exports the mode and does nothing else: the shared tests action
+uses it (through the `brand-mode` recipe), so the feature tests see the same
+mode as the build.
 
 Exit 0 when everything ran or was skipped, 1 otherwise.
 """
@@ -110,6 +121,38 @@ def export_env(name: str, value: str) -> None:
                                 "job would not see it.") from error
 
 
+def restore_committed_tree(root: Path) -> int:
+    """Clear the skip-worktree bits an earlier run left and check those files out of HEAD.
+
+    Returns the number of files restored. Nothing to do when `root` holds no git
+    repository (a test tree) or no file carries the bit."""
+    if not (root / ".git").exists():
+        return 0
+
+    def git(*args: str, stdin: bytes | None = None) -> bytes:
+        # GIT_LITERAL_PATHSPECS: the listing holds exact file names, so a `*`, `?`
+        # or `[` in a name never matches another file.
+        try:
+            done = subprocess.run(["git", "-C", str(root), *args], input=stdin, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, env={**os.environ, "GIT_LITERAL_PATHSPECS": "1"},
+                                  check=False)
+        except OSError as error:
+            raise CosmyxCIError(f"Cannot run git to restore the committed tree: {error}.") from error
+        if done.returncode != 0:
+            message = done.stderr.decode("utf-8", "replace").strip()
+            raise CosmyxCIError(f"git {args[0]} failed while restoring the files an earlier run hid "
+                                f"(exit {done.returncode}): {message}")
+        return done.stdout
+
+    hidden = [entry[2:] for entry in git("ls-files", "-v", "-z").split(b"\0") if entry.startswith(b"S ")]
+    if not hidden:
+        return 0
+    listing = b"\0".join(hidden) + b"\0"
+    git("update-index", "--no-skip-worktree", "-z", "--stdin", stdin=listing)
+    git("checkout", "HEAD", "--pathspec-from-file=-", "--pathspec-file-nul", stdin=listing)
+    return len(hidden)
+
+
 def run_tests(root: Path, python: str, run: Runner) -> None:
     tests = root / Path(*TESTS_DIR.split("/"))
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "COSMYX_TEST_PROFILE": "prepare"}
@@ -122,11 +165,20 @@ def run_tests(root: Path, python: str, run: Runner) -> None:
             raise CosmyxCIError(f"The tests {TESTS_DIR}/{pattern} failed: the build-time edits were not applied.")
 
 
-def prepare(root: Path, mode: str, python: str = sys.executable, run: Runner = subprocess.run) -> int:
+def choose_brand_mode(root: Path, mode: str, python: str, run: Runner) -> str | None:
+    """Choose the branding mode and export it (nothing when the branch has no engine)."""
     chosen = brand_mode(root, mode, python, run)
     if chosen:
         print(f"Cosmyx branding mode: {chosen}", flush=True)
         export_env(BRAND_MODE_ENV, chosen)
+    return chosen
+
+
+def prepare(root: Path, mode: str, python: str = sys.executable, run: Runner = subprocess.run) -> int:
+    restored = restore_committed_tree(root)
+    if restored:
+        print(f"Restored {restored} file(s) an earlier run hid from git (skip-worktree).", flush=True)
+    chosen = choose_brand_mode(root, mode, python, run)
     run_tests(root, python, run)
     applied = []
     skipped: set[str] = set()
@@ -153,9 +205,19 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run) -> int
     parser = argparse.ArgumentParser(prog="prepare.py", description=__doc__.split("\n\n")[0])
     parser.add_argument("--mode", choices=MODES, default="dev")
     parser.add_argument("--root", type=Path, default=CI_DIR.parents[2])
+    parser.add_argument("--only-brand-mode", action="store_true",
+                        help="choose and export the branding mode, apply no edit")
     args = parser.parse_args(argv)
     python = os.environ.get("COSMYX_PYTHON") or sys.executable
-    return run_main(lambda: prepare(args.root.resolve(), args.mode, python, run))
+    root = args.root.resolve()
+
+    def body() -> int:
+        if args.only_brand_mode:
+            choose_brand_mode(root, args.mode, python, run)
+            return EXIT_OK
+        return prepare(root, args.mode, python, run)
+
+    return run_main(body)
 
 
 if __name__ == "__main__":
