@@ -56,7 +56,8 @@ notification ([release](release.md)).
 .github/actions/          apt-install-deps, prepare, package-names, sign-macos, sign-windows, notify
 .github/cosmyx/           sync-targets.json, upstream-github.json
 scripts/cosmyx/ci/        the scripts behind the recipes, their tests in tests/
-wiki/cosmyx-ci/           this documentation and the CI changelog
+wiki/cosmyx-ci/           this documentation
+cosmyx-src/changelog/     CHANGELOG.md (global; the CI under ### CI) and CHANGELOG_PROFILES.md
 wiki/decisions/NNNN-*.md  the decisions of the CI, listed in sync-targets.json
 ```
 
@@ -127,4 +128,9 @@ test failure instead of a skip.
 
 ## Changes
 
-See [CHANGELOG.md](CHANGELOG.md).
+The CI records its changes in the `### CI` area of the global CosmoSlice
+changelog, [cosmyx-src/changelog/CHANGELOG.md](../../cosmyx-src/changelog/CHANGELOG.md),
+whose rules are at its top. The twin CI branch `ci/cosmyx-dev` writes its own
+entries in the `### CI - DEV twin` section at the end of that file, which
+`ci/cosmyx` never edits. The release notes read this file and
+`CHANGELOG_PROFILES.md` next to it ([release](release.md#changelog-files)).
