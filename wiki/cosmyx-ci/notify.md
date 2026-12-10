@@ -82,7 +82,7 @@ file is not set or cannot be read (a warning says so).
 | `release` | JSON `{ "url", "assets": [{ "name", "url" }] }` of the draft release; empty for none |
 
 The details a producer may pass: `pr` -> `head`, `parent_pr`,
-`conflict_files`, `rebase_command`, `mergeable`, `conflicts_with`, `reason`; `file` -> `upstream_commits`,
+`conflict_files`, `rebase_command`, `mergeable`, `conflicts_with`, `attribution`, `reason`; `file` -> `upstream_commits`,
 `lines_changed`, `change`, `renamed_to`, `copies`, `compare_url`; `release` ->
 `name`, `published_at`. The others are looked up. An unknown key is a usage error, so nothing unplanned (such as
 file contents) can slip into the payload.
@@ -145,7 +145,7 @@ meaning; the others are new. Every key is always present: an unknown value is
 | Kind | Keys |
 |---|---|
 | `job` | `job_name`, `job_url`, `failed_step` (first failed step, else first cancelled), `log_tail` |
-| `pr` | `title`, `head`, `author`, `parent_pr` (pull request it is stacked on), `conflict_files`, `rebase_command` (the exact command that rebases it by hand), `mergeable` (integration report: `true` when it merges onto DEV without conflict, alone and after the pull requests before it), `conflicts_with` (integration report: the earlier pull requests its cumulative merge conflicts with; `[]` when it conflicts with DEV itself or merges), `reason` (integration report: why it was not tested; `mergeable` is then `null`) |
+| `pr` | `title`, `head`, `author`, `parent_pr` (pull request it is stacked on), `conflict_files`, `rebase_command` (the exact command that rebases it by hand), `mergeable` (integration report: `true` when it merges onto DEV without conflict, alone and after the pull requests before it), `conflicts_with` (integration report: the earlier pull requests its cumulative merge conflicts with; `[]` when it conflicts with DEV itself or merges), `attribution` (integration report: `"approximate"` when no earlier pull request could be tied to the conflict, so `conflicts_with` lists every one merged before; absent otherwise), `reason` (integration report: why it was not tested; `mergeable` is then `null`) |
 | `file` | `upstream_commits` (`[{sha, title, author, url}]`, newest first, since the reviewed commit), `lines_changed`, `change` (`changed`, `deleted`, `renamed`), `renamed_to`, `copies` (our files concerned), `compare_url` (upstream comparison since its reviewed commit) |
 | `release` | `name`, `published_at`; the item's `id` is the tag and its `url` the release page |
 

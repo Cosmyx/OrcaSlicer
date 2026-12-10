@@ -70,15 +70,29 @@ The run summary has:
   the cumulative order;
 - **Conflicts**: per pull request, its title, branch, conflicting files and
   either "conflicts alone with DEV" or "merges alone, conflicts only after
-  #a, #b" (the earlier pull requests whose own changes touch a path git
-  names in the conflict, the old path of a renamed file included, else every
-  one merged before it), and "stacked on #n" when it is;
+  #a, #b" (see the attribution below), and "stacked on #n" when it is;
 - **Not tested**: the pull requests whose head could not be fetched.
+
+The earlier pull requests a cumulative conflict is attributed to are found in
+this order, the first step that names anyone winning:
+
+1. the ones whose own changes touch a path git names in any `CONFLICT`
+   message, the old path of a renamed file included;
+2. for a conflict whose named paths no earlier pull request touched (a
+   directory rename: "directory rename suggested", "file in way of directory
+   rename"), the ones that removed or renamed away an entry under a parent
+   directory of a named path (compared without rename detection, so a rename
+   is a removal plus an addition), the nearest directory first; the
+   repository root never counts;
+3. otherwise every one merged before it. The culprit is then unknown, so the
+   summary line says "approximate" and the item carries
+   `attribution: "approximate"`.
 
 The notification is `integration-report` ([notify.md](notify.md)), outcome
 `success`, one `pr` item per open pull request to DEV with the details
 `head`, `parent_pr`, `mergeable`, `conflict_files` and `conflicts_with` (`[]`
-when it conflicts with DEV itself); an untested one has `mergeable: null` and
+when it conflicts with DEV itself), plus `attribution: "approximate"` when step 3
+above applied; an untested one has `mergeable: null` and
 its `reason`. The title and author are looked up. Every pull request keeps its
 item: when the items would take more than half the notification, the conflict
 file lists are cut, ending with a `+N more` marker, until they fit. The items

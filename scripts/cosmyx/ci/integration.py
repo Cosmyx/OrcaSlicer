@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import posixpath
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -214,6 +215,9 @@ class PullResult:
     stack_clean: bool = True
     # Earlier pull requests of the stack order its cumulative merge conflicts with.
     conflicts_with: Tuple[int, ...] = ()
+    # True when no earlier pull request could be tied to the conflict, so
+    # conflicts_with is every one merged before, not a known culprit.
+    approximate: bool = False
     # git could not merge it at all (unrelated history, ...).
     error: Optional[str] = None
     # Why it was not tested at all (its head could not be fetched), or None.
@@ -312,13 +316,43 @@ def try_merges(repo: WorkRepo, dev: str, ordered: Sequence[PullRequest], heads: 
         repo.out(["rev-list", heads[p.number], f"^{dev}"]).split())) for p in tested}
     parents = branches_lib.find_parents({n: heads[n] for n in infos}, infos)
     changed: Dict[int, Set[str]] = {}
+    removed: Dict[int, Set[str]] = {}
+
+    def diff_of(number: int) -> None:
+        # Without rename detection a rename lists both its old (removed) and its new path.
+        if number in changed:
+            return
+        out = repo.git(["diff", "--name-status", "--no-renames", "-z", f"{dev}...{heads[number]}"]).stdout
+        fields = out.split("\0")
+        changed[number], removed[number] = set(), set()
+        for status, path in zip(fields[0::2], fields[1::2]):
+            if path:
+                changed[number].add(path)
+                if status.startswith("D"):
+                    removed[number].add(path)
 
     def files_of(number: int) -> Set[str]:
-        # Without rename detection a rename lists both its old and its new path.
-        if number not in changed:
-            out = repo.git(["diff", "--name-only", "--no-renames", "-z", f"{dev}...{heads[number]}"]).stdout
-            changed[number] = {p for p in out.split("\0") if p}
+        diff_of(number)
         return changed[number]
+
+    def removed_under(number: int, folder: str) -> bool:
+        diff_of(number)
+        return any(path.startswith(folder + "/") for path in removed[number])
+
+    def by_directory(paths: Set[str]) -> List[int]:
+        # A directory rename conflict names paths no pull request touched:
+        # blame the ones that removed (renamed away) entries of the nearest
+        # parent directory of a named path.
+        culprits: Set[int] = set()
+        for path in paths:
+            folder = posixpath.dirname(path)
+            while folder:
+                found = {n for n in merged if removed_under(n, folder)}
+                if found:
+                    culprits |= found
+                    break
+                folder = posixpath.dirname(folder)
+        return [n for n in merged if n in culprits]
 
     state = dev
     merged: List[int] = []
@@ -338,9 +372,10 @@ def try_merges(repo: WorkRepo, dev: str, ordered: Sequence[PullRequest], heads: 
             if result.alone_clean:
                 # A rename conflict sits at the new path; the pull request that
                 # caused it may only have touched the old one.
-                touched = [n for n in merged if files_of(n) & set(stacked.paths)]
+                touched = [n for n in merged if files_of(n) & set(stacked.paths)] or by_directory(set(stacked.paths))
                 # Never an empty list: an empty one means "conflicts with DEV itself".
                 result.conflicts_with = tuple(touched or merged)
+                result.approximate = not touched
                 if stacked.error:
                     result.error = stacked.error
             continue
@@ -374,6 +409,7 @@ def describe(result: PullResult) -> str:
         line += ": conflicts alone with DEV in " + (", ".join(_code(f) for f in result.alone_files) or "(no file)")
     elif not result.stack_clean:
         line += (": merges alone, conflicts only after " + ", ".join(f"#{n}" for n in result.conflicts_with)
+                 + (" (approximate: no culprit found, every one merged before)" if result.approximate else "")
                  + " in " + (", ".join(_code(f) for f in result.stack_files) or "(no file)"))
     if result.parent is not None:
         line += f"; stacked on #{result.parent}"
@@ -403,6 +439,8 @@ def notify_items(report: Report) -> List[dict]:
                        "conflict_files": _bounded(r.conflict_files, limit), "conflicts_with": list(r.conflicts_with)}
             if r.untested is not None:
                 details["reason"] = r.untested
+            if r.approximate:
+                details["attribution"] = "approximate"
             items.append({"kind": "pr", "id": str(r.pull.number), "url": r.pull.url, "details": details})
         if len(json.dumps(items).encode("utf-8")) <= ITEMS_BUDGET:
             break
