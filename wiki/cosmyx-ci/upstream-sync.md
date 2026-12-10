@@ -93,7 +93,10 @@ upstream reference commit (the tag's)
 ```
 
 - Same paths and collision rule as `ci/cosmyx`: only `.github/`,
-  `scripts/cosmyx/ci/`, `wiki/cosmyx-ci/` and the listed decisions.
+  `scripts/cosmyx/ci/`, `wiki/cosmyx-ci/`, `cosmyx-src/changelog/` and the
+  listed decisions. Its changelog entries go in the `### CI - DEV twin`
+  section at the end of `cosmyx-src/changelog/CHANGELOG.md`, which `ci/cosmyx`
+  never edits, so a rebuild never conflicts there.
 - Its own `upstream-github.json`, pinned to the tag: `reviewed_commit` is the
   tag's commit, `upstream.branch` the tag name, and the blobs are the tag's.
   The guard of the pinned target therefore stays green until the pin moves.
@@ -262,7 +265,8 @@ base drops below it, and the abandoned upstream commits, merges included, are
 cut off). In what is left:
 
 - no merge commit;
-- only paths under `.github/`, `scripts/cosmyx/ci/`, `wiki/cosmyx-ci/`, or
+- only paths under `.github/`, `scripts/cosmyx/ci/`, `wiki/cosmyx-ci/`,
+  `cosmyx-src/changelog/` (the CosmoSlice changelogs), or
   the files `wiki/decisions/NNNN-<slug>.md` whose number `decisions` lists in
   the `.github/cosmyx/sync-targets.json` of a replayed branch tip;
 - no path upstream has, compared without case;

@@ -55,7 +55,7 @@ def listed_decisions() -> set[int]:
 
 
 def scanned_files() -> list[Path]:
-    roots = [ROOT / ".github", CI_DIR, ROOT / "wiki" / "cosmyx-ci"]
+    roots = [ROOT / ".github", CI_DIR, ROOT / "wiki" / "cosmyx-ci", ROOT / "cosmyx-src" / "changelog"]
     files = [path for root in roots for path in root.rglob("*") if path.is_file()]
     listed = listed_decisions()
     files += [path for path in DECISIONS.glob("[0-9][0-9][0-9][0-9]-*.md") if int(path.name[:4]) in listed]
