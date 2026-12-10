@@ -174,7 +174,9 @@ class MergeTest(IntegrationCase):
         self.pulls.append(PullRequest(41, "u", "feat/other", "0" * 40, REPO, "Upstream", "other base"))
         self.pulls.append(PullRequest(42, "u", "feat/gone", "0" * 40, REPO, "DEV", "gone"))
         self.assertEqual(self.check(), 0, self.stdout)
-        self.assertEqual(list(self.items()), [40])
+        # The other base is ignored; the unfetchable one keeps its item, untested (decision 0255).
+        self.assertEqual(list(self.items()), [40, 42])
+        self.assertIsNone(self.items()[42]["mergeable"])
         self.assertIn("#### Not tested (1)", self.summary())
         self.assertIn("#42 gone (`feat/gone`): its head could not be fetched", self.summary())
 
@@ -380,6 +382,72 @@ class PushScopeTest(unittest.TestCase):
         self.assertEqual(pushes, ['origin, [f"{dev}:{ref}"], leases=[(ref, state.old or "")]'])
         self.assertIn('ref = f"refs/heads/{state.name}"', source)
         self.assertNotRegex(source, r'"push"')
+
+
+
+class BoundAndAttributionTest(IntegrationCase):
+    def test_untested_pull_request_item_carries_the_reason(self) -> None:
+        self.pulls.append(PullRequest(42, "https://example.invalid/pull/42", "feat/gone", "0" * 40, REPO, "DEV",
+                                      "gone"))
+        self.assertEqual(self.check(), 0, self.stdout)
+        self.assertEqual(self.items()[42], {"head": "feat/gone", "parent_pr": None, "mergeable": None,
+                                            "conflict_files": [], "conflicts_with": [],
+                                            "reason": "its head could not be fetched"})
+        self.assertIn("#### Not tested (1)", self.summary())
+
+    def test_rename_rename_conflict_names_the_pull_request_that_renamed_first(self) -> None:
+        # #31 moves src/b.txt to src/f.txt, #32 moves it to src/e.txt: git
+        # reports the conflict at both new paths and the old one; only #31
+        # touched any of them, the unrelated #30 did not.
+        self.pr(30, "feat/unrelated", {"src/c.txt": "c2\n"})
+        for number, target in ((31, "src/f.txt"), (32, "src/e.txt")):
+            self.checkout(self.dev, new_branch=f"feat/move-{number}")
+            self.run_git(["mv", "src/b.txt", target], cwd=self.work)
+            sha = self.commit({}, f"feat: move b to {target}")
+            self.run_git(["push", "-q", "-f", str(self.origin), f"{sha}:refs/pull/{number}/head"], cwd=self.work)
+            self.pulls.append(PullRequest(number, f"https://example.invalid/pull/{number}", f"feat/move-{number}",
+                                          sha, REPO, "DEV", f"move {number}"))
+        self.assertEqual(self.check(), 0, self.stdout)
+        items = self.items()
+        self.assertTrue(items[30]["mergeable"] and items[31]["mergeable"])
+        self.assertFalse(items[32]["mergeable"])
+        self.assertEqual(items[32]["conflicts_with"], [31])
+
+
+class ItemBoundTest(unittest.TestCase):
+    def result(self, number: int, files: int) -> "integration.PullResult":
+        return integration.PullResult(PullRequest(number, f"u/{number}", f"b{number}", "s", REPO, "DEV"),
+                                      alone_clean=False, alone_files=tuple(f"src/f{i:03d}.cpp" for i in range(files)))
+
+    def test_small_lists_are_kept_whole(self) -> None:
+        items = integration.notify_items(integration.Report([self.result(1, notify.MAX_LIST - 1)]))
+        self.assertEqual(len(items[0]["details"]["conflict_files"]), notify.MAX_LIST - 1)
+        self.assertNotIn("more", " ".join(items[0]["details"]["conflict_files"]))
+
+    def test_long_lists_end_with_a_count_of_the_rest(self) -> None:
+        items = integration.notify_items(integration.Report([self.result(1, 50)]))
+        files = items[0]["details"]["conflict_files"]
+        self.assertEqual(len(files), notify.MAX_LIST)
+        self.assertEqual(files[-1], f"+{50 - (notify.MAX_LIST - 1)} more")
+        # notify.py keeps it whole: the cut is integration.py's own, nothing is dropped silently.
+        parsed, cut = notify.parse_items(json.dumps(items))
+        self.assertEqual(cut, 0)
+        self.assertEqual(parsed[0]["details"]["conflict_files"], files)
+
+    def test_many_pull_requests_shrink_the_lists_not_the_items(self) -> None:
+        report = integration.Report([self.result(n, 300) for n in range(notify.MAX_ITEMS)])
+        items = integration.notify_items(report)
+        self.assertEqual(len(items), notify.MAX_ITEMS)
+        self.assertLessEqual(len(json.dumps(items).encode("utf-8")), integration.ITEMS_BUDGET)
+        for item in items:
+            self.assertTrue(item["details"]["conflict_files"][-1].endswith(" more"))
+
+    def test_conflict_paths_parse_the_merge_tree_messages(self) -> None:
+        messages = ["2", "src/e.txt", "src/b.txt", "CONFLICT (rename/delete)", "b renamed to e, deleted",
+                    "1", "src/e.txt", "CONFLICT (modify/delete)", "e modified, deleted", ""]
+        self.assertEqual(integration._conflict_paths(messages), {"src/b.txt", "src/e.txt"})
+        self.assertEqual(integration._conflict_paths(["not a count"]), set())
+        self.assertEqual(integration._conflict_paths([]), set())
 
 
 if __name__ == "__main__":
