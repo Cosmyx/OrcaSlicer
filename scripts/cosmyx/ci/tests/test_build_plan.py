@@ -274,17 +274,17 @@ class FailedJobsTest(unittest.TestCase):
         values = outputs(run_cli(["outcome", "--mode", "dev", "--needs-json", json.dumps(cancelled)])[1])
         self.assertEqual((values["problem"], values["outcome"]), ("build-failed", "cancelled"))
 
-    def test_success_is_build_done_with_context(self) -> None:
+    def test_success_is_build_done_or_release_done_with_context(self) -> None:
         needs = {"tests": {"result": "success", "outputs": {}},
                  "plan": {"result": "success", "outputs": {"version": "2.5.2-9", "profile_version": "26.12.41.00"}},
                  "checks-linux": {"result": "skipped", "outputs": {}}}
-        for mode in ("dev", "release"):
+        for mode, problem in (("dev", "build-done"), ("release", "release-done")):
             with self.subTest(mode):
                 code, out, _ = run_cli(["outcome", "--mode", mode, "--os", "linux", "--dry-run", "false",
                                         "--needs-json", json.dumps(needs)])
                 self.assertEqual(code, 0)
                 values = outputs(out)
-                self.assertEqual((values["problem"], values["outcome"]), ("build-done", "success"))
+                self.assertEqual((values["problem"], values["outcome"]), (problem, "success"))
                 self.assertEqual(json.loads(values["items"]), [])
                 self.assertEqual(json.loads(values["context"]), {
                     "mode": mode, "os": "linux", "dry_run": False, "version": "2.5.2-9",
@@ -311,6 +311,24 @@ class FailedJobsTest(unittest.TestCase):
         broken = {"publish": {"result": "success", "outputs": {"release_url": "u", "release_assets": "{"}}}
         values = outputs(run_cli(["outcome", "--mode", "release", "--needs-json", json.dumps(broken)])[1])
         self.assertEqual(json.loads(values["release"]), {"url": "u", "assets": []})
+
+    def test_the_release_notes_of_the_plan_reach_the_notification(self) -> None:
+        notes_text = "# CosmoSlice 2.5.2-9\n\n## Changelog\n\n- A change.\n"
+        plan = {"result": "success", "outputs": {"version": "2.5.2-9", "changelog": json.dumps(notes_text)}}
+        publish = {"result": "success", "outputs": {"release_url": "u", "release_assets": "[]"}}
+        values = outputs(run_cli(["outcome", "--mode", "release", "--needs-json",
+                                  json.dumps({"plan": plan, "publish": publish})])[1])
+        self.assertEqual(values["problem"], "release-done")
+        self.assertEqual(json.loads(values["release"]), {"url": "u", "assets": [], "changelog": notes_text})
+        # A failed run without a draft still carries the notes.
+        failed = {"plan": plan, "publish": {"result": "failure", "outputs": {}}}
+        values = outputs(run_cli(["outcome", "--mode", "release", "--needs-json", json.dumps(failed)])[1])
+        self.assertEqual(values["problem"], "release-failed")
+        self.assertEqual(json.loads(values["release"]), {"url": None, "assets": [], "changelog": notes_text})
+        # Unreadable notes are left out, never a crash.
+        plan["outputs"]["changelog"] = "{"
+        values = outputs(run_cli(["outcome", "--mode", "release", "--needs-json", json.dumps(failed)])[1])
+        self.assertEqual(values["release"], "")
 
 
 if __name__ == "__main__":

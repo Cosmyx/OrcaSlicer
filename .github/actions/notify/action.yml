@@ -17,7 +17,8 @@ inputs:
     description: >-
       One of sync-replay-failed, sync-safety-refused, guard-upstream-changed,
       prs-in-conflict, build-failed, release-failed, sync-done, build-done,
-      upstream-release-available, twin-behind, twin-conflict, integration-report.
+      release-done, upstream-release-available, twin-behind, twin-conflict,
+      integration-report.
     required: true
   outcome:
     description: success, failure or cancelled; empty means success for *-done problems, upstream-release-available, twin-behind and integration-report, failure otherwise.
@@ -44,7 +45,7 @@ inputs:
     required: false
     default: "{}"
   release:
-    description: JSON {url, assets} of the draft release (release builds); empty for none.
+    description: JSON {url, assets, changelog} of the draft release and its notes (release builds); empty for none.
     required: false
     default: ""
 
