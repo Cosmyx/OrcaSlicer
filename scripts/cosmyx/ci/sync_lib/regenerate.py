@@ -22,9 +22,13 @@ from sync_lib.gitops import WorkRepo, list_tree
 UPSTREAM_GITHUB = ".github"
 RENAMED_GITHUB = ".github_from_upstream"
 SYNC_WORKFLOW = ".github/workflows/upstream-sync.yml"
-# Every target must keep both: the schedule lives on DEV (default branch) and
-# the next run reads its targets from there; Upstream carries the same CI.
-REQUIRED_PATHS = (SYNC_WORKFLOW, targets_lib.CONFIG_PATH)
+DEV_WORKFLOW = ".github/workflows/dev.yml"
+BUILD_WORKFLOW = ".github/workflows/build.yml"
+# Every target must keep them: Upstream is the default branch, so the
+# schedule and the dispatched workflows (sync, Cosmyx DEV, build) are read
+# from it, with its targets file; DEV carries the same CI through its twin,
+# for the builds run on DEV.
+REQUIRED_PATHS = (SYNC_WORKFLOW, DEV_WORKFLOW, BUILD_WORKFLOW, targets_lib.CONFIG_PATH)
 
 # Paths a replayed commit may touch (contract 1.1), plus the decision files
 # whose numbers the sync targets file names under "decisions".
@@ -281,8 +285,8 @@ def safety_check(repo: WorkRepo, tip: str) -> targets_lib.SyncConfig:
     """Refuse (exit 3) a computed branch that would stop the next sync."""
     for path in REQUIRED_PATHS:
         if repo.git(["cat-file", "-e", f"{tip}:{path}"], check=False).returncode != 0:
-            raise CosmyxCIError(f"Refusing to push {tip[:12]}: it has no {path}, so the next sync could not "
-                                "run. Restore it on the replayed branch.", exit_code=EXIT_SAFETY)
+            raise CosmyxCIError(f"Refusing to push {tip[:12]}: it has no {path}, so the next sync or "
+                                "dispatch could not run. Restore it on the replayed branch.", exit_code=EXIT_SAFETY)
     config = read_config(repo, tip)
     assert config is not None
     return config
