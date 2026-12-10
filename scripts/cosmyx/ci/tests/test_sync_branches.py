@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import sys
 import time
 import unittest
@@ -209,6 +210,21 @@ class BranchesTest(BranchesCase):
         sha = self.pr(12, "feat/x", {"src/f.txt": "x\n"})
         self.assertEqual(self.branches(), 0)
         self.assertEqual(self.tip(self.origin, "feat/x"), sha)
+        self.assertIn("Skipped: DEV-previous does not exist", self.summary())
+
+    def test_base_ref_tests_against_a_computed_tip_not_pushed(self) -> None:
+        # The Cosmyx DEV dry run tests the pull requests against the DEV it computed and kept locally.
+        cwd = os.getcwd()
+        os.chdir(self.work)
+        self.addCleanup(os.chdir, cwd)
+        self.pr(8, "feat/bad", {"src/a.txt": "mine\n"})
+        self.upstream_commit({"src/a.txt": "theirs\n"})
+        self.regenerate("--dry-run", "--keep-local", "refs/cosmyx/dev/built")
+        self.assertEqual(self.tip(self.origin, "DEV"), self.old_dev)
+        self.assertEqual(self.branches("--dry-run", "--base-ref", "refs/cosmyx/dev/built"), 0, self.stdout)
+        self.assertEqual(json.loads(self.outputs()["conflicts"]), [8])
+        # Without it the fork's DEV is the base: no DEV-previous yet, nothing to test.
+        self.assertEqual(self.branches("--dry-run"), 0)
         self.assertIn("Skipped: DEV-previous does not exist", self.summary())
 
     def test_missing_repo_is_usage_error(self) -> None:

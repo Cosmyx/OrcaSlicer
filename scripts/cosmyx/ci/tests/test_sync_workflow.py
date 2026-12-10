@@ -73,7 +73,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(ids, ["detect", "regenerate", "branches", "releases", "twin", "guard", "outcome"])
         self.assertIn("if: steps.detect.outputs.changed == 'true'", self.step_block("regenerate"))
         # The pull requests are tested on every run, so a comment never goes stale (decision 0254).
-        self.assertIn("if: steps.regenerate.outcome == 'success' || steps.regenerate.outcome == 'skipped'",
+        self.assertIn("(steps.regenerate.outcome == 'success' || steps.regenerate.outcome == 'skipped')",
                       self.step_block("branches"))
         for step in ("releases", "twin", "guard"):
             self.assertIn("if: always() && steps.detect.outcome == 'success'", self.step_block(step))
@@ -84,6 +84,18 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("if: always()", self.step_block("outcome"))
         for step in ("detect", "regenerate", "branches", "releases", "twin"):
             self.assertIn('--target "$TARGET"', self.step_block(step))
+
+    def test_a_manual_target_is_only_reported_on(self) -> None:
+        # DEV ("mode": "manual") is rebuilt by the Cosmyx DEV workflow only: here its job never regenerates
+        # it (detect reports it unchanged, regenerate refuses it without --manual), and its pull request
+        # test and guard run in Cosmyx DEV. Its release and twin checks run on every schedule.
+        self.assertNotIn("--manual", self.text)
+        self.assertIn("if: steps.detect.outputs.manual != 'true' && (", self.step_block("branches"))
+        self.assertIn("&& steps.detect.outputs.manual != 'true'", self.step_block("guard"))
+        block = job_block(self.text, "sync")
+        self.assertEqual(block.count("steps.detect.outputs.manual != 'true'"), 4)  # branches + 3 guard steps
+        for step in ("releases", "twin"):
+            self.assertNotIn("manual", self.step_block(step))
 
     def test_guard_never_holds_a_target_back(self) -> None:
         # The guard runs after the regeneration and the pull request test, never before them.
@@ -109,7 +121,7 @@ class WorkflowTest(unittest.TestCase):
                 self.assertEqual(bare, [], f"a later step reads detect's {key} without regenerate's")
                 pairs = later.count(f"steps.regenerate.outputs.{key} || steps.detect.outputs.{key}")
                 self.assertEqual(pairs, later.count(f"steps.detect.outputs.{key}"))
-        self.assertEqual(set(re.findall(r"steps\.detect\.outputs\.(\w+)", later)), set(keys))
+        self.assertEqual(set(re.findall(r"steps\.detect\.outputs\.(\w+)", later)), {*keys, "manual"})
         for step, needle in (("guard", "UPSTREAM_SHA: ${{ steps.regenerate.outputs.upstream_sha ||"),
                              ("guard", "CI_BRANCH: ${{ steps.regenerate.outputs.ci_branch ||"),
                              ("releases", "UPSTREAM_REF: ${{ steps.regenerate.outputs.upstream_ref ||"),

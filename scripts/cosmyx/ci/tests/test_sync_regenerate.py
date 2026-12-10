@@ -267,6 +267,17 @@ class RegenerateTest(RegenerateCase):
         self.assertEqual(self.tip(self.origin, "DEV"), dev)
         self.assertEqual(self.outputs()["problem"], "sync-safety-refused")
 
+    def test_safety_refusal_without_a_dispatched_workflow(self) -> None:
+        # Upstream is the default branch: the dispatched workflows are read from it, so every target keeps them.
+        self.assertEqual(regen.REQUIRED_PATHS, (SYNC_WORKFLOW, ".github/workflows/dev.yml",
+                                                ".github/workflows/build.yml", CONFIG))
+        for path in (".github/workflows/dev.yml", ".github/workflows/build.yml"):
+            with self.subTest(path=path):
+                self.ci_commit({path: None})
+                self.assertEqual(self.sync("regenerate", "--dry-run"), 3)
+                self.assertIn(path, self.stdout)
+                self.ci_commit({path: "name: restored\n"})
+
     def test_safety_refusal_in_dry_run_too(self) -> None:
         self.ci_commit({SYNC_WORKFLOW: None})
         self.assertEqual(self.sync("regenerate", "--dry-run"), 3)

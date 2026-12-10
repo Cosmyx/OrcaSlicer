@@ -58,7 +58,7 @@ class ReleasesCommandTest(unittest.TestCase):
 
     def run_cli(self, fake: FakeGitHub, upstream_ref: str = "v2.5.3", *extra: str) -> int:
         config = self.tmp / "sync-targets.json"
-        config.write_text(targets_json(("ci/cosmyx-2.5.3",), upstream_ref=upstream_ref), encoding="utf-8")
+        config.write_text(targets_json(("ci/cosmyx-dev",), upstream_ref=upstream_ref), encoding="utf-8")
         self.output.write_text("", encoding="utf-8")
         with mock.patch.object(sync, "make_github", return_value=fake), redirect_stdout(io.StringIO()) as out:
             code = sync.main(["releases", "--config", str(config), "--target", "DEV", *extra])

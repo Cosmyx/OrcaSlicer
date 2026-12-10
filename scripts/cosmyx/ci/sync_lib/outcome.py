@@ -7,15 +7,21 @@ skipped here: the guard step already sent `guard-upstream-changed` for it.
 A failed step that names its own problem (regenerate, or twin with
 `twin-behind` when the twin cannot be compared) sends that problem; the first
 one in run order wins.
+
+The Cosmyx DEV workflow (dev.yml) reports through the same function, with its
+own steps (`DEV_STEPS`), its job name and the twin it rebuilt in the context.
 """
 
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 # Step ids of the target job, in run order.
 STEPS = ("detect", "regenerate", "branches", "releases", "twin", "guard")
+# Step ids of the Cosmyx DEV job (dev.yml), in run order.
+DEV_STEPS = ("publisher", "inputs", "twin", "land", "regenerate", "guard", "branches")
+DEV_JOB = "Rebuild DEV"
 BAD_RESULTS = ("failure", "cancelled")
 
 
@@ -51,12 +57,18 @@ def _outputs(step: Any) -> Dict[str, Any]:
 
 
 def decide(steps: Mapping[str, Any], dry_run: bool, run_link: str, target: str,
-           upstream_ref: str) -> Dict[str, Any]:
-    """problem, outcome, summary, items, context and skip for the notify action."""
-    results = {step: _result(steps.get(step)) for step in STEPS}
-    outputs = {step: _outputs(steps.get(step)) for step in STEPS}
+           upstream_ref: str, order: Sequence[str] = STEPS, job: Optional[str] = None,
+           extra: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+    """problem, outcome, summary, items, context and skip for the notify action.
+
+    `order` lists the job's step ids, `job` is its display name (default: the
+    sync's per-target job) and `extra` adds context keys.
+    """
+    every = tuple(dict.fromkeys((*order, *STEPS)))
+    results = {step: _result(steps.get(step)) for step in every}
+    outputs = {step: _outputs(steps.get(step)) for step in every}
     guard_red = results["guard"] == "failure" and bool(_json_list(outputs["guard"].get("copied_changed")))
-    failed = [step for step in STEPS if results[step] in BAD_RESULTS and not (step == "guard" and guard_red)]
+    failed = [step for step in order if results[step] in BAD_RESULTS and not (step == "guard" and guard_red)]
 
     regen_out, detect_out = outputs["regenerate"], outputs["detect"]
     pushed = regen_out.get("pushed")
@@ -86,17 +98,20 @@ def decide(steps: Mapping[str, Any], dry_run: bool, run_link: str, target: str,
         "rebased_prs": [],
         "guard_other_changed": [p for p in other if isinstance(p, str)] if other is not None else None,
     }
+    context.update(extra or {})
 
     if failed:
         item: Dict[str, str] = {"kind": "job",
-                                "id": f"{job_name(target)}: "
+                                "id": f"{job or job_name(target)}: "
                                       f"{'failure' if any(results[s] == 'failure' for s in failed) else 'cancelled'}"}
         if run_link:
             item["url"] = run_link
         items: List[Dict[str, str]] = [item]
         named = next((outputs[step] for step in failed if outputs[step].get("problem")), {})
+        # A step that names its own problem may list what it is about (twin-conflict: the commit and files).
+        items += [i for i in (_json_list(named.get("notify_items")) or []) if isinstance(i, dict)]
         lead = named.get("notify_summary") or ""
-        listed = ", ".join(f"{step} {results[step] or 'unknown'}" for step in STEPS)
+        listed = ", ".join(f"{step} {results[step] or 'unknown'}" for step in order)
         return {
             "skip": False,
             "problem": named.get("problem") or "sync-replay-failed",
@@ -107,7 +122,9 @@ def decide(steps: Mapping[str, Any], dry_run: bool, run_link: str, target: str,
         }
 
     prefix = "Dry run: " if dry_run else ""
-    if changed:
+    if detect_out.get("manual") == "true":
+        summary = f"{prefix}{target} is manual: the schedule never regenerates it (Cosmyx DEV workflow)"
+    elif changed:
         summary = f"{target} regenerated: {(previous or 'none')[:10]} -> {(tip or '?')[:10]}"
     elif dry_run and results["regenerate"] == "success" and tip:
         summary = f"{prefix}{target} computed at {tip[:10]}, nothing pushed"

@@ -80,10 +80,10 @@ class DecideTest(unittest.TestCase):
 
     def test_a_failed_twin_check_sends_twin_behind_as_a_failure(self) -> None:
         got = decide(steps(twin="failure", twin__behind="false", twin__problem="twin-behind",
-                           twin__notify_summary="Could not compare ci/cosmyx-2.5.3 with ci/cosmyx: merge."))
+                           twin__notify_summary="Could not compare ci/cosmyx-dev with ci/cosmyx: merge."))
         self.assertEqual((got["problem"], got["outcome"], got["skip"]), ("twin-behind", "failure", False))
         self.assertEqual(got["items"], [{"kind": "job", "id": "Sync DEV: failure", "url": RUN}])
-        self.assertTrue(got["summary"].startswith("DEV: Could not compare ci/cosmyx-2.5.3 with ci/cosmyx: merge. "))
+        self.assertTrue(got["summary"].startswith("DEV: Could not compare ci/cosmyx-dev with ci/cosmyx: merge. "))
         self.assertIn("twin failure", got["summary"])
         # The regeneration's own problem comes first in run order.
         both = decide(steps(regenerate="failure", twin="failure", regenerate__problem="sync-safety-refused",

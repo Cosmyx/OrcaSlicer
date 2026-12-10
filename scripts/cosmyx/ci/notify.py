@@ -57,6 +57,7 @@ PROBLEMS = (
     "build-done",
     "upstream-release-available",
     "twin-behind",
+    "twin-conflict",
 )
 # Problems that report a run that ended without failure (a newer upstream
 # release or a twin CI branch behind its source is news, not a failure: the
@@ -74,6 +75,7 @@ CONTEXT_KEYS = (
     "started_at", "duration_seconds", "branch", "parent_branch", "target", "upstream_ref",
     "mode", "os", "dry_run", "version", "profile_version",
     "upstream_sha", "dev_sha", "previous_dev_sha", "dev_changed", "rebased_prs", "guard_other_changed",
+    "ci_ref", "twin_sha", "previous_twin_sha",
 )
 # Context keys a workflow may pass with --context-json.
 CONTEXT_INPUT_KEYS = CONTEXT_KEYS[CONTEXT_KEYS.index("parent_branch"):]
