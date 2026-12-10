@@ -65,7 +65,17 @@ tree that is not DEV.
   checks) first runs "Clear the skip-worktree bits of an earlier run": when
   the workspace holds a repository, every skip-worktree bit is cleared (names
   read NUL-separated), so the checkout restores the committed tree; on a fresh
-  workspace it does nothing. Then `prepare.py`, before anything else, clears
+  workspace it does nothing. A cancelled run can leave `.git/index.lock`
+  behind, which would stop `git update-index`: the step removes it first,
+  as `actions/checkout` does on an existing repository (a runner runs one
+  job at a time, so no git process of another job holds it). Any other git
+  failure in the step is a warning and leaves the workspace to
+  `actions/checkout`; the step never fails the job before the checkout.
+  `check_cache` of `build-deps.yml` runs no such step although it may run on
+  the self-hosted Mac: its sparse checkout of `deps/` writes no file
+  `prepare` edits, `actions/checkout` removes the stale lock itself, and the
+  next full checkout of that workspace runs after the step. Then
+  `prepare.py`, before anything else, clears
   any bit left and checks those files out of `HEAD`, and fails with an error
   when git does. It does this itself, not through `worktree_clean.py unhide`:
   that script belongs to the feature branches and may be absent.

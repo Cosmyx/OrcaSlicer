@@ -39,7 +39,8 @@ heading is ignored by the release notes.
 - Build: a build on the self-hosted Mac starts from the committed tree again:
   the files an earlier build branded, or the catalogues it dropped, no longer
   leak into the next build, and a new commit that changes one of them no
-  longer fails the checkout. Pull request:
+  longer fails the checkout, even when a cancelled build left git's index
+  lock behind. Pull request:
   [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0256.
 
 - Repo: **Migration:** the fork's branches change roles. `Upstream` follows
