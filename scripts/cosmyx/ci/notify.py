@@ -2,7 +2,8 @@
 
 Usage:
 
-    notify.py send --problem <problem> [--items-json <json>] [--summary <text>]
+    notify.py send --problem <problem> [--items-json <json> | --items-file <path>]
+                   [--summary <text> | --summary-file <path>]
                    [--outcome success|failure|cancelled] [--context-json <json>]
                    [--release-json <json>] [--no-lookup] [--dry-run]
 
@@ -22,6 +23,11 @@ value null and adds a note to the run summary. The payload carries
 identifiers, links and the tail of failed job logs as GitHub serves them
 (secrets already masked by GitHub, and masked again here), never file
 contents, and stays under MAX_PAYLOAD_BYTES.
+
+Producers hand over their items and summary as files (`write_outputs`), never
+as an environment variable or a command-line argument: Linux caps each of
+those at 128 KiB, and a report that lists many pull requests or files would
+otherwise stop the notification before it starts.
 """
 
 from __future__ import annotations
@@ -32,6 +38,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -42,7 +49,7 @@ from typing import Any, Callable, Mapping, Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import notify_github as gh_lookup  # noqa: E402
-from common import EXIT_OK, EXIT_USAGE, annotate, redact, run_main, write_summary  # noqa: E402
+from common import EXIT_OK, EXIT_USAGE, annotate, redact, run_main, set_output, write_summary  # noqa: E402
 from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 SCHEMA = "cosmyx-ci-notify/2"
@@ -86,14 +93,14 @@ CONTEXT_LIST_KEYS = {"rebased_prs": int, "guard_other_changed": str}
 # Details per item kind, in payload order; commit items carry none.
 DETAIL_KEYS = {
     "pr": ("title", "head", "author", "parent_pr", "conflict_files", "rebase_command", "mergeable",
-           "conflicts_with"),
+           "conflicts_with", "reason"),
     "file": ("upstream_commits", "lines_changed", "change", "renamed_to", "copies", "compare_url"),
     "job": ("job_name", "job_url", "failed_step", "log_tail"),
     "release": ("name", "published_at"),
 }
 # Details a producer may pass in an item; the others are looked up.
 DETAIL_INPUT_KEYS = {
-    "pr": ("head", "parent_pr", "conflict_files", "rebase_command", "mergeable", "conflicts_with"),
+    "pr": ("head", "parent_pr", "conflict_files", "rebase_command", "mergeable", "conflicts_with", "reason"),
     "file": ("upstream_commits", "lines_changed", "change", "renamed_to", "copies", "compare_url"),
     "job": (),
     "release": ("name", "published_at"),
@@ -187,7 +194,8 @@ def _parse_details(kind: str, raw: Any, index: int,
     for key, value in raw.items():
         if value is None:
             details[key] = None
-        elif key in ("head", "name", "published_at", "rebase_command", "change", "renamed_to", "compare_url"):
+        elif key in ("head", "name", "published_at", "rebase_command", "change", "renamed_to", "compare_url",
+                     "reason"):
             if not isinstance(value, str):
                 raise UsageError(f"item {index} details.{key} must be a string")
             details[key] = _text_or_none(value, environ=environ)
@@ -740,13 +748,55 @@ def send(problem: str, items_json: str, summary: str, dry_run: bool,
     return EXIT_OK
 
 
+# ---------------------------------------------------------------------------
+# Hand-over files
+# ---------------------------------------------------------------------------
+
+
+def write_outputs(items: Sequence[Mapping[str, Any]], summary: str) -> None:
+    """Write the items and the summary to files and set the step outputs that name them.
+
+    Outputs: `notify_items_file`, `notify_summary_file` (what the notify action
+    reads) and `notify_summary` (one line other steps may quote). The files go
+    to RUNNER_TEMP (the system temporary folder outside GitHub Actions); each
+    call writes new ones, so several steps of a job never overwrite each other.
+    """
+    folder = os.environ.get("RUNNER_TEMP") or None
+    paths = {}
+    for name, text in (("items", json.dumps(list(items))), ("summary", summary)):
+        handle, path = tempfile.mkstemp(prefix=f"cosmyx-notify-{name}-", suffix=".txt", dir=folder)
+        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(text)
+        paths[name] = path
+    set_output("notify_items_file", paths["items"])
+    set_output("notify_summary_file", paths["summary"])
+    set_output("notify_summary", summary)
+
+
+def read_input_file(path: str, inline: str, what: str) -> str:
+    """The text of a hand-over file; the inline value, with a warning, when it cannot be read."""
+    if not path:
+        return inline
+    try:
+        return Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        annotate("warning", summary_text(f"notify: the {what} file could not be read "
+                                         f"({type(error).__name__}); the inline {what} is sent instead",
+                                         os.environ))
+        return inline
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="notify.py", description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     send_parser = sub.add_parser("send", help="send one problem notification")
     send_parser.add_argument("--problem", required=True, choices=PROBLEMS)
     send_parser.add_argument("--items-json", default="[]", help="JSON array of {kind, id, url, details}")
+    send_parser.add_argument("--items-file", default="",
+                             help="read the items JSON from this file (wins over --items-json)")
     send_parser.add_argument("--summary", default="", help="one line shown in the notification")
+    send_parser.add_argument("--summary-file", default="",
+                             help="read the summary from this file (wins over --summary)")
     send_parser.add_argument("--outcome", default="", choices=("",) + OUTCOMES,
                              help="run outcome (default: success for *-done problems, else failure)")
     send_parser.add_argument("--context-json", default="{}",
@@ -762,7 +812,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     def body() -> int:
         try:
-            return send(args.problem, args.items_json, args.summary, args.dry_run,
+            items_json = read_input_file(args.items_file, args.items_json, "items")
+            summary = read_input_file(args.summary_file, args.summary, "summary")
+            return send(args.problem, items_json, summary, args.dry_run,
                         context_json=args.context_json, lookup=not args.no_lookup,
                         outcome=args.outcome, release_json=args.release_json)
         except UsageError as error:

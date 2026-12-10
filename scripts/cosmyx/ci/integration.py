@@ -39,6 +39,7 @@ from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import notify  # noqa: E402
 from common import (  # noqa: E402
     BOT_EMAIL, BOT_NAME, EXIT_FAILED, EXIT_OK, EXIT_USAGE, CosmyxCIError, annotate, git, redact, run_main,
     set_output, write_summary,
@@ -388,9 +389,9 @@ def cmd_check(args: argparse.Namespace) -> int:
     set_output("dev_sha", dev)
     set_output("mergeable", json.dumps([r.pull.number for r in report.results if r.mergeable]))
     set_output("conflicts", json.dumps([r.pull.number for r in report.results if not r.mergeable]))
-    set_output("notify_items", json.dumps(notify_items(report)))
-    set_output("notify_summary", f"{name}: {clean} pull request(s) merge without conflict, {conflicts} in "
-                                 f"conflict, {len(report.left)} not tested; {branch.text(dev, args.dry_run)}")
+    notify.write_outputs(notify_items(report),
+                         f"{name}: {clean} pull request(s) merge without conflict, {conflicts} in conflict, "
+                         f"{len(report.left)} not tested; {branch.text(dev, args.dry_run)}")
     set_output("notify_context", json.dumps({"dry_run": bool(args.dry_run), "version": args.version.strip(),
                                              "dev_sha": dev, "target": name, "parent_branch": args.base}))
     write_summary(summary_markdown(report, branch, dev, args.dry_run, source, len(listed)))

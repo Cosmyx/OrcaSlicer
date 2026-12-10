@@ -67,6 +67,7 @@ from sync_lib import trailers  # noqa: E402
 from sync_lib import twins as twins_lib  # noqa: E402
 from sync_lib.github import CONFLICT_MARKER, GitHub, run_url  # noqa: E402
 from sync_lib.gitops import UPSTREAM_REPO, UPSTREAM_URL, Remote, WorkRepo, origin_remote  # noqa: E402
+import notify  # noqa: E402
 from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 DEV_REF = "refs/cosmyx/dev"
@@ -474,8 +475,7 @@ def cmd_branches(args: argparse.Namespace) -> int:
               "details": {"head": c.pull.branch, "parent_pr": c.parent, "conflict_files": list(c.files),
                           "rebase_command": c.command}}
              for c in outcome.conflicts]
-    set_output("notify_items", json.dumps(items))
-    set_output("notify_summary", f"{len(conflicts)} pull request(s) to {base} do not rebase onto it")
+    notify.write_outputs(items, f"{len(conflicts)} pull request(s) to {base} do not rebase onto it")
     if outcome.skipped_reason:
         annotate("notice", f"Skipped: {outcome.skipped_reason}")
         write_summary(f"### Branches: rebase test onto {base}\nSkipped: {outcome.skipped_reason}.")
@@ -543,9 +543,8 @@ def cmd_releases(args: argparse.Namespace) -> int:
         write_summary(f"### Releases: {name}\nNo stable upstream release newer than `{ref}`.")
         return EXIT_OK
     set_output("new_release", "true")
-    set_output("notify_items", json.dumps(_release_items(newer)))
-    set_output("notify_summary", f"Upstream release {newer.tag} is available; {name} stays on "
-                                 f"{ref}")
+    notify.write_outputs(_release_items(newer), f"Upstream release {newer.tag} is available; {name} stays on "
+                                                f"{ref}")
     annotate("notice", f"Upstream release {newer.tag} is newer than {ref} ({name}).")
     write_summary(f"### Releases: {name}\nUpstream release [`{newer.tag}`]({newer.url}) is newer than "
                   f"`{ref}`. To move {name}, open a pull request that sets its `upstream_ref` to "
@@ -627,8 +626,7 @@ def cmd_twin(args: argparse.Namespace) -> int:
             item["url"] = f"https://github.com/{repository}/commit/{sha}"
         items.append(item)
     count = f"{len(behind)} CI commit{'' if len(behind) == 1 else 's'}"
-    set_output("notify_items", json.dumps(items))
-    set_output("notify_summary", f"{twin} has not replayed {count} of {source}; rebuild it with: {command}")
+    notify.write_outputs(items, f"{twin} has not replayed {count} of {source}; rebuild it with: {command}")
     annotate("notice", f"{twin} is {count} behind {source}.")
     rows = "\n".join(f"| `{sha[:12]}` | {message.split(chr(10), 1)[0].replace('|', chr(92) + '|')} |"
                       for sha, _parents, message in behind)

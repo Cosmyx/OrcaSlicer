@@ -177,8 +177,8 @@ jobs:
           COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
         with:
           problem: prs-in-conflict
-          items: ${{ steps.branches.outputs.notify_items }}
-          summary: ${{ steps.branches.outputs.notify_summary }}
+          items-file: ${{ steps.branches.outputs.notify_items_file }}
+          summary-file: ${{ steps.branches.outputs.notify_summary_file }}
           context: >-
             {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
             "target": ${{ toJSON(matrix.target) }},
@@ -207,8 +207,8 @@ jobs:
           COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
         with:
           problem: upstream-release-available
-          items: ${{ steps.releases.outputs.notify_items }}
-          summary: ${{ steps.releases.outputs.notify_summary }}
+          items-file: ${{ steps.releases.outputs.notify_items_file }}
+          summary-file: ${{ steps.releases.outputs.notify_summary_file }}
           context: >-
             {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
             "target": ${{ toJSON(matrix.target) }},
@@ -241,8 +241,8 @@ jobs:
         with:
           problem: twin-behind
           outcome: success
-          items: ${{ steps.twin.outputs.notify_items }}
-          summary: ${{ steps.twin.outputs.notify_summary }}
+          items-file: ${{ steps.twin.outputs.notify_items_file }}
+          summary-file: ${{ steps.twin.outputs.notify_summary_file }}
           context: >-
             {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
             "target": ${{ toJSON(matrix.target) }},
@@ -287,8 +287,8 @@ jobs:
           COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
         with:
           problem: guard-upstream-changed
-          items: ${{ steps.guard.outputs.notify_items }}
-          summary: ${{ steps.guard.outputs.notify_summary }}
+          items-file: ${{ steps.guard.outputs.notify_items_file }}
+          summary-file: ${{ steps.guard.outputs.notify_summary_file }}
           context: >-
             {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
             "parent_branch": ${{ toJSON(steps.regenerate.outputs.upstream_ref || steps.detect.outputs.upstream_ref) }},

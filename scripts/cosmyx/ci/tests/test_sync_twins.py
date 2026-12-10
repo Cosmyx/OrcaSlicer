@@ -239,7 +239,7 @@ class SyncTwinTest(TwinCase):
         self.assertEqual(self.check(), 0)
         out = self.outputs()
         self.assertEqual(out["behind"], "true")
-        self.assertEqual(json.loads(out["notify_items"]),
+        self.assertEqual(self.notify_items(),
                          [{"kind": "commit", "id": ci2, "url": f"https://github.com/owner/repo/commit/{ci2}"}])
         # DEV is manual: the Cosmyx DEV workflow rebuilds and lands its twin.
         self.assertIn("rebuild it with: the Cosmyx DEV workflow", out["notify_summary"])

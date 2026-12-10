@@ -125,7 +125,7 @@ class PayloadTest(NotifyTestCase):
                 "items": [dict(items[0], details={"title": None, "head": None, "author": None,
                                                   "parent_pr": None, "conflict_files": None,
                                                   "rebase_command": None, "mergeable": None,
-                                                  "conflicts_with": None})],
+                                                  "conflicts_with": None, "reason": None})],
                 "artifacts": None,
                 "release": None,
                 "truncated": False,
@@ -345,8 +345,8 @@ class SecretsStayOffTheCommandLineTest(unittest.TestCase):
         source = NOTIFY.read_text(encoding="utf-8")
         self.assertNotIn("import subprocess", source)
         options = {a.dest for a in notify.build_parser()._subparsers._group_actions[0].choices["send"]._actions}
-        self.assertEqual(options, {"help", "problem", "items_json", "summary", "dry_run", "outcome",
-                                   "context_json", "release_json", "no_lookup"})
+        self.assertEqual(options, {"help", "problem", "items_json", "items_file", "summary", "summary_file",
+                                   "dry_run", "outcome", "context_json", "release_json", "no_lookup"})
 
     def test_action_passes_secrets_and_inputs_through_env_only(self) -> None:
         text = ACTION.read_text(encoding="utf-8")
@@ -583,7 +583,8 @@ class EnrichTest(NotifyTestCase):
         payload, _ = notify.make_payload("prs-in-conflict", items, "", "{}", RUN_ENV, self.build_api(), NOW)
         self.assertEqual(payload["items"][0]["details"], {
             "title": "feat: thing", "head": "feat/t", "author": "zoe", "parent_pr": None,
-            "conflict_files": ["src/a.cpp"], "rebase_command": None, "mergeable": None, "conflicts_with": None})
+            "conflict_files": ["src/a.cpp"], "rebase_command": None, "mergeable": None, "conflicts_with": None,
+            "reason": None})
 
     def test_every_lookup_failure_degrades_to_null_with_a_note(self) -> None:
         api = FakeApi({})
