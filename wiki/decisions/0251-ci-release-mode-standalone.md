@@ -5,6 +5,13 @@
 Accepted. Takes over the RELEASE mode of the earlier dispatcher workflow for
 the Cosmyx build. Amended by decision 0254 (2026-12-10): the same
 `RELEASE_PUBLISHER` check gates the Cosmyx DEV workflow, which rebuilds DEV.
+Amended on 2026-12-10 (user decision, no new number): the
+"Cosmyx release" workflow releases an integration branch tip through
+`release/<version>`, an exact copy of it, by calling the Cosmyx build; nothing
+is committed to a release branch; the notes are a global and a profiles
+changelog read from `cosmyx-src/changelog/`; success notifies
+`release-done`. Amends decision 0253 (the `release-done` problem and
+`release.changelog`).
 
 ## Context
 
@@ -23,51 +30,75 @@ publish workflow is no longer active on the fork.
   variable refuses everyone; dev builds are not restricted. Pushing a tag,
   spending the signing quota and creating a draft are release actions, and
   write access alone must not grant them.
-- A release starts from the dispatched branch: never a tag, never a
-  `release/*` branch.
+- The usual entry point is the dispatch-only "Cosmyx release" workflow
+  (`release.yml`), restricted to `RELEASE_PUBLISHER` from its first step. Its
+  inputs are `integration` (default: the `integration/*` branch with the
+  newest tip commit), `version` (default: from the branch name,
+  `integration/<version>`) and `dry_run`. `release.py cut` creates
+  `release/<version>` on the integration tip with a leased push: the release
+  branch is a byte-for-byte copy of that commit. One already on that commit is
+  kept; one on any other commit refuses the run. It then calls `build.yml`
+  (`workflow_call`, release mode, `ref` and `release_version`), so the release
+  build is the Cosmyx build itself, not a copy of it.
+- `build.yml` dispatched in release mode stays possible: it releases the
+  dispatched branch. The base is a branch, never a tag; a `release/*` branch
+  is accepted only as the branch of the version in its code.
 - `release.py plan` (the `plan` job, release mode) checks everything before
   it creates anything, so nothing is left behind for a release that cannot
   build:
   - the version comes from `cosmyx_version.py`, never bumped: display
-    `2.5.2-8` gives `2.5.2.8`, tag `v2.5.2.8`, branch
-    `release/2.5.2.8_<YYYYMMDD>` (UTC). A base with an upstream suffix
-    (`-dev-8`, `-beta`) is refused: the tag has no room for it and the
-    update check would offer it as a final release. A version already
+    `2.5.2-8` gives `2.5.2.8`, tag `v2.5.2.8`, branch `release/2.5.2.8`; a
+    `release_version` given by the caller must match it. A base with an
+    upstream suffix (`-dev-8`, `-beta`) is refused: the tag has no room for
+    it and the update check would offer it as a final release. A version already
     published, or not newer than the newest published release, is refused.
   - the branding check runs as the release build will, on the release ref,
     where the engine raises its release-level findings to errors: any error
     refuses the release with the findings, info findings never do. A base
     without the branding engine passes with a notice.
-  - the notes are the `CHANGELOG.md` entries of the base absent from the
-    `CHANGELOG.md` of the previous release (the newest `v*` tag below this
-    version, compared by version, since a release branch is never merged
-    back). Entries are compared whole, so a rewritten entry comes back; slot
-    markers and the Rules section are dropped; entries flagged
-    **Breaking:**, **Removed:** or **Migration:** come first in their own
-    section, the rest is grouped by area.
-  - the notes are committed on the new release branch and the annotated tag
-    `v<version>` is put on that commit; branch and tag go in one atomic push,
-    so neither exists without the other.
-- No `intro` input: the notes come from the changelog only. A `dry_run`
+  - the notes hold two changelogs since the previous release (the newest
+    published release below this version): the global one from
+    `cosmyx-src/changelog/CHANGELOG.md` and the profiles one from
+    `cosmyx-src/changelog/CHANGELOG_PROFILES.md`. Both files share one
+    format: release periods newest first (`## Unreleased`, then
+    `## <version>`), optional `### Area` headings, `- ` entries. An entry is
+    new when the same entry (area and text) is not in the file at the
+    previous release's tag, so a rewritten entry comes back. Entries flagged
+    **Breaking:**, **Removed:** or **Migration:** come first. A missing file
+    makes its section say exactly `<path> is missing` and the release goes
+    on. There is no git-log fallback: the changelogs are the reader's view,
+    written on purpose.
+  - nothing is committed: the annotated tag `v<version>` is put on the base
+    commit itself, and the tag and (when it does not exist yet) the branch
+    `release/<version>` go in one atomic, leased push. A release branch is
+    always an exact copy of what was tested on its integration branch.
+- No `intro` input: the notes come from the changelogs only. A `dry_run`
   input pushes nothing and creates no draft.
-- A failed run leaves its branch and tag. A re-dispatch on the same base
-  reuses them when the tag points to that base or to its notes commit; any
-  other tag is refused with what to delete by hand. The CI never deletes a
-  tag.
+- A failed run leaves its branch and tag. A re-dispatch on the same commit
+  reuses them; a tag or release branch on any other commit is refused with
+  what to delete by hand. The CI never deletes or moves a tag or a branch.
 - `release.py publish` (the `publish` job) creates the draft on that tag from
   the run's own artifacts: exactly the 7 deliverables (DMG, two installers,
   two zipped portables, two AppImages). The body ends with the profile
   version marker of decision 0250. An existing draft is updated; a published
   release or a pre-release is refused. Publishing the draft stays manual.
+- The notes reach the run summary and the notification: a successful release
+  run sends `release-done` (outcome `success`), a failed one `release-failed`
+  (decision 0253), both with `release.changelog`, the notes bounded to 6000
+  characters, and the draft URL when the draft exists. `release.yml` notifies
+  by itself only when the build never ran.
 - The feature-owned scripts it calls (`cosmyx_version.py`, the branding
   engine) are run as subprocesses; missing in release mode, they fail the run.
 
 ## Consequences
 
 - One dispatch makes the branch, the tag, the signed build and the draft.
+- The release branch and tag point to the integration commit that was
+  tested; the notes live only in the draft, the run summary and the
+  notification.
 - A release is only possible from a branch that carries the feature scripts
   (the integration branch).
 - The repository variable `RELEASE_PUBLISHER` must list the publishers
   before the first release.
-- Removing it means deleting `release.py`, `release_lib/` and the release
-  steps of `build.yml`.
+- Removing it means deleting `release.yml`, `release.py`, `release_lib/`, the
+  `workflow_call` trigger and the release steps of `build.yml`.
