@@ -1,13 +1,15 @@
 # Cosmyx prepare: the build-time edits of the checked-out tree, right after the checkout
 # (wiki/cosmyx-ci/signing.md; the edits themselves belong to the feature branches,
-# decision 0243). prepare.py grafts the Cosmyx translations, applies the
-# branding and hides the edited files from git diff, each only when the built branch carries
-# its script: a dev build skips a missing one with a notice, a release build fails on it.
+# decision 0243). prepare.py installs the Cosmyx languages, grafts the Cosmyx translations,
+# applies the branding, drops the languages Cosmyx does not offer and hides the edited files
+# from git diff, each only when the built branch carries its script: a dev build skips a
+# missing one with a notice, a release build fails on it (decision 0256). It also exports
+# COSMYX_BRAND_MODE (strict in release mode) for the later steps.
 name: Prepare Cosmyx sources
 description: >-
-  Apply the Cosmyx build-time edits (translations graft, branding) to the checked-out tree
-  before a build and hide them from git diff. Exports COSMYX_PYTHON for the later Cosmyx
-  steps. Works on Linux, macOS and Windows runners.
+  Apply the Cosmyx build-time edits (languages, translations graft, branding) to the
+  checked-out tree before a build and hide them from git diff. Exports COSMYX_PYTHON and
+  COSMYX_BRAND_MODE for the later Cosmyx steps. Works on Linux, macOS and Windows runners.
 
 inputs:
   mode:
