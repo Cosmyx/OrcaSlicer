@@ -54,7 +54,14 @@ publish workflow is no longer active on the fork.
   non-publisher is refused. The dispatch uses the workflow token, so the
   build's actor is `github-actions[bot]`; `build.yml`'s gate accepts it only
   for the `release_run` it names, a dispatched `release.yml` run whose two
-  actors are publishers.
+  actors are publishers. Any writer can make the bot dispatch `build.yml`
+  with a `release_run` of their choice, so that run must be the one that
+  started this build: `release_run` is digits only (checked before any API
+  call), the run read back has that id and is in this repository, it is in
+  progress, queued or succeeded (never failed or cancelled), and it started
+  before this build run was created and did not end before it. The REST run
+  exposes no inputs or outputs of `release.yml`, so this time window is the
+  tie between the two runs.
 - `build.yml` dispatched in release mode stays possible: it releases the
   dispatched branch. The base is a branch, never a tag; a `release/*` branch
   is accepted only as the branch of the version in its code.
