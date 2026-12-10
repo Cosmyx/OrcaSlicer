@@ -195,7 +195,8 @@ class PathRulesTest(unittest.TestCase):
 
     def test_allowed(self) -> None:
         for path in (".github/workflows/upstream-sync.yml", "scripts/cosmyx/ci/sync.py",
-                     "wiki/cosmyx-ci/upstream-sync.md", "wiki/decisions/0243-x.md", "wiki/decisions/0253-y.md"):
+                     "wiki/cosmyx-ci/upstream-sync.md", "wiki/decisions/0243-x.md", "wiki/decisions/0253-y.md",
+                     "cosmyx-src/changelog/CHANGELOG.md", "cosmyx-src/changelog/CHANGELOG_PROFILES.md"):
             self.assertTrue(regenerate.is_allowed(path, self.LISTED), path)
 
     def test_refused(self) -> None:
@@ -203,7 +204,7 @@ class PathRulesTest(unittest.TestCase):
                      "wiki/decisions/0245-x/y.md", "wiki/decisions/0245.md", "wiki/decisions/0245-x.txt",
                      "wiki/decisions/x/0245-y.md", "scripts/cosmyx/sync.py",
                      "scripts/cosmyx/tests/test_x.py", ".github_from_upstream/x", "src/a.cpp",
-                     "wiki/cosmyx/README.md"):
+                     "wiki/cosmyx/README.md", "cosmyx-src/branding/x.json", "cosmyx-src/changelog"):
             self.assertFalse(regenerate.is_allowed(path, self.LISTED), path)
 
     def test_no_decision_without_a_list(self) -> None:
