@@ -194,6 +194,29 @@ class ClearStepRunTest(unittest.TestCase):
         self.assertFalse((self.root / ".git" / "index.lock").exists())
         self.assertEqual(hidden(self.root), [])
 
+    def test_a_lock_that_cannot_be_removed_is_a_warning_not_a_failed_job(self) -> None:
+        # The step must never fail the job before actions/checkout. Under the
+        # runner's `bash -eo pipefail`, a failing `rm` (a .git folder the runner
+        # user cannot write, or a lock another process holds open on Windows)
+        # stops the step at once with no warning.
+        git(self.root, "init", "-q")
+        (self.root / "a.txt").write_text("a\n", encoding="utf-8", newline="\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "base")
+        (self.root / ".git" / "index.lock").write_bytes(b"")
+        shim_dir = self.tmp / "shim"
+        shim_dir.mkdir()
+        shim = shim_dir / "rm"
+        shim.write_bytes(b'#!/usr/bin/env bash\necho "rm: .git/index.lock: Permission denied" >&2\nexit 1\n')
+        shim.chmod(0o755)
+        env = {**os.environ, "RUNNER_TEMP": str(self.tmp),
+               "PATH": str(shim_dir) + os.pathsep + os.environ.get("PATH", "")}
+        done = subprocess.run([shutil.which("bash"), "--noprofile", "--norc", "-eo", "pipefail",
+                               str(self.tmp / "step.sh")], cwd=self.root, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("::warning::", done.stdout)
+
 
 def load_prepare():
     spec = importlib.util.spec_from_file_location("cosmyx_prepare_reused", PREPARE)
