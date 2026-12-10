@@ -1,0 +1,122 @@
+# Cosmyx integration check, on demand only (decision 0255).
+#
+# Dispatch it from the Actions tab ("Cosmyx integration", Run workflow). Only
+# the logins listed in the RELEASE_PUBLISHER variable may run it, the same
+# check as the release gate. One run:
+#
+# 1. reads the DEV tip and, when the version input is empty, the CosmoSlice
+#    version computed on it the way a dev build computes it;
+# 2. puts integration/<version> at that DEV tip, pushed with a lease (never in
+#    a dry run). An integration branch holding commits DEV does not have is
+#    never moved: the run reports it;
+# 3. merges in memory, never pushed, each open pull request to DEV alone onto
+#    DEV, then all of them cumulatively in the integration list order, a
+#    conflicting one skipped;
+# 4. reports "merge directly without conflict" and "conflicts" in the run
+#    summary and as the integration-report notification. A conflict never
+#    fails the run.
+#
+# Token: the push uses the UPSTREAM_SYNC_TOKEN secret, like the sync (DEV's
+# commits change .github/workflows); gh calls use github.token. Details:
+# wiki/cosmyx-ci/integration.md.
+name: Cosmyx integration
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version: the branch is integration/<version>; empty: the CosmoSlice version of DEV'
+        type: string
+        required: false
+        default: ''
+      dry_run:
+        description: 'Report only: push nothing, not even the integration branch'
+        type: boolean
+        default: true
+
+# contents: write pushes the integration branch; pull-requests: read lists the
+# open pull requests; actions: read lets the notification read the run.
+permissions:
+  contents: write
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: cosmyx-integration
+  cancel-in-progress: false
+
+env:
+  JUST: just -f scripts/cosmyx/ci/justfile
+
+jobs:
+  integration:
+    name: Integration check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github
+            scripts/cosmyx/ci
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@1.40.0
+
+      # First step that acts: only the release publishers go further.
+      - name: Restrict to the release publishers
+        env:
+          ACTOR: ${{ github.actor }}
+          PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }}
+        run: $JUST release-publisher --actor="$ACTOR" --publishers="$PUBLISHERS"
+
+      - name: Check out DEV
+        uses: actions/checkout@v7
+        with:
+          ref: DEV
+          path: dev-src
+          lfs: 'false'
+          persist-credentials: false
+
+      - name: Read the DEV tip and the version
+        id: version
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          echo "dev_sha=$(git -C dev-src rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ -n "$VERSION_INPUT" ]; then
+            echo "version=$VERSION_INPUT" >> "$GITHUB_OUTPUT"
+          else
+            $JUST build-plan --root dev-src display-version --mode dev --github-output "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the integration
+        id: check
+        env:
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          DEV_SHA: ${{ steps.version.outputs.dev_sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=
+          if [ "$DRY_RUN" != "false" ]; then args=--dry-run; fi
+          $JUST integration-check --version "$VERSION" --dev-sha "$DEV_SHA" $args
+
+      # Every run sends one notification, success and dry runs included; a run
+      # that failed before its report sends the failed job instead.
+      - name: Notify
+        if: always()
+        uses: ./.github/actions/notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          problem: integration-report
+          outcome: ${{ steps.check.outcome == 'success' && 'success' || (cancelled() && 'cancelled' || 'failure') }}
+          items: >-
+            ${{ steps.check.outputs.notify_items || '[{"kind": "job", "id": "integration: failure"}]' }}
+          summary: ${{ steps.check.outputs.notify_summary || 'The Cosmyx integration check failed before its report' }}
+          context: ${{ steps.check.outputs.notify_context || '{}' }}
