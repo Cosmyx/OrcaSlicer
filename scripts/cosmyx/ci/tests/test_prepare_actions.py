@@ -33,14 +33,27 @@ def load_prepare():
 
 prepare = load_prepare()
 
-# A feature script stand-in: appends its name and arguments to LOG, exits CODE.
+# A feature script stand-in: appends its name and arguments to LOG, and the
+# COSMYX_BRAND_MODE it sees to SEEN (when set); `mode` prints FAKE_BRAND_MODE.
+# Exits with FAKE_EXIT_<STEM>_<FIRST ARGUMENT>, else FAKE_EXIT_<STEM>, else 0.
 FAKE = textwrap.dedent("""\
     import os, sys
     from pathlib import Path
+    name = Path(sys.argv[0]).name
     with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as log:
-        log.write(Path(sys.argv[0]).name + " " + " ".join(sys.argv[1:]) + "\\n")
-    sys.exit(int(os.environ.get("FAKE_EXIT_" + Path(sys.argv[0]).stem.upper(), "0")))
+        log.write(name + " " + " ".join(sys.argv[1:]) + "\\n")
+    if os.environ.get("FAKE_SEEN"):
+        with open(os.environ["FAKE_SEEN"], "a", encoding="utf-8") as seen:
+            seen.write(name + " " + os.environ.get("COSMYX_BRAND_MODE", "-") + "\\n")
+    if sys.argv[1:] == ["mode"]:
+        print(os.environ.get("FAKE_BRAND_MODE", "tolerant"))
+    key = "FAKE_EXIT_" + Path(sys.argv[0]).stem.upper()
+    first = key + "_" + sys.argv[1].upper() if sys.argv[1:] else key
+    sys.exit(int(os.environ.get(first, os.environ.get(key, "0"))))
 """)
+
+EVERY_EDIT = ["cli.py mode", "languages.py install", "i18n_graft.py ", "cli.py apply --ci", "languages.py drop",
+              "worktree_clean.py hide"]
 
 
 class PrepareTests(unittest.TestCase):
@@ -50,9 +63,12 @@ class PrepareTests(unittest.TestCase):
         self.root = Path(tmp.name) / "work tree Δ"
         self.root.mkdir()
         self.log = Path(tmp.name) / "log.txt"
+        self.seen = Path(tmp.name) / "seen.txt"
         self.summary = Path(tmp.name) / "summary.md"
-        env = {k: v for k, v in os.environ.items() if not k.startswith("FAKE_")}
-        env.update(FAKE_LOG=str(self.log), GITHUB_STEP_SUMMARY=str(self.summary))
+        self.github_env = Path(tmp.name) / "github_env.txt"
+        env = {k: v for k, v in os.environ.items() if not k.startswith("FAKE_") and k != "COSMYX_BRAND_MODE"}
+        env.update(FAKE_LOG=str(self.log), FAKE_SEEN=str(self.seen), GITHUB_STEP_SUMMARY=str(self.summary),
+                   GITHUB_ENV=str(self.github_env))
         env.pop("GITHUB_ACTIONS", None)
         patcher = mock.patch.dict(os.environ, env, clear=True)
         patcher.start()
@@ -70,7 +86,9 @@ class PrepareTests(unittest.TestCase):
     def run_prepare(self, mode: str = "dev") -> tuple[int, str]:
         def quiet(args, **kwargs):
             # The inner test runs print their own report: kept out of this suite's output.
-            return subprocess.run(args, capture_output=True, **kwargs)
+            kwargs.setdefault("stdout", subprocess.PIPE)
+            kwargs.setdefault("stderr", subprocess.PIPE)
+            return subprocess.run(args, **kwargs)
 
         stdout = io.StringIO()
         with redirect_stdout(stdout):
@@ -80,12 +98,119 @@ class PrepareTests(unittest.TestCase):
     def logged(self) -> list[str]:
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
 
+    def seen_modes(self) -> list[str]:
+        return self.seen.read_text(encoding="utf-8").splitlines() if self.seen.exists() else []
+
+    def exported(self) -> list[str]:
+        return self.github_env.read_text(encoding="utf-8").splitlines() if self.github_env.exists() else []
+
     def test_runs_every_edit_in_order_hide_last(self) -> None:
         self.all_scripts()
         code, _ = self.run_prepare()
         self.assertEqual(code, 0)
-        self.assertEqual(self.logged(), ["i18n_graft.py ", "cli.py apply --ci", "worktree_clean.py hide"])
+        self.assertEqual(self.logged(), EVERY_EDIT)
+        self.assertEqual([title for title, _script, _args in prepare.EDITS][-1],
+                         "Hide the build-time edits from git diff")
         self.assertIn("### Prepare: Cosmyx build-time edits", self.summary.read_text(encoding="utf-8"))
+
+    def test_languages_install_before_the_graft_and_drop_after_the_branding(self) -> None:
+        order = [(relative, args) for _title, relative, args in prepare.EDITS]
+        self.assertEqual(order, [
+            ("scripts/cosmyx/languages.py", ("install",)),
+            ("scripts/cosmyx/i18n_graft.py", ()),
+            ("scripts/cosmyx/branding/cli.py", ("apply", "--ci")),
+            ("scripts/cosmyx/languages.py", ("drop",)),
+            ("scripts/cosmyx/worktree_clean.py", ("hide",)),
+        ])
+        self.assertIn("test_languages.py", prepare.TEST_PATTERNS)
+
+    def test_dev_without_languages_skips_both_steps_with_one_notice(self) -> None:
+        self.all_scripts()
+        (self.root / "scripts" / "cosmyx" / "languages.py").unlink()
+        code, out = self.run_prepare("dev")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.logged(), ["cli.py mode", "i18n_graft.py ", "cli.py apply --ci", "worktree_clean.py hide"])
+        self.assertEqual(out.count("::notice::Skipped: scripts/cosmyx/languages.py is not on this branch"), 1)
+
+    def test_release_without_languages_fails_before_any_edit(self) -> None:
+        # The same rule as a release without the branding engine: the first missing
+        # script, in the order of the edits, stops the build and is named.
+        self.all_scripts()
+        (self.root / "scripts" / "cosmyx" / "languages.py").unlink()
+        code, out = self.run_prepare("release")
+        self.assertEqual(code, 1)
+        self.assertIn("::error::scripts/cosmyx/languages.py is not on this branch", out)
+        self.assertEqual(self.logged(), [])
+
+    def test_a_failing_language_step_fails(self) -> None:
+        self.all_scripts()
+        os.environ["FAKE_EXIT_LANGUAGES_INSTALL"] = "4"
+        code, out = self.run_prepare()
+        self.assertEqual(code, 1)
+        self.assertIn("Install the Cosmyx languages failed", out)
+        self.assertNotIn("i18n_graft.py ", self.logged())
+
+    def test_dev_brand_mode_comes_from_the_engine_and_reaches_every_step(self) -> None:
+        self.all_scripts()
+        os.environ["FAKE_BRAND_MODE"] = "tolerant"
+        code, out = self.run_prepare("dev")
+        self.assertEqual(code, 0)
+        self.assertIn("Cosmyx branding mode: tolerant", out)
+        self.assertEqual(self.exported(), ["COSMYX_BRAND_MODE=tolerant"])
+        # `mode` itself runs before the export; every edit after it sees the mode.
+        self.assertEqual(self.seen_modes()[0], "cli.py -")
+        self.assertTrue(all(line.endswith(" tolerant") for line in self.seen_modes()[1:]), self.seen_modes())
+        self.assertIn("Branding mode: tolerant", self.summary.read_text(encoding="utf-8"))
+
+    def test_brand_mode_is_set_before_the_tests(self) -> None:
+        self.all_scripts()
+        tests = self.root / "scripts" / "cosmyx" / "tests"
+        tests.mkdir(parents=True)
+        (tests / "test_branding_mode.py").write_text(textwrap.dedent("""\
+            import os, unittest
+            class T(unittest.TestCase):
+                def test_mode(self):
+                    self.assertEqual(os.environ.get("COSMYX_BRAND_MODE"), "strict")
+        """), encoding="utf-8")
+        os.environ["FAKE_BRAND_MODE"] = "strict"
+        self.assertEqual(self.run_prepare("dev")[0], 0)
+        os.environ.pop("COSMYX_BRAND_MODE")
+        os.environ["FAKE_BRAND_MODE"] = "tolerant"
+        code, out = self.run_prepare("dev")
+        self.assertEqual(code, 1)
+        self.assertIn("test_branding_*.py failed", out)
+
+    def test_release_brand_mode_is_always_strict(self) -> None:
+        self.all_scripts()
+        os.environ["FAKE_BRAND_MODE"] = "tolerant"
+        os.environ["COSMYX_BRAND_MODE"] = "tolerant"
+        code, _ = self.run_prepare("release")
+        self.assertEqual(code, 0)
+        self.assertNotIn("cli.py mode", self.logged())
+        self.assertEqual(self.exported(), ["COSMYX_BRAND_MODE=strict"])
+        self.assertTrue(all(line.endswith(" strict") for line in self.seen_modes()), self.seen_modes())
+
+    def test_dev_without_branding_leaves_the_mode_unset(self) -> None:
+        self.script("scripts/cosmyx/worktree_clean.py")
+        code, _ = self.run_prepare("dev")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.exported(), [])
+        self.assertNotIn("COSMYX_BRAND_MODE", os.environ)
+        self.assertEqual(self.seen_modes(), ["worktree_clean.py -"])
+
+    def test_a_bad_brand_mode_fails_before_anything(self) -> None:
+        self.all_scripts()
+        for value, code_env in (("lenient", None), ("strict", "5")):
+            with self.subTest(value=value, exit=code_env):
+                self.log.unlink(missing_ok=True)
+                os.environ["FAKE_BRAND_MODE"] = value
+                if code_env:
+                    os.environ["FAKE_EXIT_CLI_MODE"] = code_env
+                code, out = self.run_prepare("dev")
+                self.assertEqual(code, 1)
+                self.assertIn("the branding mode cannot be chosen", out)
+                self.assertEqual(self.logged(), ["cli.py mode"])
+                self.assertEqual(self.exported(), [])
 
     def test_dev_skips_an_absent_script(self) -> None:
         self.script("scripts/cosmyx/worktree_clean.py")
@@ -93,6 +218,7 @@ class PrepareTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(self.logged(), ["worktree_clean.py hide"])
         self.assertIn("::notice::Skipped: scripts/cosmyx/branding/cli.py is not on this branch", out)
+        self.assertIn("::notice::Skipped: scripts/cosmyx/languages.py is not on this branch", out)
         self.assertIn("Skipped: scripts/cosmyx/i18n_graft.py is not on this branch",
                       self.summary.read_text(encoding="utf-8"))
 
@@ -102,6 +228,7 @@ class PrepareTests(unittest.TestCase):
         self.assertEqual(self.logged(), [])
 
     def test_release_refuses_an_absent_script(self) -> None:
+        self.script("scripts/cosmyx/languages.py")
         self.script("scripts/cosmyx/i18n_graft.py")
         self.script("scripts/cosmyx/worktree_clean.py")
         code, out = self.run_prepare("release")
@@ -111,7 +238,7 @@ class PrepareTests(unittest.TestCase):
 
     def test_a_failing_edit_fails(self) -> None:
         self.all_scripts()
-        os.environ["FAKE_EXIT_CLI"] = "3"
+        os.environ["FAKE_EXIT_CLI_APPLY"] = "3"
         code, out = self.run_prepare()
         self.assertEqual(code, 1)
         self.assertIn("Apply the Cosmyx branding failed", out)
@@ -130,18 +257,19 @@ class PrepareTests(unittest.TestCase):
         """), encoding="utf-8")
         os.environ["FAKE_TEST_OK"] = "1"
         self.assertEqual(self.run_prepare()[0], 0)
-        self.assertEqual(len(self.logged()), 3)
+        self.assertEqual(self.logged(), EVERY_EDIT)
         self.log.unlink()
         os.environ["FAKE_TEST_OK"] = "0"
         code, out = self.run_prepare()
         self.assertEqual(code, 1)
         self.assertIn("test_branding_*.py failed", out)
-        self.assertEqual(self.logged(), [])
+        # Only the mode was read: no edit ran.
+        self.assertEqual(self.logged(), ["cli.py mode"])
 
     def test_scripts_are_run_never_imported(self) -> None:
         self.all_scripts()
         self.run_prepare()
-        self.assertFalse([name for name in sys.modules if name in ("i18n_graft", "worktree_clean", "cli")
+        self.assertFalse([name for name in sys.modules if name in ("i18n_graft", "worktree_clean", "cli", "languages")
                           and str(self.root) in str(getattr(sys.modules[name], "__file__", ""))])
 
     def test_unknown_mode_is_a_usage_error(self) -> None:
@@ -163,7 +291,7 @@ class PrepareActionTests(unittest.TestCase):
         self.assertIn('echo "COSMYX_PYTHON=$PYTHON_PATH" >> "$GITHUB_ENV"', self.text)
 
     def test_no_feature_script_is_called_directly(self) -> None:
-        for script in ("i18n_graft.py", "branding/cli.py", "worktree_clean.py"):
+        for script in ("languages.py", "i18n_graft.py", "branding/cli.py", "worktree_clean.py"):
             self.assertNotIn(script, self.text)
 
 
