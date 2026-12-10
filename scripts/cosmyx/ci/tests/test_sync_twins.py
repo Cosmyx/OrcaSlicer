@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import sys
 import unittest
 from contextlib import redirect_stdout
@@ -85,8 +86,12 @@ class TwinCase(SyncCase):
 
 class RebuildTest(TwinCase):
     def test_rebuild_replays_the_source_then_the_adaptations(self) -> None:
+        old = self.local(TWIN)
         self.assertEqual(self.rebuild(), 0, self.stdout)
         first = self.local(TWIN)
+        # The rebuilt twin lands by a push with a lease on the old tip, never by merging its pull request.
+        self.assertIn(f"git push --force-with-lease={TWIN}:{old} origin {first}:{TWIN}", self.stdout)
+        self.assertIn("without merging", self.stdout)
         # tag -> rename -> 2 replayed CI commits.
         chain = self.messages(TWIN, 4)
         self.assertTrue(all(trailers.values(m, trailers.REPLAYED_FROM) for m in chain[:2]))
@@ -111,6 +116,8 @@ class RebuildTest(TwinCase):
         self.assertEqual(self.rebuild(), 0, self.stdout)
         self.assertEqual(self.local(TWIN), second)
         self.assertIn("Same tree as before.", self.stdout)
+        self.assertIn("nothing to land", self.stdout)
+        self.assertNotIn("git push", self.stdout)
 
     def test_dry_run_and_into_change_only_what_they_say(self) -> None:
         before = self.local(TWIN)
@@ -172,6 +179,8 @@ class RebuildTest(TwinCase):
 
 class SyncTwinTest(TwinCase):
     def check(self, target: str = "DEV") -> int:
+        # Each check starts from empty outputs, so a key written twice shows.
+        self.outputs_file.write_text("", encoding="utf-8")
         with redirect_stdout(io.StringIO()) as out:
             code = sync.main(["twin", "--target", target, "--origin", str(self.origin),
                               "--config", str(self.config)])
@@ -193,16 +202,59 @@ class SyncTwinTest(TwinCase):
         self.assertEqual(json.loads(out["notify_items"]),
                          [{"kind": "commit", "id": ci2, "url": f"https://github.com/owner/repo/commit/{ci2}"}])
         self.assertIn("twin-rebuild ci/cosmyx-1.0", out["notify_summary"])
+        self.assertIn("has not replayed 1 CI commit of ci/cosmyx;", out["notify_summary"])
         self.assertIn("docs: more", self.summary())
+        self.assertIn("force-with-lease", self.summary())
+        self.assertEqual(self.writes("behind"), 1)
 
-    def test_a_target_without_twin_and_an_unreadable_branch_never_fail(self) -> None:
+        self.ci_commit({"wiki/cosmyx-ci/upstream-sync.md": "# Sync\n\nEven more.\n"}, "docs: even more")
+        self.assertEqual(self.check(), 0)
+        self.assertIn("has not replayed 2 CI commits of ci/cosmyx;", self.outputs()["notify_summary"])
+        self.assertEqual(self.writes("behind"), 1)
+
+    def writes(self, key: str) -> int:
+        """How many times this check wrote `key` to GITHUB_OUTPUT."""
+        text = self.outputs_file.read_text(encoding="utf-8")
+        return len(re.findall(rf"(?m)^{key}(=|<<)", text))
+
+    def test_a_target_without_twin_is_not_checked(self) -> None:
         self.assertEqual(self.check("Upstream"), 0)
         self.assertEqual(self.outputs()["behind"], "false")
         self.assertIn("replays no twin", self.summary())
-        # The twin is not on the fork: a warning, never a failed target.
-        self.assertEqual(self.check(), 0)
-        self.assertEqual(self.outputs()["behind"], "false")
+        self.assertNotIn("problem", self.outputs())
+
+    def assert_broken(self, reason: str) -> None:
+        """The check fails with problem twin-behind, which the outcome step sends (not a mere warning)."""
+        self.assertEqual(self.check(), 1)
+        out = self.outputs()
+        self.assertEqual((out["behind"], out["problem"]), ("false", "twin-behind"))
+        self.assertIn("Could not compare", out["notify_summary"])
+        self.assertIn(reason, out["notify_summary"])
         self.assertIn("Could not compare", self.summary())
+        self.assertEqual(self.writes("behind"), 1)
+
+    def test_a_twin_missing_on_the_fork_fails_the_check(self) -> None:
+        self.assert_broken("twin-rebuild ci/cosmyx-1.0")
+
+    def test_a_merged_twin_pull_request_fails_the_check(self) -> None:
+        # A rebuilt twin merged through GitHub instead of pushed with a lease.
+        self.assertEqual(self.rebuild(), 0, self.stdout)
+        rebuilt = self.local(TWIN)
+        self.push(self.origin, rebuilt, TWIN)
+        self.checkout(TWIN)
+        self.run_git(["checkout", "-q", "-b", "side"], cwd=self.work)
+        self.commit({"wiki/cosmyx-ci/side.md": "side\n"}, "docs: side\n\nWhy.")
+        self.checkout(TWIN)
+        self.run_git(["merge", "-q", "--no-ff", "-m", "Merge pull request #1", "side"], cwd=self.work)
+        self.push(self.origin, self.local(TWIN), TWIN)
+        self.assert_broken("merge commits")
+
+    def test_a_squashed_twin_pull_request_fails_the_check(self) -> None:
+        self.assertEqual(self.rebuild(), 0, self.stdout)
+        self.checkout(TWIN)
+        squash = self.commit({"wiki/cosmyx-ci/squash.md": "squash\n"}, "ci: rebuild the twin (#2)\n\nSquashed.")
+        self.push(self.origin, squash, TWIN)
+        self.assert_broken(squash[:12])
 
 
 if __name__ == "__main__":
