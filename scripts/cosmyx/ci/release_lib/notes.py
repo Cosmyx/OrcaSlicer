@@ -1,12 +1,34 @@
-"""Release notes from CHANGELOG.md (decision 0251).
+"""Release notes from the Cosmyx changelogs (decision 0251).
 
-The notes list the CHANGELOG entries present on the release base and absent
-from the CHANGELOG of the previous release tag: an entry is compared as a
-whole (its lines joined), so an entry rewritten since the previous release
-comes back, which is what a reader of the release wants to see. Without a
-previous release, every entry is listed. Slot markers and the Rules section
-are dropped; entries carrying **Breaking:**, **Removed:** or **Migration:**
-are listed first, in their own section, and not repeated below.
+Two files, one format: `cosmyx-src/changelog/CHANGELOG.md` (global) and
+`cosmyx-src/changelog/CHANGELOG_PROFILES.md` (printer profiles). Each gives
+one section of the notes; there is no other source (no git-log fallback).
+A file missing on the release commit makes its section say exactly
+"<path> is missing", and the release goes on.
+
+The format both files share (documented at the top of each file and in
+wiki/cosmyx-ci/release.md):
+
+    # Title, then free text (rules): ignored
+
+    ## Unreleased                 a release period: the entries of the next release
+    ### Area                      optional grouping inside a period
+    - One entry, what changed for a reader. Pull request: #N.
+      Continuation lines start with two spaces.
+
+    ## 2.5.2.8                    the period of a published release; newest first
+
+Periods are `## Unreleased` or `## <version>` (`2.5.2.8`, `v2.5.2.8` or
+`2.5.2-8`); any other `## ` heading (such as `## Rules`) and everything under
+it is ignored, as are HTML comments (slot markers) and any other line.
+
+The notes list the entries of the file on the release commit absent from the
+same file at the previous published release's tag: an entry is compared as a
+whole (area and joined text), so an entry moved from `Unreleased` to its
+version period is not new, while a rewritten entry comes back. Without a
+previous release (or without the file there), every entry is listed. Entries
+carrying **Breaking:**, **Removed:** or **Migration:** are listed first, in
+their own group, and not repeated below.
 """
 
 from __future__ import annotations
@@ -14,24 +36,16 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-PERIOD = re.compile(r"## [0-9]{4}-[0-9]{2}\s*$")
+GLOBAL_PATH = "cosmyx-src/changelog/CHANGELOG.md"
+PROFILES_PATH = "cosmyx-src/changelog/CHANGELOG_PROFILES.md"
+PERIOD = re.compile(r"## (?:Unreleased|[vV]?[0-9]+\.[0-9]+\.[0-9]+[.-][0-9]+)\s*$")
 AREA = re.compile(r"### (.+?)\s*$")
-SLOT = re.compile(r"\s*<!--.*?-->\s*$")
 FLAGS = ("**Breaking:**", "**Removed:**", "**Migration:**")
-# Reader-facing names of the CHANGELOG areas; an unknown area keeps its name.
-AREA_TITLES = {
-    "repo": "Tooling and documentation",
-    "libslic3r": "Slicing",
-    "GUI": "Application",
-    "i18n": "Translations",
-    "profiles": "Printer profiles",
-    "CI-release": "Build and release",
-}
 
 
 @dataclass(frozen=True)
 class Entry:
-    area: str
+    area: str  # "" when the period has no area heading above the entry
     text: str  # one line, continuation lines joined
 
     @property
@@ -40,15 +54,15 @@ class Entry:
 
 
 def parse(changelog: str) -> list[Entry]:
-    """Every entry under a `## YYYY-MM` period, in file order."""
+    """Every entry under a release period, in file order."""
     entries: list[Entry] = []
-    area: str | None = None
+    area = ""
     in_period = False
     current: list[str] | None = None
 
     def close() -> None:
         nonlocal current
-        if current is not None and area is not None:
+        if current is not None:
             entries.append(Entry(area, " ".join(current)))
         current = None
 
@@ -57,7 +71,7 @@ def parse(changelog: str) -> list[Entry]:
         if line.startswith("## "):
             close()
             in_period = bool(PERIOD.match(line))
-            area = None
+            area = ""
             continue
         if not in_period:
             continue
@@ -86,23 +100,36 @@ def new_entries(current: str, previous: str | None) -> list[Entry]:
     return [entry for entry in entries if (entry.area, entry.text) not in seen]
 
 
-def render(display: str, upstream: str, entries: list[Entry], previous_tag: str | None) -> str:
-    lines = [f"# CosmoSlice {display}", ""]
-    since = f"Changes since {previous_tag}." if previous_tag else "First Cosmyx release: every change of the fork."
-    lines += [f"Based on OrcaSlicer {upstream}. {since}", ""]
+def _section(entries: list[Entry]) -> list[str]:
+    lines: list[str] = []
     flagged = [entry for entry in entries if entry.flagged]
     if flagged:
-        lines += ["## Breaking changes, removals and migrations", ""]
-        lines += [f"- {AREA_TITLES.get(e.area, e.area)}: {e.text}" for e in flagged]
+        lines += ["### Breaking changes, removals and migrations", ""]
+        lines += [f"- {e.area}: {e.text}" if e.area else f"- {e.text}" for e in flagged]
         lines.append("")
     areas: list[str] = []
     for entry in entries:
         if not entry.flagged and entry.area not in areas:
             areas.append(entry.area)
-    for area in areas:
-        lines += [f"## {AREA_TITLES.get(area, area)}", ""]
+    # Entries without an area come first, without a heading.
+    for area in sorted(areas, key=bool):
+        if area:
+            lines += [f"### {area}", ""]
         lines += [f"- {e.text}" for e in entries if e.area == area and not e.flagged]
         lines.append("")
     if not entries:
-        lines += ["No change recorded in the changelog since the previous release.", ""]
+        lines += ["No change recorded since the previous release.", ""]
+    return lines
+
+
+def render(display: str, upstream: str, previous_tag: str | None,
+           global_entries: list[Entry] | None, profile_entries: list[Entry] | None) -> str:
+    """The release notes; None entries mean that file is missing on the release commit."""
+    lines = [f"# CosmoSlice {display}", ""]
+    since = f"Changes since {previous_tag}." if previous_tag else "First Cosmyx release: every change of the fork."
+    lines += [f"Based on OrcaSlicer {upstream}. {since}", ""]
+    for title, path, entries in (("Changelog", GLOBAL_PATH, global_entries),
+                                 ("Profiles changelog", PROFILES_PATH, profile_entries)):
+        lines += [f"## {title}", ""]
+        lines += [f"{path} is missing", ""] if entries is None else _section(entries)
     return "\n".join(lines).rstrip("\n") + "\n"
