@@ -1,7 +1,7 @@
 """Static tests of the Cosmyx build workflows (contract 1.10, decisions 0248 and 0251).
 
-They read .github/workflows/{build,build-deps,build-app,release}.yml and the
-apt-install-deps action as YAML. PyYAML is not in the standard library: when
+They read .github/workflows/{build,build-deps,build-app,release,checks}.yml and
+the apt-install-deps and tests actions as YAML. PyYAML is not in the standard library: when
 it is missing these tests skip with that reason, unless COSMYX_REQUIRE_YAML=1
 (set by the Linux tests job of build.yml, which installs it), where a missing
 PyYAML is a failure.
@@ -34,7 +34,9 @@ BUILD = WORKFLOWS / "build.yml"
 DEPS = WORKFLOWS / "build-deps.yml"
 APP = WORKFLOWS / "build-app.yml"
 RELEASE = WORKFLOWS / "release.yml"
+CHECKS = WORKFLOWS / "checks.yml"
 APT = ROOT / ".github" / "actions" / "apt-install-deps" / "action.yml"
+TESTS_ACTION = ROOT / ".github" / "actions" / "tests" / "action.yml"
 MARK = "# Cosmyx"
 
 # Composite actions other tasks write (contract 1.2); the build may call them
@@ -81,8 +83,8 @@ def needs(job: dict) -> set[str]:
 
 class FilesTest(unittest.TestCase):
     def test_files_parse_and_are_lf(self) -> None:
-        for path in (BUILD, DEPS, APP, APT, RELEASE):
-            with self.subTest(path.name):
+        for path in (BUILD, DEPS, APP, APT, RELEASE, CHECKS, TESTS_ACTION):
+            with self.subTest(path.as_posix()):
                 raw = path.read_bytes()
                 self.assertNotIn(b"\r", raw)
                 self.assertTrue(raw.endswith(b"\n"))
@@ -281,14 +283,14 @@ class BuildTest(unittest.TestCase):
         self.assertEqual([item["id"] for item in items], ["app-windows: failure"])
 
     def test_tests_job(self) -> None:
+        # The list of tests lives in the shared tests action (TestsActionTest), the same
+        # one the PR checks call: this job only gives it the run's mode and number.
         job = self.jobs["tests"]
         self.assertEqual(job["strategy"]["matrix"]["os"], ["ubuntu-latest", "windows-latest"])
-        runs = " ".join(step.get("run", "") for step in job["steps"])
-        self.assertIn("$JUST test", runs)
-        self.assertIn("$JUST build-plan feature-tests", runs)
-        self.assertIn("$JUST profiles-check", runs)
-        pester = find(self.wf, "tests", "Run the Cosmyx CI script tests")["env"]["COSMYX_REQUIRE_PESTER"]
-        self.assertIn("Windows", pester)
+        self.assertEqual(step_names(self.wf, "tests"), ["actions/checkout@v7", "Run the Cosmyx tests"])
+        tests = find(self.wf, "tests", "Run the Cosmyx tests")
+        self.assertEqual(tests["uses"], "./.github/actions/tests")
+        self.assertEqual(tests["with"], {"mode": "${{ inputs.mode }}", "run-number": "${{ github.run_number }}"})
 
     def test_plan_outputs(self) -> None:
         outputs = set(self.jobs["plan"]["outputs"])
@@ -510,6 +512,115 @@ class BuildTest(unittest.TestCase):
             for step in job.get("steps", []):
                 with self.subTest((job_id, step.get("name"))):
                     self.assertNotRegex(step.get("run", ""), r"\bpython3?\s+[\w./-]+\.py\b")
+
+
+class TestsActionTest(unittest.TestCase):
+    """The shared tests action (decision 0256): build.yml's tests job and checks.yml."""
+
+    def setUp(self) -> None:
+        self.action = load(TESTS_ACTION)
+        self.steps = self.action["runs"]["steps"]
+
+    def step(self, name: str) -> dict:
+        for step in self.steps:
+            if step.get("name") == name:
+                return step
+        raise AssertionError(f"step {name!r} not in the tests action")
+
+    def test_composite_with_mode_and_run_number(self) -> None:
+        self.assertEqual(self.action["runs"]["using"], "composite")
+        self.assertEqual(self.action["inputs"]["mode"]["default"], "dev")
+        self.assertEqual(self.action["inputs"]["run-number"]["default"], "")
+
+    def test_order_of_the_steps(self) -> None:
+        self.assertEqual([step.get("name", step.get("uses")) for step in self.steps], [
+            "actions/setup-python@v7", "Install just", "Install the Linux test tools", "Install Pester 5",
+            "Run the Cosmyx CI script tests", "Run the feature script tests", "Check the decision register",
+            "Check the Cosmyx profiles"])
+        self.assertEqual(self.steps[0]["with"]["python-version"], "3.12")
+        self.assertEqual(self.step("Install just")["uses"], "taiki-e/install-action@v2")
+        self.assertEqual(self.step("Install just")["with"]["tool"], "just@1.40.0")
+
+    def test_every_run_step_names_its_shell(self) -> None:
+        for step in self.steps:
+            if "run" in step:
+                with self.subTest(step["name"]):
+                    self.assertIn(step["shell"], ("bash", "pwsh"))
+
+    def test_recipes_and_requirements_per_os(self) -> None:
+        just = "just -f scripts/cosmyx/ci/justfile"
+        ci = self.step("Run the Cosmyx CI script tests")
+        self.assertEqual(ci["run"], f"{just} test")
+        self.assertEqual(ci["env"]["COSMYX_REQUIRE_PESTER"], "${{ runner.os == 'Windows' && '1' || '0' }}")
+        self.assertEqual(ci["env"]["COSMYX_REQUIRE_YAML"], "${{ runner.os == 'Linux' && '1' || '0' }}")
+        feature = self.step("Run the feature script tests")
+        self.assertEqual(feature["run"], f'{just} build-plan feature-tests --mode "$MODE"')
+        self.assertEqual(feature["env"]["MODE"], "${{ inputs.mode }}")
+        self.assertEqual(feature["env"]["COSMYX_REQUIRE_PESTER"], "${{ runner.os == 'Windows' && '1' || '0' }}")
+        self.assertEqual(feature["env"]["COSMYX_REQUIRE_GETTEXT"], "${{ runner.os == 'Linux' && '1' || '0' }}")
+        self.assertEqual(self.step("Check the decision register")["run"], f"{just} build-plan decisions")
+        self.assertEqual(self.step("Install the Linux test tools")["if"], "runner.os == 'Linux'")
+        self.assertIn("gettext", self.step("Install the Linux test tools")["run"])
+        self.assertEqual(self.step("Install Pester 5")["if"], "runner.os == 'Windows'")
+
+    def test_profiles_check_takes_the_run_number_only_when_given(self) -> None:
+        step = self.step("Check the Cosmyx profiles")
+        self.assertEqual(step["if"], "runner.os == 'Linux'")
+        self.assertEqual(step["env"], {"GH_TOKEN": "${{ github.token }}", "RUN_NUMBER": "${{ inputs.run-number }}"})
+        self.assertIn('profiles-check --run-number "$RUN_NUMBER"', step["run"])
+        self.assertIn("unset GITHUB_RUN_NUMBER", step["run"])
+
+    def test_run_blocks_take_no_expression_and_call_no_script(self) -> None:
+        for step in self.steps:
+            with self.subTest(step.get("name")):
+                self.assertNotIn("${{", step.get("run", ""))
+                self.assertNotRegex(step.get("run", ""), r"\bpython3?\s+[\w./-]+\.py\b")
+
+
+class ChecksWorkflowTest(unittest.TestCase):
+    """Cosmyx PR checks (checks.yml, decision 0256)."""
+
+    def setUp(self) -> None:
+        self.text = CHECKS.read_text(encoding="utf-8")
+        self.wf = load(CHECKS)
+
+    def test_name_and_triggers(self) -> None:
+        self.assertEqual(self.wf["name"], "Cosmyx PR checks")
+        self.assertEqual(set(self.wf["on"]), {"pull_request", "workflow_dispatch"})
+        self.assertEqual(self.wf["on"]["pull_request"], {"branches": ["DEV"]})
+        self.assertIsNone(self.wf["on"]["workflow_dispatch"])
+
+    def test_read_only_and_no_secret(self) -> None:
+        self.assertEqual(self.wf["permissions"], {"contents": "read"})
+        for job in self.wf["jobs"].values():
+            self.assertNotIn("permissions", job)
+        self.assertNotIn("secrets.", self.text)
+        self.assertNotIn("pull_request_target", self.text)
+
+    def test_concurrency_per_pull_request_cancels(self) -> None:
+        self.assertEqual(self.wf["concurrency"]["group"],
+                         "cosmyx-checks-${{ github.event.pull_request.number || github.ref }}")
+        self.assertIs(self.wf["concurrency"]["cancel-in-progress"], True)
+
+    def test_hosted_matrix_of_the_three_os(self) -> None:
+        self.assertEqual(set(self.wf["jobs"]), {"checks"})
+        job = self.wf["jobs"]["checks"]
+        self.assertIs(job["strategy"]["fail-fast"], False)
+        self.assertEqual(job["strategy"]["matrix"]["os"], ["ubuntu-latest", "macos-latest", "windows-latest"])
+        self.assertEqual(job["runs-on"], "${{ matrix.os }}")
+
+    def test_checkout_then_the_shared_tests_in_dev_mode(self) -> None:
+        job_steps = self.wf["jobs"]["checks"]["steps"]
+        self.assertEqual([step.get("name", step.get("uses")) for step in job_steps],
+                         ["actions/checkout@v7", "Run the Cosmyx tests"])
+        # The pull request's merge commit, the default of a pull_request checkout.
+        self.assertNotIn("ref", job_steps[0].get("with", {}))
+        self.assertEqual(job_steps[1]["uses"], "./.github/actions/tests")
+        self.assertEqual(job_steps[1]["with"], {"mode": "dev"})
+
+    def test_same_tests_as_the_build(self) -> None:
+        build = find(load(BUILD), "tests", "Run the Cosmyx tests")
+        self.assertEqual(build["uses"], self.wf["jobs"]["checks"]["steps"][1]["uses"])
 
 
 class ReleaseWorkflowTest(unittest.TestCase):

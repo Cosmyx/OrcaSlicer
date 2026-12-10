@@ -4,6 +4,7 @@
     build_plan.py profile-version --mode MODE --run-number N [--github-output PATH]
     build_plan.py display-version --mode MODE [--github-output PATH]
     build_plan.py feature-tests --mode MODE
+    build_plan.py decisions
     build_plan.py outcome --mode MODE [--os OS] [--dry-run BOOL] [--needs-json JSON] [--github-output PATH]
 
 `plan` turns the two dispatch inputs into the build matrix and the per-mode
@@ -15,6 +16,9 @@ matrix. The other subcommands call the feature-owned scripts
 (`scripts/cosmyx/cosmyx_version.py`, `scripts/cosmyx/run_script_tests.py`) and
 T4's `profiles.py compute` by subprocess, after a presence check: absent in dev
 mode is a notice and a skip, absent in release mode is a failure (contract 1.3).
+`decisions` runs the decision register check (`scripts/cosmyx/decisions.py`)
+when the branch has it, and skips with a notice in every mode otherwise: the
+register is not part of what a release ships (decision 0256).
 """
 
 from __future__ import annotations
@@ -83,6 +87,7 @@ ARTIFACT_KINDS = {
 PROFILE_INDEX = Path("resources", "profiles", "Cosmyx.json")
 VERSION_SCRIPT = Path("scripts", "cosmyx", "cosmyx_version.py")
 FEATURE_TESTS = Path("scripts", "cosmyx", "run_script_tests.py")
+DECISIONS_SCRIPT = Path("scripts", "cosmyx", "decisions.py")
 PROFILES_SCRIPT = Path(__file__).resolve().parent / "profiles.py"
 VERSION_RE = re.compile(r"^[0-9]{2}\.[0-9]{2}\.[0-9]{2}\.[0-9]{2}$", re.ASCII)
 UPSTREAM_VERSION_RE = re.compile(r'^\s*set\(\s*SoftFever_VERSION\s+"([^"]*)"\s*\)', re.MULTILINE)
@@ -240,6 +245,19 @@ def cmd_feature_tests(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_decisions(args: argparse.Namespace) -> int:
+    root = args.root
+    if not (root / DECISIONS_SCRIPT).is_file():
+        annotate("notice", f"Skipped: {DECISIONS_SCRIPT.as_posix()} is not on this branch")
+        write_summary(f"Skipped: {DECISIONS_SCRIPT.as_posix()} is not on this branch\n")
+        return EXIT_OK
+    # Output goes straight to the log: the script lists the register or names the bad files.
+    code = subprocess.run([sys.executable, str(DECISIONS_SCRIPT)], cwd=root).returncode
+    if code != 0:
+        raise CosmyxCIError(f"{DECISIONS_SCRIPT.as_posix()} failed (exit {code}); fix the decision files named above")
+    return EXIT_OK
+
+
 def failed_items(needs: Mapping[str, object], run_url: str = "") -> list[dict[str, str]]:
     """Notify items for every job of `needs` that did not succeed or skip."""
     items = []
@@ -357,6 +375,8 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     p = sub.add_parser("feature-tests", help="run the feature script tests when present")
     p.add_argument("--mode", required=True)
 
+    sub.add_parser("decisions", help="run the decision register check when present")
+
     p = sub.add_parser("outcome", help="notify problem, outcome, items and context from toJSON(needs)")
     p.add_argument("--mode", required=True)
     p.add_argument("--os", default="", help="the os dispatch input")
@@ -378,6 +398,7 @@ COMMANDS = {
     "profile-version": cmd_profile_version,
     "display-version": cmd_display_version,
     "feature-tests": cmd_feature_tests,
+    "decisions": cmd_decisions,
     "outcome": cmd_outcome,
 }
 
