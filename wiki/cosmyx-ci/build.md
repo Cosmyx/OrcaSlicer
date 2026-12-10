@@ -52,7 +52,13 @@ it once and every macOS job uses its `macos_runner` output).
 
 ## Inside a build leg
 
-1. Checkout of `plan.outputs.ref`.
+1. Checkout of `plan.outputs.ref`, after "Clear the skip-worktree bits of an
+   earlier run": a runner that keeps its workspace (the self-hosted Mac)
+   still carries the skip-worktree bits `prepare` set, which the checkout's
+   clean and reset leave alone, so the step clears them first and the
+   checkout restores the committed tree. On a fresh workspace it does
+   nothing. `build_deps` and the artifact checks run the same step before
+   their checkout (decision 0256).
 2. Profile version stamped into `resources/profiles/Cosmyx.json` (workspace
    only), so every OS generates its preset cache with the same version.
 3. Release: the Cosmyx `sign_windows.ps1` copied over the workspace copy.
@@ -120,6 +126,7 @@ list:
 | Step | Recipe | Notes |
 |---|---|---|
 | CI script tests | `test` | Pester required on Windows, PyYAML on Linux. |
+| Branding mode | `build-plan brand-mode --mode <mode>` | Exports `COSMYX_BRAND_MODE` as `prepare` does (`prepare.py --only-brand-mode`): `strict` in release mode, else what the branding engine chooses; nothing without the engine. The feature tests below run in it. |
 | Feature script tests | `build-plan feature-tests --mode <mode>` | `scripts/cosmyx/run_script_tests.py` when present: absent is skipped in dev, fails in release. gettext required on Linux. |
 | Decision register | `build-plan decisions` | `scripts/cosmyx/decisions.py` when present; absent is skipped with a notice in every mode. |
 | Profiles | `profiles-check` | Linux only. The build passes its run number; the pull request checks pass none, so the check only requires that some build of the file's version can still be newer than the latest release. |
