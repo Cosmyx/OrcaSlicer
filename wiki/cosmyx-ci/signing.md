@@ -51,8 +51,11 @@ script:
 1. Branding mode, exported as `COSMYX_BRAND_MODE` to the steps below and,
    through `GITHUB_ENV`, to the rest of the job: `strict` in release mode,
    whatever was set before; in dev mode the output of
-   `scripts/cosmyx/branding/cli.py mode` (`strict` or `tolerant`; anything
-   else fails). A branch without the branding engine leaves it unset.
+   `scripts/cosmyx/branding/cli.py mode`: its last line, `strict` or
+   `tolerant` (undecodable bytes in earlier log lines are replaced, not
+   fatal). Anything else, a non-zero exit or no answer within 60 seconds
+   fails. A branch without the branding engine leaves it unset. A
+   `GITHUB_ENV` that cannot be written fails the step with an error.
 2. The fast tests of the scripts (`COSMYX_TEST_PROFILE=prepare`):
    `test_i18n_graft.py`, `test_worktree_clean.py`, `test_branding_*.py`,
    `test_languages.py`, each file only when present. A failure stops before
