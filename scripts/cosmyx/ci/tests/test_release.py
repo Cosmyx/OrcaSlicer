@@ -844,7 +844,10 @@ class PublisherTests(unittest.TestCase):
                 self.assertIn("you are @mallory", out)
 
     RUN = {"id": 7, "path": ".github/workflows/release.yml", "event": "workflow_dispatch",
+           "status": "in_progress", "conclusion": None, "created_at": "2026-12-10T09:00:00Z",
            "actor": {"login": "alice"}, "triggering_actor": {"login": "alice"}}
+    # The build run the gate runs in ($GITHUB_RUN_ID), read back for the time window.
+    BUILD = {"id": 500, "created_at": "2026-12-10T09:01:00Z"}
 
     def run_bot(self, run: dict | None, *extra: str, fail: bool = False) -> tuple[int, str, list]:
         calls: list = []
@@ -853,10 +856,12 @@ class PublisherTests(unittest.TestCase):
             calls.append(list(args))
             if fail:
                 return subprocess.CompletedProcess(args, 1, "", "HTTP 404")
-            return subprocess.CompletedProcess(args, 0, json.dumps(run), "")
+            answer = self.BUILD if args[-1].endswith("/runs/500") else run
+            return subprocess.CompletedProcess(args, 0, json.dumps(answer), "")
 
         out = io.StringIO()
         env = {key: value for key, value in os.environ.items() if key != "GITHUB_STEP_SUMMARY"}
+        env["GITHUB_RUN_ID"] = "500"
         with mock.patch.dict(os.environ, env, clear=True), redirect_stdout(out):
             code = release.main(["publisher", f"--actor={dispatch.WORKFLOW_BOT}", f"--actor={dispatch.WORKFLOW_BOT}",
                                  "--publishers=bob,alice", "--repo=o/r", *extra], gh_run=fake)
@@ -865,7 +870,7 @@ class PublisherTests(unittest.TestCase):
     def test_the_workflow_bot_passes_only_for_a_release_run_of_a_publisher(self) -> None:
         code, out, calls = self.run_bot(self.RUN, "--release-run=7")
         self.assertEqual(code, 0, out)
-        self.assertEqual(calls, [["api", "repos/o/r/actions/runs/7"]])
+        self.assertEqual(calls, [["api", "repos/o/r/actions/runs/7"], ["api", "repos/o/r/actions/runs/500"]])
         self.assertIn("'Cosmyx release' run 7 of @alice", out)
         # Without a release run, the bot is an actor like any other: refused.
         code, out, calls = self.run_bot(self.RUN)

@@ -24,8 +24,22 @@ Both gates check `github.triggering_actor` (who started this attempt) and
 so a re-run by anyone not listed is refused. A build started by "Cosmyx
 release" runs as the workflow bot (`github-actions[bot]`), since the dispatch
 uses the workflow token; the bot passes `build.yml`'s gate only when its
-`release_run` input names a dispatched `release.yml` run whose two actors are
-publishers.
+`release_run` input names the "Cosmyx release" run that started this build.
+Anyone who can make the bot dispatch `build.yml` chooses `release_run`, so
+the gate checks, in order:
+
+- `release_run` is a run id (digits only), refused before any API call, so it
+  cannot reshape the path it is put in;
+- `repos/<this repository>/actions/runs/<id>` returns a run with exactly that
+  id: a dispatched `.github/workflows/release.yml` run of this repository
+  whose actor and triggering actor are both publishers;
+- that run is in progress or queued, or ended in success: a run that failed,
+  was cancelled, timed out or did not start never dispatched a build;
+- that run started before this build run (`$GITHUB_RUN_ID`, read back the
+  same way) was created and, when completed, did not end before it. The REST
+  run carries neither the inputs nor the outputs of `release.yml`, so the
+  build it dispatched cannot be read back from it: the time window ties the
+  two, and an old release run cannot vouch for a later build.
 
 ```sh
 just -f scripts/cosmyx/ci/justfile release-publisher --actor=<login> [--actor=<login>] \
