@@ -264,7 +264,7 @@ class JobNamesTest(unittest.TestCase):
 
     def test_every_workflow_job_resolves_to_its_name(self) -> None:
         _require_yaml()
-        for workflow in ("build.yml", "upstream-sync.yml", "dev.yml", "integration.yml"):
+        for workflow in ("build.yml", "upstream-sync.yml", "dev.yml", "integration.yml", "release.yml"):
             jobs = yaml.safe_load((WORKFLOWS / workflow).read_text(encoding="utf-8"))["jobs"]
             keys = list(jobs)
             for key, job in jobs.items():
@@ -348,6 +348,17 @@ class CollectorTest(unittest.TestCase):
         self.assertEqual(len(matched["tests"]), 1)
         self.assertEqual(len(matched["checks-linux"]), 1)
         self.assertEqual(len(matched["deps-linux"]), 1)
+
+    def test_build_jobs_are_found_when_release_yml_calls_build_yml(self) -> None:
+        jobs = [{"name": "Release build / Plan"}, {"name": "Release build / Deps Linux x64 / Build Deps"},
+                {"name": "Prepare the release branch"}]
+        matched = gh.match_jobs(["plan", "deps-linux"], jobs)
+        self.assertEqual([j["name"] for j in matched["plan"]], ["Release build / Plan"])
+        self.assertEqual([j["name"] for j in matched["deps-linux"]], ["Release build / Deps Linux x64 / Build Deps"])
+        # release.yml's own notify sees its two jobs, the build as a whole.
+        matched = gh.match_jobs(["prepare", "build"], jobs)
+        self.assertEqual(len(matched["build"]), 2)
+        self.assertEqual([j["name"] for j in matched["prepare"]], ["Prepare the release branch"])
 
     def test_pull_info_and_base(self) -> None:
         client, fetch = api({

@@ -1,28 +1,44 @@
-"""Release mode of the Cosmyx build (decision 0251).
+"""Release of the Cosmyx build (decision 0251).
 
     release.py publisher --actor LOGIN --publishers LIST
-    release.py plan    --ref REF [--date YYYYMMDD] [--write] [--push]
+    release.py cut     [--integration BRANCH] [--version V] [--push]
+                       [--github-output PATH] [--remote origin]
+    release.py plan    --ref REF [--expect-version V] [--write] [--push]
                        [--github-output PATH] [--remote origin] [--repo OWNER/NAME]
     release.py publish --tag TAG --assets-dir DIR --notes PATH --profile-version V
                        [--repo OWNER/NAME] [--dry-run]
 
-`publisher` (build.yml `plan` job, first release step, dry runs included)
-refuses any actor not listed in the repository variable RELEASE_PUBLISHER
-(logins separated by commas); an unset or empty list refuses everyone.
+`publisher` (first step of release.yml and of build.yml's `plan` job in
+release mode, dry runs included) refuses any actor not listed in the
+repository variable RELEASE_PUBLISHER (logins separated by commas); an unset
+or empty list refuses everyone.
+
+`cut` (release.yml `prepare` job) picks the integration branch (default: the
+`integration/*` branch with the newest tip commit) and the version (default:
+its name, `integration/<version>`), then creates `release/<version>` on the
+integration tip with a leased push (`--push`; otherwise a dry run). A release
+branch already on that commit is kept; one on any other commit is refused,
+never moved or deleted. Outputs: integration, version, branch, sha, ref (the
+branch the build runs on).
 
 `plan` (build.yml `plan` job, release mode) reads the version in the code
 (`scripts/cosmyx/cosmyx_version.py`), refuses a development base, a version
-already published or older than the newest published release, checks the
-branding as the release build will, and renders the notes from CHANGELOG.md
-since the newest published release (not draft, not prerelease; a tag left by
-an abandoned run is never one).
-`--write` writes the notes file; `--push` (implies `--write`) commits it on
-the new branch `release/<version>_<YYYYMMDD>`, tags that commit `v<version>`
-(annotated) and pushes both in one atomic push. Without `--push` it is a dry
-run: nothing leaves the runner. A re-dispatch on the same base reuses the tag
-and branch a failed run left; a tag on any other commit is refused, never
-deleted. Outputs: display, version, tag, branch, base, notes, previous, ref
-(the commit every later job checks out), reused.
+other than `--expect-version`, a version already published or older than the
+newest published release, checks the branding as the release build will, and
+renders the notes: the global and the profiles changelogs, from
+cosmyx-src/changelog/CHANGELOG.md and CHANGELOG_PROFILES.md, since the newest
+published release (not draft, not prerelease); a missing file says so in its
+section and does not stop the release.
+`--write` writes the notes file on the runner (never committed); `--push`
+(implies `--write`) tags the base commit `v<version>` (annotated) and pushes
+the tag, with the branch `release/<version>` on that same commit when it does
+not exist yet, in one atomic push. The release branch is an exact copy of
+its base: no commit is ever added to it. Without `--push` it is a dry run:
+nothing leaves the runner. A re-dispatch reuses a tag and branch on the same
+commit; any other is refused, never deleted. Outputs: display, version, tag,
+branch, base, notes, previous, ref (the commit every later job checks out),
+reused, changelog (the notes as one JSON string, bounded, for the
+notification).
 
 `publish` (build.yml `publish` job) creates the draft release of the tag with
 the 7 deliverables and the notes, the body ending with the profile version
@@ -34,7 +50,6 @@ Outputs (not in a dry run): release_url, release_assets (JSON [{name, url}]).
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import json
 import os
 import subprocess
@@ -57,10 +72,12 @@ from common import (  # noqa: E402
     set_output,
     write_summary,
 )
+from release_lib import cut as cut_lib  # noqa: E402
 from release_lib import notes, plan, publish  # noqa: E402
 from utf8_stdio import use_utf8_stdio  # noqa: E402
 
-CHANGELOG = "CHANGELOG.md"
+# Bound of the notes passed to the notification (notify.py cuts again).
+MAX_CHANGELOG = 6000
 VERSION_SCRIPT = Path("scripts", "cosmyx", "cosmyx_version.py")
 BRANDING_CLI = Path("scripts", "cosmyx", "branding", "cli.py")
 
@@ -135,39 +152,25 @@ def fetch_tag(root: Path, remote: str, tag: str, depth: int) -> bool:
     return fetched.returncode == 0
 
 
-def parent_of(root: Path, remote: str) -> Callable[[str, str], str | None]:
-    """Base of the notes commit a remote tag points to (fetched with depth 2), else None.
-
-    A notes commit has one parent and changes only the tag's notes file, as
-    push_release makes it; any other commit on top of a base is not one.
-    """
-
-    def lookup(tag: str, commit: str) -> str | None:
-        if not fetch_tag(root, remote, tag, 2):
-            raise plan.ReleaseError(f"cannot fetch tag {tag} from {remote}")
-        parents = git(["rev-list", "--parents", "-n", "1", commit], cwd=root, check=False)
-        shas = parents.stdout.split() if parents.returncode == 0 else []
-        if len(shas) != 2:
-            return None
-        changed = git(["diff-tree", "--no-commit-id", "--name-only", "-r", "--no-renames", shas[1], commit],
-                      cwd=root, check=False)
-        notes_path = f"{plan.NOTES_DIR}/{tag}.md"
-        if changed.returncode != 0 or changed.stdout.splitlines() != [notes_path]:
-            return None
-        return shas[1]
-
-    return lookup
-
-
-def changelog_at(root: Path, remote: str, tag: str) -> str:
-    """CHANGELOG.md of a release tag, fetching just that tag when it is not local."""
-    shown = git(["show", f"refs/tags/{tag}:{CHANGELOG}"], cwd=root, check=False)
+def file_at(root: Path, remote: str, tag: str, path: str) -> str | None:
+    """A file at a release tag (None when the tag had none), fetching just that tag when it is not local."""
+    shown = git(["show", f"refs/tags/{tag}:{path}"], cwd=root, check=False)
     if shown.returncode != 0:
-        if not fetch_tag(root, remote, tag, 1):
-            raise plan.ReleaseError(f"cannot fetch tag {tag} from {remote}")
-        shown = git(["show", f"refs/tags/{tag}:{CHANGELOG}"], cwd=root, check=False)
-    # A release made before the changelog existed: every entry is new.
-    return shown.stdout if shown.returncode == 0 else ""
+        if git(["rev-parse", "-q", "--verify", f"refs/tags/{tag}"], cwd=root, check=False).returncode != 0:
+            if not fetch_tag(root, remote, tag, 1):
+                raise plan.ReleaseError(f"cannot fetch tag {tag} from {remote}")
+            shown = git(["show", f"refs/tags/{tag}:{path}"], cwd=root, check=False)
+    # A release made before the file existed: every entry is new.
+    return shown.stdout if shown.returncode == 0 else None
+
+
+def changelog_entries(root: Path, remote: str, previous_tag: str | None, path: str) -> list[notes.Entry] | None:
+    """New entries of one changelog file since the previous release; None when the release commit lacks it."""
+    current = root / path
+    if not current.is_file():
+        return None
+    previous = file_at(root, remote, previous_tag, path) if previous_tag else None
+    return notes.new_entries(current.read_text(encoding="utf-8"), previous)
 
 
 def write_lf(path: Path, text: str) -> None:
@@ -186,70 +189,130 @@ def write_outputs(path: str | None, values: Mapping[str, str]) -> None:
             set_output(key, value)
 
 
-def push_release(root: Path, remote: str, made: plan.Plan, base_sha: str) -> str:
-    git(["checkout", "-q", "-b", made.branch], cwd=root)
-    git(["add", "--", made.notes_path], cwd=root)
-    git(["commit", "-q", "-m", f"docs(release): add the release notes of {plan.PRODUCT} {made.display}", "-m",
-         f"Written by the release mode of Cosmyx build from {CHANGELOG}, base {made.base_branch} at {base_sha}"
-         " (decision 0251)."], cwd=root)
-    git(["tag", "-a", made.tag, "-m", f"{plan.PRODUCT} {made.display}"], cwd=root)
-    # One atomic push: either both the branch and the tag exist, or neither does.
-    git(["push", "--atomic", remote, f"refs/heads/{made.branch}:refs/heads/{made.branch}",
-         f"refs/tags/{made.tag}:refs/tags/{made.tag}"], cwd=root)
-    return git(["rev-parse", "HEAD"], cwd=root).stdout.strip()
+def push_release(root: Path, remote: str, made: plan.Plan, base_sha: str) -> None:
+    """Tag the base and push the tag, with the release branch on that same commit when it is new.
+
+    One atomic push: the tag never exists without its branch. The lease makes
+    the push refuse a release branch someone created meanwhile; nothing is
+    ever forced over an existing ref.
+    """
+    git(["tag", "-a", made.tag, "-m", f"{plan.PRODUCT} {made.display}", base_sha], cwd=root)
+    refs = [f"refs/tags/{made.tag}:refs/tags/{made.tag}"]
+    lease = []
+    if not made.branch_exists:
+        refs.insert(0, f"{base_sha}:refs/heads/{made.branch}")
+        lease = [f"--force-with-lease=refs/heads/{made.branch}:"]
+    git(["push", "--atomic", *lease, remote, *refs], cwd=root)
+
+
+def bounded_changelog(text: str) -> str:
+    """The notes as one JSON string for a job output, cut to MAX_CHANGELOG characters."""
+    if len(text) > MAX_CHANGELOG:
+        text = text[: MAX_CHANGELOG - 1].rstrip() + "\u2026"
+    return json.dumps(text, ensure_ascii=True)
 
 
 def cmd_plan(args: argparse.Namespace, gh_run: GhRunner, script_run: ScriptRunner) -> int:
     root = args.root
     ref = args.ref or current_ref(root)
-    today = (dt.datetime.strptime(args.date, "%Y%m%d").date() if args.date
-             else dt.datetime.now(dt.timezone.utc).date())
     base_sha = git(["rev-parse", "HEAD"], cwd=root).stdout.strip()
     display = display_version(root, script_run)
     listed = git(["ls-remote", "--tags", "--heads", args.remote], cwd=root, check=False)
     if listed.returncode != 0:
         raise plan.ReleaseError(f"git ls-remote {args.remote} failed: {listed.stderr.strip()}")
     remote = plan.parse_ls_remote(listed.stdout)
-    made = plan.make_plan(display, ref, remote, published_tags(args.repo, gh_run), today, base_sha,
-                          parent_of(root, args.remote))
-    previous = changelog_at(root, args.remote, made.previous_tag) if made.previous_tag else None
-    current_path = root / CHANGELOG
-    current = current_path.read_text(encoding="utf-8") if current_path.is_file() else ""
-    entries = notes.new_entries(current, previous)
-    text = notes.render(made.display, made.upstream, entries, made.previous_tag)
-    if made.reuse_commit:
-        committed = git(["show", f"{made.reuse_commit}:{made.notes_path}"], cwd=root, check=False)
-        if committed.returncode == 0:
-            text = committed.stdout
+    made = plan.make_plan(display, ref, remote, published_tags(args.repo, gh_run), base_sha, args.expect_version)
+    global_entries = changelog_entries(root, args.remote, made.previous_tag, notes.GLOBAL_PATH)
+    profile_entries = changelog_entries(root, args.remote, made.previous_tag, notes.PROFILES_PATH)
+    text = notes.render(made.display, made.upstream, made.previous_tag, global_entries, profile_entries)
     branding = branding_gate(root, made.branch, script_run, dict(os.environ))
     print(f"Release {made.display}: tag {made.tag}, branch {made.branch}, from {made.base_branch}")
-    print(f"Notes since {made.previous_tag or 'the start of the fork'}: {len(entries)} entries -> {made.notes_path}")
+    counted = ", ".join(f"{len(found)} {kind} entries" if found is not None else f"{path} missing"
+                        for kind, path, found in (("global", notes.GLOBAL_PATH, global_entries),
+                                                  ("profile", notes.PROFILES_PATH, profile_entries)))
+    print(f"Notes since {made.previous_tag or 'the start of the fork'}: {counted} -> {made.notes_path}")
     print()
     print(text)
     if args.write or args.push:
         target = root / made.notes_path
         target.parent.mkdir(parents=True, exist_ok=True)
         write_lf(target, text)
-    if made.reuse_commit:
-        ref_sha, action = made.reuse_commit, f"Reused tag `{made.tag}` and branch `{made.branch}` of an earlier run"
+    reused = made.tag_exists and made.branch_exists
+    if reused:
+        action = f"Reused tag `{made.tag}` and branch `{made.branch}` of an earlier run, on this commit"
     elif args.push:
-        ref_sha, action = push_release(root, args.remote, made, base_sha), "Pushed the branch and the tag"
+        push_release(root, args.remote, made, base_sha)
+        action = f"Pushed tag `{made.tag}`" + ("" if made.branch_exists else f" and branch `{made.branch}`")
     else:
-        ref_sha, action = base_sha, "Dry run: no branch or tag pushed"
+        action = "Dry run: no branch or tag pushed"
     write_outputs(args.github_output, {
         "display": made.display, "version": made.version, "tag": made.tag, "branch": made.branch,
         "base": made.base_branch, "notes": made.notes_path, "previous": made.previous_tag or "",
-        "ref": ref_sha, "reused": "true" if made.reuse_commit else "false",
+        "ref": base_sha, "reused": "true" if reused else "false", "changelog": bounded_changelog(text),
     })
     write_summary("\n".join([
         f"### Plan: release {made.display}", "",
         f"- Base: `{made.base_branch}` at `{base_sha}`", f"- Branch: `{made.branch}`", f"- Tag: `{made.tag}`",
-        f"- Build ref: `{ref_sha}`",
-        f"- Notes: `{made.notes_path}`, {len(entries)} entries since {made.previous_tag or 'the start of the fork'}",
+        f"- Build ref: `{base_sha}` (the release branch is an exact copy of it)",
+        f"- Notes: {counted} since {made.previous_tag or 'the start of the fork'}",
         f"- Branding check on the release ref: passed ({branding[-1] if branding else 'no output'})",
-        f"- {action}.",
+        f"- {action}.", "", "#### Release notes", "", text,
     ]))
     return EXIT_OK
+
+
+def cmd_cut(args: argparse.Namespace) -> int:
+    root = args.root
+    listed = git(["ls-remote", "--heads", args.remote], cwd=root, check=False)
+    if listed.returncode != 0:
+        raise plan.ReleaseError(f"git ls-remote {args.remote} failed: {listed.stderr.strip()}")
+    branches = plan.parse_ls_remote(listed.stdout).branches
+    name = args.integration.strip()
+    name = name[len(plan.BRANCH_PREFIX):] if name.startswith(plan.BRANCH_PREFIX) else name
+    if not name:
+        candidates = [branch for branch in branches if branch.startswith(cut_lib.INTEGRATION_PREFIX)]
+        name = cut_lib.newest(candidates, commit_dates(root, args.remote, candidates))
+    made = cut_lib.make_cut(name, args.version, branches)
+    if made.action == cut_lib.CREATE and args.push:
+        # The push needs the commit here: fetch the branch, and push exactly the tip listed above.
+        git(["fetch", "--no-tags", "--depth=1", args.remote,
+             f"+refs/heads/{made.integration}:refs/cosmyx-release/{made.integration}"], cwd=root)
+        git(["push", f"--force-with-lease=refs/heads/{made.branch}:", args.remote,
+             f"{made.sha}:refs/heads/{made.branch}"], cwd=root)
+        done = f"Created `{made.branch}` on `{made.sha}`"
+    elif made.action == cut_lib.CREATE:
+        done = f"Dry run: `{made.branch}` not created; the build runs on `{made.integration}`"
+    else:
+        done = f"`{made.branch}` is already on `{made.sha}`: kept"
+    build_ref = made.branch if made.action == cut_lib.KEEP or args.push else made.integration
+    print(done)
+    write_outputs(args.github_output, {
+        "integration": made.integration, "version": made.version, "branch": made.branch, "sha": made.sha,
+        "ref": f"{plan.BRANCH_PREFIX}{build_ref}",
+    })
+    write_summary("\n".join([
+        f"### Cut: release {made.version}", "",
+        f"- Integration branch: `{made.integration}` at `{made.sha}`",
+        f"- Release branch: `{made.branch}` (an exact copy of the integration tip)",
+        f"- {done}.",
+    ]))
+    return EXIT_OK
+
+
+def commit_dates(root: Path, remote: str, names: Sequence[str]) -> dict[str, int]:
+    """Committer date (epoch seconds) of each remote branch tip, fetched with depth 1."""
+    if not names:
+        return {}
+    scratch = "refs/cosmyx-release/"
+    git(["fetch", "--no-tags", "--depth=1", remote,
+         *(f"+refs/heads/{name}:{scratch}{name}" for name in names)], cwd=root)
+    shown = git(["for-each-ref", "--format=%(refname)%09%(committerdate:unix)", scratch], cwd=root)
+    dates = {}
+    for line in shown.stdout.splitlines():
+        ref, _, stamp = line.partition("\t")
+        if stamp.strip().isdigit():
+            dates[ref[len(scratch):]] = int(stamp)
+    return dates
 
 
 def cmd_publisher(args: argparse.Namespace) -> int:
@@ -298,11 +361,17 @@ def build_parser() -> argparse.ArgumentParser:
     r = sub.add_parser("publisher", help="refuse an actor not listed in RELEASE_PUBLISHER")
     r.add_argument("--actor", required=True, help="login that started the run ($GITHUB_ACTOR)")
     r.add_argument("--publishers", required=True, help="the RELEASE_PUBLISHER variable (comma-separated logins)")
+    c = sub.add_parser("cut", help="create release/<version> on the integration tip with --push")
+    c.add_argument("--integration", default="", help="integration branch (default: the newest integration/*)")
+    c.add_argument("--version", default="", help="release version (default: from the integration branch name)")
+    c.add_argument("--push", action="store_true", help="push the release branch (otherwise a dry run)")
+    c.add_argument("--github-output", help="file to append the outputs to (default: $GITHUB_OUTPUT)")
+    c.add_argument("--remote", default="origin")
     p = sub.add_parser("plan", help="check the version, render the notes, push branch and tag with --push")
     p.add_argument("--ref", help="full ref of the base branch (default: the branch checked out)")
-    p.add_argument("--date", help="release date YYYYMMDD (default: today, UTC)")
+    p.add_argument("--expect-version", default="", help="refuse a code version other than this one")
     p.add_argument("--write", action="store_true", help="write the notes file")
-    p.add_argument("--push", action="store_true", help="commit the notes, tag and push (otherwise a dry run)")
+    p.add_argument("--push", action="store_true", help="tag and push (otherwise a dry run)")
     p.add_argument("--github-output", help="file to append the outputs to (default: $GITHUB_OUTPUT)")
     p.add_argument("--remote", default="origin")
     p.add_argument("--repo", default=repo_default, help="OWNER/NAME (default: $GITHUB_REPOSITORY)")
@@ -325,6 +394,8 @@ def main(argv: Iterable[str] | None = None, gh_run: GhRunner | None = None,
         try:
             if args.command == "publisher":
                 return cmd_publisher(args)
+            if args.command == "cut":
+                return cmd_cut(args)
             if args.command == "plan":
                 return cmd_plan(args, gh_run or _default_gh, script_run or _default_script)
             return cmd_publish(args, gh_run or _default_gh)

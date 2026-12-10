@@ -294,10 +294,11 @@ def sync_job_names(root: Path = REPO_ROOT) -> tuple[str, ...]:
 
 
 # GitHub display name of every workflow job, by job id: the `name:` of the job
-# in .github/workflows/upstream-sync.yml, dev.yml, build.yml and integration.yml, with each matrix
-# expanded (build.yml's matrix legs come from build_plan.LEGS). A job of a
-# reusable workflow shows as "<caller name> / <job name>"; the caller part is
-# matched. tests/test_notify_github.py checks this table against the workflows.
+# in .github/workflows/upstream-sync.yml, dev.yml, build.yml, integration.yml and release.yml, with each
+# matrix expanded (build.yml's matrix legs come from build_plan.LEGS). A job
+# of a reusable workflow shows as "<caller name> / <job name>"; the first part
+# a table entry knows is matched, so build.yml's jobs are found both when it is
+# dispatched ("Plan") and when release.yml calls it ("Release build / Plan"). tests/test_notify_github.py checks this table against the workflows.
 JOB_NAMES: dict[str, tuple[str, ...]] = {
     # upstream-sync.yml: one "Sync <target>" job per target of .github/cosmyx/sync-targets.json
     "targets": ("Read the sync targets",),
@@ -321,6 +322,9 @@ JOB_NAMES: dict[str, tuple[str, ...]] = {
     "publish": ("Publish",),
     # integration.yml
     "integration": ("Integration check",),
+    # release.yml
+    "prepare": ("Prepare the release branch",),
+    "build": ("Release build",),
     # every workflow
     "notify": ("Notify",),
 }
@@ -341,7 +345,7 @@ def match_jobs(keys: list[str], jobs: list[dict[str, Any]]) -> dict[str, list[di
             owner.setdefault(key, key)
     for job in jobs:
         name = _str(job.get("name")) or ""
-        key = owner.get(name.split(" / ", 1)[0].strip())
+        key = next((owner[part.strip()] for part in name.split(" / ") if part.strip() in owner), None)
         if key is not None:
             matched[key].append(job)
     return matched
