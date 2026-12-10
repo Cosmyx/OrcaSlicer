@@ -342,13 +342,20 @@ def try_merges(repo: WorkRepo, dev: str, ordered: Sequence[PullRequest], heads: 
     def by_directory(paths: Set[str]) -> List[int]:
         # A directory rename conflict names paths no pull request touched:
         # blame the ones that removed (renamed away) entries of the nearest
-        # parent directory of a named path.
-        culprits: Set[int] = set()
+        # parent directory. "Nearest" is taken across all the named paths:
+        # only the deepest folder level where some pull request removed
+        # entries counts, so a cleanup higher up is not blamed.
+        best_depth, culprits = 0, set()  # type: int, Set[int]
         for path in paths:
             folder = posixpath.dirname(path)
             while folder:
+                depth = folder.count("/") + 1
+                if depth < best_depth:
+                    break
                 found = {n for n in merged if removed_under(n, folder)}
                 if found:
+                    if depth > best_depth:
+                        best_depth, culprits = depth, set()
                     culprits |= found
                     break
                 folder = posixpath.dirname(folder)
