@@ -21,33 +21,49 @@ from sync_lib import targets as targets_lib  # noqa: E402
 from sync_lib import trailers  # noqa: E402
 from sync_lib import twins  # noqa: E402
 
-TWIN = "ci/cosmyx-1.0"
-TWIN_TARGET = {"branch": "DEV", "upstream_ref": "v1.0", "replay": [TWIN], "previous": "DEV-previous"}
+TWIN = "ci/cosmyx-dev"
+TWIN_TARGET = {"branch": "DEV", "upstream_ref": "v1.0", "replay": [TWIN], "previous": "DEV-previous",
+               "mode": "manual", "twin_of": "ci/cosmyx"}
 CONFIG_TEXT = targets_json(("ci/cosmyx",), branch="Upstream", previous="Upstream-previous", extra=[TWIN_TARGET])
 
 
 class NamesTest(unittest.TestCase):
-    def test_twin_name_and_source(self) -> None:
-        self.assertEqual(twins.twin_name("ci/cosmyx", "v2.5.3"), "ci/cosmyx-2.5.3")
-        self.assertEqual(twins.twin_name("ci/cosmyx", "2.5.3"), "ci/cosmyx-2.5.3")
+    def test_the_source_is_named_by_twin_of(self) -> None:
         config = targets_lib.parse(CONFIG_TEXT)
         source, target = twins.source_of(config, TWIN)
         self.assertEqual((source, target.branch), ("ci/cosmyx", "DEV"))
         self.assertIsNone(twins.source_of(config, "ci/cosmyx"))
-        # A branch that does not extend another target's branch with the tag is no twin.
+        # Without twin_of no branch is a twin, whatever its name (the name carries no upstream version).
         other = targets_lib.parse(targets_json(("ci/cosmyx",), branch="Upstream", previous="Upstream-previous",
-                                               extra=[dict(TWIN_TARGET, replay=["ci/other"])]))
-        self.assertIsNone(twins.source_of(other, "ci/other"))
+                                               extra=[{k: v for k, v in TWIN_TARGET.items() if k != "twin_of"}]))
+        self.assertIsNone(twins.source_of(other, TWIN))
 
-    def test_only_marked_or_replayed_commits_may_sit_on_a_twin(self) -> None:
+    def test_every_commit_that_is_not_replayed_is_an_adaptation(self) -> None:
         replayed = ("a" * 40, [], "ci: x\n\nCosmyx-Replayed-From: " + "b" * 40)
         marked = ("c" * 40, [], f"ci: adapt\n\nWhy.\n\n{twins.ADAPTATION}: {TWIN}")
-        self.assertEqual(twins.adaptations([replayed, marked], TWIN), [marked])
-        for bad in (("d" * 40, [], "ci: hand-made\n\nWhy."),
-                    ("e" * 40, [], f"ci: adapt\n\nWhy.\n\n{twins.ADAPTATION}: ci/cosmyx-9.9")):
-            with self.subTest(bad[2]), self.assertRaises(twins.CosmyxCIError) as caught:
-                twins.adaptations([replayed, bad], TWIN)
-            self.assertIn(bad[0][:12], str(caught.exception))
+        plain = ("d" * 40, [], "ci(build): adapt the tag's build\n\nWhy.")
+        self.assertEqual(twins.adaptations([replayed, marked, plain], TWIN), [marked, plain])
+        # The optional trailer must name this twin when present.
+        wrong = ("e" * 40, [], f"ci: adapt\n\nWhy.\n\n{twins.ADAPTATION}: ci/other")
+        with self.assertRaises(twins.CosmyxCIError) as caught:
+            twins.adaptations([replayed, wrong], TWIN)
+        self.assertIn(wrong[0][:12], str(caught.exception))
+
+    def test_replayed_commits_are_unique_and_in_source_order(self) -> None:
+        source = [(c * 40, [], f"ci: {c}") for c in "123"]
+
+        def replayed(sha: str, of: str) -> tuple:
+            return (sha * 40, [], f"ci: x\n\nCosmyx-Replayed-From: {of * 40}")
+
+        twins.check_replayed([replayed("a", "1"), replayed("b", "3")], source, TWIN)
+        # A replayed commit whose source commit is gone (the source was rewritten) is not ordered.
+        twins.check_replayed([replayed("a", "9"), replayed("b", "1")], source, TWIN)
+        for bad, needle in (([replayed("a", "1"), replayed("b", "1")], "a second time"),
+                            ([replayed("a", "2"), replayed("b", "1")], "out of its source's order")):
+            with self.subTest(needle), self.assertRaises(twins.CosmyxCIError) as caught:
+                twins.check_replayed(bad, source, TWIN)
+            self.assertIn(needle, str(caught.exception))
+            self.assertIn("b" * 12, str(caught.exception))
 
 
 class TwinCase(SyncCase):
@@ -75,9 +91,11 @@ class TwinCase(SyncCase):
     def local(self, ref: str) -> str:
         return self.run_git(["rev-parse", "-q", "--verify", ref], cwd=self.work, check=False)
 
-    def adapt(self, files, subject: str = "ci(build): adapt the twin") -> str:
+    def adapt(self, files, subject: str = "ci(build): adapt the twin", marked: bool = True) -> str:
+        """An adaptation, an ordinary commit on the twin; the trailer only documents it."""
         self.checkout(TWIN)
-        return self.commit(files, f"{subject}\n\nThe tag's build differs.\n\n{twins.ADAPTATION}: {TWIN}")
+        trailer = f"\n\n{twins.ADAPTATION}: {TWIN}" if marked else ""
+        return self.commit(files, f"{subject}\n\nThe tag's build differs.{trailer}")
 
     def messages(self, ref: str, count: int) -> list:
         out = self.run_git(["log", f"-{count}", "--format=%B%x1e", ref], cwd=self.work)
@@ -86,12 +104,14 @@ class TwinCase(SyncCase):
 
 class RebuildTest(TwinCase):
     def test_rebuild_replays_the_source_then_the_adaptations(self) -> None:
-        old = self.local(TWIN)
         self.assertEqual(self.rebuild(), 0, self.stdout)
         first = self.local(TWIN)
-        # The rebuilt twin lands by a push with a lease on the old tip, never by merging its pull request.
-        self.assertIn(f"git push --force-with-lease={TWIN}:{old} origin {first}:{TWIN}", self.stdout)
-        self.assertIn("without merging", self.stdout)
+        # The Cosmyx DEV workflow lands the twin; a local rebuild points to range-diff for the review.
+        self.assertIn("Nothing to push by hand: the Cosmyx DEV workflow", self.stdout)
+        self.assertIn("git range-diff", self.stdout)
+        self.assertNotIn("git push", self.stdout)
+        out = self.outputs()
+        self.assertEqual((out["tip"], out["changed"]), (first, "true"))
         # tag -> rename -> 2 replayed CI commits.
         chain = self.messages(TWIN, 4)
         self.assertTrue(all(trailers.values(m, trailers.REPLAYED_FROM) for m in chain[:2]))
@@ -101,13 +121,18 @@ class RebuildTest(TwinCase):
         self.assertIn("nothing pushed", self.stdout)
 
         adaptation = self.adapt({"scripts/cosmyx/ci/tool.py": "print('v1 on the tag')\n"})
+        plain = self.adapt({"wiki/cosmyx-ci/build.md": "# Build on the tag\n"}, "docs(build): the tag", marked=False)
         ci2 = self.ci_commit({"wiki/cosmyx-ci/upstream-sync.md": "# Sync\n\nMore.\n"})
         self.assertEqual(self.rebuild(), 0, self.stdout)
         second = self.local(TWIN)
-        chain = self.messages(TWIN, 2)
-        # The adaptation stays last, with its trailer; the new CI commit is replayed under it.
-        self.assertEqual(trailers.values(chain[0], twins.ADAPTATION), [TWIN])
-        self.assertEqual(trailers.values(chain[1], trailers.REPLAYED_FROM), [ci2])
+        chain = self.messages(TWIN, 3)
+        # The adaptations stay last, in order and unchanged (with or without the trailer); the new CI commit
+        # is replayed under them.
+        self.assertTrue(chain[0].startswith("docs(build): the tag"))
+        self.assertEqual(trailers.values(chain[0], twins.ADAPTATION), [])
+        self.assertEqual(trailers.values(chain[1], twins.ADAPTATION), [TWIN])
+        self.assertEqual(trailers.values(chain[2], trailers.REPLAYED_FROM), [ci2])
+        self.assertIn(f"adaptation {plain[:12]}", self.stdout)
         self.assertEqual(self.run_git(["show", f"{TWIN}:scripts/cosmyx/ci/tool.py"], cwd=self.work),
                          "print('v1 on the tag')")
         self.assertIn(f"adaptation {adaptation[:12]}", self.stdout)
@@ -134,6 +159,7 @@ class RebuildTest(TwinCase):
         adaptation = self.adapt({"scripts/cosmyx/ci/tool.py": "print('tag')\n"})
         before = self.local(TWIN)
         self.ci_commit({"scripts/cosmyx/ci/tool.py": "print('v2')\n"})
+        self.outputs_file.write_text("", encoding="utf-8")
         self.assertEqual(self.rebuild(), 1)
         self.assertEqual(self.local(TWIN), before)
         partial = self.local(f"twin-rebuild/{TWIN}")
@@ -141,17 +167,30 @@ class RebuildTest(TwinCase):
         self.assertIn("scripts/cosmyx/ci/tool.py", self.stdout)
         self.assertIn(f"git cherry-pick {adaptation}", self.stdout)
         self.assertIn(f"git branch -f {TWIN} twin-rebuild/{TWIN}", self.stdout)
+        self.assertIn(f"git push --force-with-lease={TWIN}:{before}", self.stdout)
+        # In a workflow, the outputs carry the twin-conflict notification with the commit and the files.
+        out = self.outputs()
+        self.assertEqual(out["problem"], "twin-conflict")
+        self.assertEqual(json.loads(out["conflict_files"]), ["scripts/cosmyx/ci/tool.py"])
+        self.assertEqual(json.loads(out["notify_items"]), [{"kind": "commit", "id": adaptation},
+                                                           {"kind": "file", "id": "scripts/cosmyx/ci/tool.py"}])
+        self.assertIn("nothing was pushed", out["notify_summary"])
+        self.assertNotIn("tip", out)
         # The partial branch holds the source replayed, without the adaptation.
         self.assertEqual(self.run_git(["show", f"{partial}:scripts/cosmyx/ci/tool.py"], cwd=self.work),
                          "print('v2')")
 
-    def test_an_unmarked_commit_on_the_twin_is_refused(self) -> None:
+    def test_a_twin_rebased_onto_itself_is_refused(self) -> None:
+        # A rebuilt twin rebased onto the old one replays the same source commit twice.
+        self.assertEqual(self.rebuild(), 0, self.stdout)
         self.checkout(TWIN)
-        stray = self.commit({"scripts/cosmyx/ci/tool.py": "print('stray')\n"}, "ci: hand-made\n\nWhy.")
+        last = self.run_git(["rev-parse", "HEAD"], cwd=self.work)
+        self.run_git(["cherry-pick", "--allow-empty", "--keep-redundant-commits", f"{last}"], cwd=self.work,
+                     env={"GIT_COMMITTER_DATE": "@1700000000 +0000"})
+        twice = self.run_git(["rev-parse", "HEAD"], cwd=self.work)
         self.assertEqual(self.rebuild(), 1)
-        self.assertIn(stray[:12], self.stdout)
-        self.assertIn(twins.ADAPTATION, self.stdout)
-        self.assertEqual(self.local(TWIN), stray)
+        self.assertIn("a second time", self.stdout)
+        self.assertEqual(self.local(TWIN), twice)
 
     def test_a_worktree_holding_the_twin_moves_only_when_clean(self) -> None:
         self.checkout("ci/cosmyx")
@@ -171,6 +210,7 @@ class RebuildTest(TwinCase):
         with redirect_stdout(io.StringIO()) as out:
             self.assertEqual(twin.main(["rebuild", "ci/cosmyx", "--config", str(self.config)]), 2)
         self.assertIn("not a twin", out.getvalue())
+        self.assertIn("twin_of", out.getvalue())
         self.run_git(["tag", "-d", "v1.0"], cwd=self.work)
         self.assertEqual(self.rebuild(), 2)
         self.assertIn("git fetch", self.stdout)
@@ -201,10 +241,11 @@ class SyncTwinTest(TwinCase):
         self.assertEqual(out["behind"], "true")
         self.assertEqual(json.loads(out["notify_items"]),
                          [{"kind": "commit", "id": ci2, "url": f"https://github.com/owner/repo/commit/{ci2}"}])
-        self.assertIn("twin-rebuild ci/cosmyx-1.0", out["notify_summary"])
+        # DEV is manual: the Cosmyx DEV workflow rebuilds and lands its twin.
+        self.assertIn("rebuild it with: the Cosmyx DEV workflow", out["notify_summary"])
         self.assertIn("has not replayed 1 CI commit of ci/cosmyx;", out["notify_summary"])
         self.assertIn("docs: more", self.summary())
-        self.assertIn("force-with-lease", self.summary())
+        self.assertNotIn("force-with-lease", self.summary())
         self.assertEqual(self.writes("behind"), 1)
 
         self.ci_commit({"wiki/cosmyx-ci/upstream-sync.md": "# Sync\n\nEven more.\n"}, "docs: even more")
@@ -233,11 +274,17 @@ class SyncTwinTest(TwinCase):
         self.assertIn("Could not compare", self.summary())
         self.assertEqual(self.writes("behind"), 1)
 
-    def test_a_twin_missing_on_the_fork_fails_the_check(self) -> None:
-        self.assert_broken("twin-rebuild ci/cosmyx-1.0")
+    def test_a_twin_missing_on_the_fork_is_a_notice(self) -> None:
+        # The schedule never touches DEV: a twin not created yet must not fail every run.
+        self.assertEqual(self.check(), 0)
+        out = self.outputs()
+        self.assertEqual(out["behind"], "false")
+        self.assertNotIn("problem", out)
+        self.assertIn("does not exist on the repository yet", self.summary())
+        self.assertIn("::notice::", self.stdout)
 
     def test_a_merged_twin_pull_request_fails_the_check(self) -> None:
-        # A rebuilt twin merged through GitHub instead of pushed with a lease.
+        # A twin pull request merged with a merge commit: the rebuild cannot replay it.
         self.assertEqual(self.rebuild(), 0, self.stdout)
         rebuilt = self.local(TWIN)
         self.push(self.origin, rebuilt, TWIN)
@@ -249,12 +296,24 @@ class SyncTwinTest(TwinCase):
         self.push(self.origin, self.local(TWIN), TWIN)
         self.assert_broken("merge commits")
 
-    def test_a_squashed_twin_pull_request_fails_the_check(self) -> None:
+    def test_a_rebase_merged_rebuild_fails_the_check(self) -> None:
+        # The rebuilt twin rebased onto the old one: every source commit is replayed twice.
         self.assertEqual(self.rebuild(), 0, self.stdout)
+        first = self.local(TWIN)
+        self.push(self.origin, first, TWIN)
         self.checkout(TWIN)
-        squash = self.commit({"wiki/cosmyx-ci/squash.md": "squash\n"}, "ci: rebuild the twin (#2)\n\nSquashed.")
+        self.run_git(["cherry-pick", "--allow-empty", "--keep-redundant-commits", f"{first}~2..{first}"],
+                     cwd=self.work)
+        self.push(self.origin, self.local(TWIN), TWIN)
+        self.assert_broken("a second time")
+
+    def test_a_squashed_adaptation_pull_request_is_an_adaptation(self) -> None:
+        # The twin's own pull request may be squashed: the commit is an ordinary adaptation.
+        self.assertEqual(self.rebuild(), 0, self.stdout)
+        squash = self.adapt({"wiki/cosmyx-ci/squash.md": "squash\n"}, "ci: adapt the build (#2)", marked=False)
         self.push(self.origin, squash, TWIN)
-        self.assert_broken(squash[:12])
+        self.assertEqual(self.check(), 0)
+        self.assertEqual(self.outputs()["behind"], "false")
 
 
 if __name__ == "__main__":

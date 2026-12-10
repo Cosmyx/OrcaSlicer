@@ -541,7 +541,7 @@ def state_ci_branch(state: dict[str, Any], cwd: Path) -> str:
     """The CI branch the state file belongs to, named in `ack`'s closing line.
 
     It is the branch a sync target replays last when that target's
-    `upstream_ref` is the state's `upstream.branch` (`ci/cosmyx-2.5.3` for a
+    `upstream_ref` is the state's `upstream.branch` (`ci/cosmyx-dev` for a
     state pinned to `v2.5.3`); without such a target, the current branch.
     """
     pinned = state["upstream"]["branch"]
