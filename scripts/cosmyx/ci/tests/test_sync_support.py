@@ -21,6 +21,9 @@ CI_DIR = Path(__file__).resolve().parents[1]
 AUTHOR = {"GIT_AUTHOR_NAME": "Ada Author", "GIT_AUTHOR_EMAIL": "ada@example.invalid",
           "GIT_COMMITTER_NAME": "Ada Author", "GIT_COMMITTER_EMAIL": "ada@example.invalid"}
 SYNC_WORKFLOW = ".github/workflows/upstream-sync.yml"
+# Every workflow a computed target must keep (sync_lib/regenerate.py REQUIRED_PATHS).
+WORKFLOWS = {SYNC_WORKFLOW: "name: Cosmyx upstream sync\n", ".github/workflows/dev.yml": "name: Cosmyx DEV\n",
+             ".github/workflows/build.yml": "name: Cosmyx build\n"}
 CONFIG = ".github/cosmyx/sync-targets.json"
 
 
@@ -139,7 +142,7 @@ class SyncCase(unittest.TestCase):
         files: Dict[str, Optional[str]] = {CONFIG: replay or targets_json(),
                                            "scripts/cosmyx/ci/tool.py": "print('v1')\n"}
         if with_workflow:
-            files[SYNC_WORKFLOW] = "name: Cosmyx upstream sync\n"
+            files.update(WORKFLOWS)
         self.commit(files, "ci(sync): add the sync\n\nWhy it exists.", author={
             "GIT_AUTHOR_NAME": "Rene Reviewer", "GIT_AUTHOR_EMAIL": "rene@example.invalid"})
         sha = self.commit(extra or {"wiki/cosmyx-ci/upstream-sync.md": "# Sync\n"}, "docs: describe the sync")

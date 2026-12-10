@@ -140,7 +140,7 @@ class PayloadTest(NotifyTestCase):
         self.assertEqual(set(notify.PROBLEMS), {
             "sync-replay-failed", "sync-safety-refused", "guard-upstream-changed",
             "prs-in-conflict", "build-failed", "release-failed", "sync-done", "build-done",
-            "upstream-release-available", "twin-behind"})
+            "upstream-release-available", "twin-behind", "twin-conflict"})
         self.assertEqual(set(notify.OUTCOMES), {"success", "failure", "cancelled"})
         self.assertEqual(set(notify.ITEM_KINDS), {"pr", "file", "job", "commit", "release"})
 
