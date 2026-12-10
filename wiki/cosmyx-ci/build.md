@@ -57,7 +57,9 @@ it once and every macOS job uses its `macos_runner` output).
    still carries the skip-worktree bits `prepare` set, which the checkout's
    clean and reset leave alone, so the step clears them first and the
    checkout restores the committed tree. On a fresh workspace it does
-   nothing. `build_deps` and the artifact checks run the same step before
+   nothing. It removes a stale `.git/index.lock` a cancelled run left, and
+   turns any other git failure into a warning, so it never fails the job
+   before the checkout. `build_deps` and the artifact checks run the same step before
    their checkout (decision 0256).
 2. Profile version stamped into `resources/profiles/Cosmyx.json` (workspace
    only), so every OS generates its preset cache with the same version.
