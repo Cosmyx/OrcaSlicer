@@ -30,7 +30,7 @@ names neither.
 
 | Job | Runs on | Does |
 |---|---|---|
-| `tests` | Ubuntu, Windows | `just -f scripts/cosmyx/ci/justfile test`, the feature script tests when present (`build-plan feature-tests`), `profiles-check` (Ubuntu). |
+| `tests` | Ubuntu, Windows | The shared tests action (see [pull request checks](#pull-request-checks)) in the run's mode, with the run's number for `profiles-check`. |
 | `plan` | Ubuntu | Matrices and settings (`build-plan plan`), profile version (`build-plan profile-version`, through `profiles.py compute`), display version; release: `release-publisher` (only `RELEASE_PUBLISHER` may release), then `release-plan`. |
 | `deps-<os>` | each leg of the OS | `build-deps.yml`: deps cache lookup, build on a miss. |
 | `app-<os>` | each leg of the OS | `build-app.yml`: stamp, prepare, build, Catch2, preset cache, packaging, package names, signing, upload. |
@@ -56,7 +56,8 @@ it once and every macOS job uses its `macos_runner` output).
 2. Profile version stamped into `resources/profiles/Cosmyx.json` (workspace
    only), so every OS generates its preset cache with the same version.
 3. Release: the Cosmyx `sign_windows.ps1` copied over the workspace copy.
-4. `prepare` action (branding, catalogues), then the deps cache restore.
+4. `prepare` action (branding mode, languages, catalogues, branding; see
+   [signing.md](signing.md#prepare-in-order)), then the deps cache restore.
 5. Build, then Catch2 (`scripts/run_unit_tests.sh`) on the build runner.
    On macOS, `unit-tests-prepare` runs first: on a Mac without a screen (the
    self-hosted runner runs as a LaunchDaemon, with no GUI session, and AppKit
@@ -100,6 +101,30 @@ it once and every macOS job uses its `macos_runner` output).
    `generate_system_cache`); `build_linux.sh -isrlLP` packs the AppImage with
    the preset caches after Catch2, recompiling nothing.
 6. Preset cache, packaging, `package-names`, signing, upload.
+
+## Pull request checks
+
+"Cosmyx PR checks" (`.github/workflows/checks.yml`, decision 0256) runs on
+every pull request to DEV, and by hand (`workflow_dispatch`) on any branch.
+One job per OS, `ubuntu-latest`, `macos-latest` and `windows-latest`
+(GitHub-hosted, `contents: read`, no secret, so a fork's pull request runs
+the same checks). A new push to the pull request cancels the run in progress.
+It builds nothing: each job checks out the merge commit and runs the shared
+tests action, `.github/actions/tests`, in dev mode.
+
+The `tests` job of the build calls the same action, so the two run the same
+list:
+
+| Step | Recipe | Notes |
+|---|---|---|
+| CI script tests | `test` | Pester required on Windows, PyYAML on Linux. |
+| Feature script tests | `build-plan feature-tests --mode <mode>` | `scripts/cosmyx/run_script_tests.py` when present: absent is skipped in dev, fails in release. gettext required on Linux. |
+| Decision register | `build-plan decisions` | `scripts/cosmyx/decisions.py` when present; absent is skipped with a notice in every mode. |
+| Profiles | `profiles-check` | Linux only. The build passes its run number; the pull request checks pass none, so the check only requires that some build of the file's version can still be newer than the latest release. |
+
+A `pull_request` run reads the workflow from the merge commit: the checks run
+on DEV's pull requests once DEV's twin CI branch `ci/cosmyx-dev` carries
+them.
 
 ## Artifacts
 
