@@ -38,10 +38,15 @@ adaptations to the build scripts of the tag, ordinary commits on
 The CI opens no GitHub issue: the n8n notification and the run summary are its
 report ([notify](notify.md)).
 
+Before a release, the manual "Cosmyx integration" workflow puts
+`integration/<version>` at the DEV tip and dry-runs the merge of every open
+pull request to DEV, alone and in the integration list order
+([integration.md](integration.md), decision 0255).
+
 ## Layout
 
 ```text
-.github/workflows/        build.yml, build-deps.yml, build-app.yml, upstream-sync.yml, dev.yml
+.github/workflows/        build.yml, build-deps.yml, build-app.yml, upstream-sync.yml, dev.yml, integration.yml
 .github/actions/          apt-install-deps, prepare, package-names, sign-macos, sign-windows, notify
 .github/cosmyx/           sync-targets.json, upstream-github.json
 scripts/cosmyx/ci/        the scripts behind the recipes, their tests in tests/
@@ -82,6 +87,7 @@ through unchanged. `just -f scripts/cosmyx/ci/justfile --list` shows them all.
 | `test` | `run_tests.py`: unittest `tests/test_*.py`, then Pester `tests/*.Tests.ps1` |
 | `notify` | `notify.py send` (see [notify.md](notify.md)) |
 | `sync-targets`, `sync-detect`, `sync-regenerate`, `sync-branches`, `sync-releases`, `sync-twin`, `sync-outcome` | `sync.py targets`, `detect`, `regenerate`, `branches`, `releases`, `twin`, `outcome` |
+| `integration-check` | `integration.py check`: integration branch at the DEV tip and a dry run of every open pull request merge (see [integration.md](integration.md)) |
 | `twin-rebuild` | `twin.py rebuild`: rebuilds a twin CI branch locally, never pushed (see [upstream-sync.md](upstream-sync.md#twin-ci-branches)) |
 | `dev-inputs`, `dev-land`, `dev-outcome` | `dev.py inputs`, `land`, `outcome`: the steps of Cosmyx DEV (see [upstream-sync.md](upstream-sync.md#cosmyx-dev)) |
 | `guard`, `ack` | `guard.py check`, `guard.py ack` |
