@@ -172,8 +172,8 @@ jobs:
           COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
         with:
           problem: guard-upstream-changed
-          items: ${{ steps.guard.outputs.notify_items }}
-          summary: ${{ steps.guard.outputs.notify_summary }}
+          items-file: ${{ steps.guard.outputs.notify_items_file }}
+          summary-file: ${{ steps.guard.outputs.notify_summary_file }}
           context: >-
             {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
             "parent_branch": ${{ toJSON(steps.inputs.outputs.upstream_ref) }},
@@ -208,8 +208,8 @@ jobs:
           COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
         with:
           problem: prs-in-conflict
-          items: ${{ steps.branches.outputs.notify_items }}
-          summary: ${{ steps.branches.outputs.notify_summary }}
+          items-file: ${{ steps.branches.outputs.notify_items_file }}
+          summary-file: ${{ steps.branches.outputs.notify_summary_file }}
           context: >-
             {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
             "target": "DEV",
@@ -245,6 +245,7 @@ jobs:
         with:
           problem: ${{ steps.outcome.outputs.problem || 'sync-replay-failed' }}
           outcome: ${{ steps.outcome.outputs.outcome }}
-          items: ${{ steps.outcome.outputs.items || '[]' }}
-          summary: ${{ steps.outcome.outputs.summary || 'Cosmyx DEV outcome could not be computed' }}
+          items-file: ${{ steps.outcome.outputs.notify_items_file }}
+          summary-file: ${{ steps.outcome.outputs.notify_summary_file }}
+          summary: Cosmyx DEV outcome could not be computed
           context: ${{ steps.outcome.outputs.context || '{}' }}
