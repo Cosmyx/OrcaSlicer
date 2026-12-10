@@ -111,7 +111,7 @@ class BranchesTest(BranchesCase):
         out = self.outputs()
         self.assertEqual(json.loads(out["conflicts"]), [11])
         command = f"git rebase --rebase-merges --onto origin/DEV {self.old_dev} feat/conflict"
-        self.assertEqual(json.loads(out["notify_items"]),
+        self.assertEqual(self.notify_items(),
                          [{"kind": "pr", "id": "11", "url": "https://example.invalid/pull/11",
                            "details": {"head": "feat/conflict", "parent_pr": None, "conflict_files": ["src/a.txt"],
                                        "rebase_command": command}}])
@@ -254,7 +254,7 @@ class BranchesBaseTest(BranchesCase):
         self.fail(f"no comment for #{number}")
 
     def command_of(self, number: int) -> str:
-        items = {int(i["id"]): i for i in json.loads(self.outputs()["notify_items"])}
+        items = {int(i["id"]): i for i in self.notify_items()}
         return items[number]["details"]["rebase_command"]
 
     def test_branch_on_an_older_target_is_tested_from_its_own_base(self) -> None:
@@ -303,7 +303,7 @@ class BranchesBaseTest(BranchesCase):
         self.assertEqual(self.tip(self.origin, "feat/bad-parent"), parent)
         self.assertEqual(self.tip(self.origin, "feat/child"), child)
         self.assertEqual(json.loads(self.outputs()["conflicts"]), [24, 25])
-        details = {int(i["id"]): i["details"] for i in json.loads(self.outputs()["notify_items"])}
+        details = {int(i["id"]): i["details"] for i in self.notify_items()}
         self.assertEqual((details[24]["parent_pr"], details[25]["parent_pr"]), (None, 24))
         self.assertEqual(details[25]["head"], "feat/child")
         self.assertIn("blocked by #24", self.comment_for(25))
