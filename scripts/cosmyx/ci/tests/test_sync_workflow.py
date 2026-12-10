@@ -12,6 +12,7 @@ sys.path.insert(0, str(CI_DIR))
 
 import common  # noqa: E402
 import sync  # noqa: E402
+from sync_lib import outcome  # noqa: E402
 
 ROOT = common.repo_root()
 WORKFLOW = ROOT / ".github" / "workflows" / "upstream-sync.yml"
@@ -76,8 +77,9 @@ class WorkflowTest(unittest.TestCase):
                       self.step_block("branches"))
         for step in ("releases", "twin", "guard"):
             self.assertIn("if: always() && steps.detect.outcome == 'success'", self.step_block(step))
-        # The twin check only reports: it never fails the target.
+        # A failed twin check reaches n8n through the outcome step, without stopping the later steps.
         self.assertIn("continue-on-error: true", self.step_block("twin"))
+        self.assertEqual(list(outcome.STEPS), ids[:-1])
         self.assertIn("UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}", self.step_block("twin"))
         self.assertIn("if: always()", self.step_block("outcome"))
         for step in ("detect", "regenerate", "branches", "releases", "twin"):
