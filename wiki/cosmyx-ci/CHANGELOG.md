@@ -95,8 +95,11 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   stops on a conflict with the steps to finish and never pushes. The sync now
   sends `twin-behind` on every run while the twin lags its source, with the
   missing commits. **Migration:** mark each adaptation commit of a twin with
-  `Cosmyx-Twin-Adaptation: <twin branch>` before its first rebuild. Pull
-  request: not opened yet. Decisions: 0254.
+  `Cosmyx-Twin-Adaptation: <twin branch>` before its first rebuild. A rebuilt
+  twin is reviewed in a pull request that is closed, never merged, and lands
+  with `git push --force-with-lease`; a twin the sync cannot compare (a merge
+  or a hand-made commit on it, a fetch error) is notified as a failed
+  `twin-behind`. Pull request: not opened yet. Decisions: 0254.
 
 ### guard
 

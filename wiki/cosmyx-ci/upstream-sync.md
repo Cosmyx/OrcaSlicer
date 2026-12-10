@@ -104,10 +104,24 @@ replays every CI commit of `ci/cosmyx` with the sync's own replay code,
 re-applies the twin's adaptations on top by a three-way merge, checks that
 the sync can build the target from the result, and moves the local twin branch
 (a worktree holding it must be clean; it is moved with `git reset --keep`).
-The old tip stays in the reflog. It never pushes: the rebuilt twin goes through
-a reviewed pull request like any CI change. Rebuilding an up-to-date twin gives
-the same commits. `--into BRANCH` writes elsewhere, `--dry-run` changes no
-branch, `--source-ref`, `--twin-ref` and `--upstream` take other commits.
+The old tip stays in the reflog. It never pushes. Rebuilding an up-to-date
+twin gives the same commits.
+
+A rebuild replays the new CI commits under the adaptations, so the rebuilt
+twin is never a fast-forward of the old one, and every GitHub merge method
+breaks it: a merge commit or a squash commit is refused by the next rebuild,
+and a rebase-merge applies the adaptations twice. The rebuilt twin is
+therefore reviewed in a pull request that is used for review only, and a
+human lands the reviewed tip with a lease on the old tip, then closes the pull
+request without merging it:
+
+```sh
+git push --force-with-lease=ci/cosmyx-2.5.3:<old tip> origin <rebuilt tip>:ci/cosmyx-2.5.3
+```
+
+The rebuild prints this command with both tips filled in. `--into BRANCH`
+writes elsewhere, `--dry-run` changes no branch, `--source-ref`, `--twin-ref`
+and `--upstream` take other commits.
 
 When an adaptation no longer applies, the rebuild stops (exit 1): the commits
 rebuilt so far are on the local branch `twin-rebuild/<twin>`, the twin is
@@ -123,7 +137,11 @@ The sync notices a twin that lags: on every run, the `twin` step of a target
 that replays a twin lists the CI commits of its source the twin has not
 replayed (by their `Cosmyx-Replayed-From` trailers) and sends `twin-behind`
 (outcome `success`, one `commit` item each, the rebuild command in the
-summary). n8n deduplicates. The step only reports: it never fails the target.
+summary). n8n deduplicates. A twin the step cannot compare (missing on the
+fork, a merge commit or a commit with neither trailer on it, a fetch error)
+fails the step: the target's `outcome` notification then sends `twin-behind`
+with outcome `failure` and the reason in its summary. The step never holds the
+other steps back.
 
 ## The workflow
 
@@ -137,7 +155,7 @@ order:
 | `regenerate` | when `changed`: builds the target in a scratch repository, checks it, pushes it atomically: the target with a lease, its previous branch = old tip | `dev_sha`, `previous_sha`, `old_sha`, `pushed`, `upstream_ref` and `upstream_sha` (the reference and commit built on), `ci_branch` and `ci_sha` (the last replayed branch built), `config` (with `--built-config PATH`: the targets file built with, written to PATH) |
 | `branches` | every run, unless the regeneration failed: tests the open pull requests to the target (see below); never pushes | `clean`, `conflicts` |
 | `releases` | for a target pinned to a release tag: reports a newer stable upstream release (`--dry-run` changes nothing; `--upstream-ref` gives the reference built on in this run) | `new_release` |
-| `twin` | for a target that replays a twin CI branch: lists the CI commits of its source the twin has not replayed (see above); never fails | `behind`, `notify_items`, `notify_summary` |
+| `twin` | for a target that replays a twin CI branch: lists the CI commits of its source the twin has not replayed (see above); fails when the twin cannot be compared | `behind`, `notify_items`, `notify_summary` |
 | `guard` | compares the target's upstream `.github` with the state file of `ci_branch` ([guard](guard.md)); never holds the target back | `copied_changed`, `other_changed` |
 | `outcome` | runs always, dry runs included, and picks the target's notification | |
 
@@ -261,8 +279,9 @@ replayed branch's copy wins (see above).
 Every target of every run is notified, success and dry runs included; n8n
 filters (decision 0253). The `outcome` step runs `sync-outcome`
 (`sync.py outcome`) on `toJSON(steps)`: a failed or cancelled step sends the
-regeneration's own problem (`sync-replay-failed` or `sync-safety-refused`)
-when it has one, else `sync-replay-failed`, with the target's job
+problem the first failed step names (the regeneration's `sync-replay-failed`
+or `sync-safety-refused`, the twin check's `twin-behind`), else
+`sync-replay-failed`, with the target's job
 (`Sync <target>`) as item and the result of every step in the summary; a run
 without failure sends `sync-done` with what the target became (`dev_changed`,
 old and new tip, upstream sha, the guard's other changes). The context names
