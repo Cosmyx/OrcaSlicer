@@ -7,7 +7,7 @@ into one folder (one subfolder per artifact) and calls `release.py publish`:
   Windows portable folder zipped, the AppImages; exactly 1 DMG, 2 installers,
   2 portables and 2 AppImages, otherwise nothing is published (an empty
   portable folder counts as missing);
-- the body is the notes committed at the tag, followed by the marker
+- the body is the notes the plan rendered, followed by the marker
   `<!-- cosmyx-profile-version: V -->` that `profiles.py` reads back as the
   latest recorded profile version;
 - the draft is created on the existing tag (never a new tag), or an existing
