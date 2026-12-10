@@ -135,10 +135,17 @@ def cmd_land(args: argparse.Namespace) -> int:
         set_output("pushed", "false")
         write_summary(f"### Cosmyx DEV: {args.twin}\nDry run: `{args.old[:12]}` -> `{args.new[:12]}` not pushed.")
         return EXIT_OK
-    repo = _here()
-    ok, message = repo.push(origin_remote(args.origin), [f"{args.new}:refs/heads/{args.twin}"],
+    repo, origin = _here(), origin_remote(args.origin)
+    ok, message = repo.push(origin, [f"{args.new}:refs/heads/{args.twin}"],
                             leases=[(f"refs/heads/{args.twin}", args.old)])
     if not ok:
+        # Someone may have pushed the twin during the run: the notification names the fork's actual tip,
+        # read now, never the one the run started from (empty when it cannot be read).
+        try:
+            tip = repo.remote_heads(origin, [args.twin])[args.twin]
+        except CosmyxCIError:
+            tip = None
+        set_output("fork_tip", tip or "")
         reason = "it moved on the repository during the run (lease refused)" if "stale info" in message \
             else message
         raise CosmyxCIError(f"Pushing {args.twin} failed, nothing was pushed: {reason}")
@@ -162,10 +169,17 @@ def cmd_outcome(args: argparse.Namespace) -> int:
         raise _usage("--steps-json must be a JSON object")
     old_twin = _step_output(steps, "inputs", "twin_sha")
     pushed = _step_output(steps, "land", "pushed") == "true"
+    if pushed:
+        twin_sha = _step_output(steps, "twin", "tip")
+    elif isinstance(steps.get("land"), dict) and steps["land"].get("outcome") == "failure":
+        # A refused push: the tip read on the fork after the refusal, null when it could not be read.
+        twin_sha = _step_output(steps, "land", "fork_tip")
+    else:
+        twin_sha = old_twin
     extra = {
         "ci_ref": _step_output(steps, "inputs", "ci_sha"),
         # The twin's tip on the fork once the run ended, and the one before when it moved.
-        "twin_sha": _step_output(steps, "twin", "tip") if pushed else old_twin,
+        "twin_sha": twin_sha,
         "previous_twin_sha": old_twin if pushed else None,
     }
     link = run_url()
