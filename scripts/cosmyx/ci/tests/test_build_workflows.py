@@ -536,7 +536,8 @@ class TestsActionTest(unittest.TestCase):
     def test_order_of_the_steps(self) -> None:
         self.assertEqual([step.get("name", step.get("uses")) for step in self.steps], [
             "actions/setup-python@v7", "Install just", "Install the Linux test tools", "Install Pester 5",
-            "Run the Cosmyx CI script tests", "Run the feature script tests", "Check the decision register",
+            "Run the Cosmyx CI script tests", "Choose the Cosmyx branding mode", "Run the feature script tests",
+            "Check the decision register",
             "Check the Cosmyx profiles"])
         self.assertEqual(self.steps[0]["with"]["python-version"], "3.12")
         self.assertEqual(self.step("Install just")["uses"], "taiki-e/install-action@v2")
@@ -563,6 +564,15 @@ class TestsActionTest(unittest.TestCase):
         self.assertEqual(self.step("Install the Linux test tools")["if"], "runner.os == 'Linux'")
         self.assertIn("gettext", self.step("Install the Linux test tools")["run"])
         self.assertEqual(self.step("Install Pester 5")["if"], "runner.os == 'Windows'")
+
+    def test_feature_tests_run_in_the_branding_mode_of_the_build(self) -> None:
+        # The same choice as the prepare action (strict in release mode), exported to
+        # the later steps before the feature tests run (decision 0256).
+        step = self.step("Choose the Cosmyx branding mode")
+        self.assertEqual(step["run"], 'just -f scripts/cosmyx/ci/justfile build-plan brand-mode --mode "$MODE"')
+        self.assertEqual(step["env"], {"MODE": "${{ inputs.mode }}"})
+        names = [entry.get("name") for entry in self.steps]
+        self.assertLess(names.index("Choose the Cosmyx branding mode"), names.index("Run the feature script tests"))
 
     def test_profiles_check_takes_the_run_number_only_when_given(self) -> None:
         step = self.step("Check the Cosmyx profiles")

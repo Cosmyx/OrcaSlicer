@@ -2,7 +2,8 @@
 # (decision 0256). The `tests` job of build.yml and the Cosmyx PR checks (checks.yml)
 # both call it after their checkout, so the two can never drift apart. Every step is a
 # recipe of scripts/cosmyx/ci/justfile; the feature-owned scripts behind them are
-# discovered (absent: a notice in dev, a failure in release for the feature tests).
+# discovered (absent: a notice in dev, a failure in release for the feature tests). The
+# feature tests see the branding mode the prepare action would export.
 name: Cosmyx tests
 description: >-
   Run the Cosmyx CI script tests, the feature script tests, the decision register check
@@ -54,6 +55,15 @@ runs:
         COSMYX_REQUIRE_PESTER: ${{ runner.os == 'Windows' && '1' || '0' }}
         COSMYX_REQUIRE_YAML: ${{ runner.os == 'Linux' && '1' || '0' }}
       run: just -f scripts/cosmyx/ci/justfile test
+
+    # The feature tests run in the branding mode prepare chooses for this build
+    # (strict in release mode, else the engine's choice), exported to the later
+    # steps as COSMYX_BRAND_MODE: never in the engine's own default (decision 0256).
+    - name: Choose the Cosmyx branding mode
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+      run: just -f scripts/cosmyx/ci/justfile build-plan brand-mode --mode "$MODE"
 
     - name: Run the feature script tests
       shell: bash
