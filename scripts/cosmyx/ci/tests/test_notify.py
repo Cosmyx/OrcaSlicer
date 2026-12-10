@@ -125,7 +125,8 @@ class PayloadTest(NotifyTestCase):
                 "items": [dict(items[0], details={"title": None, "head": None, "author": None,
                                                   "parent_pr": None, "conflict_files": None,
                                                   "rebase_command": None, "mergeable": None,
-                                                  "conflicts_with": None, "reason": None})],
+                                                  "conflicts_with": None, "attribution": None,
+                                                  "reason": None})],
                 "artifacts": None,
                 "release": None,
                 "truncated": False,
@@ -584,7 +585,7 @@ class EnrichTest(NotifyTestCase):
         self.assertEqual(payload["items"][0]["details"], {
             "title": "feat: thing", "head": "feat/t", "author": "zoe", "parent_pr": None,
             "conflict_files": ["src/a.cpp"], "rebase_command": None, "mergeable": None, "conflicts_with": None,
-            "reason": None})
+            "attribution": None, "reason": None})
 
     def test_every_lookup_failure_degrades_to_null_with_a_note(self) -> None:
         api = FakeApi({})

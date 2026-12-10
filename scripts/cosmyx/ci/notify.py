@@ -93,14 +93,15 @@ CONTEXT_LIST_KEYS = {"rebased_prs": int, "guard_other_changed": str}
 # Details per item kind, in payload order; commit items carry none.
 DETAIL_KEYS = {
     "pr": ("title", "head", "author", "parent_pr", "conflict_files", "rebase_command", "mergeable",
-           "conflicts_with", "reason"),
+           "conflicts_with", "attribution", "reason"),
     "file": ("upstream_commits", "lines_changed", "change", "renamed_to", "copies", "compare_url"),
     "job": ("job_name", "job_url", "failed_step", "log_tail"),
     "release": ("name", "published_at"),
 }
 # Details a producer may pass in an item; the others are looked up.
 DETAIL_INPUT_KEYS = {
-    "pr": ("head", "parent_pr", "conflict_files", "rebase_command", "mergeable", "conflicts_with", "reason"),
+    "pr": ("head", "parent_pr", "conflict_files", "rebase_command", "mergeable", "conflicts_with",
+           "attribution", "reason"),
     "file": ("upstream_commits", "lines_changed", "change", "renamed_to", "copies", "compare_url"),
     "job": (),
     "release": ("name", "published_at"),
@@ -195,7 +196,7 @@ def _parse_details(kind: str, raw: Any, index: int,
         if value is None:
             details[key] = None
         elif key in ("head", "name", "published_at", "rebase_command", "change", "renamed_to", "compare_url",
-                     "reason"):
+                     "attribution", "reason"):
             if not isinstance(value, str):
                 raise UsageError(f"item {index} details.{key} must be a string")
             details[key] = _text_or_none(value, environ=environ)

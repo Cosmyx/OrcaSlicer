@@ -291,6 +291,19 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(payload["items"][0]["details"]["parent_pr"], 2)
         self.assertEqual(payload["context"]["target"], BRANCH)
 
+    def test_approximate_attribution_is_flagged(self) -> None:
+        # No earlier pull request could be tied to the conflict: the report
+        # lists every one merged before and says it does not know the culprit.
+        result = integration.PullResult(PullRequest(3, "u", "feat/x", "s", REPO, "DEV"), stack_clean=False,
+                                        stack_files=("a",), conflicts_with=(1, 2), approximate=True)
+        self.assertIn("(approximate", integration.describe(result))
+        details = integration.notify_items(integration.Report([result]))[0]["details"]
+        self.assertEqual(details["attribution"], "approximate")
+        self.assertEqual(details["conflicts_with"], [1, 2])
+        precise = integration.PullResult(PullRequest(4, "u", "feat/y", "s", REPO, "DEV"), stack_clean=False,
+                                         stack_files=("a",), conflicts_with=(1,))
+        self.assertNotIn("attribution", integration.notify_items(integration.Report([precise]))[0]["details"])
+
     def test_notification_refuses_bad_detail_types(self) -> None:
         for details in ({"mergeable": "yes"}, {"conflicts_with": [True]}, {"conflicts_with": ["1"]},
                         {"conflicts_with": 3}):
