@@ -3,7 +3,8 @@
 ## Status
 
 Accepted. Takes over the RELEASE mode of the earlier dispatcher workflow for
-the Cosmyx build.
+the Cosmyx build. Amended by decision 0254 (2026-12-10): the same
+`RELEASE_PUBLISHER` check gates the Cosmyx DEV workflow, which rebuilds DEV.
 
 ## Context
 
