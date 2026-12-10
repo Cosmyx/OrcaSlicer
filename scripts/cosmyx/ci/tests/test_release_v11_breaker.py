@@ -23,11 +23,12 @@ from release_lib import notes  # noqa: E402
 
 
 class CalledBuildTests(unittest.TestCase):
-    """build.yml reached through release.yml (workflow_call).
+    """build.yml reached through release.yml.
 
-    In a called workflow the `github` context is the caller's: github.sha is
-    the commit release.yml was dispatched from, github.run_number is
-    release.yml's counter, github.actor is the run's first actor.
+    Called (workflow_call), build.yml would run in the caller's `github`
+    context: github.sha the commit release.yml was dispatched from,
+    github.run_number release.yml's counter, github.actor the run's first
+    actor. release.yml therefore dispatches build.yml instead.
     """
 
     def setUp(self) -> None:
@@ -55,13 +56,15 @@ class CalledBuildTests(unittest.TestCase):
     def test_the_profile_version_counts_build_yml_runs(self) -> None:
         # Decision 0250: the profile version comes from the run number of
         # build.yml, which never restarts. Called by release.yml, the plan job
-        # reads GITHUB_RUN_NUMBER, release.yml's own counter (starting at 1):
-        # the release would ship profiles older than every earlier build.
-        self.assertEqual(self.release["jobs"]["build"]["uses"], "./.github/workflows/build.yml")
+        # would read GITHUB_RUN_NUMBER, release.yml's own counter (starting at
+        # 1): the release would ship profiles older than every earlier build.
+        # build.yml is never called, so the number it reads is its own.
+        self.assertNotIn("workflow_call", self.build["on"])
+        for job_id, job in self.release["jobs"].items():
+            with self.subTest(job=job_id):
+                self.assertNotIn("uses", job, "release.yml calls a workflow, which runs in release.yml's context")
         step = wf.find(self.build, "plan", "Compute the profile version")
-        source = step.get("run", "") + " ".join(str(v) for v in (step.get("env") or {}).values())
-        self.assertNotRegex(source, r"GITHUB_RUN_NUMBER|github\.run_number",
-                            "the release build takes release.yml's run number for the profile version")
+        self.assertIn('--run-number "$GITHUB_RUN_NUMBER"', step["run"])
 
     def test_the_publisher_gate_checks_who_started_this_attempt(self) -> None:
         # github.actor stays the first actor on a re-run ("Re-run all jobs"):

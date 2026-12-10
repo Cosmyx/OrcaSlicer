@@ -8,11 +8,15 @@
 #    and creates release/<version> on that exact commit with a leased push; a
 #    release branch already on it is kept, one on any other commit refuses the
 #    run. Nothing is ever committed to, moved on or deleted from it.
-# 2. runs the full Cosmyx build (build.yml, called) in release mode on
-#    release/<version>: all three OS, Windows and macOS signed, the tag on the
-#    same commit, the 7 packages, the draft release with the global and
-#    profiles changelogs and the profile version marker, and its notification
-#    (release-done or release-failed).
+# 2. starts the full Cosmyx build (build.yml) in release mode on
+#    release/<version> through the REST API (workflow_dispatch), records the
+#    started run in the summary, and ends. The build runs as any dispatched
+#    build, on its own ref and with its own run number (decision 0250): all
+#    three OS, Windows and macOS signed, the tag on the same commit, the 7
+#    packages, the draft release with the global and profiles changelogs and
+#    the profile version marker, and the release notification (release-done
+#    or release-failed). It is not called (workflow_call): a called workflow
+#    runs in this run's context, its checkouts and run number included.
 # dry_run creates no branch, tag or draft: the build runs on the integration
 # branch (or on release/<version> when it already is on the same commit).
 name: Cosmyx release
@@ -50,11 +54,15 @@ jobs:
   prepare:
     name: Prepare the release branch
     runs-on: ubuntu-latest
+    # actions: write dispatches build.yml.
     permissions:
       contents: write
+      actions: write
     outputs:
       ref: ${{ steps.cut.outputs.ref }}
       version: ${{ steps.cut.outputs.version }}
+      build_run_id: ${{ steps.dispatch.outputs.build_run_id }}
+      build_run_url: ${{ steps.dispatch.outputs.build_run_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -66,11 +74,14 @@ jobs:
           tool: just@1.40.0
 
       # First step, dry runs included: only RELEASE_PUBLISHER may release.
+      # Both the run's actor and the actor of this attempt are checked, so a
+      # re-run by anyone else is refused.
       - name: Restrict to the release publishers
         env:
-          ACTOR: ${{ github.actor }}
+          ACTOR: ${{ github.triggering_actor }}
+          FIRST_ACTOR: ${{ github.actor }}
           PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }}
-        run: $JUST release-publisher --actor="$ACTOR" --publishers="$PUBLISHERS"
+        run: $JUST release-publisher --actor="$ACTOR" --actor="$FIRST_ACTOR" --publishers="$PUBLISHERS"
 
       - name: Cut the release branch
         id: cut
@@ -80,30 +91,23 @@ jobs:
           PUSH: ${{ !inputs.dry_run && '--push' || '' }}
         run: $JUST release-cut --integration="$INTEGRATION" --version="$VERSION" $PUSH --github-output "$GITHUB_OUTPUT"
 
-  # The whole build, reused as is: build.yml in release mode on the release
-  # branch. Its jobs ask for these permissions; the caller grants them.
-  build:
-    name: Release build
-    needs: prepare
-    permissions:
-      contents: write
-      actions: write
-      id-token: write
-      pull-requests: read
-    uses: ./.github/workflows/build.yml
-    with:
-      os: all
-      mode: release
-      dry_run: ${{ inputs.dry_run }}
-      ref: ${{ needs.prepare.outputs.ref }}
-      release_version: ${{ needs.prepare.outputs.version }}
-    secrets: inherit
+      # The whole build, reused as is: build.yml dispatched in release mode on
+      # the branch the cut gives. This run ends here; the build notifies.
+      - name: Start the release build
+        id: dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_REF: ${{ steps.cut.outputs.ref }}
+          VERSION: ${{ steps.cut.outputs.version }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: $JUST release-dispatch --ref "$BUILD_REF" --version "$VERSION" --release-run "$GITHUB_RUN_ID" $DRY_RUN --github-output "$GITHUB_OUTPUT"
 
   # The build sends its own notification. This job reports a run that never
-  # reached it: a refused publisher or a refused cut (decision 0253).
+  # started it: a refused publisher, a refused cut or a failed dispatch
+  # (decision 0253).
   notify:
     name: Notify
-    needs: [prepare, build]
+    needs: [prepare]
     if: always() && needs.prepare.result != 'success'
     runs-on: ubuntu-latest
     permissions:

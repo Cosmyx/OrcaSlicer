@@ -37,9 +37,24 @@ publish workflow is no longer active on the fork.
   `integration/<version>`) and `dry_run`. `release.py cut` creates
   `release/<version>` on the integration tip with a leased push: the release
   branch is a byte-for-byte copy of that commit. One already on that commit is
-  kept; one on any other commit refuses the run. It then calls `build.yml`
-  (`workflow_call`, release mode, `ref` and `release_version`), so the release
-  build is the Cosmyx build itself, not a copy of it.
+  kept; one on any other commit refuses the run, and so does the tag
+  `v<version>` on any other commit, before anything is pushed. It then
+  dispatches `build.yml` through the REST API on that branch (release mode,
+  `os: all`, `release_version` and `release_run`, its own run id), records
+  the started run in its summary and ends, so the release build is the Cosmyx
+  build itself, not a copy of it.
+- Note (2026-12-10, fix round): `build.yml` is dispatched, never called. A
+  called workflow (`workflow_call`) runs in the caller's context: its
+  checkouts defaulted to the commit `release.yml` ran from (the deps were
+  built, and their cache keyed, from the wrong tree) and its `run_number` was
+  `release.yml`'s, which restarts at 1 and broke the monotonic profile
+  version of decision 0250. Dispatched, `build.yml` keeps its single counter
+  and every checkout names the run's commit. Both publisher gates check
+  `github.triggering_actor` and `github.actor`, so a re-run by a
+  non-publisher is refused. The dispatch uses the workflow token, so the
+  build's actor is `github-actions[bot]`; `build.yml`'s gate accepts it only
+  for the `release_run` it names, a dispatched `release.yml` run whose two
+  actors are publishers.
 - `build.yml` dispatched in release mode stays possible: it releases the
   dispatched branch. The base is a branch, never a tag; a `release/*` branch
   is accepted only as the branch of the version in its code.
@@ -85,8 +100,9 @@ publish workflow is no longer active on the fork.
 - The notes reach the run summary and the notification: a successful release
   run sends `release-done` (outcome `success`), a failed one `release-failed`
   (decision 0253), both with `release.changelog`, the notes bounded to 6000
-  characters, and the draft URL when the draft exists. `release.yml` notifies
-  by itself only when the build never ran.
+  characters, and the draft URL when the draft exists. They come from the
+  `build.yml` run; `release.yml` notifies by itself only when it started no
+  build.
 - The feature-owned scripts it calls (`cosmyx_version.py`, the branding
   engine) are run as subprocesses; missing in release mode, they fail the run.
 
@@ -101,4 +117,5 @@ publish workflow is no longer active on the fork.
 - The repository variable `RELEASE_PUBLISHER` must list the publishers
   before the first release.
 - Removing it means deleting `release.yml`, `release.py`, `release_lib/`, the
-  `workflow_call` trigger and the release steps of `build.yml`.
+  `release_version` and `release_run` inputs and the release steps of
+  `build.yml`.
