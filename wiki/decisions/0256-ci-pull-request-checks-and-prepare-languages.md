@@ -5,6 +5,9 @@
 Accepted. Amends decision 0252: `prepare` also runs the Cosmyx languages
 script and exports the branding mode. Amends decision 0248: the `tests` job
 of the Cosmyx build runs its tests through a shared composite action.
+A build on a runner that keeps its workspace starts from the committed tree:
+the skip-worktree bits `prepare` leaves are cleared before every checkout and
+again inside `prepare`.
 
 ## Context
 
@@ -27,7 +30,11 @@ tree that is not DEV.
   feature-tests --mode <mode>` (`scripts/cosmyx/run_script_tests.py` when the
   branch has it; gettext required on Linux), `build-plan decisions` and, on
   Linux, `profiles-check`. The `tests` job of `build.yml` calls it with the
-  run's mode and run number; nothing else in that job lists a test.
+  run's mode and run number; nothing else in that job lists a test. Before
+  the feature tests it runs `build-plan brand-mode --mode <mode>`, which
+  exports `COSMYX_BRAND_MODE` exactly as `prepare` does (`prepare.py
+  --only-brand-mode`), so the feature tests run in the build's mode: `strict`
+  in release mode, never the engine's own default.
 - Decision register: `build-plan decisions` runs `scripts/cosmyx/decisions.py`
   when the branch has it. When it is absent, it is skipped with a notice in
   every mode, release included: the register is documentation, not something
@@ -47,7 +54,22 @@ tree that is not DEV.
   `cancel-in-progress: true`: a new push replaces the run of the old one.
   A `pull_request` run reads the workflow from the merge commit, so the
   checks run on DEV's pull requests once DEV's twin CI branch carries them.
-- Prepare order: the fast tests (`test_i18n_graft.py`,
+- Reused workspace: `worktree_clean.py hide` marks every edited or deleted
+  file skip-worktree, and a self-hosted runner (the Mac of
+  `COSMYX_MACOS_RUNNER`) keeps its workspace from one run to the next.
+  `actions/checkout` leaves skip-worktree files alone in its clean and reset,
+  so the next build would start from the earlier run's branded files and
+  without the catalogues it dropped, and its checkout stops ("not uptodate")
+  when the next commit changes one of them. Two layers undo that. Every job
+  that may run on such a runner (`build_orca`, `build_deps`, the artifact
+  checks) first runs "Clear the skip-worktree bits of an earlier run": when
+  the workspace holds a repository, every skip-worktree bit is cleared (names
+  read NUL-separated), so the checkout restores the committed tree; on a fresh
+  workspace it does nothing. Then `prepare.py`, before anything else, clears
+  any bit left and checks those files out of `HEAD`, and fails with an error
+  when git does. It does this itself, not through `worktree_clean.py unhide`:
+  that script belongs to the feature branches and may be absent.
+- Prepare order: the committed tree restored (above), the fast tests (`test_i18n_graft.py`,
   `test_worktree_clean.py`, `test_branding_*.py`, `test_languages.py`), then
   `scripts/cosmyx/languages.py install` (the catalogues of the languages
   OrcaSlicer does not ship go into `localization/i18n`, where the graft finds
@@ -78,6 +100,8 @@ tree that is not DEV.
 - macOS runs the CI and feature script tests on a pull request, which the
   build's `tests` job does not (Ubuntu and Windows only).
 - Removing it takes `checks.yml`, the tests action (its steps go back into
-  the `tests` job of `build.yml`), the `decisions` subcommand of
-  `build_plan.py`, the languages steps, the test pattern and the branding
-  mode of `prepare.py`, their tests, and this decision.
+  the `tests` job of `build.yml`), the `decisions` and `brand-mode`
+  subcommands of `build_plan.py`, the languages steps, the test pattern, the
+  branding mode and the tree restore of `prepare.py`, the "Clear the
+  skip-worktree bits" steps of the build workflows, their tests, and this
+  decision.
