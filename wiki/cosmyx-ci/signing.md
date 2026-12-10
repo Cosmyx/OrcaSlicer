@@ -7,7 +7,7 @@ them afterwards are in [artifact-checks.md](artifact-checks.md).
 
 | Action | When | What |
 |---|---|---|
-| `prepare` | right after the checkout, every OS | build-time edits: translations graft, branding, hidden from `git diff` |
+| `prepare` | right after the checkout, every OS | build-time edits: languages, translations graft, branding, hidden from `git diff`; branding mode |
 | `package-names` | after packaging (`mac-app`, `windows`, `linux`) | renames the packages to CosmoSlice and outputs their names and paths |
 | `sign-macos` | on the universal app, dev and release | Developer ID signing, notarization, stapling, DMG rebuilt and verified |
 | `sign-windows` | release only (`setup`, `sign`, `verify`) | Azure Artifact Signing of the shipped files and the installer |
@@ -28,8 +28,9 @@ these secrets are not set: ...`): a release is never published unsigned
 ## Feature scripts the actions call
 
 The build-time edits and the package names are code of the feature branches,
-not of the CI: `scripts/cosmyx/i18n_graft.py`, `scripts/cosmyx/branding/cli.py`,
-`scripts/cosmyx/worktree_clean.py` and `scripts/cosmyx/package_names.py`. The
+not of the CI: `scripts/cosmyx/languages.py`, `scripts/cosmyx/i18n_graft.py`,
+`scripts/cosmyx/branding/cli.py`, `scripts/cosmyx/worktree_clean.py` and
+`scripts/cosmyx/package_names.py`. The
 actions run them as programs, never import them, and only when the built
 branch has them:
 
@@ -40,8 +41,35 @@ branch has them:
   release from the integration branch, which carries them.
 
 Both actions take an optional `mode` input (`dev` by default). `prepare` also
-runs the fast tests of those scripts (`COSMYX_TEST_PROFILE=prepare`) before
-editing anything, and exports `COSMYX_PYTHON` for the later Cosmyx steps.
+exports `COSMYX_PYTHON` for the later Cosmyx steps.
+
+### Prepare, in order
+
+`prepare.py` (decision 0256) runs, each step only when the branch has its
+script:
+
+1. Branding mode, exported as `COSMYX_BRAND_MODE` to the steps below and,
+   through `GITHUB_ENV`, to the rest of the job: `strict` in release mode,
+   whatever was set before; in dev mode the output of
+   `scripts/cosmyx/branding/cli.py mode` (`strict` or `tolerant`; anything
+   else fails). A branch without the branding engine leaves it unset.
+2. The fast tests of the scripts (`COSMYX_TEST_PROFILE=prepare`):
+   `test_i18n_graft.py`, `test_worktree_clean.py`, `test_branding_*.py`,
+   `test_languages.py`, each file only when present. A failure stops before
+   any edit.
+3. `languages.py install`: the catalogues of the languages OrcaSlicer does
+   not ship go into `localization/i18n`.
+4. `i18n_graft.py`: the Cosmyx catalogues grafted into OrcaSlicer's.
+5. `branding/cli.py apply --ci`.
+6. `languages.py drop`: the catalogues of the languages Cosmyx does not offer
+   are deleted from the checkout.
+7. `worktree_clean.py hide`, last, so every edit above is hidden from
+   `git diff`.
+
+A dev build notes a missing script once, even when it backs two steps
+(`languages.py`). A release fails at the first missing script in this order,
+before any later edit: a tree without `languages.py` fails before the graft,
+as a tree without the branding engine fails before the branding.
 
 `package-names` never uploads nor deletes an artifact: the build uploads the
 seven packages itself. Its outputs are `dmg_name`/`dmg_path` (stage `mac-app`,
