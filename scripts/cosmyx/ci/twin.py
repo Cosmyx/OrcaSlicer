@@ -28,7 +28,6 @@ Details: wiki/cosmyx-ci/upstream-sync.md, "Twin CI branches".
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 from pathlib import Path
@@ -39,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (  # noqa: E402
     EXIT_FAILED, EXIT_OK, EXIT_USAGE, CosmyxCIError, git, repo_root, run_main, set_output,
 )
+import notify  # noqa: E402
 from sync_lib import regenerate as regen  # noqa: E402
 from sync_lib import targets as targets_lib  # noqa: E402
 from sync_lib import twins  # noqa: E402
@@ -180,11 +180,11 @@ def _conflict_outputs(twin: str, conflict: "twins.Conflict") -> None:
         commit["url"] = f"https://github.com/{repository}/commit/{conflict.commit}"
     items = [commit] + [{"kind": "file", "id": name} for name in conflict.files]
     set_output("problem", "twin-conflict")
-    set_output("conflict_files", json.dumps(conflict.files))
-    set_output("notify_items", json.dumps(items))
-    set_output("notify_summary", f"{twin}: adaptation {conflict.commit[:12]} ({conflict.subject}) no longer "
+    # Items and summary go through files (notify.write_outputs): one item per file in conflict, and these
+    # outputs also land in the STEPS_JSON the outcome step reads, which Linux caps at 128 KiB.
+    notify.write_outputs(items, (f"{twin}: adaptation {conflict.commit[:12]} ({conflict.subject}) no longer "
                                  f"applies, in {', '.join(conflict.files) or '(no file named)'}; nothing was "
-                                 "pushed"[:300])
+                                 "pushed")[:300])
 
 
 class _Parser(argparse.ArgumentParser):

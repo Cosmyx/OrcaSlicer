@@ -15,6 +15,7 @@ own steps (`DEV_STEPS`), its job name and the twin it rebuilt in the context.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 # Step ids of the target job, in run order.
@@ -38,6 +39,17 @@ def _json_list(text: Any) -> Optional[list]:
     except json.JSONDecodeError:
         return None
     return value if isinstance(value, list) else None
+
+
+def _named_items(outputs: Mapping[str, Any]) -> Optional[list]:
+    """The items a step handed over: from the file its notify_items_file output names, else notify_items."""
+    path = outputs.get("notify_items_file")
+    if isinstance(path, str) and path:
+        try:
+            return _json_list(Path(path).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            return None
+    return _json_list(outputs.get("notify_items"))
 
 
 def _sha(value: Any) -> Optional[str]:
@@ -109,7 +121,7 @@ def decide(steps: Mapping[str, Any], dry_run: bool, run_link: str, target: str,
         items: List[Dict[str, str]] = [item]
         named = next((outputs[step] for step in failed if outputs[step].get("problem")), {})
         # A step that names its own problem may list what it is about (twin-conflict: the commit and files).
-        items += [i for i in (_json_list(named.get("notify_items")) or []) if isinstance(i, dict)]
+        items += [i for i in (_named_items(named) or []) if isinstance(i, dict)]
         lead = named.get("notify_summary") or ""
         listed = ", ".join(f"{step} {results[step] or 'unknown'}" for step in order)
         return {

@@ -171,10 +171,11 @@ class RebuildTest(TwinCase):
         # In a workflow, the outputs carry the twin-conflict notification with the commit and the files.
         out = self.outputs()
         self.assertEqual(out["problem"], "twin-conflict")
-        self.assertEqual(json.loads(out["conflict_files"]), ["scripts/cosmyx/ci/tool.py"])
-        self.assertEqual(json.loads(out["notify_items"]), [{"kind": "commit", "id": adaptation},
-                                                           {"kind": "file", "id": "scripts/cosmyx/ci/tool.py"}])
-        self.assertIn("nothing was pushed", out["notify_summary"])
+        # Items and summary are handed over as files, never inline (they grow with the files in conflict).
+        self.assertNotIn("notify_items", out)
+        self.assertEqual(json.loads(Path(out["notify_items_file"]).read_text(encoding="utf-8")),
+                         [{"kind": "commit", "id": adaptation}, {"kind": "file", "id": "scripts/cosmyx/ci/tool.py"}])
+        self.assertIn("nothing was pushed", Path(out["notify_summary_file"]).read_text(encoding="utf-8"))
         self.assertNotIn("tip", out)
         # The partial branch holds the source replayed, without the adaptation.
         self.assertEqual(self.run_git(["show", f"{partial}:scripts/cosmyx/ci/tool.py"], cwd=self.work),
