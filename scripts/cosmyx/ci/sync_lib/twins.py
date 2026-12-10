@@ -1,20 +1,27 @@
 """Twin CI branches: one CI per upstream base (decision 0254).
 
 `ci/cosmyx` is the CI of the target that follows upstream `main`. A target
-pinned to a release tag replays a twin of it, named after the tag:
-`ci/cosmyx-2.5.3` for `v2.5.3`. A twin is, in order:
+pinned to a release tag replays a twin of it, named in the targets file by
+the target's `twin_of` key (`ci/cosmyx-dev`, twin of `ci/cosmyx`, for DEV);
+the name never carries the tag, so moving the target to a new tag keeps the
+branch. A twin is, in order:
 
-1. the tag's commit and its rename commit (the sync's own, with no replay
-   recorded);
+1. the upstream reference's commit and its rename commit (the sync's own,
+   with no replay recorded);
 2. every CI commit of its source branch (the commits after the source's
    rename commit), replayed with the sync's own replay code, so each carries
    `Cosmyx-Replayed-From: <source sha>`;
-3. the twin's adaptation commits, which adjust the CI to the tag's build
-   scripts; each carries the trailer `Cosmyx-Twin-Adaptation: <twin branch>`.
+3. the twin's adaptation commits, which adjust the CI to the upstream
+   reference's build scripts: every other commit, made with ordinary commits
+   on the twin (through its pull request). The trailer
+   `Cosmyx-Twin-Adaptation: <twin>` may document one; when present it must
+   name this twin.
 
-Any other commit on a twin is refused: it could not be told apart from the
-CI on a rebuild. This module finds a twin's source, lists the CI commits a
-twin has not replayed yet, and rebuilds a twin; it never pushes.
+A merge commit is refused, and so are replayed commits that repeat a source
+commit or are out of the source's order (a rebuilt twin rebased onto the old
+one): the rebuild could not tell them apart. This module finds a twin's
+source, lists the CI commits a twin has not replayed yet, and rebuilds a
+twin; it never pushes.
 """
 
 from __future__ import annotations
@@ -38,27 +45,15 @@ def _failed(message: str) -> CosmyxCIError:
     return CosmyxCIError(message, exit_code=EXIT_FAILED)
 
 
-def twin_name(source: str, tag: str) -> str:
-    """The twin of `source` for an upstream tag: `ci/cosmyx` + `v2.5.3` -> `ci/cosmyx-2.5.3`."""
-    return f"{source}-{tag[1:] if tag[:1] in ('v', 'V') else tag}"
+def is_full_sha(name: str) -> bool:
+    return len(name) == 40 and all(ch in "0123456789abcdef" for ch in name)
 
 
 def source_of(config: targets_lib.SyncConfig, twin: str) -> Optional[Tuple[str, targets_lib.Target]]:
-    """(source branch, twin's target) when `twin` is the twin of a branch another target replays, else None.
-
-    The twin is the last replayed branch of its target; its source is a branch
-    another target replays, and the twin's name is the source's followed by the
-    target's tag without its `v` (`twin_name`).
-    """
+    """(source branch, twin's target) when a target replays `twin` last and names its source in `twin_of`."""
     for target in config.targets:
-        if not target.replay or target.replay[-1] != twin:
-            continue
-        for other in config.targets:
-            if other is target:
-                continue
-            for branch in other.replay:
-                if branch != twin and twin_name(branch, target.upstream_ref) == twin:
-                    return branch, target
+        if target.twin_of is not None and target.twin == twin:
+            return target.twin_of, target
     return None
 
 
@@ -91,22 +86,47 @@ def replayed_sources(commits: Sequence[Record]) -> Set[str]:
 
 
 def adaptations(commits: Sequence[Record], twin: str) -> List[Record]:
-    """The twin's adaptation commits, oldest first; any commit neither replayed nor marked is refused."""
+    """The twin's adaptation commits, oldest first: every commit that is not a replayed CI commit.
+
+    The optional trailer `Cosmyx-Twin-Adaptation` must name this twin when present.
+    """
     found: List[Record] = []
     for record in commits:
         sha, _, message = record
+        if trailers.values(message, trailers.REPLAYED_FROM):
+            continue
         marks = trailers.values(message, ADAPTATION)
-        if marks:
-            if twin not in marks:
-                raise _failed(f"{sha[:12]} on {twin} is marked {ADAPTATION}: {', '.join(marks)}, not {twin}. "
-                              f"Fix its trailer before rebuilding.")
-            found.append(record)
-        elif not trailers.values(message, trailers.REPLAYED_FROM):
-            subject = message.split("\n", 1)[0]
-            raise _failed(f"{sha[:12]} on {twin} ({subject}) is neither a replayed CI commit nor marked "
-                          f"'{ADAPTATION}: {twin}'. Add the trailer to an adaptation (git commit --amend), or "
-                          "move a CI change to the source branch, before rebuilding.")
+        if marks and twin not in marks:
+            raise _failed(f"{sha[:12]} on {twin} is marked {ADAPTATION}: {', '.join(marks)}, not {twin}. "
+                          f"Fix its trailer before rebuilding.")
+        found.append(record)
     return found
+
+
+def check_replayed(twin_commits: Sequence[Record], source_commits: Sequence[Record], twin: str) -> None:
+    """Refuse a twin whose replayed commits repeat a source commit or are out of the source's order.
+
+    Both happen when a rebuilt twin is rebased onto the old one (a rebase-merged
+    pull request): the next rebuild would apply the CI twice. Replayed commits
+    whose source commit is gone (the source was rewritten) are left out of the
+    order check; the rebuild replays the source again anyway.
+    """
+    seen: Set[str] = set()
+    order = {sha: index for index, (sha, _, _) in enumerate(source_commits)}
+    last = -1
+    for sha, _, message in twin_commits:
+        for value in trailers.values(message, trailers.REPLAYED_FROM):
+            if value in seen:
+                raise _failed(f"{sha[:12]} on {twin} replays {value[:12]} a second time; the twin was rebased "
+                              "onto an older copy of itself. Rebuild it (twin-rebuild) from its last good tip.")
+            seen.add(value)
+            position = order.get(value)
+            if position is None:
+                continue
+            if position < last:
+                raise _failed(f"{sha[:12]} on {twin} replays {value[:12]} out of its source's order. Rebuild "
+                              "it (twin-rebuild) from its last good tip.")
+            last = position
 
 
 def missing(source_commits: Sequence[Record], twin_commits: Sequence[Record]) -> List[Record]:
@@ -154,7 +174,7 @@ def _reapply(repo: WorkRepo, tip: str, commit: str) -> Tuple[Optional[str], List
 
 def rebuild(repo: WorkRepo, upstream: str, source: Tuple[str, str], twin: Tuple[str, str],
             decisions_tips: Sequence[Tuple[str, str]] = ()) -> "Rebuilt | Conflict":
-    """Twin = upstream -> rename -> source CI commits replayed -> twin adaptations re-applied.
+    """Twin = upstream -> rename -> source CI commits replayed -> twin adaptations re-applied unchanged.
 
     `source` and `twin` are (branch, tip). The result only lives in `repo`.
     """
@@ -166,6 +186,7 @@ def rebuild(repo: WorkRepo, upstream: str, source: Tuple[str, str], twin: Tuple[
     twin_commits = since_rename(repo, twin_tip, twin_branch)
     if twin_commits is None:
         raise _failed(f"{twin_branch} has no rename commit from the sync; it is not a twin CI branch.")
+    check_replayed(twin_commits, source_commits, twin_branch)
     adapted = adaptations(twin_commits, twin_branch)
 
     rename = regen.make_rename_commit(repo, upstream, [])

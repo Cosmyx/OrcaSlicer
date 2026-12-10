@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 import shutil
 import tempfile
 from dataclasses import dataclass, field
@@ -22,6 +23,7 @@ UPSTREAM_URL = "https://github.com/OrcaSlicer/OrcaSlicer.git"
 UPSTREAM_REPO = "OrcaSlicer/OrcaSlicer"
 TOKEN_ENV = "UPSTREAM_SYNC_TOKEN"
 FALLBACK_TOKEN_ENV = "GITHUB_TOKEN"
+_FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
 @dataclass(frozen=True)
@@ -124,12 +126,15 @@ class WorkRepo:
         return {b: found.get(f"refs/heads/{b}") for b in branches}
 
     def upstream_ref(self, remote: Remote, name: str) -> Tuple[str, str, str]:
-        """(full ref, kind "branch" or "tag", commit sha) of a branch or tag of the remote.
+        """(full ref, kind "branch", "tag" or "commit", commit sha) of a branch or tag of the remote.
 
         A name that is both a branch and a tag is refused: the sync must never
         guess which one the configuration means. An annotated tag is peeled to
-        its commit, the commit the rename commit records.
+        its commit, the commit the rename commit records. A full lowercase sha
+        names that commit as it is (its own "ref", fetched by sha).
         """
+        if _FULL_SHA.match(name):
+            return name, "commit", name
         branch, tag = f"refs/heads/{name}", f"refs/tags/{name}"
         out = self.out(["ls-remote", remote.url, branch, tag, f"{tag}^{{}}"], env=remote.env)
         found: Dict[str, str] = {}

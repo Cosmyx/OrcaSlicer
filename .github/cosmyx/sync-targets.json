@@ -10,8 +10,10 @@
     {
       "branch": "DEV",
       "upstream_ref": "v2.5.3",
-      "replay": ["ci/cosmyx-2.5.3"],
-      "previous": "DEV-previous"
+      "replay": ["ci/cosmyx-dev"],
+      "previous": "DEV-previous",
+      "mode": "manual",
+      "twin_of": "ci/cosmyx"
     }
   ],
   "decisions": [

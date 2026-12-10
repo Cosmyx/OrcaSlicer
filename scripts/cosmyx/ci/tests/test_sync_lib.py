@@ -110,7 +110,30 @@ class SyncTargetsTest(unittest.TestCase):
         config = targets.parse((CI_DIR.parents[2] / targets.CONFIG_PATH).read_text(encoding="utf-8"))
         self.assertEqual(config.require("Upstream"),
                          targets.Target("Upstream", "main", ("ci/cosmyx",), "Upstream-previous"))
-        self.assertEqual(config.require("DEV"), targets.Target("DEV", "v2.5.3", ("ci/cosmyx-2.5.3",), "DEV-previous"))
+        # DEV is rebuilt only by the Cosmyx DEV workflow; its twin's name carries no upstream version.
+        dev = config.require("DEV")
+        self.assertEqual(dev, targets.Target("DEV", "v2.5.3", ("ci/cosmyx-dev",), "DEV-previous", "manual",
+                                             "ci/cosmyx"))
+        self.assertTrue(dev.manual)
+        self.assertEqual(dev.twin, "ci/cosmyx-dev")
+        self.assertFalse(config.require("Upstream").manual)
+        self.assertIsNone(config.require("Upstream").twin)
+
+    def test_mode_and_twin_of(self) -> None:
+        upstream = _target("Upstream", replay=("ci/cosmyx",), previous="Upstream-previous")
+        dev = _target(replay=("ci/cosmyx-dev",))
+        config = targets.parse(json.dumps({"schema": 1, "targets": [
+            upstream, {**dev, "mode": "manual", "twin_of": "ci/cosmyx"}]}))
+        self.assertEqual(config.require("DEV").mode, "manual")
+        self.assertEqual(config.require("Upstream").mode, "auto")
+        self.assertEqual(targets.parse(json.dumps({"schema": 1, "targets": [{**upstream, "mode": "auto"}]}))
+                         .require("Upstream").mode, "auto")
+        for bad in ({**dev, "mode": "Manual"}, {**dev, "mode": True},
+                    # The source must be a branch another target replays, never the twin itself.
+                    {**dev, "twin_of": "ci/other"}, {**dev, "twin_of": "ci/cosmyx-dev"},
+                    {**dev, "twin_of": "a b"}, {**dev, "twin_of": None}):
+            with self.subTest(bad=bad):
+                self.assert_usage({"schema": 1, "targets": [upstream, bad]})
 
     def test_refusals(self) -> None:
         for bad in (

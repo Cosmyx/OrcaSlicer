@@ -1,17 +1,21 @@
 # Cosmyx upstream sync, at 23:00 and 11:00 UTC and on demand.
 #
-# Every target of .github/cosmyx/sync-targets.json is regenerated, never
-# merged: its upstream reference (Upstream follows upstream main, DEV is
-# pinned to a release tag) -> rename commit (upstream's .github moved to
-# .github_from_upstream) -> the commits of its replayed branches, then
-# force-pushed with a lease; the old tip is kept on its previous branch
-# (decisions 0245, 0254). A target only moves when its upstream reference or a
-# replayed branch moved: a tag target therefore only moves through a reviewed
-# change of its replayed branch or of the pinned tag. The open pull requests to
-# a target are tested against it and only reported, never rewritten. A tag
-# target also reports a newer stable upstream release. The guard
-# compares each target's upstream .github with the reviewed state of its CI
-# branch (decision 0247); it never holds a target back.
+# Every automatic target of .github/cosmyx/sync-targets.json is regenerated,
+# never merged: its upstream reference (Upstream follows upstream main) ->
+# rename commit (upstream's .github moved to .github_from_upstream) -> the
+# commits of its replayed branches, then force-pushed with a lease; the old
+# tip is kept on its previous branch (decisions 0245, 0254). A target only
+# moves when its upstream reference or a replayed branch moved. The open pull
+# requests to a target are tested against it and only reported, never
+# rewritten. The guard compares each target's upstream .github with the
+# reviewed state of its CI branch (decision 0247); it never holds a target
+# back.
+#
+# A target marked "mode": "manual" (DEV, pinned to a release tag) is never
+# regenerated here: only the Cosmyx DEV workflow (dev.yml) rebuilds it. Its
+# job only reports a newer stable upstream release and its twin CI branch
+# lagging the source CI branch (twin-behind: time to dispatch Cosmyx DEV);
+# its pull request test and guard run in Cosmyx DEV.
 #
 # One matrix job per target runs every step in order, so each target has its
 # own outcome and notification (its context names the target).
@@ -23,9 +27,9 @@
 # steps.regenerate.outputs.<x> first and steps.detect.outputs.<x> only when the
 # regeneration was skipped.
 #
-# Scheduled workflows run from the default branch (DEV), so this file and the
-# targets file must stay on every target: the regeneration refuses to push a
-# target without them.
+# Scheduled and dispatched workflows run from the default branch, Upstream,
+# so this file, dev.yml, build.yml and the targets file must stay on every
+# target: the regeneration refuses to push a target without them.
 #
 # Token: GITHUB_TOKEN cannot push commits that touch .github/workflows, so the
 # pushes use the UPSTREAM_SYNC_TOKEN secret (PAT with the workflow scope);
@@ -149,7 +153,8 @@ jobs:
         id: branches
         # Every run, also when the target did not move: a branch rebased by
         # hand must get its comment updated without waiting for the target.
-        if: steps.regenerate.outcome == 'success' || steps.regenerate.outcome == 'skipped'
+        # A manual target's pull requests are tested by Cosmyx DEV.
+        if: steps.detect.outputs.manual != 'true' && (steps.regenerate.outcome == 'success' || steps.regenerate.outcome == 'skipped')
         # Report only: nothing is pushed. A conflict is reported (summary, one
         # comment on the pull request, notification), never a failure. It reads
         # the targets file the target was built with when the regeneration ran.
@@ -210,13 +215,15 @@ jobs:
             "upstream_ref": ${{ toJSON(steps.regenerate.outputs.upstream_ref || steps.detect.outputs.upstream_ref) }},
             "upstream_sha": ${{ toJSON(steps.regenerate.outputs.upstream_sha || steps.detect.outputs.upstream_sha) }}}
 
-      # A target that replays a twin CI branch (ci/cosmyx-2.5.3 for v2.5.3)
-      # reports the CI commits of its source branch the twin has not replayed
-      # yet; the twin is rebuilt by hand (twin-rebuild), reviewed in a pull
-      # request and landed with a force push with lease, never merged.
-      # Notified on every run while it lags; n8n deduplicates. A twin it
-      # cannot compare fails the step, which the outcome step reports as
-      # twin-behind; continue-on-error keeps the later steps running.
+      # A target that replays a twin CI branch (twin_of in the targets file:
+      # ci/cosmyx-dev, twin of ci/cosmyx, for DEV) reports the CI commits of
+      # its source the twin has not replayed yet (outputs behind,
+      # notify_items, notify_summary); the Cosmyx DEV workflow rebuilds and
+      # lands the twin with DEV. Notified on every run while it lags; n8n
+      # deduplicates. A twin not on the fork yet is a notice. A twin it cannot
+      # compare (a merge commit, a source commit replayed twice or out of
+      # order) fails the step with output problem twin-behind, which the
+      # outcome step sends; continue-on-error keeps the later steps running.
       - name: Check the twin CI branch
         id: twin
         if: always() && steps.detect.outcome == 'success'
@@ -242,11 +249,11 @@ jobs:
             "upstream_ref": ${{ toJSON(steps.regenerate.outputs.upstream_ref || steps.detect.outputs.upstream_ref) }},
             "dev_sha": ${{ toJSON(steps.regenerate.outputs.dev_sha || steps.detect.outputs.dev_sha) }}}
 
-      # Owned by the guard (decision 0247). It reads the CI branch the target
-      # replays last, whose upstream-github.json follows the target's upstream
+      # Owned by the guard (decision 0247); a manual target's guard runs in
+      # Cosmyx DEV. It reads the CI branch the target replays last, whose upstream-github.json follows the target's upstream
       # reference, and compares it with the upstream commit the target was built on.
       - name: Check out the CI branch for the guard
-        if: always() && steps.detect.outcome == 'success'
+        if: always() && steps.detect.outcome == 'success' && steps.detect.outputs.manual != 'true'
         uses: actions/checkout@v7
         with:
           ref: ${{ steps.regenerate.outputs.ci_sha || steps.detect.outputs.ci_sha }}
@@ -256,7 +263,7 @@ jobs:
           persist-credentials: false
 
       - name: Fetch upstream for the guard
-        if: always() && steps.detect.outcome == 'success'
+        if: always() && steps.detect.outcome == 'success' && steps.detect.outputs.manual != 'true'
         working-directory: guard-src
         env:
           UPSTREAM_SHA: ${{ steps.regenerate.outputs.upstream_sha || steps.detect.outputs.upstream_sha }}
@@ -264,7 +271,7 @@ jobs:
 
       - name: Guard the upstream .github
         id: guard
-        if: always() && steps.detect.outcome == 'success'
+        if: always() && steps.detect.outcome == 'success' && steps.detect.outputs.manual != 'true'
         env:
           UPSTREAM_SHA: ${{ steps.regenerate.outputs.upstream_sha || steps.detect.outputs.upstream_sha }}
           CI_BRANCH: ${{ steps.regenerate.outputs.ci_branch || steps.detect.outputs.ci_branch }}
@@ -293,10 +300,12 @@ jobs:
       # Every target of every run sends one notification, success and dry runs
       # included; n8n filters (decision 0253). sync.py outcome reads every
       # step's outcome and outputs: a failed or cancelled step sends its
-      # problem (a regeneration failure its own, any other sync-replay-failed)
-      # with the target's job as item, a run without failure sends sync-done
-      # with what the target became. A run whose only failure is the guard on
-      # a changed copied file is left to the guard's own notification.
+      # problem (a regeneration failure its own, a twin check that could not
+      # compare twin-behind, any other sync-replay-failed) with the target's
+      # job as item, a run without failure sends sync-done with what the
+      # target became (for a manual target: that the schedule left it). A run
+      # whose only failure is the guard on a changed copied file is left to the
+      # guard's own notification.
       - name: Decide what to report
         id: outcome
         if: always()

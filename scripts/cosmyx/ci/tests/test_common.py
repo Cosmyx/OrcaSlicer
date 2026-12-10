@@ -231,7 +231,8 @@ class CosmyxConfigFilesTest(unittest.TestCase):
         self.assertEqual(data["schema"], 1)
         self.assertEqual(data["targets"], [
             {"branch": "Upstream", "upstream_ref": "main", "replay": ["ci/cosmyx"], "previous": "Upstream-previous"},
-            {"branch": "DEV", "upstream_ref": "v2.5.3", "replay": ["ci/cosmyx-2.5.3"], "previous": "DEV-previous"},
+            {"branch": "DEV", "upstream_ref": "v2.5.3", "replay": ["ci/cosmyx-dev"], "previous": "DEV-previous",
+             "mode": "manual", "twin_of": "ci/cosmyx"},
         ])
         self.assertFalse((ROOT / ".github" / "cosmyx" / "dev-replay.json").exists())
 

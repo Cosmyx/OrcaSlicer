@@ -193,15 +193,23 @@ def _stack_order(numbers: Sequence[int], parents: Dict[int, Optional[int] | str]
 
 
 def test_pulls(repo: WorkRepo, origin: Remote, pulls: Sequence[PullRequest], repository: str,
-               base: str, previous: str, replayed: Collection[str]) -> Outcome:
-    """Rebase every eligible pull request onto `base` in the scratch tree; push nothing."""
+               base: str, previous: str, replayed: Collection[str],
+               base_source: Optional[Tuple[Remote, str]] = None) -> Outcome:
+    """Rebase every eligible pull request onto `base` in the scratch tree; push nothing.
+
+    `base_source` (remote, ref) gives the target's tip to test against when it
+    is not (yet) the fork's branch: a dry run of a manual rebuild.
+    """
     heads = repo.remote_heads(origin, [base, previous])
-    if heads[base] is None:
+    if heads[base] is None and base_source is None:
         raise CosmyxCIError(f"{base} does not exist on the repository; run the regeneration first.")
-    if heads[previous] is None:
+    if heads[previous] is None and (base_source is None or heads[base] is None):
         # Only one computed tip so far: no branch can be on an older one.
         return Outcome(skipped_reason=f"{previous} does not exist yet, so there is nothing to rebase from")
-    repo.fetch_branches(origin, {base: BASE_REF})
+    if base_source is None:
+        repo.fetch_branches(origin, {base: BASE_REF})
+    else:
+        repo.fetch(base_source[0], [f"+{base_source[1]}:{BASE_REF}"])
 
     outcome = Outcome()
     candidates: List[PullRequest] = []

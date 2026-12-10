@@ -1,0 +1,243 @@
+# Cosmyx DEV: the only way DEV is rebuilt, dispatched by hand.
+#
+# DEV is marked "mode": "manual" in .github/cosmyx/sync-targets.json: the
+# scheduled sync (upstream-sync.yml) never regenerates it, it only reports a
+# newer upstream release and DEV's twin CI branch lagging ci/cosmyx
+# (twin-behind: time to dispatch this workflow). One job, steps in order:
+#
+# 1. only a login listed in the RELEASE_PUBLISHER variable may run it (the
+#    release gate's check, decision 0251), dry runs included;
+# 2. resolve the inputs: the upstream reference (default: the one the
+#    targets file at ci_ref names for DEV), the ci/cosmyx commit to replay up
+#    to (default: its tip) and the twin's current tip;
+# 3. rebuild the twin CI branch (twin_of in the targets file: ci/cosmyx-dev)
+#    = upstream reference + rename + ci/cosmyx up to ci_ref + the twin's
+#    adaptation commits, reviewed in the twin's own pull request. An
+#    adaptation that no longer applies stops the job: nothing is pushed and
+#    the notification (twin-conflict) names the files;
+# 4. push the rebuilt twin with a lease on the tip it was rebuilt from;
+# 5. regenerate DEV = upstream reference + rename + the rebuilt twin and push
+#    it with DEV-previous, atomically, with a lease, with the sync's safety
+#    refusals;
+# 6. guard the upstream .github against the twin's reviewed state (it never
+#    holds DEV back);
+# 7. test the open pull requests to DEV against the new DEV, report only;
+# 8. notify every outcome, success and dry runs included (decision 0253).
+#
+# A dry run computes and checks everything and pushes and comments nothing.
+#
+# Upstream is the default branch: this file is dispatched from there, so a
+# change to it reaches the dispatch at the next Upstream sync. It shares the
+# sync's concurrency group, so a rebuild and a scheduled sync never run at
+# once.
+#
+# Token: the pushes use UPSTREAM_SYNC_TOKEN (PAT with the workflow scope);
+# gh calls use github.token. Details: wiki/cosmyx-ci/upstream-sync.md,
+# "Cosmyx DEV".
+name: Cosmyx DEV
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: 'Upstream tag, branch or full commit sha to build DEV on (empty: the one the targets file at ci_ref names for DEV)'
+        type: string
+        default: ''
+      ci_ref:
+        description: 'ci/cosmyx commit to replay up to (empty: its tip)'
+        type: string
+        default: ''
+      dry_run:
+        description: 'Compute and check everything; push and comment nothing (the notification says dry_run)'
+        type: boolean
+        default: false
+
+# One comment on each pull request that would conflict (pull-requests: write).
+# actions: read lets the notifications read the run, its jobs and their logs.
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: cosmyx-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  dev:
+    name: Rebuild DEV
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TARGET: DEV
+      DRY_RUN: ${{ inputs.dry_run || false }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@1.40.0
+
+      - name: Restrict to the release publishers
+        id: publisher
+        env:
+          ACTOR: ${{ github.actor }}
+          PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }}
+        run: just -f scripts/cosmyx/ci/justfile release-publisher --actor="$ACTOR" --publishers="$PUBLISHERS"
+
+      - name: Resolve the inputs
+        id: inputs
+        env:
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+          UPSTREAM_REF_INPUT: ${{ inputs.upstream_ref }}
+          CI_REF_INPUT: ${{ inputs.ci_ref }}
+        run: |
+          just -f scripts/cosmyx/ci/justfile dev-inputs --target "$TARGET" \
+            --upstream-ref "$UPSTREAM_REF_INPUT" --ci-ref "$CI_REF_INPUT"
+
+      # Local only: the rebuilt twin goes to the local branch cosmyx-dev/twin,
+      # dry runs included, so the regeneration can build DEV from it. On a
+      # conflict its outputs name problem twin-conflict and the files.
+      - name: Rebuild the twin CI branch
+        id: twin
+        env:
+          TWIN: ${{ steps.inputs.outputs.twin }}
+          CI_SHA: ${{ steps.inputs.outputs.ci_sha }}
+          TWIN_SHA: ${{ steps.inputs.outputs.twin_sha }}
+          UPSTREAM_SHA: ${{ steps.inputs.outputs.upstream_sha }}
+        run: |
+          just -f scripts/cosmyx/ci/justfile twin-rebuild "$TWIN" --source-ref "$CI_SHA" \
+            --twin-ref "$TWIN_SHA" --upstream "$UPSTREAM_SHA" --into cosmyx-dev/twin
+
+      - name: Push the twin CI branch
+        id: land
+        env:
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+          TWIN: ${{ steps.inputs.outputs.twin }}
+          OLD: ${{ steps.inputs.outputs.twin_sha }}
+          NEW: ${{ steps.twin.outputs.tip }}
+        run: |
+          args=
+          if [ "$DRY_RUN" = "true" ]; then args=--dry-run; fi
+          just -f scripts/cosmyx/ci/justfile dev-land --twin "$TWIN" --old "$OLD" --new "$NEW" $args
+
+      # Exit 1: replay refused or failed; exit 3: safety refusal. DEV is left
+      # as it was in both cases and the notification says why.
+      - name: Regenerate DEV
+        id: regenerate
+        env:
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+          TWIN: ${{ steps.inputs.outputs.twin }}
+          UPSTREAM_REF: ${{ steps.inputs.outputs.upstream_ref }}
+        run: |
+          args=
+          if [ "$DRY_RUN" = "true" ]; then args=--dry-run; fi
+          just -f scripts/cosmyx/ci/justfile sync-regenerate --target "$TARGET" --manual \
+            --upstream-ref "$UPSTREAM_REF" --replay-ref "$TWIN=refs/heads/cosmyx-dev/twin" \
+            --keep-local refs/cosmyx/dev/built \
+            --built-config "$RUNNER_TEMP/built-sync-targets.json" $args
+
+      # Owned by the guard (decision 0247): the rebuilt twin's state file
+      # against the upstream commit DEV is built on.
+      - name: Check out the twin for the guard
+        if: always() && steps.twin.outcome == 'success'
+        env:
+          TWIN_TIP: ${{ steps.twin.outputs.tip }}
+        run: git worktree add --detach guard-src "$TWIN_TIP"
+
+      - name: Guard the upstream .github
+        id: guard
+        if: always() && steps.twin.outcome == 'success'
+        env:
+          UPSTREAM_SHA: ${{ steps.inputs.outputs.upstream_sha }}
+          TWIN: ${{ steps.inputs.outputs.twin }}
+        run: |
+          just -f guard-src/scripts/cosmyx/ci/justfile guard --upstream-ref "$UPSTREAM_SHA" \
+            --ci-branch "$TWIN"
+
+      - name: Notify the guard
+        if: always() && steps.guard.outcome == 'failure' && steps.guard.outputs.copied_changed != '' && steps.guard.outputs.copied_changed != '[]'
+        uses: ./.github/actions/notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          problem: guard-upstream-changed
+          items: ${{ steps.guard.outputs.notify_items }}
+          summary: ${{ steps.guard.outputs.notify_summary }}
+          context: >-
+            {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
+            "parent_branch": ${{ toJSON(steps.inputs.outputs.upstream_ref) }},
+            "target": "DEV",
+            "upstream_ref": ${{ toJSON(steps.inputs.outputs.upstream_ref) }},
+            "upstream_sha": ${{ toJSON(steps.inputs.outputs.upstream_sha) }},
+            "ci_ref": ${{ toJSON(steps.inputs.outputs.ci_sha) }},
+            "guard_other_changed": ${{ steps.guard.outputs.other_changed || 'null' }}}
+
+      - name: Test the open pull requests
+        id: branches
+        if: always() && steps.regenerate.outcome == 'success'
+        # Report only: nothing is pushed. Tested against the DEV just computed
+        # (kept locally), so a dry run reports what the real run would.
+        env:
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          BUILT_CONFIG: ${{ steps.regenerate.outputs.config }}
+        run: |
+          set --
+          if [ -n "$BUILT_CONFIG" ]; then set -- --config "$BUILT_CONFIG"; fi
+          args=
+          if [ "$DRY_RUN" = "true" ]; then args=--dry-run; fi
+          just -f scripts/cosmyx/ci/justfile sync-branches --target "$TARGET" "$@" \
+            --base-ref refs/cosmyx/dev/built $args
+
+      - name: Notify the pull requests in conflict
+        if: always() && steps.branches.outputs.conflicts != '' && steps.branches.outputs.conflicts != '[]'
+        uses: ./.github/actions/notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          problem: prs-in-conflict
+          items: ${{ steps.branches.outputs.notify_items }}
+          summary: ${{ steps.branches.outputs.notify_summary }}
+          context: >-
+            {"dry_run": ${{ toJSON(inputs.dry_run || false) }},
+            "target": "DEV",
+            "upstream_ref": ${{ toJSON(steps.inputs.outputs.upstream_ref) }},
+            "dev_sha": ${{ toJSON(steps.regenerate.outputs.dev_sha) }},
+            "ci_ref": ${{ toJSON(steps.inputs.outputs.ci_sha) }}}
+
+      # Every run sends one notification, success and dry runs included; n8n
+      # filters (decision 0253). dev.py outcome reads every step's outcome and
+      # outputs: a failed or cancelled step sends its problem (twin-conflict
+      # with the commit and files, a regeneration failure its own, any other
+      # sync-replay-failed) with the job as item; a run without failure sends
+      # sync-done with what DEV became. The context names the upstream
+      # reference, ci_ref and the twin's old and new tips. A run whose only
+      # failure is the guard on a changed copied file is left to the guard's
+      # own notification.
+      - name: Decide what to report
+        id: outcome
+        if: always()
+        env:
+          STEPS_JSON: ${{ toJSON(steps) }}
+        run: |
+          args=
+          if [ "$DRY_RUN" = "true" ]; then args=--dry-run; fi
+          just -f scripts/cosmyx/ci/justfile dev-outcome --target "$TARGET" $args
+
+      - name: Notify
+        if: always() && steps.outcome.outputs.skip != 'true'
+        uses: ./.github/actions/notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          problem: ${{ steps.outcome.outputs.problem || 'sync-replay-failed' }}
+          outcome: ${{ steps.outcome.outputs.outcome }}
+          items: ${{ steps.outcome.outputs.items || '[]' }}
+          summary: ${{ steps.outcome.outputs.summary || 'Cosmyx DEV outcome could not be computed' }}
+          context: ${{ steps.outcome.outputs.context || '{}' }}

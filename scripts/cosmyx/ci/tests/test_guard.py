@@ -360,14 +360,14 @@ class NoIssueTest(GuardTestCase):
 
     def test_items_carry_what_the_issue_carried(self) -> None:
         head = self.repo.upstream_commit("edit", lambda r: r.write(COPIED, "changed\n"))
-        self.check(head, "--ci-branch", "ci/cosmyx-2.5.3")
+        self.check(head, "--ci-branch", "ci/cosmyx-dev")
         item = json.loads(self.outputs()["notify_items"])[0]
         self.assertEqual(item["details"]["change"], "changed")
         self.assertIsNone(item["details"]["renamed_to"])
         self.assertEqual(item["details"]["copies"], [".github/workflows/build.yml"])
         self.assertEqual(item["details"]["compare_url"],
                          f"https://github.com/OrcaSlicer/OrcaSlicer/compare/{self.repo.base}...{head}")
-        self.assertIn("on `ci/cosmyx-2.5.3`", self.summary_text())
+        self.assertIn("on `ci/cosmyx-dev`", self.summary_text())
 
 
 class TruncateTest(GuardTestCase):
