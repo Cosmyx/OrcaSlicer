@@ -211,12 +211,15 @@ jobs: # Cosmyx
 
       # Version check, notes from the Cosmyx changelogs, then the annotated # Cosmyx
       # tag and the release branch, both on the built commit, in one atomic # Cosmyx
-      # push (not in a dry run). Nothing is committed. # Cosmyx
+      # push (not in a dry run). Nothing is committed. The push uses # Cosmyx
+      # UPSTREAM_SYNC_TOKEN: the job token cannot push commits that change # Cosmyx
+      # .github/workflows (decision 0255). # Cosmyx
       - name: Plan the release # Cosmyx
         id: release # Cosmyx
         if: inputs.mode == 'release' # Cosmyx
         env: # Cosmyx
           GH_TOKEN: ${{ github.token }} # Cosmyx
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }} # Cosmyx
           PUSH: ${{ !inputs.dry_run && '--push' || '' }} # Cosmyx
           BUILD_REF: ${{ github.ref }} # Cosmyx
           EXPECT_VERSION: ${{ inputs.release_version }} # Cosmyx
