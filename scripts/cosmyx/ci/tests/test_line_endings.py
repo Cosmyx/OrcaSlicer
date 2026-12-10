@@ -15,7 +15,7 @@ from pathlib import Path
 
 CI_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = CI_DIR.parents[2]
-LF_ROOTS = [REPO_ROOT / ".github", CI_DIR, REPO_ROOT / "wiki" / "cosmyx-ci"]
+LF_ROOTS = [REPO_ROOT / ".github", CI_DIR, REPO_ROOT / "wiki" / "cosmyx-ci", REPO_ROOT / "cosmyx-src" / "changelog"]
 RULE = "* text=auto eol=lf"
 
 
