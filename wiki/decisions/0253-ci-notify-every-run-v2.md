@@ -7,7 +7,9 @@ nothing in a dry run" rule of decisions 0246 and 0248. Amended by decision
 0254: the context names the sync target, new problems
 `upstream-release-available` and `twin-behind`. Amended by decision 0255:
 new problem `integration-report`, pull request details `mergeable` and
-`conflicts_with`.
+`conflicts_with`. Amended by decision 0251
+(2026-12-10): a successful release run sends `release-done`, and `release`
+carries the release notes as `changelog`.
 
 ## Context
 
