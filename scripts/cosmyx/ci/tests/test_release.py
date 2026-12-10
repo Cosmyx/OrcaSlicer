@@ -26,6 +26,7 @@ sys.path.insert(0, str(CI_DIR))
 
 import release  # noqa: E402
 from release_lib import cut as cut_lib  # noqa: E402
+from release_lib import dispatch  # noqa: E402
 from release_lib import notes, plan  # noqa: E402
 
 BASE = "b" * 40
@@ -302,6 +303,22 @@ class CutTests(unittest.TestCase):
         with self.assertRaisesRegex(plan.ReleaseError, "exact copy of its integration tip"):
             cut_lib.make_cut("integration/2.5.2-8", "", branches)
 
+    def test_a_tag_on_another_commit_is_refused_naming_both_refs(self) -> None:
+        branches = {"integration/2.5.2-8": self.TIP}
+        self.assertEqual(cut_lib.make_cut("integration/2.5.2-8", "", branches, {"v2.5.2.8": self.TIP}).action,
+                         cut_lib.CREATE)
+        self.assertEqual(cut_lib.make_cut("integration/2.5.2-8", "", branches, {"v2.5.2.7": "b" * 40}).action,
+                         cut_lib.CREATE)
+        with self.assertRaises(plan.ReleaseError) as raised:
+            cut_lib.make_cut("integration/2.5.2-8", "", branches, {"v2.5.2.8": "b" * 40})
+        message = str(raised.exception)
+        for word in ("tag v2.5.2.8", "branch release/2.5.2.8", "nothing was pushed", "by hand"):
+            self.assertIn(word, message)
+        # A leftover branch: the message names the tag to delete as well.
+        branches["release/2.5.2.8"] = "b" * 40
+        with self.assertRaisesRegex(plan.ReleaseError, "tag v2.5.2.8 and branch release/2.5.2.8"):
+            cut_lib.make_cut("integration/2.5.2-8", "", branches)
+
 
 class NotesTests(unittest.TestCase):
     def test_parse_drops_rules_and_slot_markers_and_joins_lines(self) -> None:
@@ -310,6 +327,38 @@ class NotesTests(unittest.TestCase):
             ("repo", "Add the foundation. Pull request: #86."),
             ("GUI", "Show the version as `2.5.2-8` in the About dialog. Pull request: #93."),
         ])
+
+    def test_html_comments_and_fenced_code_are_ignored(self) -> None:
+        text = """## Unreleased
+
+- Kept <!-- an inline note --> entry.
+  <!-- a hidden continuation -->
+<!-- one-line slot marker -->
+- Second.
+<!--
+- Commented out.
+
+- Commented out too.
+-->
+```markdown
+- Example inside a fence.
+```
+~~~
+- Tilde fence.
+```
+- Still in the tilde fence.
+~~~
+- Third.
+<!-- unclosed comment
+- Never an entry.
+"""
+        self.assertEqual([e.text for e in notes.parse(text)], ["Kept  entry.", "Second.", "Third."])
+
+    def test_a_comment_closing_mid_line_keeps_the_rest(self) -> None:
+        text = "## Unreleased\n<!--\nhidden\n--> - not an entry\n- Real.\n"
+        self.assertEqual([e.text for e in notes.parse(text)], ["Real."])
+        text = "## Unreleased\n<!-- a --><!-- b -->\n- One. <!-- c\n-->\n- Two.\n"
+        self.assertEqual([e.text for e in notes.parse(text)], ["One.", "Two."])
 
     def test_periods_are_unreleased_or_a_version(self) -> None:
         text = ("## Unreleased\n- a\n## v2.5.2.8\n- b\n## 2.5.2-7\n- c\n## 2026-11\n- d\n"
@@ -783,6 +832,126 @@ class PublisherTests(unittest.TestCase):
     def test_cli_reads_values_starting_with_a_dash(self) -> None:
         code, out = self.run_cli("--actor=alice", "--publishers=-x,alice")
         self.assertEqual(code, 0, out)
+
+    def test_every_actor_must_be_a_publisher(self) -> None:
+        # github.triggering_actor and github.actor: a re-run by anyone else is refused.
+        code, out = self.run_cli("--actor=alice", "--actor=bob", "--publishers=bob,alice")
+        self.assertEqual(code, 0, out)
+        for actors in (("alice", "mallory"), ("mallory", "alice")):
+            with self.subTest(actors):
+                code, out = self.run_cli(*(f"--actor={a}" for a in actors), "--publishers=bob,alice")
+                self.assertEqual(code, 1, out)
+                self.assertIn("you are @mallory", out)
+
+    RUN = {"id": 7, "path": ".github/workflows/release.yml", "event": "workflow_dispatch",
+           "actor": {"login": "alice"}, "triggering_actor": {"login": "alice"}}
+
+    def run_bot(self, run: dict | None, *extra: str, fail: bool = False) -> tuple[int, str, list]:
+        calls: list = []
+
+        def fake(args):
+            calls.append(list(args))
+            if fail:
+                return subprocess.CompletedProcess(args, 1, "", "HTTP 404")
+            return subprocess.CompletedProcess(args, 0, json.dumps(run), "")
+
+        out = io.StringIO()
+        env = {key: value for key, value in os.environ.items() if key != "GITHUB_STEP_SUMMARY"}
+        with mock.patch.dict(os.environ, env, clear=True), redirect_stdout(out):
+            code = release.main(["publisher", f"--actor={dispatch.WORKFLOW_BOT}", f"--actor={dispatch.WORKFLOW_BOT}",
+                                 "--publishers=bob,alice", "--repo=o/r", *extra], gh_run=fake)
+        return code, out.getvalue(), calls
+
+    def test_the_workflow_bot_passes_only_for_a_release_run_of_a_publisher(self) -> None:
+        code, out, calls = self.run_bot(self.RUN, "--release-run=7")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(calls, [["api", "repos/o/r/actions/runs/7"]])
+        self.assertIn("'Cosmyx release' run 7 of @alice", out)
+        # Without a release run, the bot is an actor like any other: refused.
+        code, out, calls = self.run_bot(self.RUN)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(calls, [])
+        code, out, _ = self.run_bot(self.RUN, "--release-run=7", fail=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("cannot read the release run 7", out)
+
+    def test_a_release_run_that_is_not_a_publishers_release_is_refused(self) -> None:
+        cases = {
+            "another workflow": {**self.RUN, "path": ".github/workflows/build.yml"},
+            "not dispatched": {**self.RUN, "event": "push"},
+            "first actor": {**self.RUN, "actor": {"login": "mallory"}},
+            "re-run": {**self.RUN, "triggering_actor": {"login": "mallory"}},
+            "no actor": {**self.RUN, "actor": None},
+        }
+        for name, run in cases.items():
+            with self.subTest(name):
+                with self.assertRaises(plan.ReleaseError):
+                    dispatch.check_release_run(run, "bob,alice")
+                code, out, _ = self.run_bot(run, "--release-run=7")
+                self.assertEqual(code, 1, out)
+        self.assertEqual(dispatch.check_release_run({**self.RUN, "path": ".github/workflows/release.yml@refs/heads/x"},
+                                                    "alice"), "alice")
+
+
+class DispatchTests(unittest.TestCase):
+    """`release.py dispatch`: build.yml started in release mode on the release branch."""
+
+    def test_the_dispatch_names_the_branch_and_every_input(self) -> None:
+        inputs = dispatch.build_inputs("2.5.2.9", True, "42")
+        self.assertEqual(inputs, {"os": "all", "mode": "release", "dry_run": "true", "release_version": "2.5.2.9",
+                                  "release_run": "42"})
+        args = dispatch.dispatch_args("o/r", "refs/heads/release/2.5.2.9", inputs)
+        self.assertEqual(args[:4], ["api", "-X", "POST", "repos/o/r/actions/workflows/build.yml/dispatches"])
+        self.assertIn("ref=release/2.5.2.9", args)
+        self.assertIn("return_run_details=true", args)
+        for key, value in inputs.items():
+            self.assertIn(f"inputs[{key}]={value}", args)
+        with self.assertRaises(plan.ReleaseError):
+            dispatch.dispatch_args("o/r", "refs/heads/", inputs)
+
+    def test_the_started_run_or_the_branch_runs_page(self) -> None:
+        answer = json.dumps({"workflow_run_id": 99, "run_url": "api", "html_url": "https://g/o/r/actions/runs/99"})
+        self.assertEqual(dispatch.started(answer, "https://g", "o/r", "refs/heads/release/1"),
+                         dispatch.Started("99", "https://g/o/r/actions/runs/99"))
+        runs_page = "https://g/o/r/actions/workflows/build.yml?query=branch%3Arelease/1"
+        for answer in ("", "not json", "[]", json.dumps({"workflow_run_id": True, "html_url": "x"})):
+            with self.subTest(answer):
+                self.assertEqual(dispatch.started(answer, "https://g", "o/r", "refs/heads/release/1"),
+                                 dispatch.Started("", runs_page))
+
+    def run_cli(self, answer: subprocess.CompletedProcess, *extra: str) -> tuple[int, str, list, str]:
+        calls: list = []
+
+        def fake(args):
+            calls.append(list(args))
+            return answer
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "out"
+            output.write_text("", encoding="utf-8")
+            out = io.StringIO()
+            env = {key: value for key, value in os.environ.items() if key != "GITHUB_STEP_SUMMARY"}
+            with mock.patch.dict(os.environ, env, clear=True), redirect_stdout(out):
+                code = release.main(["dispatch", "--ref", "refs/heads/release/2.5.2.9", "--version", "2.5.2-9",
+                                     "--release-run", "42", "--repo", "o/r", "--github-output", str(output),
+                                     *extra], gh_run=fake)
+            return code, out.getvalue(), calls, output.read_text(encoding="utf-8")
+
+    def test_cli_records_the_started_run(self) -> None:
+        answer = subprocess.CompletedProcess([], 0, json.dumps({"workflow_run_id": 99, "html_url": "https://u/99"}), "")
+        code, out, calls, written = self.run_cli(answer, "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("inputs[dry_run]=true", calls[0])
+        self.assertIn("inputs[release_version]=2.5.2.9", calls[0])
+        self.assertIn("inputs[release_run]=42", calls[0])
+        self.assertEqual(written, "build_run_id=99\nbuild_run_url=https://u/99\n")
+
+    def test_cli_fails_when_the_dispatch_fails(self) -> None:
+        code, out, _, written = self.run_cli(subprocess.CompletedProcess([], 1, "", "HTTP 403"))
+        self.assertEqual(code, 1, out)
+        self.assertIn("cannot start build.yml", out)
+        self.assertEqual(written, "")
 
 if __name__ == "__main__":
     unittest.main()

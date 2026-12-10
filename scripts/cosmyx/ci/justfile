@@ -103,6 +103,10 @@ release-publisher *args:
 release-cut *args:
     {{python}} {{ci}}/release.py cut "$@"
 
+# Release: start build.yml in release mode on the release branch (release.py dispatch)
+release-dispatch *args:
+    {{python}} {{ci}}/release.py dispatch "$@"
+
 # Release: check the version, render the notes, tag and push the release branch (release.py plan)
 release-plan *args:
     {{python}} {{ci}}/release.py plan "$@"

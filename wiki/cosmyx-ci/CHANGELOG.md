@@ -220,14 +220,18 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 <!-- cosmyx-ci-slot: T10 -->
 - Add the "Cosmyx release" workflow: a publisher dispatches it on an
   integration branch (by default the newest), it copies that branch's tip to
-  `release/<version>` and runs the Cosmyx build on it in release mode, now
-  callable by other workflows. **Breaking:** release branches are named
+  `release/<version>` and starts the Cosmyx build on it in release mode, which
+  runs as any dispatched build (its own commit and run number) and sends the
+  release notification. Only publishers may release, re-runs included: a
+  re-run by anyone else is refused. **Breaking:** release branches are named
   `release/<version>` (no date) and are an exact copy of the released commit:
   the tag sits on that commit and no release notes commit is added; a tag or
-  branch left on another commit is refused and must be deleted by hand. The
+  branch left on another commit is refused before anything is pushed and must
+  be deleted by hand. The
   release notes give a global and a profiles changelog, read from
   `cosmyx-src/changelog/CHANGELOG.md` and `CHANGELOG_PROFILES.md` (a missing
-  file says so); they also reach the run summary and the notification, and a
+  file says so; HTML comments and code blocks in them are ignored); they also
+  reach the run summary and the notification, and a
   successful release now notifies `release-done` instead of `build-done`.
   Pull request: not opened yet. Decisions: 0251, 0253.
 

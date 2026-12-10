@@ -2,6 +2,7 @@
 # Actions cache or built and saved. Copy of upstream build_deps.yml with the # Cosmyx
 # cache lookup of build_check_cache.yml inlined (decision 0248). Called by # Cosmyx
 # the deps job of build.yml once per leg; build-app.yml restores the same key. # Cosmyx
+# Every checkout takes `ref`, the commit build.yml builds. # Cosmyx
 # Upstream lines are kept as upstream wrote them; every Cosmyx line ends with # Cosmyx
 # the Cosmyx marker, so a diff against .github_from_upstream reads cleanly. # Cosmyx
 name: Cosmyx build deps # Cosmyx
@@ -15,6 +16,9 @@ on:
       arch:
         required: false
         type: string
+      ref: # Cosmyx
+        required: true # Cosmyx
+        type: string # Cosmyx
       force-build:
         required: false
         type: boolean
@@ -39,6 +43,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           lfs: 'false'
+          ref: ${{ inputs.ref }} # Cosmyx
           # Fetches only deps/, which the key hashes. # Cosmyx
           sparse-checkout: |
             /deps/
@@ -93,6 +98,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           lfs: 'false'
+          ref: ${{ inputs.ref }} # Cosmyx
 
       - name: load cached deps
         uses: actions/cache@v6

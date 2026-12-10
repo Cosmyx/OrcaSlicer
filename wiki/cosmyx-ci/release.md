@@ -5,7 +5,7 @@ already in its code; nothing is bumped and nothing is committed. Two entry
 points share the same scripts (`scripts/cosmyx/ci/release.py`, decision 0251):
 
 - **`release.yml`, "Cosmyx release"** (the usual way): cuts `release/<version>`
-  from an integration branch, then runs the whole Cosmyx build on it.
+  from an integration branch, then starts the whole Cosmyx build on it.
 - **`build.yml` dispatched with `mode: release`**: releases the dispatched
   branch directly (the same plan and publish jobs, without the cut).
 
@@ -19,8 +19,17 @@ signed or drafted, dry runs included, so a dry run is how to check the
 setting. An unset or empty variable refuses everyone. Dev builds are not
 restricted.
 
+Both gates check `github.triggering_actor` (who started this attempt) and
+`github.actor` (who started the run): "Re-run all jobs" keeps the first actor,
+so a re-run by anyone not listed is refused. A build started by "Cosmyx
+release" runs as the workflow bot (`github-actions[bot]`), since the dispatch
+uses the workflow token; the bot passes `build.yml`'s gate only when its
+`release_run` input names a dispatched `release.yml` run whose two actors are
+publishers.
+
 ```sh
-just -f scripts/cosmyx/ci/justfile release-publisher --actor=<login> --publishers=<RELEASE_PUBLISHER>
+just -f scripts/cosmyx/ci/justfile release-publisher --actor=<login> [--actor=<login>] \
+  --publishers=<RELEASE_PUBLISHER> [--release-run <id>]
 ```
 
 ## "Cosmyx release" (`release.yml`)
@@ -43,18 +52,32 @@ Dispatch only. Inputs:
    (`--force-with-lease=refs/heads/release/<version>:`, so it is created only
    if nobody created it meanwhile). It is a byte-for-byte copy: the same commit
    as the integration tip. A release branch already on that commit is kept (a
-   re-run); one on any other commit refuses the run. The CI never moves or
-   deletes a branch or a tag. Outputs: `integration`, `version`, `branch`,
-   `sha` and `ref`, the branch the build runs on (`release/<version>`, or the
-   integration branch in a dry run where the release branch does not exist).
-2. `build` job: `build.yml` called (`workflow_call`) with `mode: release`,
-   `os: all`, `ref` and `release_version`. It is the same build as a
-   dispatched one, run on `release/<version>`: tests, plan (tag), the three OS
-   signed, checks, the draft release with the 7 deliverables and the profile
-   version marker, and its notification. No build step is duplicated in
-   `release.yml`.
-3. `notify` job: only when `prepare` did not succeed (the build never ran and
-   sent nothing): `release-failed` with the job.
+   re-run); one on any other commit refuses the run. The tag `v<version>` on
+   any other commit refuses it too, before anything is pushed, naming the tag
+   and the branch to delete by hand (the plan would refuse it once the branch
+   exists). The CI never moves or deletes a branch or a tag. Outputs:
+   `integration`, `version`, `branch`, `sha` and `ref`, the branch the build
+   runs on (`release/<version>`, or the integration branch in a dry run where
+   the release branch does not exist).
+2. Still in `prepare`, its last step dispatches `build.yml` through the REST
+   API (`workflow_dispatch` on `ref`, `mode: release`, `os: all`, `dry_run`,
+   `release_version` and `release_run`, this run's id):
+
+   ```sh
+   just -f scripts/cosmyx/ci/justfile release-dispatch --ref release/<version> --version V \
+     --release-run <run id> [--dry-run]
+   ```
+
+   The dispatched run's id and URL are the job outputs `build_run_id` and
+   `build_run_url` and are in the run summary (when GitHub does not return
+   the run, the id is empty and the URL lists the branch's build runs). Then
+   `release.yml` ends; it does not wait for the build. The build is the same
+   as any dispatched one, on its own commit and with its own run number
+   (decision 0250): tests, plan (tag), the three OS signed, checks, the draft
+   release with the 7 deliverables and the profile version marker, and the
+   release notification. No build step is duplicated in `release.yml`.
+3. `notify` job: only when `prepare` did not succeed (no build was started,
+   so none will notify): `release-failed` with the job.
 
 ## Plan (`plan` job of `build.yml`)
 
@@ -62,8 +85,8 @@ Dispatch only. Inputs:
 just -f scripts/cosmyx/ci/justfile release-plan --ref refs/heads/<branch> [--expect-version V] [--write] [--push]
 ```
 
-1. The base is the branch the build runs on: `release/<version>` (called by
-   `release.yml`) or the dispatched branch the release is cut from. Never a
+1. The base is the branch the build runs on: `release/<version>` (dispatched
+   by `release.yml`) or the dispatched branch the release is cut from. Never a
    tag; a `release/*` branch of another version is refused.
 2. The version comes from `scripts/cosmyx/cosmyx_version.py version`
    (`2.5.2-8`); a base with an upstream suffix (`2.6.0-dev-8`) is refused. It
@@ -137,8 +160,11 @@ Both files share one format, documented at the top of each file:
   `2.5.2-8`). Any other `## ` heading (such as `## Rules`) and everything
   under it is ignored.
 - `### Area` headings are optional; entries without one come first.
-- An entry is a `- ` line and its two-space continuation lines. HTML comments
-  (slot markers) and blank lines end an entry and are ignored.
+- An entry is a `- ` line and its two-space continuation lines. Blank lines
+  end an entry. HTML comments, on one line or several (slot markers, a
+  commented-out template), and fenced code blocks (```` ``` ```` or `~~~`) are
+  ignored as a whole and end the entry above them; a comment never closed
+  hides the rest of the file.
 - **Breaking:**, **Removed:** or **Migration:** in an entry lists it first, in
   its own group.
 - An entry counts as new when the same entry (area and text) is not in the
@@ -171,7 +197,9 @@ just -f scripts/cosmyx/ci/justfile release-publish --tag v2.5.2.8 --assets-dir a
 
 ## Notification
 
-The build's `notify` job sends `release-done` (outcome `success`) when every
-job succeeded, `release-failed` otherwise, with the draft URL and assets when
-the draft exists and the notes as `release.changelog` (see
-[notify](notify.md)).
+The release notification comes from the `notify` job of the `build.yml` run
+(workflow `Cosmyx build`, run URL of the build): `release-done` (outcome
+`success`) when every job succeeded, `release-failed` otherwise, with the
+draft URL and assets when the draft exists and the notes as
+`release.changelog` (see [notify](notify.md)). `release.yml` sends
+`release-failed` itself only when it started no build.
