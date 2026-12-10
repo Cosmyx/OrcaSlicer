@@ -231,6 +231,46 @@ class FeatureTestsTest(TreeCase):
         self.assertIn("exit 3", out)
 
 
+class BrandModeTest(TreeCase):
+    """`brand-mode`: the tests job exports the mode prepare would (decision 0256)."""
+
+    ENGINE = "scripts/cosmyx/branding/cli.py"
+
+    def brand_mode(self, mode: str) -> tuple[int, str, list[str]]:
+        github_env = self.root / "github_env.txt"
+        env = {key: value for key, value in os.environ.items() if key != "COSMYX_BRAND_MODE"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            code, out, _ = run_cli(["--root", str(self.root), "brand-mode", "--mode", mode],
+                                   {"GITHUB_ENV": str(github_env)})
+        exported = github_env.read_text(encoding="utf-8").splitlines() if github_env.exists() else []
+        return code, out, exported
+
+    def test_release_is_always_strict(self) -> None:
+        self.write(self.ENGINE, "print('tolerant')\n")
+        self.assertEqual(self.brand_mode("release")[::2], (0, ["COSMYX_BRAND_MODE=strict"]))
+        # Without the engine too: the mode comes from the build mode alone.
+        (self.root / self.ENGINE).unlink()
+        (self.root / "github_env.txt").unlink()
+        self.assertEqual(self.brand_mode("release")[::2], (0, ["COSMYX_BRAND_MODE=strict"]))
+
+    def test_dev_takes_the_engine_choice(self) -> None:
+        self.write(self.ENGINE, "import sys\nassert sys.argv[1:] == ['mode']\nprint('tolerant')\n")
+        self.assertEqual(self.brand_mode("dev")[::2], (0, ["COSMYX_BRAND_MODE=tolerant"]))
+
+    def test_dev_without_engine_exports_nothing(self) -> None:
+        self.assertEqual(self.brand_mode("dev")[::2], (0, []))
+
+    def test_a_bad_engine_answer_fails(self) -> None:
+        self.write(self.ENGINE, "print('lenient')\n")
+        code, out, exported = self.brand_mode("dev")
+        self.assertEqual(code, 1)
+        self.assertIn("The branding mode cannot be chosen", out)
+        self.assertEqual(exported, [])
+
+    def test_unknown_mode_is_refused(self) -> None:
+        self.assertEqual(self.brand_mode("nightly")[0], 2)
+
+
 class DecisionsTest(TreeCase):
     def test_absent_register_check_is_skipped_in_every_mode(self) -> None:
         code, out, _ = run_cli(["--root", str(self.root), "decisions"])

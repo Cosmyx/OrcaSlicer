@@ -45,7 +45,13 @@ exports `COSMYX_PYTHON` for the later Cosmyx steps.
 
 ### Prepare, in order
 
-`prepare.py` (decision 0256) runs, each step only when the branch has its
+`prepare.py` (decision 0256) first restores the committed tree: a runner
+that keeps its workspace (the self-hosted Mac) still holds the files an
+earlier run edited and hid with skip-worktree, so every skip-worktree bit is
+cleared and those files are checked out of `HEAD` (a git failure fails the
+step with an error). It does this itself, since `worktree_clean.py` may be
+absent. The build jobs also clear the bits before their checkout (see
+[build](build.md)). Then it runs, each step only when the branch has its
 script:
 
 1. Branding mode, exported as `COSMYX_BRAND_MODE` to the steps below and,
