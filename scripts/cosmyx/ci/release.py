@@ -66,6 +66,7 @@ Outputs (not in a dry run): release_url, release_assets (JSON [{name, url}]).
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import subprocess
@@ -91,6 +92,7 @@ from common import (  # noqa: E402
 from release_lib import cut as cut_lib  # noqa: E402
 from release_lib import dispatch  # noqa: E402
 from release_lib import notes, plan, publish  # noqa: E402
+from sync_lib.gitops import TOKEN_ENV  # noqa: E402
 from utf8_stdio import use_utf8_stdio  # noqa: E402
 
 # Bound of the notes passed to the notification (notify.py cuts again).
@@ -206,6 +208,34 @@ def write_outputs(path: str | None, values: Mapping[str, str]) -> None:
             set_output(key, value)
 
 
+def push_env(root: Path, remote: str, environ: Mapping[str, str] | None = None) -> dict[str, str]:
+    """git env that pushes to `remote` with UPSTREAM_SYNC_TOKEN when it is set.
+
+    The job token cannot push commits that change .github/workflows, and the
+    release branch and tag sit on DEV commits whose workflows differ from the
+    default branch's (decision 0255), so the release pushes with the sync
+    token, as the integration branch does. The checkout persists the job token
+    as an extra header for the remote's host: the same key is reset first
+    (an empty value clears the list), then set to the sync token, so only that
+    one is sent. The token goes through the env, never the command line.
+    A remote that is not HTTP (a local path in the tests) gets no header.
+    """
+    env = os.environ if environ is None else environ
+    token = env.get(TOKEN_ENV, "")
+    url = git(["remote", "get-url", remote], cwd=root, check=False).stdout.strip()
+    scheme, sep, rest = url.partition("://")
+    if not sep or scheme not in ("https", "http"):
+        return {}
+    if not token:
+        annotate("warning", f"{TOKEN_ENV} is not set: pushing with the job token, which cannot push "
+                            "commits that change .github/workflows.", title="Release push token")
+        return {}
+    key = f"http.{scheme}://{rest.split('/', 1)[0]}/.extraheader"
+    basic = base64.b64encode(f"x-access-token:{token}".encode("utf-8")).decode("ascii")
+    return {"GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": key, "GIT_CONFIG_VALUE_0": "",
+            "GIT_CONFIG_KEY_1": key, "GIT_CONFIG_VALUE_1": f"AUTHORIZATION: basic {basic}"}
+
+
 def push_release(root: Path, remote: str, made: plan.Plan, base_sha: str) -> None:
     """Tag the base and push the tag, with the release branch on that same commit when it is new.
 
@@ -219,7 +249,7 @@ def push_release(root: Path, remote: str, made: plan.Plan, base_sha: str) -> Non
     if not made.branch_exists:
         refs.insert(0, f"{base_sha}:refs/heads/{made.branch}")
         lease = [f"--force-with-lease=refs/heads/{made.branch}:"]
-    git(["push", "--atomic", *lease, remote, *refs], cwd=root)
+    git(["push", "--atomic", *lease, remote, *refs], cwd=root, env=push_env(root, remote))
 
 
 def bounded_changelog(text: str) -> str:
@@ -296,7 +326,7 @@ def cmd_cut(args: argparse.Namespace) -> int:
         git(["fetch", "--no-tags", "--depth=1", args.remote,
              f"+refs/heads/{made.integration}:refs/cosmyx-release/{made.integration}"], cwd=root)
         git(["push", f"--force-with-lease=refs/heads/{made.branch}:", args.remote,
-             f"{made.sha}:refs/heads/{made.branch}"], cwd=root)
+             f"{made.sha}:refs/heads/{made.branch}"], cwd=root, env=push_env(root, args.remote))
         done = f"Created `{made.branch}` on `{made.sha}`"
     elif made.action == cut_lib.CREATE:
         done = f"Dry run: `{made.branch}` not created; the build runs on `{made.integration}`"
