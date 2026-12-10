@@ -45,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (  # noqa: E402
     EXIT_OK, EXIT_USAGE, CosmyxCIError, annotate, git, repo_root, run_main, set_output, write_summary,
 )
+import notify  # noqa: E402
 from sync_lib import outcome as outcome_lib  # noqa: E402
 from sync_lib import targets as targets_lib  # noqa: E402
 from sync_lib.github import run_url  # noqa: E402
@@ -214,8 +215,8 @@ def cmd_outcome(args: argparse.Namespace) -> int:
     set_output("skip", "true" if decided["skip"] else "false")
     set_output("problem", decided["problem"])
     set_output("outcome", decided["outcome"])
-    set_output("summary", decided["summary"][:300])
-    set_output("items", json.dumps(decided["items"]))
+    # Items through a file: a twin-conflict lists one item per file in conflict (notify.write_outputs).
+    notify.write_outputs(decided["items"], decided["summary"][:300])
     set_output("context", json.dumps(decided["context"]))
     write_summary(f"### Outcome: {args.target}\n{decided['outcome']}: {decided['summary']}"
                   + ("\nLeft to the guard's own notification." if decided["skip"] else ""))

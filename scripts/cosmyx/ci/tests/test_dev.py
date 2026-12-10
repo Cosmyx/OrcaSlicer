@@ -12,6 +12,7 @@ import re
 import sys
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
 from typing import Dict, Optional
 from unittest import mock
 
@@ -88,7 +89,12 @@ class DevCase(TwinCase):
         self.outputs_file.write_text("", encoding="utf-8")
         args = ["outcome", "--target", "DEV", "--steps-json", json.dumps(steps)] + (["--dry-run"] if dry_run else [])
         self.assertEqual(self.call(dev.main, args), 0)
-        return self.outputs()
+        out = self.outputs()
+        # The notify action reads the items and the summary from the files these outputs name.
+        self.assertNotIn("items", out)
+        out["items"] = Path(out["notify_items_file"]).read_text(encoding="utf-8")
+        out["summary"] = Path(out["notify_summary_file"]).read_text(encoding="utf-8")
+        return out
 
 
 class InputsTest(DevCase):
