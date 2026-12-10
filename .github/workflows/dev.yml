@@ -27,9 +27,11 @@
 # A dry run computes and checks everything and pushes and comments nothing.
 #
 # Upstream is the default branch: this file is dispatched from there, so a
-# change to it reaches the dispatch at the next Upstream sync. It shares the
-# sync's concurrency group, so a rebuild and a scheduled sync never run at
-# once.
+# change to it reaches the dispatch at the next Upstream sync. It has its
+# own concurrency group: it pushes DEV and the twin, the scheduled sync
+# pushes Upstream, so the two share no branch, and a queued sync can never
+# cancel a pending rebuild. Two rebuilds never run at once; GitHub keeps one
+# pending run per group, so a third dispatch replaces a pending second one.
 #
 # Token: the pushes use UPSTREAM_SYNC_TOKEN (PAT with the workflow scope);
 # gh calls use github.token. Details: wiki/cosmyx-ci/upstream-sync.md,
@@ -60,7 +62,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: cosmyx-upstream-sync
+  group: cosmyx-dev
   cancel-in-progress: false
 
 jobs:
