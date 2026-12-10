@@ -235,5 +235,5 @@ heading is ignored by the release notes.
   before the portable zip, the copies (`build-app.yml`, the Windows signing
   script) follow `v2.5.3`, the macOS display tests are kept off and run on a
   hosted Mac as on `ci/cosmyx`, and the differences are listed in
-  `wiki/cosmyx-ci/twin-2.5.3.md`. Pull request: none yet (twin branch).
+  `wiki/cosmyx-ci/twin.md`. Pull request: none yet (twin branch).
   Decisions: 0254.
