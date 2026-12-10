@@ -74,7 +74,7 @@ class IntegrationCase(SyncCase):
         return code
 
     def items(self) -> Dict[int, dict]:
-        return {int(i["id"]): i["details"] for i in json.loads(self.outputs()["notify_items"])}
+        return {int(i["id"]): i["details"] for i in self.notify_items()}
 
 
 class MergeTest(IntegrationCase):
@@ -244,7 +244,7 @@ class BranchTest(IntegrationCase):
         with mock.patch.object(integration, "push_branch", return_value=refused):
             self.assertEqual(self.check(), 1, self.stdout)
         self.assertIn("not pushed: the push was refused", self.summary())
-        self.assertIn("notify_items", self.outputs())
+        self.assertIn("notify_items_file", self.outputs())
 
     def test_dev_moved_since_the_version(self) -> None:
         self.assertEqual(self.check("--dev-sha", "1" * 40), 1)

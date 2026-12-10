@@ -257,6 +257,13 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### notify
 
+- Sync, guard and integration reports reach the notify action as files
+  (`items-file`, `summary-file`) instead of environment variables and
+  arguments, so a report listing many pull requests or files is no longer
+  lost to the 128 KiB Linux limit; the pull request detail `reason` says why
+  one was not tested.
+  Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
+  Decisions: 0255.
 - Add to schema `cosmyx-ci-notify/2` the problem `integration-report`
   (outcome `success`) and the pull request details `mergeable` and
   `conflicts_with`.

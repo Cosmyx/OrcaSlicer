@@ -51,7 +51,8 @@ class SyncCase(unittest.TestCase):
         env.update({"GIT_CONFIG_GLOBAL": str(empty), "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"})
         self.outputs_file = self.tmp / "outputs.txt"
         self.summary_file = self.tmp / "summary.md"
-        env.update({"GITHUB_OUTPUT": str(self.outputs_file), "GITHUB_STEP_SUMMARY": str(self.summary_file)})
+        env.update({"GITHUB_OUTPUT": str(self.outputs_file), "GITHUB_STEP_SUMMARY": str(self.summary_file),
+                    "RUNNER_TEMP": str(self.tmp)})
         patcher = mock.patch.dict(os.environ, env, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -186,6 +187,10 @@ class SyncCase(unittest.TestCase):
                 result[name] = value
             index += 1
         return result
+
+    def notify_items(self) -> list:
+        """The items a step handed to the notify action, read from the file its output names."""
+        return json.loads(Path(self.outputs()["notify_items_file"]).read_text(encoding="utf-8"))
 
     def summary(self) -> str:
         return self.summary_file.read_text(encoding="utf-8") if self.summary_file.exists() else ""

@@ -104,7 +104,7 @@ class GuardTestCase(unittest.TestCase):
         env = {k: v for k, v in os.environ.items() if k not in common.SECRET_ENV_NAMES}
         env.update({"GITHUB_OUTPUT": str(self.output), "GITHUB_STEP_SUMMARY": str(self.summary),
                     "GITHUB_REPOSITORY": "Cosmyx/OrcaSlicer", "GITHUB_SERVER_URL": "https://github.com",
-                    "GITHUB_RUN_ID": "42"})
+                    "GITHUB_RUN_ID": "42", "RUNNER_TEMP": str(self.tmp)})
         patcher = mock.patch.dict(os.environ, env, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -126,6 +126,10 @@ class GuardTestCase(unittest.TestCase):
             result[name] = value
         return result
 
+    def notify_items(self) -> list:
+        """The items the guard handed to the notify action, read from the file its output names."""
+        return json.loads(Path(self.outputs()["notify_items_file"]).read_text(encoding="utf-8"))
+
     def summary_text(self) -> str:
         return self.summary.read_text(encoding="utf-8")
 
@@ -137,7 +141,7 @@ class CheckTest(GuardTestCase):
         out = self.outputs()
         self.assertEqual(json.loads(out["copied_changed"]), [])
         self.assertEqual(json.loads(out["other_changed"]), [])
-        self.assertEqual(json.loads(out["notify_items"]), [])
+        self.assertEqual(self.notify_items(), [])
         self.assertIn("Copied upstream files: unchanged.", self.summary_text())
 
     def test_red_when_a_copied_file_changed(self) -> None:
@@ -147,7 +151,7 @@ class CheckTest(GuardTestCase):
         self.assertEqual(code, 1)
         out = self.outputs()
         self.assertEqual(json.loads(out["copied_changed"]), [COPIED])
-        items = json.loads(out["notify_items"])
+        items = self.notify_items()
         self.assertEqual([(i["kind"], i["id"]) for i in items], [("file", COPIED)])
         self.assertIn("1 copied upstream file(s) changed", out["notify_summary"])
         text = report.read_text(encoding="utf-8")
@@ -164,7 +168,7 @@ class CheckTest(GuardTestCase):
         head = self.repo.upstream_commit("ci: second edit",
                                          lambda r: r.write(COPIED, "name: Build all\non: pull\njobs: {}\n"))
         self.assertEqual(self.check(head)[0], 1)
-        details = json.loads(self.outputs()["notify_items"])[0]["details"]
+        details = self.notify_items()[0]["details"]
         commits = details["upstream_commits"]
         self.assertEqual([c["title"] for c in commits], ["ci: second edit", "ci: first edit"])
         self.assertEqual([c["sha"] for c in commits], [head, first])
@@ -361,7 +365,7 @@ class NoIssueTest(GuardTestCase):
     def test_items_carry_what_the_issue_carried(self) -> None:
         head = self.repo.upstream_commit("edit", lambda r: r.write(COPIED, "changed\n"))
         self.check(head, "--ci-branch", "ci/cosmyx-dev")
-        item = json.loads(self.outputs()["notify_items"])[0]
+        item = self.notify_items()[0]
         self.assertEqual(item["details"]["change"], "changed")
         self.assertIsNone(item["details"]["renamed_to"])
         self.assertEqual(item["details"]["copies"], [".github/workflows/build.yml"])
