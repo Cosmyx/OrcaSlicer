@@ -203,6 +203,16 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### release
 
+<!-- cosmyx-ci-slot: T9 -->
+- Add the manual "Cosmyx integration" workflow, for release publishers only:
+  it puts `integration/<version>` at the DEV tip (dry run by default; a
+  branch holding commits DEV does not have is reported, never moved) and
+  dry-runs the merge of every open pull request to DEV, alone and in the
+  integration list order, then reports which ones merge without conflict and
+  which conflict, alone or only after earlier ones. Nothing else is merged or
+  pushed, and a conflict never fails the run.
+  Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0255.
+
 <!-- cosmyx-ci-slot: T4b -->
 - Make releases from the Cosmyx build itself: version check against the
   published releases, notes, release branch and tag, then a draft release with
@@ -247,6 +257,11 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### notify
 
+- Add to schema `cosmyx-ci-notify/2` the problem `integration-report`
+  (outcome `success`) and the pull request details `mergeable` and
+  `conflicts_with`.
+  Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
+  Decisions: 0255.
 - Add to schema `cosmyx-ci-notify/2` the context keys `target` and
   `upstream_ref`, the problem `upstream-release-available` (outcome
   `success`), the item kind `release` (`name`, `published_at`), the pull
