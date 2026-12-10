@@ -294,7 +294,7 @@ def sync_job_names(root: Path = REPO_ROOT) -> tuple[str, ...]:
 
 
 # GitHub display name of every workflow job, by job id: the `name:` of the job
-# in .github/workflows/upstream-sync.yml and build.yml, with each matrix
+# in .github/workflows/upstream-sync.yml, dev.yml and build.yml, with each matrix
 # expanded (build.yml's matrix legs come from build_plan.LEGS). A job of a
 # reusable workflow shows as "<caller name> / <job name>"; the caller part is
 # matched. tests/test_notify_github.py checks this table against the workflows.
@@ -302,6 +302,8 @@ JOB_NAMES: dict[str, tuple[str, ...]] = {
     # upstream-sync.yml: one "Sync <target>" job per target of .github/cosmyx/sync-targets.json
     "targets": ("Read the sync targets",),
     "sync": sync_job_names(),
+    # dev.yml: the manual rebuild of DEV
+    "dev": ("Rebuild DEV",),
     # build.yml
     "tests": ("Tests (ubuntu-latest)", "Tests (windows-latest)"),
     "plan": ("Plan",),
@@ -317,7 +319,7 @@ JOB_NAMES: dict[str, tuple[str, ...]] = {
     "checks-windows": ("Checks windows",),
     "checks-macos": ("Checks macos",),
     "publish": ("Publish",),
-    # both workflows
+    # every workflow
     "notify": ("Notify",),
 }
 
