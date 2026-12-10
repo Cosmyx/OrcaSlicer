@@ -210,7 +210,10 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
   dry-runs the merge of every open pull request to DEV, alone and in the
   integration list order, then reports which ones merge without conflict and
   which conflict, alone or only after earlier ones. Nothing else is merged or
-  pushed, and a conflict never fails the run.
+  pushed, and a conflict never fails the run. Every open pull request keeps
+  its item in the notification (an untested one with `mergeable: null` and its
+  reason, long conflict file lists cut with a `+N more` marker), and a rename
+  conflict names the pull request that touched the file's old path.
   Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0255.
 
 <!-- cosmyx-ci-slot: T4b -->
