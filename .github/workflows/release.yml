@@ -83,9 +83,12 @@ jobs:
           PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }}
         run: $JUST release-publisher --actor="$ACTOR" --actor="$FIRST_ACTOR" --publishers="$PUBLISHERS"
 
+      # The push uses UPSTREAM_SYNC_TOKEN, like the integration branch: the
+      # job token cannot push commits that change .github/workflows.
       - name: Cut the release branch
         id: cut
         env:
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
           INTEGRATION: ${{ inputs.integration }}
           VERSION: ${{ inputs.version }}
           PUSH: ${{ !inputs.dry_run && '--push' || '' }}

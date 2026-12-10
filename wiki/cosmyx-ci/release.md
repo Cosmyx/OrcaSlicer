@@ -131,6 +131,14 @@ just -f scripts/cosmyx/ci/justfile release-plan --ref refs/heads/<branch> [--exp
    `publish` job as an artifact. Without `--push` it is a dry run: nothing
    leaves the runner.
 
+Both pushes (the cut's branch, the plan's tag and branch) use the
+`UPSTREAM_SYNC_TOKEN` secret, like the integration branch: the release commit
+is a DEV commit whose `.github/workflows` differ from the default branch's,
+which the job token cannot push. The token goes through the environment only:
+`release.py` replaces the job token the checkout stored for the host with it,
+so only the sync token is sent. Without the secret the push falls back to the
+job token, with a warning.
+
 `scripts/cosmyx/cosmyx_version.py` or the branding engine
 (`scripts/cosmyx/branding/cli.py`) missing from the branch fails the release:
 both belong to feature branches, and a release is made from the integration
