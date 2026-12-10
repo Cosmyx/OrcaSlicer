@@ -16,9 +16,12 @@ Everything is computed in a scratch repository that borrows this one's
 objects. The result is checked the way the sync would build the target from
 it, then written to the local branch `--into` (default: the twin itself; a
 worktree holding it must be clean and is moved with `git reset --keep`).
-Nothing is ever pushed. When an adaptation no longer applies, the commits
-rebuilt so far go to the branch `twin-rebuild/<twin>` and the command stops
-(exit 1), naming the files and the commands that finish the job by hand.
+Nothing is ever pushed: the rebuilt twin is reviewed in a pull request that
+is never merged, and lands with the `git push --force-with-lease` command the
+rebuild prints, on the old tip. When an adaptation no longer applies, the
+commits rebuilt so far go to the branch `twin-rebuild/<twin>` and the
+command stops (exit 1), naming the files and the commands that finish the job
+by hand.
 Details: wiki/cosmyx-ci/upstream-sync.md, "Twin CI branches".
 """
 
@@ -148,6 +151,13 @@ def cmd_rebuild(args: argparse.Namespace) -> int:
         print("Dry run: no branch changed.")
     else:
         print(f"{into}: {old if old == 'none' else old[:12]} -> {result.tip[:12]} (local only, nothing pushed)")
+    if result.tip == twin_tip:
+        print(f"{args.twin} is already this commit: nothing to land.")
+    elif not args.dry_run:
+        # Not a fast-forward of the old twin: every GitHub merge method would break it.
+        print(f"To land it: open a pull request for review only, then, once approved, push it with a lease on "
+              f"the old tip and close the pull request without merging it:")
+        print(f"  git push --force-with-lease={args.twin}:{twin_tip} origin {result.tip}:{args.twin}")
     return EXIT_OK
 
 
