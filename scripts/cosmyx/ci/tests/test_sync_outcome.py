@@ -22,10 +22,11 @@ UP, OLD, NEW = "a" * 40, "b" * 40, "c" * 40
 RUN = "https://github.com/Cosmyx/OrcaSlicer/actions/runs/9"
 
 
-def steps(detect="success", regenerate="success", branches="success", releases="success", guard="success",
-          **outputs) -> dict:
+def steps(detect="success", regenerate="success", branches="success", releases="success", twin="success",
+          guard="success", **outputs) -> dict:
     """toJSON(steps) of a target job; keyword outputs go to the step named before the double underscore."""
-    ran = {"detect": detect, "regenerate": regenerate, "branches": branches, "releases": releases, "guard": guard}
+    ran = {"detect": detect, "regenerate": regenerate, "branches": branches, "releases": releases, "twin": twin,
+           "guard": guard}
     result = {step: {"outcome": res, "conclusion": res, "outputs": {}} for step, res in ran.items()}
     result["detect"]["outputs"] = {"upstream_sha": UP, "dev_sha": OLD, "upstream_ref": "v2.5.3"}
     for key, value in outputs.items():
@@ -74,8 +75,20 @@ class DecideTest(unittest.TestCase):
         self.assertEqual((got["problem"], got["outcome"], got["skip"]), ("sync-safety-refused", "failure", False))
         self.assertEqual(got["items"], [{"kind": "job", "id": "Sync DEV: failure", "url": RUN}])
         self.assertEqual(got["summary"], "DEV: DEV regeneration failed: x Steps: detect success, regenerate failure, "
-                                         "branches skipped, releases success, guard success.")
+                                         "branches skipped, releases success, twin success, guard success.")
         self.assertIsNone(got["context"]["dev_changed"])
+
+    def test_a_failed_twin_check_sends_twin_behind_as_a_failure(self) -> None:
+        got = decide(steps(twin="failure", twin__behind="false", twin__problem="twin-behind",
+                           twin__notify_summary="Could not compare ci/cosmyx-2.5.3 with ci/cosmyx: merge."))
+        self.assertEqual((got["problem"], got["outcome"], got["skip"]), ("twin-behind", "failure", False))
+        self.assertEqual(got["items"], [{"kind": "job", "id": "Sync DEV: failure", "url": RUN}])
+        self.assertTrue(got["summary"].startswith("DEV: Could not compare ci/cosmyx-2.5.3 with ci/cosmyx: merge. "))
+        self.assertIn("twin failure", got["summary"])
+        # The regeneration's own problem comes first in run order.
+        both = decide(steps(regenerate="failure", twin="failure", regenerate__problem="sync-safety-refused",
+                            twin__problem="twin-behind"))
+        self.assertEqual(both["problem"], "sync-safety-refused")
 
     def test_cancelled_only_is_cancelled(self) -> None:
         got = decide(steps(branches="cancelled"), link="")
