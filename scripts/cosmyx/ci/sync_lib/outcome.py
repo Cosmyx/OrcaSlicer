@@ -4,6 +4,9 @@ Every target of every sync run is notified, success included; the receiver
 filters. The input is `toJSON(steps)` of the target's job: each step's outcome
 and outputs. A run whose only failure is the guard on a changed copied file is
 skipped here: the guard step already sent `guard-upstream-changed` for it.
+A failed step that names its own problem (regenerate, or twin with
+`twin-behind` when the twin cannot be compared) sends that problem; the first
+one in run order wins.
 """
 
 from __future__ import annotations
@@ -12,7 +15,7 @@ import json
 from typing import Any, Dict, List, Mapping, Optional
 
 # Step ids of the target job, in run order.
-STEPS = ("detect", "regenerate", "branches", "releases", "guard")
+STEPS = ("detect", "regenerate", "branches", "releases", "twin", "guard")
 BAD_RESULTS = ("failure", "cancelled")
 
 
@@ -91,11 +94,12 @@ def decide(steps: Mapping[str, Any], dry_run: bool, run_link: str, target: str,
         if run_link:
             item["url"] = run_link
         items: List[Dict[str, str]] = [item]
-        lead = regen_out.get("notify_summary") or ""
+        named = next((outputs[step] for step in failed if outputs[step].get("problem")), {})
+        lead = named.get("notify_summary") or ""
         listed = ", ".join(f"{step} {results[step] or 'unknown'}" for step in STEPS)
         return {
             "skip": False,
-            "problem": regen_out.get("problem") or "sync-replay-failed",
+            "problem": named.get("problem") or "sync-replay-failed",
             "outcome": "failure" if any(results[step] == "failure" for step in failed) else "cancelled",
             "summary": f"{target}: {lead + ' ' if lead else ''}Steps: {listed}.",
             "items": items,
