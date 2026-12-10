@@ -3,8 +3,9 @@
 ## Status
 
 Accepted. Amends decision 0253 (new problem `integration-report`, pull
-request details `mergeable` and `conflicts_with`). Uses the publisher gate of
-decision 0251.
+request details `mergeable` and `conflicts_with`). Amends decision 0251: its
+publisher gate also covers Cosmyx integration, and the release pushes use
+`UPSTREAM_SYNC_TOKEN` as the integration branch does.
 
 ## Context
 
@@ -56,7 +57,11 @@ fit together.
 - Nothing is merged and nothing is pushed besides `integration/<version>`; the
   pull requests are never touched.
 - The push uses `UPSTREAM_SYNC_TOKEN`, like the sync: DEV's commits change
-  `.github/workflows`, which the job token cannot push.
+  `.github/workflows`, which the job token cannot push. For the same reason
+  the release branch and tag cut from an integration branch (decision 0251)
+  are pushed with it too.
+- The publisher gate checks both `github.triggering_actor` and
+  `github.actor`, as the release does: a re-run by anyone else is refused.
 - Because DEV is regenerated, an integration branch made from an older DEV
   holds commits the new DEV does not have, and is never moved: a new version
   gets a new branch, or the old one is deleted by hand.
