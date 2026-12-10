@@ -113,6 +113,21 @@ heading is ignored by the release notes.
   Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
   Decisions: 0248.
 
+- Build: every pull request to DEV runs "Cosmyx PR checks" on Linux, macOS
+  and Windows (hosted runners, read-only, no secret, so fork pull requests
+  too): the CI script tests, the feature script tests, the decision register
+  check and the profile checks, the same list the build runs before it
+  compiles. A new push cancels the previous run. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0256.
+
+- Build: every build installs the Cosmyx languages before the translations
+  graft and drops the languages Cosmyx does not offer after the branding, so
+  the packages carry exactly the Cosmyx language list. The branding runs
+  `strict` in release builds and in the mode the branding engine chooses in
+  dev builds. A dev build of a branch without these scripts skips them with a
+  notice; a release build fails and names the missing script. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0256.
+
 - Profiles: every build checks the Cosmyx profiles (version form and
   increase, full inheritance chains) and stamps their version from the
   build's run number, so each build ships profiles newer than the last one;
