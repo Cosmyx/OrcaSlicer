@@ -39,7 +39,7 @@ refused as malformed.
 
 The `guard` step of the Cosmyx upstream sync runs on every sync, once per
 target, whether the target moved or not. It runs on the commit of the CI
-branch the target replays last (`ci/cosmyx` for `Upstream`, `ci/cosmyx-2.5.3`
+branch the target replays last (`ci/cosmyx` for `Upstream`, `ci/cosmyx-dev`
 for `DEV`), checked out on its own, against that target's upstream commit
 (upstream `main`, or the pinned tag): each CI branch has its own
 `upstream-github.json`.
@@ -87,7 +87,7 @@ links to the full upstream comparison.
 
 ## Acknowledging a change ("seen, fixed")
 
-On the CI branch the report names (`ci/cosmyx`, or `ci/cosmyx-2.5.3` for DEV),
+On the CI branch the report names (`ci/cosmyx`, or `ci/cosmyx-dev` for DEV),
 with upstream fetched:
 
 1. Read the notification and the run summary: the upstream diff of each

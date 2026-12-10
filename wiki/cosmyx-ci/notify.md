@@ -43,13 +43,18 @@ prints the payload and sends nothing.
 | upstream sync | `Sync <target>`, step `outcome` (every run, once per target, `sync-outcome`) | `sync-done`, or `sync-replay-failed` / `sync-safety-refused` / `twin-behind` (twin check failed) with the target's job |
 | upstream sync | `Sync <target>`, step `branches` (when a pull request would conflict) | `prs-in-conflict` |
 | upstream sync | `Sync <target>`, step `releases` (while upstream has a newer stable release than the pinned tag) | `upstream-release-available` |
-| upstream sync | `Sync <target>`, step `twin` (while the target's twin CI branch has not replayed every CI commit of its source) | `twin-behind`, one `commit` item per missing commit |
+| upstream sync | `Sync <target>`, step `twin` (while the target's twin CI branch has not replayed every CI commit of its source: for DEV, time to dispatch Cosmyx DEV) | `twin-behind`, one `commit` item per missing commit |
 | upstream sync | `Sync <target>`, step `guard` (when a copied file changed) | `guard-upstream-changed` |
+| Cosmyx DEV | `Rebuild DEV`, step `outcome` (every run, `dev-outcome`) | `sync-done`, or `twin-conflict` (an adaptation of the twin no longer applies: the adaptation as a `commit` item, one `file` item per file in conflict) / `sync-replay-failed` / `sync-safety-refused` with the job |
+| Cosmyx DEV | `Rebuild DEV`, steps `branches` and `guard` | `prs-in-conflict`, `guard-upstream-changed`, as in the sync |
 | build | `notify` (every run, `build-plan outcome`) | `build-done`, or `build-failed` / `release-failed` with the failed jobs |
 
 A sync target whose only failure is the guard on a copied file sends only the
-guard's notification. Every sync notification names its `target` and
-`upstream_ref` in the context. `upstream-release-available` is sent on every
+guard's notification. Every sync and Cosmyx DEV notification names its
+`target` and `upstream_ref` in the context; Cosmyx DEV's also `ci_ref`,
+`twin_sha` and `previous_twin_sha`. The scheduled sync never regenerates DEV
+(`"mode": "manual"`): its `Sync DEV` job only sends `sync-done` (DEV left as
+it is), `upstream-release-available` and `twin-behind`. `upstream-release-available` is sent on every
 run while the newer release exists: n8n deduplicates it on `target` and the
 release tag.
 
@@ -57,7 +62,7 @@ release tag.
 
 | Input | Meaning |
 |---|---|
-| `problem` | `sync-replay-failed`, `sync-safety-refused`, `guard-upstream-changed`, `prs-in-conflict`, `build-failed`, `release-failed`, `sync-done`, `build-done`, `upstream-release-available` or `twin-behind` |
+| `problem` | `sync-replay-failed`, `sync-safety-refused`, `guard-upstream-changed`, `prs-in-conflict`, `build-failed`, `release-failed`, `sync-done`, `build-done`, `upstream-release-available`, `twin-behind` or `twin-conflict` |
 | `outcome` | `success`, `failure` or `cancelled`; empty: `success` for `*-done`, `upstream-release-available` and `twin-behind`, else `failure` |
 | `items` | JSON array of `{ "kind", "id", "url", "details" }`; `kind` is `pr`, `file`, `job`, `commit` or `release`; `url` and `details` are optional |
 | `summary` | one line |
@@ -112,7 +117,7 @@ meaning; the others are new. Every key is always present: an unknown value is
 | `branch` | branch of the run |
 | `parent_branch` | build: base of a pull request run, else base of the open pull request whose head is the branch, else `null`; sync: the target's upstream reference (same as `upstream_ref`) |
 | `target` | sync: the branch the notification is about (`Upstream`, `DEV`), from `.github/cosmyx/sync-targets.json` |
-| `upstream_ref` | sync: the upstream branch or tag the target is built from (`main`, `v2.5.3`) |
+| `upstream_ref` | sync: the upstream branch, tag or sha the target is built from (`main`, `v2.5.3`) |
 | `mode`, `os`, `dry_run` | build inputs (`dry_run` also for the sync) |
 | `version`, `profile_version` | build: display version and profile version from the `plan` job |
 | `upstream_sha` | sync: upstream commit the target is built from |
@@ -120,6 +125,8 @@ meaning; the others are new. Every key is always present: an unknown value is
 | `dev_changed` | sync: `true` when the target was pushed (never in a dry run) |
 | `rebased_prs` | sync: always `[]`; the sync no longer rebases pull requests (decision 0254), the key stays for schema 2 |
 | `guard_other_changed` | sync: upstream `.github` paths that changed but are not copied |
+| `ci_ref` | Cosmyx DEV: the `ci/cosmyx` commit the twin replays up to |
+| `twin_sha`, `previous_twin_sha` | Cosmyx DEV: the twin CI branch's tip on the fork once the run ended, and its tip before when the run moved it (else `null`) |
 
 ### `items[].details`
 
@@ -133,13 +140,13 @@ meaning; the others are new. Every key is always present: an unknown value is
 `commit` items carry no details. A job item `<job>: <result>` is matched to
 the failed jobs of the run through an explicit table of display names
 (`JOB_NAMES` in `notify_github.py`): each workflow job id maps to the `name:`
-of the job in `build.yml` or `upstream-sync.yml`, its matrix expanded (the
+of the job in `build.yml`, `upstream-sync.yml` or `dev.yml`, its matrix expanded (the
 build legs come from `build_plan.LEGS`). A job of a reusable workflow shows as
 `<caller name> / <job name>` and is matched on its caller part (`app-macos` ->
 `App macOS arm64 / Build OrcaSlicer`). The sync names its item after its
 matrix leg (`Sync DEV: failure`): a key that is not in the table matches only
 the job with exactly that display name, so the notification of one target
-never picks up the job of another. A test checks the table against both
+never picks up the job of another. A test checks the table against the three
 workflows (the sync legs come from `.github/cosmyx/sync-targets.json`), so
 renaming a job or a target without the table fails the CI tests.
 
