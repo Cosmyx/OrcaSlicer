@@ -254,7 +254,11 @@ class Merged:
 
 
 def _conflict_paths(messages: Sequence[str]) -> Set[str]:
-    """Paths of the `-z` informational messages: <count> NUL <path>... NUL <type> NUL <message> NUL."""
+    """Paths named by the conflict messages of `-z` output: <count> NUL <path>... NUL <type> NUL <message> NUL.
+
+    Only messages whose type field starts with CONFLICT count; informational
+    ones (Auto-merging, ...) name files that merged cleanly.
+    """
     paths: Set[str] = set()
     index = 0
     while index < len(messages) and messages[index]:
@@ -262,7 +266,9 @@ def _conflict_paths(messages: Sequence[str]) -> Set[str]:
             count = int(messages[index])
         except ValueError:
             break
-        paths.update(p for p in messages[index + 1:index + 1 + count] if p)
+        kind = messages[index + 1 + count] if index + 1 + count < len(messages) else ""
+        if kind.startswith("CONFLICT"):
+            paths.update(p for p in messages[index + 1:index + 1 + count] if p)
         index += count + 3
     return paths
 
