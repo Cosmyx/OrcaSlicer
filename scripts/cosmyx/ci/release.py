@@ -1,25 +1,38 @@
 """Release of the Cosmyx build (decision 0251).
 
-    release.py publisher --actor LOGIN --publishers LIST
+    release.py publisher --actor LOGIN [--actor LOGIN] --publishers LIST
+                       [--release-run ID] [--repo OWNER/NAME]
     release.py cut     [--integration BRANCH] [--version V] [--push]
                        [--github-output PATH] [--remote origin]
+    release.py dispatch --ref BRANCH --version V --release-run ID [--dry-run]
+                       [--repo OWNER/NAME] [--github-output PATH]
     release.py plan    --ref REF [--expect-version V] [--write] [--push]
                        [--github-output PATH] [--remote origin] [--repo OWNER/NAME]
     release.py publish --tag TAG --assets-dir DIR --notes PATH --profile-version V
                        [--repo OWNER/NAME] [--dry-run]
 
 `publisher` (first step of release.yml and of build.yml's `plan` job in
-release mode, dry runs included) refuses any actor not listed in the
-repository variable RELEASE_PUBLISHER (logins separated by commas); an unset
-or empty list refuses everyone.
+release mode, dry runs included) refuses the run unless every `--actor`
+(github.actor and github.triggering_actor, so a re-run by someone else is
+refused) is listed in the repository variable RELEASE_PUBLISHER (logins
+separated by commas); an unset or empty list refuses everyone. The workflow
+bot, the actor of a build release.yml dispatched, passes only when
+`--release-run` names a dispatched release.yml run whose two actors are
+publishers.
 
 `cut` (release.yml `prepare` job) picks the integration branch (default: the
 `integration/*` branch with the newest tip commit) and the version (default:
 its name, `integration/<version>`), then creates `release/<version>` on the
 integration tip with a leased push (`--push`; otherwise a dry run). A release
 branch already on that commit is kept; one on any other commit is refused,
-never moved or deleted. Outputs: integration, version, branch, sha, ref (the
-branch the build runs on).
+never moved or deleted; so is the tag `v<version>` on any other commit,
+before anything is pushed. Outputs: integration, version, branch, sha, ref
+(the branch the build runs on).
+
+`dispatch` (release.yml `prepare` job, last step) starts build.yml through
+the REST API (workflow_dispatch) on that branch with mode=release, os=all,
+the release version and this run's id. Outputs: build_run_id, build_run_url
+(the id is empty when GitHub does not return the run).
 
 `plan` (build.yml `plan` job, release mode) reads the version in the code
 (`scripts/cosmyx/cosmyx_version.py`), refuses a development base, a version
@@ -73,6 +86,7 @@ from common import (  # noqa: E402
     write_summary,
 )
 from release_lib import cut as cut_lib  # noqa: E402
+from release_lib import dispatch  # noqa: E402
 from release_lib import notes, plan, publish  # noqa: E402
 from utf8_stdio import use_utf8_stdio  # noqa: E402
 
@@ -263,16 +277,17 @@ def cmd_plan(args: argparse.Namespace, gh_run: GhRunner, script_run: ScriptRunne
 
 def cmd_cut(args: argparse.Namespace) -> int:
     root = args.root
-    listed = git(["ls-remote", "--heads", args.remote], cwd=root, check=False)
+    listed = git(["ls-remote", "--tags", "--heads", args.remote], cwd=root, check=False)
     if listed.returncode != 0:
         raise plan.ReleaseError(f"git ls-remote {args.remote} failed: {listed.stderr.strip()}")
-    branches = plan.parse_ls_remote(listed.stdout).branches
+    remote = plan.parse_ls_remote(listed.stdout)
+    branches = remote.branches
     name = args.integration.strip()
     name = name[len(plan.BRANCH_PREFIX):] if name.startswith(plan.BRANCH_PREFIX) else name
     if not name:
         candidates = [branch for branch in branches if branch.startswith(cut_lib.INTEGRATION_PREFIX)]
         name = cut_lib.newest(candidates, commit_dates(root, args.remote, candidates))
-    made = cut_lib.make_cut(name, args.version, branches)
+    made = cut_lib.make_cut(name, args.version, branches, remote.tags)
     if made.action == cut_lib.CREATE and args.push:
         # The push needs the commit here: fetch the branch, and push exactly the tip listed above.
         git(["fetch", "--no-tags", "--depth=1", args.remote,
@@ -315,10 +330,46 @@ def commit_dates(root: Path, remote: str, names: Sequence[str]) -> dict[str, int
     return dates
 
 
-def cmd_publisher(args: argparse.Namespace) -> int:
-    actor = plan.check_publisher(args.actor, args.publishers)
-    print(f"@{actor} may make a release")
-    write_summary(f"- Release publisher: @{actor} is listed in RELEASE_PUBLISHER.")
+def cmd_publisher(args: argparse.Namespace, gh_run: GhRunner) -> int:
+    """Every actor given must be a publisher; the workflow bot only for a "Cosmyx release" run of one."""
+    lines = []
+    for actor in dispatch.unique(args.actor):
+        if actor == dispatch.WORKFLOW_BOT and args.release_run:
+            result = gh_run(["api", f"repos/{args.repo or '{owner}/{repo}'}/actions/runs/{args.release_run}"])
+            if result.returncode != 0:
+                raise plan.ReleaseError(f"cannot read the release run {args.release_run}:"
+                                        f" {(result.stderr or '').strip()}")
+            publisher = dispatch.check_release_run(json.loads(result.stdout or "{}"), args.publishers)
+            lines.append(f"@{actor} may make a release: it started this build for 'Cosmyx release' run"
+                         f" {args.release_run} of @{publisher}, listed in RELEASE_PUBLISHER")
+        else:
+            plan.check_publisher(actor, args.publishers)
+            lines.append(f"@{actor} may make a release: listed in RELEASE_PUBLISHER")
+    for line in lines:
+        print(line)
+    write_summary("\n".join(f"- Release publisher: {line}." for line in lines))
+    return EXIT_OK
+
+
+def cmd_dispatch(args: argparse.Namespace, gh_run: GhRunner) -> int:
+    inputs = dispatch.build_inputs(plan.normalize_version(args.version), args.dry_run, args.release_run)
+    result = gh_run(dispatch.dispatch_args(args.repo, args.ref, inputs))
+    if result.returncode != 0:
+        raise plan.ReleaseError(f"cannot start {dispatch.BUILD_WORKFLOW} on {args.ref}:"
+                                f" {(result.stderr or '').strip()}")
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    run = dispatch.started(result.stdout, server, args.repo, args.ref)
+    if not run.run_id:
+        annotate("warning", f"GitHub did not return the started build run; find it at {run.url}")
+    print(f"Started {dispatch.BUILD_WORKFLOW} in release mode on {args.ref}: {run.url}")
+    write_outputs(args.github_output, {"build_run_id": run.run_id, "build_run_url": run.url})
+    write_summary("\n".join([
+        "### Release build started", "",
+        f"- `{dispatch.BUILD_WORKFLOW}` dispatched on `{args.ref}` with mode `release`, os `all`,"
+        f" release version `{inputs['release_version']}`, dry run `{inputs['dry_run']}`.",
+        f"- Build run: {run.url}" + (f" (id {run.run_id})" if run.run_id else " (run id not returned)") + ".",
+        "- The build sends the release notification (release-done or release-failed).",
+    ]))
     return EXIT_OK
 
 
@@ -359,8 +410,19 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     repo_default = os.environ.get("GITHUB_REPOSITORY", "")
     r = sub.add_parser("publisher", help="refuse an actor not listed in RELEASE_PUBLISHER")
-    r.add_argument("--actor", required=True, help="login that started the run ($GITHUB_ACTOR)")
+    r.add_argument("--actor", required=True, action="append",
+                   help="login to check; repeat it for github.actor and github.triggering_actor, each must pass")
     r.add_argument("--publishers", required=True, help="the RELEASE_PUBLISHER variable (comma-separated logins)")
+    r.add_argument("--release-run", default="",
+                   help=f"'Cosmyx release' run id that dispatched this build (accepts {dispatch.WORKFLOW_BOT})")
+    r.add_argument("--repo", default=repo_default, help="OWNER/NAME (default: $GITHUB_REPOSITORY)")
+    d = sub.add_parser("dispatch", help="start build.yml in release mode on the release branch")
+    d.add_argument("--ref", required=True, help="branch to build (release/<version>, refs/heads/ optional)")
+    d.add_argument("--version", required=True, help="release version the code must carry")
+    d.add_argument("--dry-run", action="store_true", help="dispatch a dry-run release build")
+    d.add_argument("--release-run", required=True, help="id of this 'Cosmyx release' run ($GITHUB_RUN_ID)")
+    d.add_argument("--repo", default=repo_default, help="OWNER/NAME (default: $GITHUB_REPOSITORY)")
+    d.add_argument("--github-output", help="file to append the outputs to (default: $GITHUB_OUTPUT)")
     c = sub.add_parser("cut", help="create release/<version> on the integration tip with --push")
     c.add_argument("--integration", default="", help="integration branch (default: the newest integration/*)")
     c.add_argument("--version", default="", help="release version (default: from the integration branch name)")
@@ -393,7 +455,9 @@ def main(argv: Iterable[str] | None = None, gh_run: GhRunner | None = None,
     def body() -> int:
         try:
             if args.command == "publisher":
-                return cmd_publisher(args)
+                return cmd_publisher(args, gh_run or _default_gh)
+            if args.command == "dispatch":
+                return cmd_dispatch(args, gh_run or _default_gh)
             if args.command == "cut":
                 return cmd_cut(args)
             if args.command == "plan":
