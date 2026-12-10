@@ -38,6 +38,10 @@ adaptations to the build scripts of the tag, ordinary commits on
 The CI opens no GitHub issue: the n8n notification and the run summary are its
 report ([notify](notify.md)).
 
+Every pull request to DEV runs "Cosmyx PR checks" on Linux, macOS and
+Windows: the same tests as the build's `tests` job, through the shared
+`tests` action ([build.md](build.md#pull-request-checks), decision 0256).
+
 Before a release, the manual "Cosmyx integration" workflow puts
 `integration/<version>` at the DEV tip and dry-runs the merge of every open
 pull request to DEV, alone and in the integration list order
@@ -52,8 +56,8 @@ notification ([release](release.md)).
 ## Layout
 
 ```text
-.github/workflows/        build.yml, build-deps.yml, build-app.yml, release.yml, upstream-sync.yml, dev.yml, integration.yml
-.github/actions/          apt-install-deps, prepare, package-names, sign-macos, sign-windows, notify
+.github/workflows/        build.yml, build-deps.yml, build-app.yml, checks.yml, release.yml, upstream-sync.yml, dev.yml, integration.yml
+.github/actions/          apt-install-deps, prepare, tests, package-names, sign-macos, sign-windows, notify
 .github/cosmyx/           sync-targets.json, upstream-github.json
 scripts/cosmyx/ci/        the scripts behind the recipes, their tests in tests/
 wiki/cosmyx-ci/           this documentation
@@ -98,7 +102,7 @@ through unchanged. `just -f scripts/cosmyx/ci/justfile --list` shows them all.
 | `twin-rebuild` | `twin.py rebuild`: rebuilds a twin CI branch locally, never pushed (see [upstream-sync.md](upstream-sync.md#twin-ci-branches)) |
 | `dev-inputs`, `dev-land`, `dev-outcome` | `dev.py inputs`, `land`, `outcome`: the steps of Cosmyx DEV (see [upstream-sync.md](upstream-sync.md#cosmyx-dev)) |
 | `guard`, `ack` | `guard.py check`, `guard.py ack` |
-| `build-plan` | `build_plan.py` (plan, versions, feature tests, failed jobs; see [build.md](build.md)) |
+| `build-plan` | `build_plan.py` (plan, versions, feature tests, decision register, failed jobs; see [build.md](build.md)) |
 | `profiles-check`, `profiles-compute`, `profiles-stamp` | `profiles.py check`, `profiles.py compute`, `profiles.py stamp` |
 | `release-publisher`, `release-cut`, `release-dispatch`, `release-plan`, `release-publish` | `release.py publisher`, `release.py cut`, `release.py dispatch`, `release.py plan`, `release.py publish` |
 | `artifact-checks`, `artifact-checks-local`, `smoke` | `artifact_checks/cli.py check`, `local` (a finished run, by hand; see [artifact-checks.md](artifact-checks.md)), `smoke` |
@@ -121,7 +125,8 @@ test failure instead of a skip.
   `CosmyxCIError`, `run_main`). It does not grow: each script keeps its own
   helpers.
 - Scripts that feature pull requests own (`scripts/cosmyx/branding/cli.py`,
-  `cosmyx_version.py`, `package_names.py`, `run_script_tests.py`) are called by
+  `languages.py`, `i18n_graft.py`, `worktree_clean.py`, `cosmyx_version.py`,
+  `package_names.py`, `run_script_tests.py`, `decisions.py`) are called by
   subprocess only, after a presence check.
 - No secret, token, credential URL or file content ever reaches a log or a run
   summary: `redact()` masks them.

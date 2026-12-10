@@ -73,8 +73,8 @@ env: # Cosmyx
   BUILD_MODE: ${{ inputs.mode }} # Cosmyx
 
 jobs: # Cosmyx
-  # Cosmyx script tests, feature script tests and profile checks, before # Cosmyx
-  # anything is built. Windows runs the Pester tests. # Cosmyx
+  # Cosmyx script tests, feature script tests, decision register and profile # Cosmyx
+  # checks, before anything is built. Windows runs the Pester tests. # Cosmyx
   tests: # Cosmyx
     name: Tests (${{ matrix.os }}) # Cosmyx
     strategy: # Cosmyx
@@ -90,49 +90,13 @@ jobs: # Cosmyx
           lfs: 'false' # Cosmyx
           ref: ${{ github.sha }} # Cosmyx
 
-      - uses: actions/setup-python@v7 # Cosmyx
+      # The same tests as the Cosmyx PR checks (checks.yml), in this run's mode, # Cosmyx
+      # with this run's number for the profile version (decision 0256). # Cosmyx
+      - name: Run the Cosmyx tests # Cosmyx
+        uses: ./.github/actions/tests # Cosmyx
         with: # Cosmyx
-          python-version: '3.12' # Cosmyx
-
-      - name: Install just # Cosmyx
-        uses: taiki-e/install-action@v2 # Cosmyx
-        with: # Cosmyx
-          tool: just@1.40.0 # Cosmyx
-
-      - name: Install the Linux test tools # Cosmyx
-        if: runner.os == 'Linux' # Cosmyx
-        run: | # Cosmyx
-          sudo apt-get update -qq && sudo apt-get install -y -qq gettext # Cosmyx
-          python -m pip install --quiet pyyaml # Cosmyx
-
-      - name: Install Pester 5 # Cosmyx
-        if: runner.os == 'Windows' # Cosmyx
-        shell: pwsh # Cosmyx
-        run: | # Cosmyx
-          if (-not (Get-Module -ListAvailable Pester | Where-Object { $_.Version -ge [version]'5.0.0' })) { # Cosmyx
-            Install-Module Pester -MinimumVersion 5.0.0 -Force -SkipPublisherCheck -Scope CurrentUser # Cosmyx
-          } # Cosmyx
-
-      - name: Run the Cosmyx CI script tests # Cosmyx
-        shell: bash # Cosmyx
-        env: # Cosmyx
-          COSMYX_REQUIRE_PESTER: ${{ runner.os == 'Windows' && '1' || '0' }} # Cosmyx
-          COSMYX_REQUIRE_YAML: ${{ runner.os == 'Linux' && '1' || '0' }} # Cosmyx
-        run: $JUST test # Cosmyx
-
-      - name: Run the feature script tests # Cosmyx
-        shell: bash # Cosmyx
-        env: # Cosmyx
-          COSMYX_REQUIRE_PESTER: ${{ runner.os == 'Windows' && '1' || '0' }} # Cosmyx
-          COSMYX_REQUIRE_GETTEXT: ${{ runner.os == 'Linux' && '1' || '0' }} # Cosmyx
-        run: $JUST build-plan feature-tests --mode "$BUILD_MODE" # Cosmyx
-
-      - name: Check the Cosmyx profiles # Cosmyx
-        if: runner.os == 'Linux' # Cosmyx
-        shell: bash # Cosmyx
-        env: # Cosmyx
-          GH_TOKEN: ${{ github.token }} # Cosmyx
-        run: $JUST profiles-check --run-number "$GITHUB_RUN_NUMBER" # Cosmyx
+          mode: ${{ inputs.mode }} # Cosmyx
+          run-number: ${{ github.run_number }} # Cosmyx
 
   # Matrix, versions and per-mode settings; in release mode also the release # Cosmyx
   # branch, tag and notes. Every later job checks out outputs.ref. # Cosmyx

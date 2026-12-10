@@ -1,0 +1,45 @@
+# Cosmyx PR checks: the Cosmyx tests on every pull request to DEV (decision 0256).
+#
+# One job per OS (Linux, macOS, Windows), on GitHub-hosted runners, with a
+# read-only token and no secret, so a pull request from a fork runs the same
+# checks. Each job checks out the pull request's merge commit and runs the
+# shared tests action, the same list the `tests` job of build.yml runs before
+# a build (dev mode): CI script tests, feature script tests, decision register
+# and, on Linux, the profile checks. A new push to the pull request cancels the
+# run in progress. Dispatch it by hand to check a branch without a pull request.
+#
+# A pull_request run reads this file from the merge commit, so it runs on DEV's
+# pull requests once DEV's twin CI branch carries it. Details:
+# wiki/cosmyx-ci/build.md#pull-request-checks.
+name: Cosmyx PR checks
+
+on:
+  pull_request:
+    branches:
+      - DEV
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cosmyx-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: 'false'
+
+      - name: Run the Cosmyx tests
+        uses: ./.github/actions/tests
+        with:
+          mode: dev

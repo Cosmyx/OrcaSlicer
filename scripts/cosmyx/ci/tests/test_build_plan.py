@@ -231,6 +231,21 @@ class FeatureTestsTest(TreeCase):
         self.assertIn("exit 3", out)
 
 
+class DecisionsTest(TreeCase):
+    def test_absent_register_check_is_skipped_in_every_mode(self) -> None:
+        code, out, _ = run_cli(["--root", str(self.root), "decisions"])
+        self.assertEqual(code, 0)
+        self.assertIn("::notice::Skipped: scripts/cosmyx/decisions.py is not on this branch", out)
+
+    def test_present_register_check_result_is_followed(self) -> None:
+        self.write("scripts/cosmyx/decisions.py", "import sys\nsys.exit(0)\n")
+        self.assertEqual(run_cli(["--root", str(self.root), "decisions"])[0], 0)
+        self.write("scripts/cosmyx/decisions.py", "import sys\nsys.exit(2)\n")
+        code, out, _ = run_cli(["--root", str(self.root), "decisions"])
+        self.assertEqual(code, 1)
+        self.assertIn("decisions.py failed (exit 2)", out)
+
+
 class FailedJobsTest(unittest.TestCase):
     NEEDS = {
         "tests": {"result": "success", "outputs": {}},
