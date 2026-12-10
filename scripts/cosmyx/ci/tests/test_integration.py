@@ -351,8 +351,12 @@ class WorkflowTest(unittest.TestCase):
 
     def test_publisher_gate_comes_before_anything_that_acts(self) -> None:
         gate = self.step("Restrict to the release publishers")
-        self.assertEqual(gate["env"], {"ACTOR": "${{ github.actor }}", "PUBLISHERS": "${{ vars.RELEASE_PUBLISHER }}"})
-        self.assertIn("$JUST release-publisher", gate["run"])
+        # A re-run keeps github.actor as the first dispatcher: the attempt's
+        # triggering_actor is checked too, so a re-run by anyone else is refused.
+        self.assertEqual(gate["env"], {"ACTOR": "${{ github.triggering_actor }}", "FIRST_ACTOR": "${{ github.actor }}",
+                                       "PUBLISHERS": "${{ vars.RELEASE_PUBLISHER }}"})
+        self.assertIn('$JUST release-publisher --actor="$ACTOR" --actor="$FIRST_ACTOR" --publishers="$PUBLISHERS"',
+                      gate["run"])
         self.assertNotIn("if", gate)
         first = self.names.index("Restrict to the release publishers")
         self.assertLess(first, self.names.index("Check out DEV"))
