@@ -61,17 +61,28 @@ release tag.
 
 ## Inputs
 
+Items and summaries that grow with the number of pull requests, files or
+commits never go through an environment variable or a command-line argument:
+Linux caps each at 128 KiB. The producing step writes them to files under
+`RUNNER_TEMP` with `notify.write_outputs`, which sets the outputs
+`notify_items_file`, `notify_summary_file` and `notify_summary`, and the
+workflow passes the paths as `items-file` and `summary-file`. The inline
+`items` and `summary` stay for short fixed values and as the fallback when a
+file is not set or cannot be read (a warning says so).
+
 | Input | Meaning |
 |---|---|
 | `problem` | `sync-replay-failed`, `sync-safety-refused`, `guard-upstream-changed`, `prs-in-conflict`, `build-failed`, `release-failed`, `sync-done`, `build-done`, `upstream-release-available`, `twin-behind`, `twin-conflict` or `integration-report` |
 | `outcome` | `success`, `failure` or `cancelled`; empty: `success` for `*-done`, `upstream-release-available`, `twin-behind` and `integration-report`, else `failure` |
 | `items` | JSON array of `{ "kind", "id", "url", "details" }`; `kind` is `pr`, `file`, `job`, `commit` or `release`; `url` and `details` are optional |
+| `items-file` | path of a file holding the `items` JSON; wins over `items` when set |
 | `summary` | one line |
+| `summary-file` | path of a file holding the summary; wins over `summary` when set |
 | `context` | JSON object with any of the context keys below from `parent_branch` on |
 | `release` | JSON `{ "url", "assets": [{ "name", "url" }] }` of the draft release; empty for none |
 
 The details a producer may pass: `pr` -> `head`, `parent_pr`,
-`conflict_files`, `rebase_command`, `mergeable`, `conflicts_with`; `file` -> `upstream_commits`,
+`conflict_files`, `rebase_command`, `mergeable`, `conflicts_with`, `reason`; `file` -> `upstream_commits`,
 `lines_changed`, `change`, `renamed_to`, `copies`, `compare_url`; `release` ->
 `name`, `published_at`. The others are looked up. An unknown key is a usage error, so nothing unplanned (such as
 file contents) can slip into the payload.
@@ -134,7 +145,7 @@ meaning; the others are new. Every key is always present: an unknown value is
 | Kind | Keys |
 |---|---|
 | `job` | `job_name`, `job_url`, `failed_step` (first failed step, else first cancelled), `log_tail` |
-| `pr` | `title`, `head`, `author`, `parent_pr` (pull request it is stacked on), `conflict_files`, `rebase_command` (the exact command that rebases it by hand), `mergeable` (integration report: `true` when it merges onto DEV without conflict, alone and after the pull requests before it), `conflicts_with` (integration report: the earlier pull requests its cumulative merge conflicts with; `[]` when it conflicts with DEV itself or merges) |
+| `pr` | `title`, `head`, `author`, `parent_pr` (pull request it is stacked on), `conflict_files`, `rebase_command` (the exact command that rebases it by hand), `mergeable` (integration report: `true` when it merges onto DEV without conflict, alone and after the pull requests before it), `conflicts_with` (integration report: the earlier pull requests its cumulative merge conflicts with; `[]` when it conflicts with DEV itself or merges), `reason` (integration report: why it was not tested; `mergeable` is then `null`) |
 | `file` | `upstream_commits` (`[{sha, title, author, url}]`, newest first, since the reviewed commit), `lines_changed`, `change` (`changed`, `deleted`, `renamed`), `renamed_to`, `copies` (our files concerned), `compare_url` (upstream comparison since its reviewed commit) |
 | `release` | `name`, `published_at`; the item's `id` is the tag and its `url` the release page |
 
