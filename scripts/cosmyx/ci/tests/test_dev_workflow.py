@@ -107,7 +107,8 @@ class DevWorkflowTest(unittest.TestCase):
         self.assertIn("PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }}", gate)
         self.assertIn('release-publisher --actor="$ACTOR" --publishers="$PUBLISHERS"', gate)
         build = BUILD.read_text(encoding="utf-8")
-        self.assertIn('release-publisher --actor="$ACTOR" --publishers="$PUBLISHERS"', build)
+        # The release build also names the first actor and the release run (bot dispatch from release.yml).
+        self.assertRegex(build, r'release-publisher --actor="\$ACTOR" .*--publishers="\$PUBLISHERS"')
         self.assertIn("PUBLISHERS: ${{ vars.RELEASE_PUBLISHER }}", build)
 
     def test_a_failed_step_pushes_nothing_after_it(self) -> None:
