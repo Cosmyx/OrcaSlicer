@@ -287,6 +287,7 @@ class BuildTest(unittest.TestCase):
         # one the PR checks call: this job only gives it the run's mode and number.
         job = self.jobs["tests"]
         self.assertEqual(job["strategy"]["matrix"]["os"], ["ubuntu-latest", "windows-latest"])
+        self.assertEqual(job["timeout-minutes"], 45)
         self.assertEqual(step_names(self.wf, "tests"), ["actions/checkout@v7", "Run the Cosmyx tests"])
         tests = find(self.wf, "tests", "Run the Cosmyx tests")
         self.assertEqual(tests["uses"], "./.github/actions/tests")
@@ -621,6 +622,9 @@ class ChecksWorkflowTest(unittest.TestCase):
     def test_same_tests_as_the_build(self) -> None:
         build = find(load(BUILD), "tests", "Run the Cosmyx tests")
         self.assertEqual(build["uses"], self.wf["jobs"]["checks"]["steps"][1]["uses"])
+
+    def test_same_timeout_as_the_build_tests(self) -> None:
+        self.assertEqual(self.wf["jobs"]["checks"]["timeout-minutes"], load(BUILD)["jobs"]["tests"]["timeout-minutes"])
 
 
 class ReleaseWorkflowTest(unittest.TestCase):

@@ -82,6 +82,7 @@ jobs: # Cosmyx
       matrix: # Cosmyx
         os: [ubuntu-latest, windows-latest] # Cosmyx
     runs-on: ${{ matrix.os }} # Cosmyx
+    timeout-minutes: 45 # Cosmyx
     permissions: # Cosmyx
       contents: read # Cosmyx
     steps: # Cosmyx

@@ -34,6 +34,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    # The same cap as the tests job of build.yml: hung tests must not hold
+    # three runners, macOS among them, for GitHub's default of 6 hours.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:

@@ -30,7 +30,7 @@ names neither.
 
 | Job | Runs on | Does |
 |---|---|---|
-| `tests` | Ubuntu, Windows | The shared tests action (see [pull request checks](#pull-request-checks)) in the run's mode, with the run's number for `profiles-check`. |
+| `tests` | Ubuntu, Windows | The shared tests action (see [pull request checks](#pull-request-checks)) in the run's mode, with the run's number for `profiles-check`. Capped at 45 minutes. |
 | `plan` | Ubuntu | Matrices and settings (`build-plan plan`), profile version (`build-plan profile-version`, through `profiles.py compute`), display version; release: `release-publisher` (only `RELEASE_PUBLISHER` may release), then `release-plan`. |
 | `deps-<os>` | each leg of the OS | `build-deps.yml`: deps cache lookup, build on a miss. |
 | `app-<os>` | each leg of the OS | `build-app.yml`: stamp, prepare, build, Catch2, preset cache, packaging, package names, signing, upload. |
@@ -109,6 +109,8 @@ every pull request to DEV, and by hand (`workflow_dispatch`) on any branch.
 One job per OS, `ubuntu-latest`, `macos-latest` and `windows-latest`
 (GitHub-hosted, `contents: read`, no secret, so a fork's pull request runs
 the same checks). A new push to the pull request cancels the run in progress.
+Each job is capped at 45 minutes, as the build's `tests` job, so hung tests
+do not hold three runners for GitHub's default of 6 hours.
 It builds nothing: each job checks out the merge commit and runs the shared
 tests action, `.github/actions/tests`, in dev mode.
 

@@ -56,6 +56,9 @@ EDITS = (
 )
 BRAND_MODE_ENV = "COSMYX_BRAND_MODE"
 BRAND_MODES = ("strict", "tolerant")
+# `cli.py mode` only reads the branch's branding tables: a minute is plenty, and a
+# hung engine must not hold the runner until the job's own timeout.
+MODE_TIMEOUT_SECONDS = 60
 
 Runner = Callable[..., subprocess.CompletedProcess]
 
@@ -76,8 +79,16 @@ def brand_mode(root: Path, mode: str, python: str, run: Runner) -> str | None:
     script = root / Path(*BRANDING.split("/"))
     if not script.is_file():
         return None
-    done = run([python, str(script), "mode"], cwd=root, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
-               check=False, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+    # errors="replace": a log line in another code page (a Windows runner's ANSI
+    # output) must not crash the decoding; only the last line, the mode, matters,
+    # and the check below still refuses anything that is not a known mode.
+    try:
+        done = run([python, str(script), "mode"], cwd=root, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+                   check=False, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+                   timeout=MODE_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        raise CosmyxCIError(f"{BRANDING} mode did not finish within {MODE_TIMEOUT_SECONDS} seconds: the branding "
+                            "mode cannot be chosen.") from None
     lines = [line.strip() for line in (done.stdout or "").splitlines() if line.strip()]
     value = lines[-1] if lines else ""
     if done.returncode != 0 or value not in BRAND_MODES:
@@ -91,8 +102,12 @@ def export_env(name: str, value: str) -> None:
     os.environ[name] = value
     target = os.environ.get("GITHUB_ENV")
     if target:
-        with open(target, "a", encoding="utf-8", newline="\n") as handle:
-            handle.write(f"{name}={value}\n")
+        try:
+            with open(target, "a", encoding="utf-8", newline="\n") as handle:
+                handle.write(f"{name}={value}\n")
+        except OSError as error:
+            raise CosmyxCIError(f"Cannot write {name} to GITHUB_ENV ({target}): {error}. The later steps of the "
+                                "job would not see it.") from error
 
 
 def run_tests(root: Path, python: str, run: Runner) -> None:
