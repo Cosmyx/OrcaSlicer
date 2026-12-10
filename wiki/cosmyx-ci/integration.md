@@ -82,8 +82,11 @@ this order, the first step that names anyone winning:
    directory rename: "directory rename suggested", "file in way of directory
    rename"), the ones that removed or renamed away an entry under a parent
    directory of a named path (compared without rename detection, so a rename
-   is a removal plus an addition), the nearest directory first; the
-   repository root never counts;
+   is a removal plus an addition). Only the nearest such directory counts,
+   taken across all the named paths: for each named path, the closest parent
+   directory where an earlier pull request removed entries; of those, the
+   deepest one wins, and only the pull requests that removed entries under a
+   directory at that depth are named. The repository root never counts;
 3. otherwise every one merged before it. The culprit is then unknown, so the
    summary line says "approximate" and the item carries
    `attribution: "approximate"`.
