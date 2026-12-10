@@ -198,12 +198,12 @@ Steps, in order (`sync_lib/outcome.py` `DEV_STEPS`):
 |---|---|---|
 | `publisher` | refuses an actor not listed in the `RELEASE_PUBLISHER` variable, the release gate's check (decision 0251), dry runs included | |
 | `inputs` | `dev.py inputs`: refuses a target that is not manual or has no twin, resolves `upstream_ref` and `ci_ref`, fetches them and the twin into the checkout | `target`, `upstream_ref`, `upstream_sha`, `source`, `ci_sha`, `twin`, `twin_sha` |
-| `twin` | `twin-rebuild` from `ci_sha`, the twin's tip and `upstream_sha`, into the local branch `cosmyx-dev/twin` (dry runs included: local only); a conflicting adaptation fails it | `tip`, `old_tip`, `changed`; on a conflict `problem` (`twin-conflict`), `conflict_files`, `notify_items`, `notify_summary` |
+| `twin` | `twin-rebuild` from `ci_sha`, the twin's tip and `upstream_sha`, into the local branch `cosmyx-dev/twin` (dry runs included: local only); a conflicting adaptation fails it | `tip`, `old_tip`, `changed`; on a conflict `problem` (`twin-conflict`), `notify_items_file`, `notify_summary_file`, `notify_summary` (the commit and one item per file in conflict, handed over as files, see [notify.md](notify.md#inputs)) |
 | `land` | `dev.py land`: reads the twin's tip on the fork again and fails when it is no longer `twin_sha` (the tip the run started from, read once by `inputs`), dry runs and unchanged rebuilds included, so DEV is never built without an adaptation pushed during the run (`twin-conflict`: the twin changed during the run, dispatch again); then pushes the rebuilt twin with a lease on `twin_sha`, nothing when unchanged or in a dry run; a refused push reads the twin's tip on the fork again | `pushed`; on a failure `fork_tip` (empty when it cannot be read), and when the twin moved `problem` (`twin-conflict`) and `notify_summary` |
 | `regenerate` | `sync-regenerate --manual --upstream-ref <ref> --replay-ref ci/cosmyx-dev=refs/heads/cosmyx-dev/twin`: DEV = upstream reference + rename + the rebuilt twin, pushed atomically with DEV-previous and a lease, with the safety refusals; kept locally as `refs/cosmyx/dev/built`. When DEV is already built from these inputs nothing is pushed, and DEV's current tip is kept locally instead, so the later steps still run on it | as in the sync |
 | `guard` | the rebuilt twin's state file against `upstream_sha` ([guard](guard.md)); never holds DEV back | as in the sync |
 | `branches` | `sync-branches --base-ref refs/cosmyx/dev/built`: the open pull requests to DEV tested against the new DEV, report only (one comment each, see below) | as in the sync |
-| `outcome` | `dev.py outcome`: always, the run's notification | |
+| `outcome` | `dev.py outcome`: always, the run's notification | `skip`, `problem`, `outcome`, `context`, `notify_items_file`, `notify_summary_file`, `notify_summary` |
 
 The twin push and the regeneration run only when every earlier step
 succeeded: a refused publisher, a bad input or a conflicting adaptation
@@ -230,7 +230,7 @@ order:
 | `regenerate` | when `changed`: builds the target in a scratch repository, checks it, pushes it atomically: the target with a lease, its previous branch = old tip | `dev_sha`, `previous_sha`, `old_sha`, `pushed`, `upstream_ref` and `upstream_sha` (the reference and commit built on), `ci_branch` and `ci_sha` (the last replayed branch built), `config` (with `--built-config PATH`: the targets file built with, written to PATH) |
 | `branches` | every run, unless the regeneration failed or the target is manual: tests the open pull requests to the target (see below); never pushes | `clean`, `conflicts` |
 | `releases` | for a target pinned to a release tag: reports a newer stable upstream release (`--dry-run` changes nothing; `--upstream-ref` gives the reference built on in this run) | `new_release` |
-| `twin` | for a target that replays a twin CI branch: lists the CI commits of its source the twin has not replayed (see above); fails when the twin cannot be compared | `behind`, `notify_items`, `notify_summary`; on a failure `problem` (`twin-behind`) and `notify_summary` |
+| `twin` | for a target that replays a twin CI branch: lists the CI commits of its source the twin has not replayed (see above); fails when the twin cannot be compared | `behind`, `notify_items_file`, `notify_summary_file`, `notify_summary`; on a failure `problem` (`twin-behind`) and `notify_summary` |
 | `guard` | unless the target is manual: compares the target's upstream `.github` with the state file of `ci_branch` ([guard](guard.md)); never holds the target back | `copied_changed`, `other_changed` |
 | `outcome` | runs always, dry runs included, and picks the target's notification | |
 

@@ -262,6 +262,12 @@ Changes to the app, profiles and tooling are in the root `CHANGELOG.md`.
 
 ### notify
 
+- Cosmyx DEV hands its guard, pull request and outcome reports to the notify
+  action as files too, and a conflicting twin adaptation lists its files
+  through a file instead of the `conflict_files` and `notify_items` step
+  outputs (**Removed:** both outputs; read `notify_items_file`).
+  Pull request: [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
+  Decisions: 0255.
 - Sync, guard and integration reports reach the notify action as files
   (`items-file`, `summary-file`) instead of environment variables and
   arguments, so a report listing many pull requests or files is no longer
