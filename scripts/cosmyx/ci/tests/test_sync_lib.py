@@ -263,6 +263,15 @@ class GitHubTest(unittest.TestCase):
         self.assertIn("base: .base.ref", fake.calls[0][-1])
         self.assertEqual(pulls[0].base, "feat/parent")
 
+    def test_open_pulls_read_the_title(self) -> None:
+        fake = FakeGh(pulls_pages=[[{"number": 1, "url": "u", "branch": "b", "sha": SHA_A, "head_repo": "O/R",
+                                     "title": "feat: one"},
+                                    {"number": 2, "url": "u", "branch": "c", "sha": SHA_A, "head_repo": "O/R",
+                                     "title": 5}]])
+        pulls = github.GitHub("O/R", fake).open_pulls("DEV")
+        self.assertIn("title}", fake.calls[0][-1])
+        self.assertEqual([p.title for p in pulls], ["feat: one", None])
+
     def test_fork_pull_with_deleted_repo(self) -> None:
         fake = FakeGh(pulls_pages=[[{"number": 1, "url": "u", "branch": "b", "sha": SHA_A, "head_repo": None}]])
         self.assertIsNone(github.GitHub("O/R", fake).open_pulls("DEV")[0].head_repo)

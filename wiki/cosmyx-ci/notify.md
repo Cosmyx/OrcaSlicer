@@ -1,6 +1,6 @@
 # Run notifications
 
-Every run of the upstream sync and of the Cosmyx build calls the composite
+Every run of the upstream sync, of the Cosmyx build and of the integration check calls the composite
 action `.github/actions/notify`, which posts one JSON message to the Cosmyx
 n8n webhook, success and dry runs included: n8n decides what deserves
 attention, the CI never filters (decision 0253). The CI opens no GitHub issue
@@ -48,6 +48,7 @@ prints the payload and sends nothing.
 | Cosmyx DEV | `Rebuild DEV`, step `outcome` (every run, `dev-outcome`) | `sync-done`, or `twin-conflict` (an adaptation of the twin no longer applies: the adaptation as a `commit` item, one `file` item per file in conflict) / `sync-replay-failed` / `sync-safety-refused` with the job |
 | Cosmyx DEV | `Rebuild DEV`, steps `branches` and `guard` | `prs-in-conflict`, `guard-upstream-changed`, as in the sync |
 | build | `notify` (every run, `build-plan outcome`) | `build-done`, or `build-failed` / `release-failed` with the failed jobs |
+| integration | `Integration check`, step `Notify` (every run, [integration.md](integration.md)) | `integration-report`: outcome `success` with one `pr` item per open pull request to DEV, conflicts included; `failure` with the job when the check failed before its report or its push was refused |
 
 A sync target whose only failure is the guard on a copied file sends only the
 guard's notification. Every sync and Cosmyx DEV notification names its
@@ -62,15 +63,15 @@ release tag.
 
 | Input | Meaning |
 |---|---|
-| `problem` | `sync-replay-failed`, `sync-safety-refused`, `guard-upstream-changed`, `prs-in-conflict`, `build-failed`, `release-failed`, `sync-done`, `build-done`, `upstream-release-available`, `twin-behind` or `twin-conflict` |
-| `outcome` | `success`, `failure` or `cancelled`; empty: `success` for `*-done`, `upstream-release-available` and `twin-behind`, else `failure` |
+| `problem` | `sync-replay-failed`, `sync-safety-refused`, `guard-upstream-changed`, `prs-in-conflict`, `build-failed`, `release-failed`, `sync-done`, `build-done`, `upstream-release-available`, `twin-behind`, `twin-conflict` or `integration-report` |
+| `outcome` | `success`, `failure` or `cancelled`; empty: `success` for `*-done`, `upstream-release-available`, `twin-behind` and `integration-report`, else `failure` |
 | `items` | JSON array of `{ "kind", "id", "url", "details" }`; `kind` is `pr`, `file`, `job`, `commit` or `release`; `url` and `details` are optional |
 | `summary` | one line |
 | `context` | JSON object with any of the context keys below from `parent_branch` on |
 | `release` | JSON `{ "url", "assets": [{ "name", "url" }] }` of the draft release; empty for none |
 
 The details a producer may pass: `pr` -> `head`, `parent_pr`,
-`conflict_files`, `rebase_command`; `file` -> `upstream_commits`,
+`conflict_files`, `rebase_command`, `mergeable`, `conflicts_with`; `file` -> `upstream_commits`,
 `lines_changed`, `change`, `renamed_to`, `copies`, `compare_url`; `release` ->
 `name`, `published_at`. The others are looked up. An unknown key is a usage error, so nothing unplanned (such as
 file contents) can slip into the payload.
@@ -116,12 +117,12 @@ meaning; the others are new. Every key is always present: an unknown value is
 | `duration_seconds` | seconds from `started_at` to the notification |
 | `branch` | branch of the run |
 | `parent_branch` | build: base of a pull request run, else base of the open pull request whose head is the branch, else `null`; sync: the target's upstream reference (same as `upstream_ref`) |
-| `target` | sync: the branch the notification is about (`Upstream`, `DEV`), from `.github/cosmyx/sync-targets.json` |
+| `target` | sync: the branch the notification is about (`Upstream`, `DEV`), from `.github/cosmyx/sync-targets.json`; integration: the integration branch (`integration/<version>`) |
 | `upstream_ref` | sync: the upstream branch, tag or sha the target is built from (`main`, `v2.5.3`) |
 | `mode`, `os`, `dry_run` | build inputs (`dry_run` also for the sync) |
-| `version`, `profile_version` | build: display version and profile version from the `plan` job |
+| `version`, `profile_version` | build: display version and profile version from the `plan` job; integration: the version of the integration branch |
 | `upstream_sha` | sync: upstream commit the target is built from |
-| `dev_sha`, `previous_dev_sha` | sync: the target's tip after the run, and before it |
+| `dev_sha`, `previous_dev_sha` | sync: the target's tip after the run, and before it; integration: the DEV tip tested |
 | `dev_changed` | sync: `true` when the target was pushed (never in a dry run) |
 | `rebased_prs` | sync: always `[]`; the sync no longer rebases pull requests (decision 0254), the key stays for schema 2 |
 | `guard_other_changed` | sync: upstream `.github` paths that changed but are not copied |
@@ -133,20 +134,20 @@ meaning; the others are new. Every key is always present: an unknown value is
 | Kind | Keys |
 |---|---|
 | `job` | `job_name`, `job_url`, `failed_step` (first failed step, else first cancelled), `log_tail` |
-| `pr` | `title`, `head`, `author`, `parent_pr` (pull request it is stacked on), `conflict_files`, `rebase_command` (the exact command that rebases it by hand) |
+| `pr` | `title`, `head`, `author`, `parent_pr` (pull request it is stacked on), `conflict_files`, `rebase_command` (the exact command that rebases it by hand), `mergeable` (integration report: `true` when it merges onto DEV without conflict, alone and after the pull requests before it), `conflicts_with` (integration report: the earlier pull requests its cumulative merge conflicts with; `[]` when it conflicts with DEV itself or merges) |
 | `file` | `upstream_commits` (`[{sha, title, author, url}]`, newest first, since the reviewed commit), `lines_changed`, `change` (`changed`, `deleted`, `renamed`), `renamed_to`, `copies` (our files concerned), `compare_url` (upstream comparison since its reviewed commit) |
 | `release` | `name`, `published_at`; the item's `id` is the tag and its `url` the release page |
 
 `commit` items carry no details. A job item `<job>: <result>` is matched to
 the failed jobs of the run through an explicit table of display names
 (`JOB_NAMES` in `notify_github.py`): each workflow job id maps to the `name:`
-of the job in `build.yml`, `upstream-sync.yml` or `dev.yml`, its matrix expanded (the
+of the job in `build.yml`, `upstream-sync.yml`, `dev.yml` or `integration.yml`, its matrix expanded (the
 build legs come from `build_plan.LEGS`). A job of a reusable workflow shows as
 `<caller name> / <job name>` and is matched on its caller part (`app-macos` ->
 `App macOS arm64 / Build OrcaSlicer`). The sync names its item after its
 matrix leg (`Sync DEV: failure`): a key that is not in the table matches only
 the job with exactly that display name, so the notification of one target
-never picks up the job of another. A test checks the table against the three
+never picks up the job of another. A test checks the table against the
 workflows (the sync legs come from `.github/cosmyx/sync-targets.json`), so
 renaming a job or a target without the table fails the CI tests.
 
@@ -187,7 +188,8 @@ artifacts, and pull requests. Every job that notifies needs:
 
 The sync workflow grants `contents: write`, `pull-requests: write` (the
 conflict comment) and `actions: read` at workflow level, and no
-`issues: write`; the build's `notify` job grants `contents: read`,
+`issues: write`; the integration workflow grants `contents: write` (the
+integration branch), `pull-requests: read` and `actions: read`; the build's `notify` job grants `contents: read`,
 `actions: read` and `pull-requests: read`. A log download redirects to
 signed storage: the redirect is followed without the token, and only over
 https.
