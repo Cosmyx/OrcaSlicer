@@ -47,7 +47,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (  # noqa: E402
-    EXIT_OK, EXIT_SAFETY, EXIT_USAGE, CosmyxCIError, annotate, git, repo_root, run_main,
+    EXIT_FAILED, EXIT_OK, EXIT_SAFETY, EXIT_USAGE, CosmyxCIError, annotate, git, repo_root, run_main,
     set_output, write_summary,
 )
 from sync_lib import branches as branches_lib  # noqa: E402
@@ -497,26 +497,39 @@ def _since_rename_remote(repo: WorkRepo, origin: Remote, branch: str, ref: str) 
 
 
 def cmd_twin(args: argparse.Namespace) -> int:
-    """Report, once per run, the CI commits the target's twin has not replayed (twin-behind). Never fails."""
+    """Report, once per run, the CI commits the target's twin has not replayed (twin-behind).
+
+    A twin that cannot be compared (not on the fork, a merge commit or a commit
+    with neither trailer on it, a fetch error) fails the step with problem
+    `twin-behind`: the target's outcome notification carries it to n8n.
+    """
     config, target = load_target(args)
-    set_output("behind", "false")
     twin = target.replay[-1] if target.replay else ""
     found = twins_lib.source_of(config, twin)
     if found is None:
+        set_output("behind", "false")
         write_summary(f"### Twin: {target.branch}\n{target.branch} replays no twin CI branch: nothing to check.")
         return EXIT_OK
     source = found[0]
+    command = f"just -f scripts/cosmyx/ci/justfile twin-rebuild {twin}"
     try:
         with WorkRepo.create(args.work_dir) as repo:
             origin = origin_remote(args.origin)
             source_commits = _since_rename_remote(repo, origin, source, "refs/cosmyx/twin/source")
             twin_commits = _since_rename_remote(repo, origin, twin, "refs/cosmyx/twin/twin")
+        # A commit the rebuild would refuse (a squash or a hand-made commit) is a broken twin.
+        twins_lib.adaptations(twin_commits, twin)
     except CosmyxCIError as error:
-        annotate("warning", f"Could not compare {twin} with {source}: {error}")
-        write_summary(f"### Twin: {target.branch}\nCould not compare `{twin}` with `{source}`; checked again "
-                      "next run.")
-        return EXIT_OK
+        set_output("behind", "false")
+        set_output("problem", "twin-behind")
+        set_output("notify_summary", f"Could not compare {twin} with {source}; rebuild it with: {command}. "
+                                     f"Reason: {error}"[:300])
+        annotate("error", f"Could not compare {twin} with {source}: {error}")
+        write_summary(f"### Twin: {target.branch}\nCould not compare `{twin}` with `{source}`: {error}\n\n"
+                      f"Rebuild it with `{command}` and land it as `upstream-sync.md` (Twin CI branches) says.")
+        return EXIT_FAILED
     behind = twins_lib.missing(source_commits, twin_commits)
+    set_output("behind", "true" if behind else "false")
     if not behind:
         write_summary(f"### Twin: {target.branch}\n`{twin}` has replayed every CI commit of `{source}`.")
         return EXIT_OK
@@ -527,16 +540,15 @@ def cmd_twin(args: argparse.Namespace) -> int:
         if repository:
             item["url"] = f"https://github.com/{repository}/commit/{sha}"
         items.append(item)
-    command = f"just -f scripts/cosmyx/ci/justfile twin-rebuild {twin}"
-    set_output("behind", "true")
+    count = f"{len(behind)} CI commit{'' if len(behind) == 1 else 's'}"
     set_output("notify_items", json.dumps(items))
-    set_output("notify_summary", f"{twin} has not replayed {len(behind)} CI commits of {source}; rebuild it "
-                                 f"with: {command}")
-    annotate("notice", f"{twin} is {len(behind)} CI commits behind {source}.")
+    set_output("notify_summary", f"{twin} has not replayed {count} of {source}; rebuild it with: {command}")
+    annotate("notice", f"{twin} is {count} behind {source}.")
     rows = "\n".join(f"| `{sha[:12]}` | {message.split(chr(10), 1)[0].replace('|', chr(92) + '|')} |"
                       for sha, _parents, message in behind)
     write_summary(f"### Twin: {target.branch}\n`{twin}` has not replayed these CI commits of `{source}`. "
-                  f"Rebuild it locally with `{command}`, then push it through a reviewed pull request.\n\n"
+                  f"Rebuild it locally with `{command}`, review it in a pull request, then land it with "
+                  f"`git push --force-with-lease` (the pull request is closed, never merged).\n\n"
                   f"| Commit | Subject |\n|---|---|\n{rows}\n")
     return EXIT_OK
 

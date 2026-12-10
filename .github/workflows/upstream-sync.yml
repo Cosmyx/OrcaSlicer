@@ -212,9 +212,11 @@ jobs:
 
       # A target that replays a twin CI branch (ci/cosmyx-2.5.3 for v2.5.3)
       # reports the CI commits of its source branch the twin has not replayed
-      # yet; the twin is rebuilt by hand (twin-rebuild) and goes through a
-      # reviewed pull request. Notified on every run while it lags; n8n
-      # deduplicates. Report only: it never fails the target.
+      # yet; the twin is rebuilt by hand (twin-rebuild), reviewed in a pull
+      # request and landed with a force push with lease, never merged.
+      # Notified on every run while it lags; n8n deduplicates. A twin it
+      # cannot compare fails the step, which the outcome step reports as
+      # twin-behind; continue-on-error keeps the later steps running.
       - name: Check the twin CI branch
         id: twin
         if: always() && steps.detect.outcome == 'success'
