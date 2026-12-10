@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. Amended by decision 0256: `prepare` also installs and drops the
+Cosmyx languages and exports the branding mode.
 
 ## Context
 
