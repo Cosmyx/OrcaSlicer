@@ -14,7 +14,7 @@ the job: a missing secret or a webhook error is reported in the run summary
 and the script still exits 0. Only a usage error exits 2.
 
 Every run outcome is sent, success included (`sync-done`, `build-done`,
-`upstream-release-available`, `twin-behind`, `integration-report`);
+`release-done`, `upstream-release-available`, `twin-behind`, `integration-report`);
 the receiver filters. Schema `cosmyx-ci-notify/2` keeps every field of
 version 1 and adds `outcome`, the run `context`, per-item `details`, the
 build's `artifacts` and draft `release`, and `truncated`. What the workflow does not pass is looked up
@@ -62,6 +62,7 @@ PROBLEMS = (
     "release-failed",
     "sync-done",
     "build-done",
+    "release-done",
     "upstream-release-available",
     "twin-behind",
     "twin-conflict",
@@ -71,9 +72,10 @@ PROBLEMS = (
 # release or a twin CI branch behind its source is news, not a failure: the
 # pinned target never moves on its own; an integration report lists conflicts
 # but never fails, decision 0255).
-DONE_PROBLEMS = ("sync-done", "build-done", "upstream-release-available", "twin-behind", "integration-report")
+DONE_PROBLEMS = ("sync-done", "build-done", "release-done", "upstream-release-available", "twin-behind",
+                 "integration-report")
 # Problems of the build workflow: their payload lists the run's artifacts.
-BUILD_PROBLEMS = ("build-failed", "release-failed", "build-done")
+BUILD_PROBLEMS = ("build-failed", "release-failed", "build-done", "release-done")
 OUTCOMES = ("success", "failure", "cancelled")
 ITEM_KINDS = ("pr", "file", "job", "commit", "release")
 ITEM_KEYS = ("kind", "id", "url", "details")
@@ -117,6 +119,8 @@ MAX_PR_LOOKUPS = 20
 MAX_LOG_LOOKUPS = 10
 MAX_ARTIFACTS = 50
 MAX_RELEASE_ASSETS = 20
+# The release notes keep their lines (Markdown), unlike every other field.
+MAX_CHANGELOG = 6000
 MAX_PAYLOAD_BYTES = 64 * 1024
 # Bound of one run summary note: notes may quote exception or job text.
 MAX_NOTE = 300
@@ -308,27 +312,41 @@ def parse_context(context_json: str, environ: Mapping[str, str] | None = None) -
 
 def parse_release(release_json: str,
                   environ: Mapping[str, str] | None = None) -> tuple[dict[str, Any] | None, bool]:
-    """Validated draft release {url, assets: [{name, url}]} (None when empty) and whether assets were capped."""
+    """Validated draft release {url, assets: [{name, url}], changelog} (None when empty) and whether it was cut.
+
+    `changelog` (the release notes, optional) keeps its lines; it is masked
+    and cut to MAX_CHANGELOG characters.
+    """
     try:
         raw = json.loads(release_json or "null")
     except json.JSONDecodeError as error:
         raise UsageError(f"--release-json is not valid JSON: {error.msg}") from None
     if raw is None or raw == {}:
         return None, False
-    if not isinstance(raw, dict) or set(raw) - {"url", "assets"}:
-        raise UsageError("--release-json must be an object with url and assets")
+    if not isinstance(raw, dict) or set(raw) - {"url", "assets", "changelog"}:
+        raise UsageError("--release-json must be an object with url, assets and changelog")
     assets = raw.get("assets") or []
     if not isinstance(assets, list) or not all(isinstance(a, dict) and set(a) <= {"name", "url"} for a in assets):
         raise UsageError("--release-json assets must be a list of {name, url}")
     if raw.get("url") is not None and not isinstance(raw.get("url"), str):
         raise UsageError("--release-json url must be a string")
+    changelog = raw.get("changelog")
+    if changelog is not None and not isinstance(changelog, str):
+        raise UsageError("--release-json changelog must be a string")
+    changelog_cut = False
+    if changelog is not None:
+        changelog = redact(_clean_text(changelog).replace("\r\n", "\n"), environ).strip("\n")
+        changelog_cut = len(changelog) > MAX_CHANGELOG
+        if changelog_cut:
+            changelog = changelog[: MAX_CHANGELOG - 1].rstrip() + "\u2026"
     release = {
         "url": _text_or_none(raw.get("url"), environ=environ),
         "assets": [{"name": _text_or_none(a.get("name"), environ=environ),
                     "url": _text_or_none(a.get("url"), environ=environ)}
                    for a in assets[:MAX_RELEASE_ASSETS]],
+        "changelog": changelog or None,
     }
-    return release, len(assets) > MAX_RELEASE_ASSETS
+    return release, len(assets) > MAX_RELEASE_ASSETS or changelog_cut
 
 
 # ---------------------------------------------------------------------------
@@ -497,7 +515,7 @@ def fit_payload(payload: dict[str, Any], limit: int = MAX_PAYLOAD_BYTES) -> dict
 
     Cut in order, stopping as soon as it fits: log tails to their last lines,
     log tails, item details from the last item back, artifacts from the end,
-    release assets from the end, items from the end, then every string of the
+    release assets from the end, the release changelog, items from the end, then every string of the
     payload to MIN_STRING characters. Every list is bounded before this
     (MAX_ITEMS, MAX_LIST, MAX_ARTIFACTS, MAX_RELEASE_ASSETS), so the last step
     always fits a limit of 64 KiB.
@@ -533,8 +551,13 @@ def fit_payload(payload: dict[str, Any], limit: int = MAX_PAYLOAD_BYTES) -> dict
                 return fitted
     release = fitted.get("release")
     if (pop_until_fits(fitted.get("artifacts"))
-            or pop_until_fits(release.get("assets") if isinstance(release, dict) else None)
-            or pop_until_fits(fitted["items"])):
+            or pop_until_fits(release.get("assets") if isinstance(release, dict) else None)):
+        return fitted
+    if isinstance(release, dict) and release.get("changelog"):
+        release["changelog"] = None
+        if fits():
+            return fitted
+    if pop_until_fits(fitted["items"]):
         return fitted
     return _cut_strings(fitted, MIN_STRING)
 
