@@ -345,6 +345,31 @@ class TextRowTest(BrandedTreeCase):
                 self.assertFalse((self.root / "resources/images/apple.svg").exists())
 
 
+class StepSummaryMarkdownTest(TreeCase):
+    """The step summary is Markdown: a finding's path and message never break
+    its layout, and the log lines carry the GitHub escapes."""
+
+    def test_a_multi_line_message_is_a_code_block_and_markup_is_escaped(self) -> None:
+        findings = [
+            branding.Finding("G5", "warning", "src/a`b.cpp", "first\n- not a bullet\n```"),
+            branding.Finding("G5", "info", "src/c.cpp", "<details> & more"),
+        ]
+        report = {"result": "applied", "kind": "development", "counts": {}, "new_orca_images": ["resources/images/x`y.svg"],
+                  "skipped_rows": [], "stages": {}, "findings": [f.as_dict() for f in findings]}
+        text = apply_module.step_summary(report)
+        self.assertIn("- warning G5 ``src/a`b.cpp``\n\n  ````text\n  first\n  - not a bullet\n  ```\n  ````\n", text)
+        self.assertIn("- info G5 `src/c.cpp` &lt;details&gt; &amp; more\n", text)
+        self.assertIn("- ``resources/images/x`y.svg``\n", text)
+
+    def test_the_log_escapes_annotations_and_plain_lines(self) -> None:
+        self.assertEqual(
+            apply_module.annotation(branding.Finding("G6", "error", "a,b/c:d", "50%\r\nnext")),
+            "::error file=a%2Cb/c%3Ad::G6 a,b/c:d 50%25%0D%0Anext",
+        )
+        self.assertEqual(apply_module.annotation(branding.Finding("G7", "warning", "", "x")), "::warning::G7  x")
+        self.assertEqual(apply_module.workflow_data("a\n::error::b"), "a%0A::error::b")
+
+
 class GitCleanTest(BrandedTreeCase):
     use_git = True
 

@@ -117,6 +117,15 @@ the step summary, on every build kind, with:
   (`new_orca_images`, and their own heading in the step summary);
 - every guard finding, info included.
 
+In CI (`apply --ci`), errors and warnings are also GitHub annotations
+(`::warning file=<path>::<message>`). Their text is escaped as GitHub's
+workflow commands require (`%`, CR and LF in the message; also `:` and `,`
+in the path), and so are the plain log lines of the other findings, so a
+multi-line message (git's own errors are) stays one annotation and no line of
+it is ever run as a command. In the step summary, a path is a code span, a
+one-line message has `&`, `<` and `>` escaped, and a multi-line message is a
+code block under its bullet, so no message breaks the layout.
+
 ## Guards
 
 The build checks the tables before it writes anything and the tree after.

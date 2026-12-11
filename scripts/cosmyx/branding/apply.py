@@ -44,6 +44,7 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -424,8 +425,11 @@ def write_report(root, ctx, result, stages, findings, ci, env, out) -> None:
     write_text(repo_path(root, REPORT_FILE), json.dumps(report, indent=2, sort_keys=True) + "\n")
     for finding in findings:
         if ci and finding.level in ("error", "warning"):
-            prefix = f"::{finding.level} file={finding.path}::" if "/" in finding.path else f"::{finding.level}::"
-            out(f"{prefix}{finding.guard} {finding.path} {finding.message}")
+            out(annotation(finding))
+        elif ci:
+            # A plain log line: escaped too, so a multi-line message never
+            # puts a line of its own, possibly a `::` command, in the log.
+            out(workflow_data(str(finding)))
         else:
             out(str(finding))
     out(f"Branding {result} ({build_label(report)}): {summary_line(report)}")
@@ -434,6 +438,59 @@ def write_report(root, ctx, result, stages, findings, ci, env, out) -> None:
     if ci and summary_file:
         with open(summary_file, "a", encoding="utf-8", newline="\n") as handle:
             handle.write(step_summary(report))
+
+
+# GitHub workflow commands (`::warning file=<path>::<message>`) read the
+# message up to the end of the line and the properties up to `,` or `::`, so
+# the engine escapes them as GitHub documents: the data `%`, CR and LF, a
+# property value also `:` and `,`. Unescaped, a multi-line message (git's
+# own errors are) is cut at its first line, and a later line starting with
+# `::` is run as a command of its own.
+
+
+def workflow_data(text: str) -> str:
+    """`text` escaped as the data of a workflow command."""
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def workflow_property(text: str) -> str:
+    """`text` escaped as a property value of a workflow command."""
+    return workflow_data(text).replace(":", "%3A").replace(",", "%2C")
+
+
+def annotation(finding: Finding) -> str:
+    """The `::error` or `::warning` command of a finding, its file property
+    set when the finding names a path below a folder."""
+    properties = f" file={workflow_property(finding.path)}" if "/" in finding.path else ""
+    return f"::{finding.level}{properties}::{workflow_data(f'{finding.guard} {finding.path} {finding.message}')}"
+
+
+# The step summary is Markdown: a message must not break its layout. A path
+# is a code span; a one-line message is text with `&`, `<` and `>` escaped,
+# so no HTML tag in it opens a block; a multi-line message is a fenced code
+# block under its bullet, shown as is.
+
+
+def backtick_fence(text: str, least: int) -> str:
+    """A run of backticks longer than any in `text`, at least `least` long."""
+    return "`" * max(least, max((len(run) for run in re.findall(r"`+", text)), default=0) + 1)
+
+
+def markdown_code(text: str) -> str:
+    """`text` as a Markdown code span."""
+    fence = backtick_fence(text, 1)
+    padding = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{padding}{text}{padding}{fence}"
+
+
+def markdown_finding(item: dict) -> list[str]:
+    """The step summary lines of a report finding."""
+    head = f"- {item['level']} {item['guard']} {markdown_code(item['path'])}"
+    message = item["message"].replace("\r\n", "\n").replace("\r", "\n")
+    if "\n" not in message:
+        return [f"{head} {message.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')}"]
+    fence = backtick_fence(message, 3)
+    return [head, "", f"  {fence}text", *(f"  {line}" for line in message.split("\n")), f"  {fence}", ""]
 
 
 def build_label(report: dict) -> str:
@@ -461,9 +518,9 @@ def step_summary(report: dict) -> str:
     lines += ["", summary_line(report), ""]
     if report["new_orca_images"]:
         lines += ["#### New OrcaSlicer images (no row in the branding tables)", ""]
-        lines += [f"- `{path}`" for path in report["new_orca_images"]]
+        lines += [f"- {markdown_code(path)}" for path in report["new_orca_images"]]
         lines.append("")
     for item in report["findings"]:
         if item["guard"] != "G4":
-            lines.append(f"- {item['level']} {item['guard']} `{item['path']}` {item['message']}")
+            lines += markdown_finding(item)
     return "\n".join(lines) + "\n\n"
