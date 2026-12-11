@@ -61,6 +61,11 @@ heading is ignored by the release notes.
   `localization/cosmyx` catalogues, every plural form and context included;
   a language with entries but no shipped catalogue fails. Pull request:
   [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0252.
+- Integration: the integration check and the twin rebuild read merge
+  attributes from the branch they merge onto, so pull requests that only
+  append to the changelogs or the translation files are listed as merging
+  directly instead of conflicting. They need git 2.46 or later. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0261.
 
 - Build: a build on the self-hosted Mac starts from the committed tree again:
   the files an earlier build branded, or the catalogues it dropped, no longer

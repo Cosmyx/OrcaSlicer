@@ -48,7 +48,11 @@ DEV, `--dev-sha <sha>` stops when the base is no longer at that commit.
    `refs/pull/<n>/head` (fork pull requests included). One that cannot be
    fetched is listed as not tested.
 4. Merges each one alone onto DEV with `git merge-tree`, in memory, in a
-   scratch repository.
+   bare scratch repository. The merge reads `.gitattributes` from the side it
+   merges onto (`-c attr.tree=<target>`, decision 0261), so files marked
+   `merge=union` (the changelogs, the translation files) merge as they do in a
+   clone. This needs git 2.46 or later; an older git reports conflicts on
+   those files.
 5. Merges them all cumulatively: in the order of the integration list
    (`scripts/cosmyx/integrate/branches.json`, read from the DEV tip, else from
    `ci/cosmyx-integrate`; a row matches by `pr` number, else by branch
