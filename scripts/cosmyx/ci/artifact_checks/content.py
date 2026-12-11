@@ -1,21 +1,21 @@
 """What the shipped app carries from the Cosmyx sources (decision 0252).
 
-- translations (T8): every translated, non-fuzzy entry of
-  localization/cosmyx/<feature>/<lang>.po of the built commit reads the same
-  from the shipped i18n/<lang>/OrcaSlicer.mo (gettext; plurals checked for n=1);
-- models (T5): every file of resources/cosmyx/ of the built commit is shipped
+- translations: every entry of cosmyx-src/trad/<lang>.jsonl of the built
+  commit reads the same from the shipped i18n/<lang>/OrcaSlicer.mo (gettext;
+  each plural form through a count that selects it). The jsonl lines are read
+  with json here, never through the feature-owned trad.py; the header line
+  of a new language carries no entry and is ignored;
+- models: every file of resources/cosmyx/ of the built commit is shipped
   with the same SHA-256;
-- names (T6): inventory.names_records.
+- names: inventory.names_records.
 
-The .po files are parsed with parse_po of scripts/cosmyx/i18n_graft.py, taken
-from the trusted checkout. A part whose sources are not in the built commit is
-skipped with the task that brings it.
+A part whose sources are not in the built commit is skipped and says so.
 """
 
 from __future__ import annotations
 
 import gettext
-import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -34,18 +34,6 @@ def find_resources(root: Path) -> Path | None:
         if "i18n" in dirs and "profiles" in dirs:
             return Path(folder)
     return None
-
-
-def load_script(path: Path, name: str):
-    """Import a tool script by path, or None when the trusted checkout lacks it."""
-    if not path.is_file():
-        return None
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    # Registered first: dataclasses look their module up in sys.modules.
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
 
 
 def display_version(tools: Path, subject: Path, run=subprocess.run) -> str | None:
@@ -67,57 +55,75 @@ def display_version(tools: Path, subject: Path, run=subprocess.run) -> str | Non
     return done.stdout.strip()
 
 
-def expected_translation(entry, translations: gettext.GNUTranslations) -> tuple[str, str]:
-    """(expected, shipped) text of one .po entry."""
-    if entry.is_plural:
-        index = translations.plural(1)
-        expected = entry.msgstr_plural.get(index, "")
-        if entry.msgctxt is not None:
-            shipped = translations.npgettext(entry.msgctxt, entry.msgid, entry.msgid_plural, 1)
+TRAD_DIR = Path("cosmyx-src", "trad")
+PLURAL_COUNTS = range(1000)
+
+
+def read_entries(jsonl: Path) -> dict[tuple, dict]:
+    """The entries of one jsonl file by (msgctxt, msgid); the header line is
+    skipped. Raises ValueError naming the line of a malformed one."""
+    entries = {}
+    for number, line in enumerate(jsonl.read_text(encoding="utf-8").splitlines(), 1):
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError as error:
+            raise ValueError(f"{jsonl.name}:{number}: not JSON ({error.msg})") from None
+        if not isinstance(entry, dict) or not isinstance(entry.get("msgid"), str):
+            if isinstance(entry, dict) and "header" in entry:
+                continue
+            raise ValueError(f"{jsonl.name}:{number}: neither an entry nor a header line")
+        entries[(entry.get("msgctxt"), entry["msgid"])] = entry
+    return entries
+
+
+def wrong_forms(entry: dict, translations: gettext.GNUTranslations) -> list[str]:
+    """The forms of one entry the catalogue does not return as written."""
+    msgctxt, msgid = entry.get("msgctxt"), entry["msgid"]
+    if "msgid_plural" not in entry:
+        shipped = translations.pgettext(msgctxt, msgid) if msgctxt is not None else translations.gettext(msgid)
+        return [] if shipped == entry.get("msgstr") else ["msgstr"]
+    wrong = []
+    for index in range(sum(1 for key in entry if key.startswith("msgstr["))):
+        count = next((n for n in PLURAL_COUNTS if translations.plural(n) == index), None)
+        if count is None:
+            continue  # no count selects this form in the shipped catalogue
+        if msgctxt is not None:
+            shipped = translations.npgettext(msgctxt, msgid, entry["msgid_plural"], count)
         else:
-            shipped = translations.ngettext(entry.msgid, entry.msgid_plural, 1)
-        return expected, shipped
-    if entry.msgctxt is not None:
-        return entry.msgstr, translations.pgettext(entry.msgctxt, entry.msgid)
-    return entry.msgstr, translations.gettext(entry.msgid)
+            shipped = translations.ngettext(msgid, entry["msgid_plural"], count)
+        if shipped != entry[f"msgstr[{index}]"]:
+            wrong.append(f"msgstr[{index}]")
+    return wrong
 
 
-def translation_records(os_name: str, artifact: str, resources: Path, tools: Path, subject: Path) -> list[Record]:
-    cosmyx_dir = subject / "localization" / "cosmyx"
-    if not cosmyx_dir.is_dir():
-        return [Record(os_name, artifact, "", "translations", "skip", "T8 not merged: no localization/cosmyx")]
-    graft = load_script(tools / "scripts" / "cosmyx" / "i18n_graft.py", "i18n_graft_for_checks")
-    if graft is None:
-        return [Record(os_name, artifact, "", "translations", "skip", "T8 not merged: no i18n_graft.py")]
-    by_language: dict[str, list[tuple[str, Path]]] = {}
-    for feature in sorted(p for p in cosmyx_dir.iterdir() if p.is_dir()):
-        for po in sorted(feature.glob("*.po")):
-            by_language.setdefault(po.stem, []).append((feature.name, po))
+def translation_records(os_name: str, artifact: str, resources: Path, subject: Path) -> list[Record]:
+    trad_dir = subject / TRAD_DIR
+    if not trad_dir.is_dir():
+        return [Record(os_name, artifact, "", "translations", "skip", "no cosmyx-src/trad on the built commit")]
     records = []
-    i18n = resources / "i18n"
-    for language, files in sorted(by_language.items()):
+    for jsonl in sorted(trad_dir.glob("*.jsonl")):
+        language = jsonl.stem
         path = f"i18n/{language}/OrcaSlicer.mo"
-        entries = []
-        for feature, po in files:
-            catalogue = graft.parse_po(po.read_text(encoding="utf-8"), po)
-            entries += [(feature, e) for e in catalogue.messages() if e.translated and not e.fuzzy]
+        try:
+            entries = read_entries(jsonl)
+        except ValueError as error:
+            records.append(Record(os_name, artifact, path, "translations", "fail", str(error)))
+            continue
         if not entries:
             continue
-        if not (i18n / language).is_dir():
-            records.append(Record(os_name, artifact, path, "translations", "warn",
-                                  f"OrcaSlicer ships no {language} catalogue; {len(entries)} Cosmyx entries unused"))
-            continue
-        mo = i18n / language / "OrcaSlicer.mo"
+        mo = resources / "i18n" / language / "OrcaSlicer.mo"
         if not mo.is_file():
-            records.append(Record(os_name, artifact, path, "translations", "fail", "catalogue missing"))
+            records.append(Record(os_name, artifact, path, "translations", "fail",
+                                  f"catalogue missing; {len(entries)} Cosmyx entries not shipped"))
             continue
         with open(mo, "rb") as handle:
             translations = gettext.GNUTranslations(handle)
         wrong = []
-        for feature, entry in entries:
-            expected, shipped = expected_translation(entry, translations)
-            if expected != shipped:
-                wrong.append(f"{feature}: {entry.msgid!r}")
+        for entry in entries.values():
+            forms = wrong_forms(entry, translations)
+            if forms:
+                context = f"{entry['msgctxt']!r} " if entry.get("msgctxt") is not None else ""
+                wrong.append(f"{context}{entry['msgid']!r} ({', '.join(forms)})")
         if wrong:
             records.append(Record(os_name, artifact, path, "translations", "fail",
                                   f"{len(wrong)} of {len(entries)} Cosmyx entries not shipped as translated",
@@ -125,6 +131,8 @@ def translation_records(os_name: str, artifact: str, resources: Path, tools: Pat
         else:
             records.append(Record(os_name, artifact, path, "translations", "pass",
                                   f"{len(entries)} Cosmyx entries shipped"))
+    if not records:
+        return [Record(os_name, artifact, "", "translations", "skip", "no entry in cosmyx-src/trad")]
     return records
 
 
@@ -147,11 +155,11 @@ def model_records(os_name: str, artifact: str, resources: Path, subject: Path) -
     return [Record(os_name, artifact, "cosmyx/", "models", "pass", f"{len(files)} files shipped unchanged", details)]
 
 
-def tree_records(os_name: str, artifact: str, tree: Path, tools: Path, subject: Path) -> list[Record]:
+def tree_records(os_name: str, artifact: str, tree: Path, subject: Path) -> list[Record]:
     """Translations and models of one unpacked app."""
     resources = find_resources(tree)
     if resources is None:
         return [Record(os_name, artifact, "", check, "fail", "no resources folder (i18n/ and profiles/) in the app")
                 for check in ("translations", "models")]
-    return translation_records(os_name, artifact, resources, tools, subject) + \
+    return translation_records(os_name, artifact, resources, subject) + \
         model_records(os_name, artifact, resources, subject)
