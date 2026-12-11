@@ -377,6 +377,24 @@ class StaleLineShapeTests(unittest.TestCase):
         self.append(HOOKS, '#include "feature.hpp"')
         self.assertEqual(len(stale_lines(self.root)), 1)
 
+    def test_pragma_once_in_extender_list_is_refused(self) -> None:
+        # The extender list is included once per definition of COSMYX_EXTENDER.
+        # A "#pragma once" line there makes every include after the first one
+        # empty: the extenders are declared but never called, and the C++ test
+        # that runs each listed extender then runs none, so nothing turns red.
+        self.append(EXTENDERS, "#pragma once")
+        self.append(EXTENDERS, "COSMYX_EXTENDER(extend_feature)")
+        self.source("void extend_feature(PrintConfigDef& def)\n{\n}\n")
+        self.assertEqual(len(stale_lines(self.root)), 1)
+
+    def test_comment_continued_by_backslash_is_refused(self) -> None:
+        # A "//" comment ending with a backslash swallows the next line: the
+        # compiler never sees the entry that line holds, while the check reads it.
+        self.append(EXTENDERS, "// feature notes \\")
+        self.append(EXTENDERS, "COSMYX_EXTENDER(extend_feature)")
+        self.source("void extend_feature(PrintConfigDef& def)\n{\n}\n")
+        self.assertEqual(len(stale_lines(self.root)), 1)
+
 
 class RunnerBreakerTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -435,6 +453,23 @@ class RunnerBreakerTests(unittest.TestCase):
             script = commands[0][-1]
             whole_folder = f"$config.Run.Path = '{str(Path(tmp)).replace(chr(39), chr(39) * 2)}'" in script
             self.assertFalse(whole_folder and "fixtures" not in script, script)
+
+    def test_relative_import_in_a_package_folder_runs(self) -> None:
+        # A feature folder with __init__.py whose test imports its helper with
+        # a relative import is a valid unittest layout ("python -m unittest
+        # discover" runs it); the runner must not fail it at import.
+        test = ("import unittest\nfrom .helpers import NAME\n\n\nclass T(unittest.TestCase):\n"
+                "    def test_helper(self):\n        self.assertEqual(NAME, 'feature')\n")
+        self.assertTrue(self.run_tree({"feature/__init__.py": "", "feature/helpers.py": "NAME = 'feature'\n",
+                                       "feature/test_feature.py": test}))
+
+    def test_module_level_skip_is_a_skip_not_a_failure(self) -> None:
+        # unittest.SkipTest raised at import is the explicit way to skip a whole
+        # file (an OS-specific tool missing, with its reason); unittest discovery
+        # reports it as skipped. The runner must not turn it into an import failure.
+        passing = "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n"
+        skipped = "import unittest\n\nraise unittest.SkipTest('needs a tool this OS lacks')\n"
+        self.assertTrue(self.run_tree({"test_ok.py": passing, "test_os_only.py": skipped}))
 
 
 if __name__ == "__main__":
