@@ -234,6 +234,48 @@ class SchemaTests(TempCase):
     def test_bad_language_code(self):
         self.refused("french", [line(msgid="A", msgstr="a")], "french.jsonl", "must match")
 
+    def test_nul_character_refused(self):
+        # gettext cuts a string at NUL, so the shipped msgstr would be silently truncated.
+        self.refused("fr", [line(msgid="A", msgstr="a"), line(msgid="B", msgstr="b\u0000c")], "fr.jsonl:2", "")
+
+    def test_header_plural_forms_trailing_newline_refused(self):
+        # A trailing newline slips past a `$` anchor and adds an empty field to the built header.
+        self.refused("eo", [header("eo", "nplurals=2; plural=(n != 1);\n"), line(msgid="A", msgstr="a")],
+                     "eo.jsonl:1", "Plural-Forms")
+
+    def test_header_nplurals_zero_refused(self):
+        # nplurals=0 makes a plural entry valid with no msgstr form at all; gettext rejects it at build.
+        obj = {"msgid": "%d file", "msgid_plural": "%d files"}
+        self.refused("eo", [header("eo", "nplurals=0; plural=0;"), trad.canonical(obj)], "eo.jsonl:1", "Plural-Forms")
+
+    @unittest.skipIf(os.name == "nt", "Windows file names cannot hold a newline")
+    def test_language_code_with_trailing_newline_refused(self):
+        # A `$` anchor accepts "eo\n", so the build would create an output folder named "eo\n".
+        path = self.root / "cosmyx-src" / "trad" / "eo\n.jsonl"
+        forms = "nplurals=1; plural=0;"
+        path.write_bytes((trad.canonical({"header": {"Language": "eo\n", "Plural-Forms": forms}}) + "\n"
+                          + line(msgid="A", msgstr="a") + "\n").encode("utf-8"))
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("must match", done.stderr)
+
+    def test_extension_case_variant_is_not_silently_ignored(self):
+        # *.jsonl globbing is case-sensitive on Linux and macOS but not on Windows, so fr.JSONL
+        # would be built on one OS and silently dropped on the others.
+        (self.root / "cosmyx-src" / "trad" / "fr.JSONL").write_bytes((line(msgid="A", msgstr="a") + "\n").encode())
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("fr.JSONL", done.stderr)
+
+    def test_crlf_orca_catalogue_is_read(self):
+        # The root .gitattributes leaves *.po at text=auto, so a Windows checkout (core.autocrlf=true)
+        # has CRLF Orca catalogues; their header block must still be found.
+        po = self.root / "localization" / "i18n" / "fr" / "OrcaSlicer_fr.po"
+        po.write_bytes(po.read_bytes().replace(b"\n", b"\r\n"))
+        write_jsonl(self.root, "fr", [line(msgid="A", msgstr="a")])
+        done = self.check()
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_canonical_form_round_trip(self):
         text = '{"comment":"AI Translated","flags":["c-format"],"msgctxt":"Ctx","msgid":"%d é","msgstr":"%d 🎉"}'
         self.assertEqual(trad.canonical(json.loads(text)), text)
@@ -368,6 +410,36 @@ class BuildTests(TempCase):
         done = run("build", "--root", str(self.root), "--out", str(i18n))
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(load_mo(i18n / "fr" / "OrcaSlicer_fr.po", self.base).gettext("Translated"), "Cosmyx")
+
+    def test_override_keeps_orca_format_check(self):
+        # Orca's entry is c-format; a Cosmyx override without flags must not drop that check,
+        # or a wrong placeholder ships and crashes the formatting call at runtime.
+        po = self.root / "localization" / "i18n" / "fr" / "OrcaSlicer_fr.po"
+        po.write_bytes(po.read_bytes() + b'\n#, c-format\nmsgid "%d items"\nmsgstr "%d elements"\n')
+        write_jsonl(self.root, "fr", [line(msgid="%d items", msgstr="%s elements")])
+        done = self.build()
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("fr:", done.stderr)
+        self.assertFalse(self.built("fr").exists())
+
+    def test_in_place_build_of_a_new_language_can_run_again(self):
+        # `just trad-build` writes into localization/i18n; the new language folder it creates must
+        # not turn the header line into "Orca already has eo" on the next check or build.
+        write_jsonl(self.root, "eo", [header("eo"), line(msgid="Hi", msgstr="Saluton")])
+        i18n = self.root / "localization" / "i18n"
+        for _ in range(2):
+            done = run("build", "--root", str(self.root), "--out", str(i18n))
+            self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.check().returncode, 0)
+
+    def test_crlf_orca_catalogue_builds(self):
+        po = self.root / "localization" / "i18n" / "fr" / "OrcaSlicer_fr.po"
+        po.write_bytes(po.read_bytes().replace(b"\n", b"\r\n"))
+        write_jsonl(self.root, "fr", [line(msgid="Translated", msgstr="Cosmyx")])
+        self.build_ok()
+        catalogue = load_mo(self.built("fr"), self.base)
+        self.assertEqual(catalogue.gettext("Translated"), "Cosmyx")
+        self.assertEqual(catalogue.gettext("Untouched"), "Orca untouched fr")
 
     def test_two_runs_are_byte_identical(self):
         write_jsonl(self.root, "fr", [line(msgid="A", msgstr="a é")])
