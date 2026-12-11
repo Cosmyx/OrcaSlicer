@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import unittest
 
-from branding_fixture import RELEASE, TreeCase, branding, guards, manifest, svg, write
+from branding_fixture import DEV, RELEASE, TreeCase, apply_module, branding, guards, manifest, svg, write
 
 COLOURS = {
     "schema": 1,
@@ -257,6 +257,23 @@ class G7UpstreamStaysOrcaTest(TreeCase):
     def test_untracked_files_do_not_count(self) -> None:
         write(self.root, "notes.txt", "CosmoSlice\n")
         self.assertEqual(self.findings(guard="G7"), [])
+
+
+class G7RootBelowRepositoryTopTest(TreeCase):
+    """A root below the top of its repository is checked as itself: paths are
+    relative to the root (so the Cosmyx paths and the allow-list match), and
+    files outside it are not read."""
+
+    use_git = True
+
+    def test_paths_are_relative_to_the_root(self) -> None:
+        write(self.root, "README.md", "CosmoSlice\n")
+        write(self.root, "sub/README.md", "CosmoSlice and CosmoSlice\n")
+        write(self.root, "sub/src/slic3r/GUI/Cosmyx/Brand.cpp", "// CosmoSlice\n")
+        self.commit("sub tree")
+        ctx = apply_module.Context(self.root / "sub", DEV, {})
+        found = [(f.path, f.message) for f in guards.g7_upstream_stays_orca(ctx, "pre")]
+        self.assertEqual(found, [("README.md", "tracked upstream file contains CosmoSlice 2 time(s)")])
 
 
 class G7OutsideGitTest(TreeCase):

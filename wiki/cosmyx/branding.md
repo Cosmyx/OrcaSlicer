@@ -121,7 +121,15 @@ file back. On a tree already branded, apply first runs G6 and G7, which read
 only the tables and the git index, and refuses there without touching the
 tree. The other checks need the unbranded tree, so apply reverts the previous
 branding before running them; if one of them refuses, the previous branded
-files are written back, and the refused apply leaves the tree as it found it.
+files are written back with the skip-worktree bits the CI hide step had set
+on them, and the refused apply leaves the tree as it found it.
+
+G7 counts occurrences, not lines: an `allow_residue` row gives the number of
+times a colour appears in the committed file, counted by the same hex rule as
+G5, and a finding says how many times the colour or the name appears. Every
+git call the engine reads turns colour off and ignores the user's pager, so a
+`color.ui=always` setting changes nothing. Paths are relative to `--root`: a
+root below the top of its repository is checked as itself.
 
 G7 skips with a warning outside a git checkout (git refuses to search). When
 no `git` program can be run at all, G7 cannot check anything and fails as an

@@ -34,9 +34,18 @@ merged with upstream) must keep building to show merge problems.
 - G7 uses `git grep --cached`: it reads the committed (index) content of
   tracked files, not the working tree, so build-time edits (the translation
   catalogues the CI copies into `localization/i18n/` before apply, decision
-  0256) are not refused. It runs `git -c core.quotePath=false grep -z`, so a
-  path with a non-ASCII character, a quote or a tab is read exactly as stored
-  and matched against the Cosmyx paths and the allow-list. It skips with a
+  0256) are not refused. It runs `git -c core.quotePath=false grep -l -z`,
+  so a path with a non-ASCII character, a quote or a tab is read exactly as
+  stored and matched against the Cosmyx paths and the allow-list. It then
+  reads the matching blobs from the index (`ls-files -s`, one
+  `cat-file --batch`) and counts occurrences, not lines: a palette colour by
+  the hex rule G5 uses, the name as an exact substring, on LF text, so an
+  `allow_residue` count means the same for G5 and G7. Every git call whose
+  output the engine reads passes `--no-pager -c color.ui=never
+  -c color.grep=never`, so the user's colour config never puts escapes in a
+  path. Paths are relative to the root the engine is given (no
+  `--full-name`), so a root below the top of its repository is checked as
+  itself. It skips with a
   warning outside a git checkout; when no `git` program can be run, the guard
   fails as an error, which refuses every build (a release must not ship
   unchecked). Cosmyx paths (`cosmyx-src/`, `scripts/cosmyx/`, `wiki/`,
@@ -62,9 +71,11 @@ merged with upstream) must keep building to show merge problems.
   tree apply runs them before it reverts the previous apply: their refusal
   writes nothing. The other pre-guards need the unbranded tree and run after
   that revert; when they refuse, apply writes the previous branded bytes back
-  (re-recording their backups), so a refused apply always leaves the tree as
-  it found it. Re-applying from the tables instead was rejected: the tables
-  are what was just refused.
+  (re-recording their backups) and sets again the skip-worktree bits the
+  revert cleared on them (the CI hide step sets them so the build is not
+  marked dirty), so a refused apply always leaves the tree as it found it.
+  Re-applying from the tables instead was rejected: the tables are what was
+  just refused.
 - Revert saves the state after each restored file, so an interrupted revert
   is completed by running it again; a recorded file whose backup is already
   gone is taken as restored, with a warning.

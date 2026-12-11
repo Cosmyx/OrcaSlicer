@@ -46,8 +46,10 @@ from . import (
     find_hexes,
     in_family,
     is_cosmyx_path,
+    git_command,
     relative_posix,
     repo_path,
+    to_lf,
 )
 from . import manifest as manifest_module
 from . import overlay as overlay_module
@@ -219,37 +221,82 @@ def palette(ctx) -> list[str]:
     return sorted({str(item).upper() for item in values if isinstance(item, str) and item.startswith("#")})
 
 
+def run_git(root: Path, *args: str, stdin: bytes | None = None) -> tuple:
+    """(stdout, "") of a git call that exits 0 or 1, else (None, git's error
+    message)."""
+    process = subprocess.run(
+        git_command(root, *args), input=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False
+    )
+    if process.returncode not in (0, 1):
+        message = process.stderr.decode("utf-8", "replace").strip()
+        return None, message or f"exit code {process.returncode}"
+    return process.stdout, ""
+
+
 def git_grep(root: Path, needle: str, ignore_case: bool) -> tuple:
-    """({path: count} of `needle` in the committed (index) content of tracked
-    text files, ""), or (None, git's error message) when git cannot search the
+    """([path], "") of the tracked text files whose committed (index) content
+    holds `needle`, or (None, git's error message) when git cannot search the
     tree (outside git, or a workspace git rejects as owned by another user).
 
     `--cached` reads the index, not the working tree: build-time edits of
     tracked files (the translation catalogues the CI copies in, a branded
-    tree) are not what is committed.
-
-    `-z` with `core.quotePath=false` prints each match as `path NUL count LF`
-    with the path as stored, never quoted or escaped, so a path holding a
-    non-ASCII character, a quote, a tab, a colon or a newline comes back
-    exactly and matches the Cosmyx paths and the allow-list."""
-    args = ["git", "-c", "core.quotePath=false", "-C", str(root), "grep", "--cached", "-I", "-F", "-c", "-z", "--full-name"]
+    tree) are not what is committed. `-l -z` prints each path NUL-terminated
+    as stored, so a path holding a non-ASCII character, a quote, a tab, a
+    colon or a newline comes back exactly and matches the Cosmyx paths and
+    the allow-list. Paths are relative to `root`."""
+    args = ["grep", "--cached", "-I", "-F", "-l", "-z"]
     if ignore_case:
         args.append("-i")
-    process = subprocess.run([*args, "-e", needle], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
-    if process.returncode not in (0, 1):
-        message = process.stderr.decode("utf-8", "replace").strip()
-        return None, message or f"exit code {process.returncode}"
-    counts = {}
-    output = process.stdout
-    start = 0
-    while start < len(output):
-        separator = output.index(b"\0", start)
-        end = output.find(b"\n", separator)
-        end = len(output) if end < 0 else end
-        path = output[start:separator].decode("utf-8", "surrogateescape")
-        counts[path] = int(output[separator + 1 : end])
-        start = end + 1
-    return counts, ""
+    output, error = run_git(root, *args, "-e", needle)
+    if output is None:
+        return None, error
+    return [item.decode("utf-8", "surrogateescape") for item in output.split(b"\0") if item], ""
+
+
+def index_texts(root: Path, paths) -> tuple:
+    """({path: LF text} of the committed (index) content of `paths`, ""), or
+    (None, git's error message). Two git calls whatever the number of files:
+    `ls-files -s -z` maps each path to its blob, `cat-file --batch` reads
+    them all."""
+    wanted = set(paths)
+    if not wanted:
+        return {}, ""
+    listing, error = run_git(root, "ls-files", "-s", "-z")
+    if listing is None:
+        return None, error
+    blobs = {}
+    for entry in listing.split(b"\0"):
+        if b"\t" not in entry:
+            continue
+        info, raw_path = entry.split(b"\t", 1)
+        path = raw_path.decode("utf-8", "surrogateescape")
+        if path in wanted:
+            blobs.setdefault(path, info.split()[1])
+    order = sorted(blobs)
+    output, error = run_git(root, "cat-file", "--batch", stdin=b"".join(blobs[path] + b"\n" for path in order))
+    if output is None:
+        return None, error
+    texts = {}
+    position = 0
+    for path in order:
+        header_end = output.index(b"\n", position)
+        header = output[position:header_end].split()
+        if len(header) != 3:
+            return None, f"cat-file: unexpected header {output[position:header_end]!r}"
+        size = int(header[2])
+        data = output[header_end + 1 : header_end + 1 + size]
+        texts[path] = to_lf(data).decode("utf-8", "replace")
+        position = header_end + 1 + size + 1
+    return texts, ""
+
+
+def occurrences(text: str, needle: str) -> int:
+    """How many times `needle` occurs in `text`: a palette colour by the hex
+    rule G5 counts with (`find_hexes`, any case), the product name as an exact
+    substring."""
+    if needle.startswith("#"):
+        return find_hexes(text).count(needle.upper())
+    return text.count(needle)
 
 
 def g7_upstream_stays_orca(ctx, phase: str) -> list[Finding]:
@@ -257,15 +304,22 @@ def g7_upstream_stays_orca(ctx, phase: str) -> list[Finding]:
         return []
     needles = [("CosmoSlice", False)] + [(colour, True) for colour in palette(ctx)]
     permits = allowed(ctx)
-    findings = []
+    matches = []
     for needle, ignore_case in needles:
-        counts, error = git_grep(ctx.root, needle, ignore_case)
-        if counts is None:
+        paths, error = git_grep(ctx.root, needle, ignore_case)
+        if paths is None:
             return [Finding("G7", "warning", "", f"skipped: git grep failed: {error}")]
-        for path, count in sorted(counts.items()):
-            if is_cosmyx_path(path) or permits.get((path, needle.upper())) == count:
-                continue
-            findings.append(Finding("G7", "error", path, f"tracked upstream file contains {needle} {count} time(s)"))
+        matches += [(path, needle) for path in paths if not is_cosmyx_path(path)]
+    texts, error = index_texts(ctx.root, {path for path, _ in matches})
+    if texts is None:
+        return [Finding("G7", "warning", "", f"skipped: git cat-file failed: {error}")]
+    findings = []
+    for path, needle in sorted(matches):
+        # An allow-list row permits an exact count of occurrences, as for G5.
+        count = occurrences(texts.get(path, ""), needle)
+        if count == 0 or permits.get((path, needle.upper())) == count:
+            continue
+        findings.append(Finding("G7", "error", path, f"tracked upstream file contains {needle} {count} time(s)"))
     return findings
 
 

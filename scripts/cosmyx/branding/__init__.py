@@ -240,6 +240,33 @@ def same_text(path: Path, expected: str) -> bool:
     return to_lf(path.read_bytes()) == expected.replace("\r\n", "\n").encode("utf-8")
 
 
+# ---------------------------------------------------------------- git
+
+
+def git_command(root: Path, *args: str) -> list[str]:
+    """The argv of a git call in `root` whose output the engine reads.
+
+    The `-c` options override the user's and the system's git config (and
+    GIT_CONFIG_COUNT): colour off, so `color.ui=always` or `color.grep=always`
+    never wraps a path in ANSI escapes, and `core.quotePath=false`, so a path
+    is printed as stored. `--no-pager` keeps a pager out even on a terminal.
+    Paths are read and given relative to `root` (never `--full-name`), so a
+    root below the top of its repository is searched and patched as itself."""
+    return [
+        "git",
+        "--no-pager",
+        "-c",
+        "color.ui=never",
+        "-c",
+        "color.grep=never",
+        "-c",
+        "core.quotePath=false",
+        "-C",
+        str(root),
+        *args,
+    ]
+
+
 # ---------------------------------------------------------------- colours
 
 # The hex rule of the frozen contract: `#RRGGBB` in any case, not followed by

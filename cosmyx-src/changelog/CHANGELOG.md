@@ -247,8 +247,10 @@ heading is ignored by the release notes.
   (`COSMYX_BRAND_MODE=strict`), and a refused mode value stops the build
   before it rewrites anything. The guard against CosmoSlice names in
   OrcaSlicer files reads the committed content only, so the translations the
-  build copies in never refuse it, whatever characters a file name holds. A
-  refused apply on a branded tree leaves it branded. Decisions: 0120, 0121, 0122, 0123, 0237,
+  build copies in never refuse it, whatever characters a file name holds or
+  how the user's git colours its output, and its allow-list counts every
+  occurrence, as the colour check does. A refused apply on a branded tree
+  leaves it branded, with the files the build hid from git still hidden. Decisions: 0120, 0121, 0122, 0123, 0237,
   0238, 0263.
   Pull request: [#99](https://github.com/Cosmyx/OrcaSlicer/pull/99).
 

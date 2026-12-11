@@ -61,6 +61,7 @@ from . import (
     Finding,
     dump_json,
     errors,
+    git_command,
     load_json,
     ref_kind,
     repo_path,
@@ -182,18 +183,23 @@ class State:
         self.files[relative] = {"created": created}
         self.save()
 
-    def capture(self) -> dict:
-        """{relative path: bytes, or None when absent} of every recorded file,
-        as the branding left it, for `put_back`."""
+    def capture(self) -> tuple:
+        """({relative path: bytes, or None when absent} of every recorded
+        file, as the branding left it, and the ones among them whose
+        skip-worktree bit is set), for `put_back`."""
         captured = {}
         for relative in sorted(self.files):
             path = repo_path(self.root, relative)
             captured[relative] = path.read_bytes() if path.is_file() else None
-        return captured
+        return captured, skip_worktree_paths(self.root, captured)
 
-    def put_back(self, captured: dict) -> None:
+    def put_back(self, captured: tuple) -> None:
         """Write the `capture`d branded bytes again over a restored tree,
-        backing each file up first, so the state is the one capture saw."""
+        backing each file up first, so the state is the one capture saw.
+        The skip-worktree bits the restore cleared are set again, so a tree
+        the CI hid stays hidden (`git diff` clean, `worktree_clean.py show`
+        still lists the files)."""
+        captured, hidden = captured
         for relative, data in sorted(captured.items()):
             self.backup(relative)
             path = repo_path(self.root, relative)
@@ -203,6 +209,7 @@ class State:
             else:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
+        set_skip_worktree(self.root, hidden, True)
 
     def restore(self) -> list[str]:
         """Put back every recorded file. The state is saved after each file
@@ -237,6 +244,46 @@ class State:
         return restored
 
 
+def in_git(root: Path) -> bool:
+    return any((folder / ".git").exists() for folder in (root, *root.parents))
+
+
+def skip_worktree_paths(root: Path, paths) -> list[str]:
+    """The `paths` whose skip-worktree bit is set (the CI hide step sets it
+    on the branded files). Outside a git checkout, none; a failing git call
+    is reported on stderr and gives none."""
+    if not paths or not in_git(root):
+        return []
+    wanted = {path.encode("utf-8", "surrogateescape") for path in paths}
+    listing = subprocess.run(
+        git_command(root, "ls-files", "-v", "-z"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False
+    )
+    if listing.returncode != 0:
+        warn_git_failure("ls-files -v", listing)
+        return []
+    return [
+        entry[2:].decode("utf-8", "surrogateescape")
+        for entry in listing.stdout.split(b"\0")
+        if entry.startswith(b"S ") and entry[2:] in wanted
+    ]
+
+
+def set_skip_worktree(root: Path, paths, hidden: bool) -> None:
+    """Set (`hidden`) or drop the skip-worktree bit of `paths`."""
+    if not paths:
+        return
+    flag = "--skip-worktree" if hidden else "--no-skip-worktree"
+    update = subprocess.run(
+        git_command(root, "update-index", flag, "-z", "--stdin"),
+        input=b"\0".join(path.encode("utf-8", "surrogateescape") for path in paths) + b"\0",
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    if update.returncode != 0:
+        warn_git_failure(f"update-index {flag}", update)
+
+
 def clear_skip_worktree(root: Path, paths: list) -> None:
     """Drop the skip-worktree bit the CI hide step may have set on `paths`.
 
@@ -245,26 +292,7 @@ def clear_skip_worktree(root: Path, paths: list) -> None:
     owned by another user) is reported on stderr with git's own message, and
     the bits stay set.
     """
-    if not any((folder / ".git").exists() for folder in (root, *root.parents)):
-        return
-    wanted = {path.encode("utf-8") for path in paths}
-    listing = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-v", "-z"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False
-    )
-    if listing.returncode != 0:
-        warn_git_failure("ls-files -v", listing)
-        return
-    hidden = [entry[2:] for entry in listing.stdout.split(b"\0") if entry.startswith(b"S ") and entry[2:] in wanted]
-    if hidden:
-        update = subprocess.run(
-            ["git", "-C", str(root), "update-index", "--no-skip-worktree", "-z", "--stdin"],
-            input=b"\0".join(hidden) + b"\0",
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-            check=False,
-        )
-        if update.returncode != 0:
-            warn_git_failure("update-index --no-skip-worktree", update)
+    set_skip_worktree(root, skip_worktree_paths(root, paths), False)
 
 
 def warn_git_failure(command: str, process: subprocess.CompletedProcess) -> None:
