@@ -5,6 +5,11 @@ branch is gone, and the reason behind the rule goes with it. The CI restates
 such rules in its own decisions instead of pointing elsewhere: the ones
 `.github/cosmyx/sync-targets.json` lists under "decisions", the only decision
 files a replayed commit may touch.
+
+The changelogs of cosmyx-src/changelog/ are shared with the feature branches
+(decision 0259): only their CI areas and their Rules text are the CI's, so the
+entries of a feature area, which cite that feature's own decisions, are left
+out of both checks.
 """
 
 from __future__ import annotations
@@ -19,10 +24,13 @@ CI_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CI_DIR))
 
 import common  # noqa: E402
+from release_lib import notes  # noqa: E402
 
 ROOT = common.repo_root()
 DECISIONS = ROOT / "wiki" / "decisions"
 REPLAY = ROOT / ".github" / "cosmyx" / "sync-targets.json"
+CHANGELOGS = ROOT / "cosmyx-src" / "changelog"
+CI_AREAS = ("CI", "CI - DEV twin")
 THIS_FILE = Path(__file__).resolve()
 TESTS_DIR = THIS_FILE.parent
 
@@ -47,6 +55,34 @@ def cited_numbers(text: str, with_paths: bool = True) -> set[int]:
     if with_paths:
         numbers.update(int(found) for found in PATH.findall(text))
     return numbers
+
+
+def ci_text(path: Path, text: str) -> str:
+    """The part of a scanned file the CI owns: a changelog of cosmyx-src/changelog/
+    without the lines of its feature areas (any `### ` area of a release period
+    but the CI ones); any other file whole."""
+    if path.resolve().parent != CHANGELOGS.resolve():
+        return text
+    kept: list[str] = []
+    in_period = False
+    feature = False
+    for line in text.replace("\r\n", "\n").split("\n"):
+        if line.startswith("## "):
+            in_period = bool(notes.PERIOD.match(line.rstrip()))
+            feature = False
+        elif in_period:
+            heading = notes.AREA.match(line.rstrip())
+            if heading:
+                feature = heading.group(1) not in CI_AREAS
+        if not feature:
+            kept.append(line)
+    return "\n".join(kept)
+
+
+def ci_citations(path: Path, text: str) -> set[int]:
+    """The decisions the CI's part of a scanned file cites; test fixtures write
+    decision paths that do not exist on purpose, so their paths do not count."""
+    return cited_numbers(ci_text(path, text), TESTS_DIR not in path.resolve().parents)
 
 
 def listed_decisions() -> set[int]:
@@ -89,18 +125,17 @@ class DecisionReferencesTest(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
             except UnicodeDecodeError:
                 continue
-            # Test fixtures write decision paths that do not exist on purpose.
-            with_paths = TESTS_DIR not in path.resolve().parents
-            for number in sorted(cited_numbers(text, with_paths) - existing):
+            for number in sorted(ci_citations(path, text) - existing):
                 dangling.append(f"{path.relative_to(ROOT).as_posix()}: {number:04d}")
         self.assertEqual(dangling, [], "decisions cited but absent from wiki/decisions")
 
     def test_every_ci_decision_is_listed_for_the_replay(self) -> None:
         """A CI decision missing from sync-targets.json fails here, not in the live sync.
 
-        The CI decisions are the ones the CI files cite (its changelog cites
-        every decision a change implements); the other files of wiki/decisions
-        belong to feature branches built on DEV and are not checked.
+        The CI decisions are the ones the CI files cite (its changelog areas
+        cite every decision a change implements); the other files of
+        wiki/decisions belong to feature branches built on DEV and are not
+        checked, nor are the feature areas of the changelogs that cite them.
         """
         listed = listed_decisions()
         self.assertTrue(listed, "sync-targets.json lists no decision")
@@ -110,14 +145,46 @@ class DecisionReferencesTest(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
             except UnicodeDecodeError:
                 continue
-            with_paths = TESTS_DIR not in path.resolve().parents
-            for number in sorted(cited_numbers(text, with_paths) - listed):
+            for number in sorted(ci_citations(path, text) - listed):
                 unlisted.append(f"{path.relative_to(ROOT).as_posix()}: {number:04d}")
         self.assertEqual(unlisted, [], 'decisions cited by the CI but missing from "decisions" in sync-targets.json')
 
     def test_every_listed_decision_is_on_the_branch(self) -> None:
         self.assertEqual(sorted(listed_decisions() - existing_numbers()), [],
                          'sync-targets.json lists under "decisions" a number with no wiki/decisions file')
+
+
+class ChangelogAreasTest(unittest.TestCase):
+    """Since decision 0259 feature branches write in the changelogs and cite
+    their own decisions there; only the CI areas count as CI citations."""
+
+    PATH = CHANGELOGS / "CHANGELOG.md"
+    UNLISTED = 9998
+
+    def changelog(self, area: str) -> str:
+        return ("# Changelog\n\n## Rules\n\n- Merged by union (decision 0259).\n\n## Unreleased\n\n"
+                "### CI\n\n- A CI change. Decisions: 0251.\n\n"
+                f"### {area}\n\n- A change. Decisions: {self.UNLISTED:04d}.\n  Branch: feat/x\n\n"
+                "### CI - DEV twin\n\n- A twin change. Decisions: 0252.\n")
+
+    def test_a_feature_area_citation_is_not_a_ci_citation(self) -> None:
+        cited = ci_citations(self.PATH, self.changelog("Base"))
+        self.assertEqual(cited, {251, 252, 259})
+        self.assertEqual(cited - listed_decisions() - existing_numbers(), set())
+
+    def test_a_ci_area_citation_counts(self) -> None:
+        for area in CI_AREAS:
+            with self.subTest(area=area):
+                cited = ci_citations(self.PATH, self.changelog(area))
+                self.assertIn(self.UNLISTED, cited)
+                self.assertIn(self.UNLISTED, cited - listed_decisions())
+
+    def test_a_feature_area_ends_at_the_next_period(self) -> None:
+        text = self.changelog("Base") + "\n## 2.5.2.8\n\n- An old entry. Decisions: 0250.\n"
+        self.assertIn(250, ci_citations(self.PATH, text))
+
+    def test_other_files_count_whole(self) -> None:
+        self.assertIn(self.UNLISTED, ci_citations(ROOT / ".github" / "x.md", self.changelog("Base")))
 
 
 def status_links(text: str) -> dict[str, set[int]]:
