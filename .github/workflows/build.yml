@@ -190,7 +190,8 @@ jobs: # Cosmyx
         with: # Cosmyx
           name: cosmyx-trad # Cosmyx
           path: ${{ runner.temp }}/cosmyx-trad # Cosmyx
-          retention-days: 1 # Cosmyx
+          # Kept as long as the run's packages, so a failed leg can be re-run later. # Cosmyx
+          retention-days: ${{ fromJSON(steps.plan.outputs.retention_days) }} # Cosmyx
           overwrite: true # Cosmyx
           if-no-files-found: error # Cosmyx
 

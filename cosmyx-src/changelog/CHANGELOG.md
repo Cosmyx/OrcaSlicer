@@ -69,8 +69,9 @@ heading is ignored by the release notes.
 - Build: the Cosmyx translations are built once per run, on Linux, from
   `cosmyx-src/trad/` by the branch's `trad.py`, and every build leg ships the
   same catalogues; a bad translation fails the run before anything is
-  compiled. **Removed:** the languages install and drop steps and the
-  translation graft of prepare. Pull request:
+  compiled. They are kept as long as the run's packages, so a failed build
+  leg can still be re-run days later. **Removed:** the languages install and
+  drop steps and the translation graft of prepare. Pull request:
   [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0258.
 
 - Build: a build on the self-hosted Mac starts from the committed tree again:
