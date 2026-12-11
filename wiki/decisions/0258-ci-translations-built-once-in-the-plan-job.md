@@ -7,7 +7,9 @@ Accepted. Supersedes the translation parts of decisions 0252 and 0256: the
 translations; it copies the catalogues the plan job built. Corrected: the
 build legs still need gettext's `msgfmt`, as before this decision, because
 Orca's own `run_gettext` compiles the copied `.po` files into `.mo` files;
-only `msgcat`, `msgmerge` and `msgattrib` are confined to the plan job.
+only `msgcat`, `msgmerge` and `msgattrib` are confined to the plan job. The
+legs therefore compile the same `.po` files, not ship the same bytes; the
+Consequences say so.
 
 ## Context
 
@@ -60,8 +62,9 @@ three different catalogues for the same commit. The legacy steps it replaces
 
 ## Consequences
 
-- One gettext writes the catalogues of a run: the three OS ship the same
-  bytes. The build legs keep the `msgfmt` that Orca's `run_gettext` needs.
+- One gettext writes the catalogues of a run: the three OS compile the same
+  `.po` files, each leg with its own `msgfmt`. The build legs keep the
+  `msgfmt` that Orca's `run_gettext` needs.
 - The legs depend on the plan job's artifact; they already needed the plan
   job and build the same commit.
 - A local build writes the catalogues itself with the base's `trad-build`
