@@ -1,3 +1,8 @@
 # Cosmyx files are LF on every OS: the CI checks and tests read them byte for
 # byte, and Windows checkouts would otherwise turn them to CRLF (core.autocrlf).
 * text=auto eol=lf
+# Parallel branches append entries to the same changelogs: union keeps both
+# sides' lines instead of a conflict. The entry-end rule of each file's Rules
+# makes the two sides' last lines differ, so no entry loses a line (decision
+# 0259).
+CHANGELOG*.md text eol=lf merge=union
