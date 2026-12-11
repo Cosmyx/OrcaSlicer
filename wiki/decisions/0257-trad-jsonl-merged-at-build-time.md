@@ -27,20 +27,34 @@ considered:
 Option D.
 
 - `cosmyx-src/trad/<lang>.jsonl`, `<lang>` being Orca's folder code exactly
-  (`pt_BR`, `zh_CN`); a code Orca lacks matches `^[a-z]{2,3}(_[A-Z]{2})?$`, and a
-  code that differs from Orca's only by case is refused.
+  (`pt_BR`, `zh_CN`); a code Orca lacks matches `[a-z]{2,3}(_[A-Z]{2})?` as a
+  whole (no trailing newline), and a code that differs from Orca's only by case
+  is refused. The extension is `.jsonl` in lower case: `fr.JSONL` is refused on
+  every OS, because a `*.jsonl` glob would read it on Windows and skip it on
+  Linux and macOS.
+- An Orca language is one whose `localization/i18n/<lang>/OrcaSlicer_<lang>.po`
+  exists and whose header does not carry the field `X-Cosmyx-Trad: new language`.
+  `build` writes that field into the header it builds for a language Orca lacks,
+  so an in-place build (`just trad-build`) is not taken for an Orca language on
+  the next run. A marker in the file was chosen over asking git which catalogues
+  are tracked: it needs no git, works on an exported tree, and is the same on
+  every OS.
 - UTF-8 without BOM, LF, final newline, no blank line. Each line is one JSON
   object in the canonical form
   `json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))`,
   the same as `jq -cS`.
 - An entry has `msgid`, optional `msgctxt`, then `msgstr`, or `msgid_plural`
   with `msgstr[0]` to `msgstr[N-1]` (N is the language's `nplurals`); every
-  string is non-empty. Optional `comment` (each line becomes `# …`, for
+  string is non-empty and holds no control character other than tab, LF and CR
+  (gettext cuts a string at NUL; the other C0 controls and DEL are never meant
+  for a UI string and are invisible in review), refused with `file:line`. Optional `comment` (each line becomes `# …`, for
   `AI Translated` and `Needs human review: …`) and `flags` (a sorted subset of
   `c-format`, `no-c-format`, `boost-format`, so `msgfmt -c` checks the
-  placeholders; `fuzzy` is refused). Other keys are refused.
+  placeholders; `fuzzy` is refused, and so is `c-format` with `no-c-format`).
+  Other keys are refused.
 - A language Orca lacks needs one header line
-  `{"header":{"Language":"xx","Plural-Forms":"…"}}`; it is refused for a
+  `{"header":{"Language":"xx","Plural-Forms":"…"}}`, `Plural-Forms` reading
+  `nplurals=N; plural=EXPR;` on one line with N at least 1; it is refused for a
   language Orca has.
 - `cosmyx-src/trad/.gitattributes` sets `merge=union` on `*.jsonl`. A line
   stands alone, so union can only fold strictly identical lines; it also
@@ -58,8 +72,10 @@ Option D.
     least one entry writes a temporary PO file: Orca's header block copied
     byte for byte (the text up to the first blank line, refused unless it is
     the `msgid ""` entry), or a header built from the header line, followed by
-    the entries. It runs `msgcat --use-first --no-wrap` with that file first
-    and Orca's catalogue second, then `msgfmt -c --check-header`, and writes
+    the entries. Orca's catalogue is read with CRLF turned into LF, since a
+    Windows checkout of the upstream `text=auto` files may have CRLF. It runs
+    `msgcat --use-first --no-wrap` with that file first and Orca's catalogue
+    second, then `msgfmt -c --check-header`, and writes
     `DIR/<lang>/OrcaSlicer_<lang>.po`. It always writes `DIR/trad.json`
     (`{"languages": [...]}`, empty when there is nothing to build). A failing
     language is named, nothing is written for it, and the exit code is 1.
@@ -67,7 +83,16 @@ Option D.
     tool fails with its name and an install hint, never silently.
   - Exit codes: 0 ok, 1 failed, 2 usage.
 - Cosmyx wins silently: a Cosmyx entry replaces Orca's translation of the same
-  msgid, translated or fuzzy, with no notice.
+  msgid, translated or fuzzy, with no notice. The overriding entry keeps the
+  format flags of Orca's entry (the union of both sides' flags), so `msgfmt -c`
+  still checks its placeholders against Orca's `c-format` or `boost-format`.
+  gettext does this, not a PO parser: `msgcat --more-than=1` lists the entries
+  both files have with the union of their flags, `msgmerge --no-fuzzy-matching`
+  puts the Cosmyx translations under them, and `msgattrib --no-obsolete
+  --clear-fuzzy` keeps those entries (clearing the fuzzy mark msgmerge sets on
+  a translation that breaks the flags, so that `msgfmt -c` reports it rather
+  than hiding it). That file goes first in the `msgcat --use-first` merge. The
+  build therefore needs `msgcat`, `msgmerge`, `msgattrib` and `msgfmt`.
 - Languages Cosmyx does not translate are left as they are.
 - Recipes: `just trad-check`, and `just trad-build`, which writes into
   `localization/i18n` in place (undo with `git checkout -- localization/i18n`).
@@ -80,6 +105,12 @@ Option D.
   translations work may add a report of overrides later.
 - GitHub ignores union for pull request mergeability, so a pull request may
   show a conflict on these files that a git merge resolves cleanly.
+- The files are append-only. Union cannot carry a deletion: when one branch
+  deletes a line and another appends next to it, union keeps both sides and the
+  deleted line comes back, on merge and on rebase alike. A translation is
+  withdrawn by appending its corrected line in a branch that also deletes the
+  old one, and the merged result must be checked; `check` refuses the case
+  where both lines of a key survive with different content.
 - `msgcat --use-first` drops the comments of Orca's entry when Cosmyx wins,
   which only affects the generated file.
 - Removing it means deleting `cosmyx-src/trad/`, `scripts/cosmyx/trad.py`, its

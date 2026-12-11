@@ -238,6 +238,13 @@ class SchemaTests(TempCase):
         # gettext cuts a string at NUL, so the shipped msgstr would be silently truncated.
         self.refused("fr", [line(msgid="A", msgstr="a"), line(msgid="B", msgstr="b\u0000c")], "fr.jsonl:2", "")
 
+    def test_contradictory_format_flags_refused(self):
+        self.refused("fr", [line(msgid="%d A", msgstr="%d a", flags=["c-format", "no-c-format"])],
+                     "fr.jsonl:1", "contradict")
+
+    def test_other_control_character_refused(self):
+        self.refused("fr", [line(msgid="A", msgstr="a\u001bb")], "fr.jsonl:1", "control character")
+
     def test_header_plural_forms_trailing_newline_refused(self):
         # A trailing newline slips past a `$` anchor and adds an empty field to the built header.
         self.refused("eo", [header("eo", "nplurals=2; plural=(n != 1);\n"), line(msgid="A", msgstr="a")],

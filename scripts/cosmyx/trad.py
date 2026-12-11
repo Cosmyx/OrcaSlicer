@@ -8,6 +8,11 @@ wins), checked with `msgfmt -c --check-header`, and written to
 <out>/<lang>/OrcaSlicer_<lang>.po. No PO parser lives here: gettext does the
 merge, this script only writes PO text and slices Orca's header block.
 
+When Cosmyx overrides an Orca msgid, the generated entry keeps the format
+flags of Orca's entry (union of both), so `msgfmt -c` still checks its
+placeholders: msgcat lists the common entries with both sides' flags, msgmerge
+puts the Cosmyx translations under them, and msgattrib keeps only those.
+
     trad.py check [--root R]            validate every jsonl file, no gettext
     trad.py build --out DIR [--root R]  check, then build each language
 
@@ -29,11 +34,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TRAD_DIR = Path("cosmyx-src", "trad")
 I18N_DIR = Path("localization", "i18n")
-NEW_LANG = re.compile(r"^[a-z]{2,3}(_[A-Z]{2})?$")
-PLURAL_FORMS = re.compile(r"^nplurals=(\d+); plural=.+;$")
+NEW_LANG = re.compile(r"[a-z]{2,3}(_[A-Z]{2})?")
+PLURAL_FORMS = re.compile(r"nplurals=([1-9]\d*); plural=[^\n]+;")
 NPLURALS = re.compile(r'^"Plural-Forms:\s*nplurals\s*=\s*(\d+)', re.M)
 FLAGS = {"c-format", "no-c-format", "boost-format"}
-TOOLS = ("msgcat", "msgfmt")
+# gettext cuts a string at NUL; other C0 controls (but tab, LF, CR) and DEL are
+# never meant to reach a UI string and are invisible in a review.
+CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# Header field written into the catalogue of a language Orca lacks, so that an
+# in-place build (`--out localization/i18n`) is not taken for an Orca catalogue
+# on the next run.
+MARKER = "X-Cosmyx-Trad: new language"
+TOOLS = ("msgcat", "msgmerge", "msgattrib", "msgfmt")
 INSTALL_HINT = "install GNU gettext (apt install gettext, brew install gettext, or the gettext tools for Windows)"
 
 
@@ -49,9 +61,14 @@ def orca_po(root: Path, lang: str) -> Path:
     return root / I18N_DIR / lang / f"OrcaSlicer_{lang}.po"
 
 
+def read_po(path: Path) -> str:
+    """A catalogue's text with LF line ends (a Windows checkout may have CRLF)."""
+    return path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+
+
 def orca_header(path: Path) -> str:
     """Orca's header block, byte for byte: the text up to the first blank line."""
-    text = path.read_bytes().decode("utf-8")
+    text = read_po(path)
     block = text.split("\n\n", 1)[0] + "\n"
     lines = block.splitlines()
     if 'msgid ""' not in lines or sum(line.startswith("msgid ") for line in lines) != 1:
@@ -102,7 +119,22 @@ def check_entry(obj: dict, nplurals: int | None) -> str | None:
             return "flags must be a non-empty list of strings"
         if flags != sorted(set(flags)) or not set(flags) <= FLAGS:
             return f"flags must be a sorted subset of {', '.join(sorted(FLAGS))}"
+        if {"c-format", "no-c-format"} <= set(flags):
+            return "flags c-format and no-c-format contradict each other"
     return None
+
+
+def strings_of(value):
+    """Every string in a parsed JSON value, keys included."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for item in value:
+            yield from strings_of(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield key
+            yield from strings_of(item)
 
 
 def check_header_line(obj: dict, lang: str) -> str | None:
@@ -111,8 +143,8 @@ def check_header_line(obj: dict, lang: str) -> str | None:
         return 'header line must be {"header":{"Language":...,"Plural-Forms":...}}'
     if header["Language"] != lang:
         return f"header Language must be {lang}"
-    if not isinstance(header["Plural-Forms"], str) or not PLURAL_FORMS.match(header["Plural-Forms"]):
-        return "header Plural-Forms must read nplurals=N; plural=EXPR;"
+    if not isinstance(header["Plural-Forms"], str) or not PLURAL_FORMS.fullmatch(header["Plural-Forms"]):
+        return "header Plural-Forms must read nplurals=N; plural=EXPR; with N >= 1, on one line"
     return None
 
 
@@ -124,7 +156,7 @@ def load_language(root: Path, path: Path, orca_langs: list[str]) -> tuple[list[s
         twins = [code for code in orca_langs if code.lower() == lang.lower()]
         if twins:
             return [f"{rel}: language code differs from Orca's {twins[0]} only by case"], [], None
-        if not NEW_LANG.match(lang):
+        if not NEW_LANG.fullmatch(lang):
             return [f"{rel}: language code must match {NEW_LANG.pattern}"], [], None
     data = path.read_bytes()
     if data.startswith(b"\xef\xbb\xbf"):
@@ -154,6 +186,8 @@ def load_language(root: Path, path: Path, orca_langs: list[str]) -> tuple[list[s
             errors.append(f"{where}: not a JSON object")
         elif canonical(obj) != line:
             errors.append(f"{where}: not canonical, expected {canonical(obj)}")
+        elif any(CONTROL.search(text) for text in strings_of(obj)):
+            errors.append(f"{where}: control character (NUL or other C0/DEL but tab, LF, CR) in a string")
         else:
             parsed.append((number, line, obj))
 
@@ -175,7 +209,7 @@ def load_language(root: Path, path: Path, orca_langs: list[str]) -> tuple[list[s
     if lang in orca_langs:
         nplurals = nplurals_of(orca_header(orca_po(root, lang)))
     else:
-        match = PLURAL_FORMS.match(header["Plural-Forms"]) if header else None
+        match = PLURAL_FORMS.fullmatch(header["Plural-Forms"]) if header else None
         nplurals = int(match.group(1)) if match else None
 
     seen: dict[tuple, tuple[int, str]] = {}
@@ -198,13 +232,26 @@ def load_language(root: Path, path: Path, orca_langs: list[str]) -> tuple[list[s
     return errors, entries, header
 
 
+def is_orca_language(root: Path, lang: str) -> bool:
+    """Orca ships the catalogue, and it was not written by an in-place build of a new language."""
+    path = orca_po(root, lang)
+    return path.is_file() and f'"{MARKER}\\n"' not in read_po(path).split("\n\n", 1)[0]
+
+
 def load_all(root: Path) -> tuple[list[str], dict[str, tuple[list[dict], dict | None]]]:
     trad = root / TRAD_DIR
-    orca_langs = sorted(p.name for p in (root / I18N_DIR).iterdir() if orca_po(root, p.name).is_file()) \
+    orca_langs = sorted(p.name for p in (root / I18N_DIR).iterdir() if is_orca_language(root, p.name)) \
         if (root / I18N_DIR).is_dir() else []
     errors: list[str] = []
     languages: dict[str, tuple[list[dict], dict | None]] = {}
-    files = sorted(trad.glob("*.jsonl")) if trad.is_dir() else []
+    files: list[Path] = []
+    # Listed by hand rather than globbed: *.jsonl matches fr.JSONL on Windows only,
+    # so a case variant of the extension is refused on every OS instead.
+    for path in sorted(trad.iterdir()) if trad.is_dir() else []:
+        if path.suffix == ".jsonl":
+            files.append(path)
+        elif path.suffix.lower() == ".jsonl":
+            errors.append(f"{path.relative_to(root).as_posix()}: extension must be .jsonl in lower case")
     lowered: dict[str, str] = {}
     for path in files:
         if path.stem.lower() in lowered:
@@ -249,6 +296,7 @@ def new_header(header: dict) -> str:
         "Content-Type: text/plain; charset=UTF-8",
         "Content-Transfer-Encoding: 8bit",
         f"Plural-Forms: {header['Plural-Forms']}",
+        MARKER,
     ]
     return 'msgid ""\nmsgstr ""\n' + "".join(po_string(f + "\n") + "\n" for f in fields)
 
@@ -266,21 +314,37 @@ def find_tools() -> dict[str, str]:
     return tools
 
 
+def gettext_tool(lang: str, command: list[str]) -> None:
+    done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if done.returncode != 0:
+        raise TradError(f"{lang}: {Path(command[0]).name} failed: {done.stderr.strip()}")
+
+
 def build_language(root: Path, lang: str, entries: list[dict], header: dict | None,
                    tools: dict[str, str], work: Path) -> bytes:
-    orca = orca_po(root, lang)
-    head = orca_header(orca) if header is None else new_header(header)
+    head = orca_header(orca_po(root, lang)) if header is None else new_header(header)
     cosmyx = work / "cosmyx.po"
     cosmyx.write_bytes((head + "".join("\n" + po_entry(e) for e in entries)).encode("utf-8"))
     merged = work / "merged.po"
-    sources = [str(cosmyx)] + ([str(orca)] if header is None else [])
-    for command in (
-        [tools["msgcat"], "--use-first", "--no-wrap", "-o", str(merged)] + sources,
-        [tools["msgfmt"], "-c", "--check-header", "-o", str(work / "tmp.mo"), str(merged)],
-    ):
-        done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        if done.returncode != 0:
-            raise TradError(f"{lang}: {Path(command[0]).name} failed: {done.stderr.strip()}")
+    sources = [str(cosmyx)]
+    if header is None:
+        orca, common, probe, overrides = (work / name for name in ("orca.po", "common.po", "probe.po", "overrides.po"))
+        orca.write_bytes(read_po(orca_po(root, lang)).encode("utf-8"))
+        # The entries both catalogues have, with the union of their flags. msgcat
+        # writes no file when only the header is common.
+        gettext_tool(lang, [tools["msgcat"], "--more-than=1", "--no-wrap", "-o", str(common), str(cosmyx), str(orca)])
+        if common.is_file():
+            # The Cosmyx translations under those flags (Cosmyx-only entries become
+            # obsolete). msgmerge marks fuzzy a translation that breaks the flags:
+            # clear it, so that msgfmt -c below reports it instead of hiding it.
+            gettext_tool(lang, [tools["msgmerge"], "--quiet", "--no-fuzzy-matching", "--no-wrap", "-o", str(probe),
+                                str(cosmyx), str(common)])
+            gettext_tool(lang, [tools["msgattrib"], "--no-obsolete", "--clear-fuzzy", "--no-wrap", "-o",
+                                str(overrides), str(probe)])
+            sources = [str(overrides)] + sources
+        sources.append(str(orca))
+    gettext_tool(lang, [tools["msgcat"], "--use-first", "--no-wrap", "-o", str(merged)] + sources)
+    gettext_tool(lang, [tools["msgfmt"], "-c", "--check-header", "-o", str(work / "tmp.mo"), str(merged)])
     return merged.read_bytes()
 
 
