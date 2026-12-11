@@ -125,7 +125,7 @@ test failure instead of a skip.
   `CosmyxCIError`, `run_main`). It does not grow: each script keeps its own
   helpers.
 - Scripts that feature pull requests own (`scripts/cosmyx/branding/cli.py`,
-  `languages.py`, `i18n_graft.py`, `worktree_clean.py`, `cosmyx_version.py`,
+  `trad.py`, `worktree_clean.py`, `cosmyx_version.py`,
   `package_names.py`, `run_script_tests.py`, `decisions.py`) are called by
   subprocess only, after a presence check.
 - No secret, token, credential URL or file content ever reaches a log or a run
