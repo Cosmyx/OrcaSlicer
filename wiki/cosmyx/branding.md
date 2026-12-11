@@ -51,6 +51,12 @@ with a dot or a space. `COM0` and `LPT0` are allowed, as Git for Windows
 allows them. Such a name
 validates on macOS and Linux, but a Windows checkout cannot hold it, or
 (`a.svg:x`) writes an NTFS alternate stream instead of the file.
+No part may name the `.git` folder either, under any spelling Git itself
+refuses to check out (core.protectNTFS and core.protectHFS): `.git` in any
+case, its Windows short name `git~1` in any case, either one followed by
+dots or spaces, and `.git` holding the invisible Unicode characters HFS+
+ignores. A text row naming `.git/config` or `GIT~1/config` would otherwise
+rewrite the repository's own configuration.
 
 What the build does with each row:
 

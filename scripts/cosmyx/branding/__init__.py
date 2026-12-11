@@ -110,11 +110,30 @@ RESERVED_NAMES = frozenset(
     + [f"{port}{digit}" for port in ("COM", "LPT") for digit in _DEVICE_DIGITS]
 )
 
+# Git refuses to check out a path with a `.git` component on every OS
+# (core.protectNTFS and core.protectHFS, on by default): `.git` in any case,
+# its Windows 8.3 short name `git~1`, either with trailing dots or spaces
+# (which NTFS drops), and `.git` with the Unicode characters HFS+ ignores.
+# A table row naming one would write into the repository's own metadata.
+_HFS_IGNORABLE = frozenset(
+    chr(code)
+    for first, last in ((0x200C, 0x200F), (0x202A, 0x202E), (0x206A, 0x206F), (0xFEFF, 0xFEFF))
+    for code in range(first, last + 1)
+)
+
+
+def is_git_folder(part: str) -> bool:
+    """True when Git treats the path component `part` as its `.git` folder."""
+    name = "".join(char for char in part if char not in _HFS_IGNORABLE).rstrip(". ").lower()
+    return name in (".git", "git~1")
+
 
 def portable_problem(part: str) -> str:
     """Why the path component `part` cannot exist on every OS, or ""."""
     if any(char in NON_PORTABLE_CHARS or ord(char) < 32 for char in part):
         return 'holds a control character or one of < > : " | ? *'
+    if is_git_folder(part):
+        return "names the .git folder, which Git refuses to check out"
     # Windows ignores the spaces and dots after a device name, so `CON .svg`
     # and `CON..svg` open the console just like `CON.svg`.
     if part.split(".", 1)[0].rstrip(" ").upper() in RESERVED_NAMES:
