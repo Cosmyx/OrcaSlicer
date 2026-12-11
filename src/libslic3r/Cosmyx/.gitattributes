@@ -1,0 +1,3 @@
+* text eol=lf
+ConfigDefExtenders.inc merge=union
+GCodeHooks.hpp merge=union
