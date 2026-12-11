@@ -177,7 +177,7 @@ jobs: # Cosmyx
 
       # The Cosmyx translations are built once per run, here on Linux, with one # Cosmyx
       # gettext, and every build leg copies the result before its prepare step # Cosmyx
-      # (decision 0258): the 3 OS ship the same bytes, and a bad translation # Cosmyx
+      # (decision 0258): the 3 OS compile the same .po files, and a bad translation # Cosmyx
       # fails the run before any deps or app job and before a release tag. # Cosmyx
       - name: Install gettext # Cosmyx
         run: sudo apt-get update -qq && sudo apt-get install -y -qq gettext # Cosmyx
