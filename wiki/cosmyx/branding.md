@@ -96,8 +96,13 @@ before it left.
 No row is ever dropped without a finding. The rows are sorted as above twice:
 on the unbranded tree before anything is written, and again right before
 they are applied, on the files as the earlier stages left them (the overlay
-runs first, then the colour rows, then the product-name rows). A row stale
-or of another count both times is listed once, as above. A row found as
+runs first, then the colour rows, then the product-name rows). A row is
+known by its position in its table, never by its text, so two equal rows are
+judged each on its own. Once a table is applied, its rows are reported as
+the second sort found them, not the first: a row stale or of another count
+both times is listed once, as above, and a row an earlier stage made
+applicable (its `old` is the text another row writes) is applied and keeps
+no finding. A row found as
 expected on the unbranded tree but no longer once an earlier stage wrote its
 file (the overlay replaced it, another row changed its text) is a conflict
 between the tables themselves, not an older OrcaSlicer base: it is not

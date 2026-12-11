@@ -104,6 +104,8 @@ class Context:
         self.snapshot: dict = {}
         # Findings of the stages themselves (`apply_rows`).
         self.stage_findings: list = []
+        # Pre-guard findings of the text rows the stages triaged again.
+        self.superseded: list = []
 
     def _load_colours(self):
         path = repo_path(self.root, COLOURS_FILE)
@@ -354,9 +356,12 @@ def apply_rows(ctx: Context, state: State, guard: str, patches: list) -> list[st
     """Apply the text rows `patches` on the files as the earlier stages left
     them. Each row is triaged again there; a row not applied is reported in
     `ctx.stage_findings` by the pre-guard rule (`textpatch.findings`), so
-    none is dropped silently."""
+    none is dropped silently. These findings supersede the pre-guard ones of
+    the same table (`ctx.superseded`): a row an earlier stage made applicable
+    is applied and keeps no finding."""
     triaged = textpatch.triage(ctx.root, patches)
     ctx.stage_findings += textpatch.findings(guard, ctx.kind, triaged, ctx.snapshot.get(f"applicable_{guard}", frozenset()))
+    ctx.superseded += ctx.snapshot.get(f"row_findings_{guard}", [])
     return textpatch.apply(ctx.root, triaged.applicable, state.backup)
 
 
@@ -436,8 +441,10 @@ def apply(root: Path, ci: bool = False, env: dict | None = None, out=print, plug
         except Exception as error:  # noqa: BLE001 - a stage bug must still revert
             findings.append(Finding("apply", "error", "", f"stage {name} failed: {type(error).__name__}: {error}"))
             result = "failed"
-        # A row the pre-guards already reported gives the same finding again:
-        # listed once.
+        # The rows of a table the stages applied are reported as the stage
+        # found them, not as the pre-guards did; a row the pre-guards already
+        # reported the same way is listed once.
+        findings = [finding for finding in findings if finding not in ctx.superseded]
         findings += [finding for finding in dict.fromkeys(ctx.stage_findings) if finding not in findings]
         if result == "applied" and errors(findings):
             # A release-level row found at apply time refuses the build.

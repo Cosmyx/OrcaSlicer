@@ -91,6 +91,11 @@ class Triage:
     applicable: list = field(default_factory=list)
     stale: list = field(default_factory=list)  # [(Patch, why)]
     mismatched: list = field(default_factory=list)  # [(Patch, found)]
+    # The position in the table of each applicable and each stale row, in the
+    # same order. A row is identified by its position, never by its value, so
+    # two equal rows of one table are judged each on its own.
+    applicable_at: list = field(default_factory=list)
+    stale_at: list = field(default_factory=list)
 
 
 def triage(root: Path, patches: list[Patch]) -> Triage:
@@ -98,7 +103,7 @@ def triage(root: Path, patches: list[Patch]) -> Triage:
     unsafe path, raises BrandingError."""
     result = Triage()
     texts: dict = {}
-    for patch in patches:
+    for index, patch in enumerate(patches):
         if patch.file not in texts:
             # tree_path refuses an unsafe path or a case-only spelling.
             texts[patch.file] = read_text(root, patch.file) if tree_path(root, patch.file).is_file() else None
@@ -106,12 +111,15 @@ def triage(root: Path, patches: list[Patch]) -> Triage:
         found = 0 if text is None else text.count(patch.old)
         if text is None:
             result.stale.append((patch, "file is absent"))
+            result.stale_at.append(index)
         elif found == 0:
             result.stale.append((patch, "text not found"))
+            result.stale_at.append(index)
         elif found != patch.count:
             result.mismatched.append((patch, found))
         else:
             result.applicable.append(patch)
+            result.applicable_at.append(index)
             texts[patch.file] = text.replace(patch.old, patch.new)
     return result
 
@@ -124,21 +132,23 @@ def describe(patch: Patch) -> str:
 def findings(guard: str, kind: str, triaged: Triage, applicable_before=frozenset()) -> list[Finding]:
     """Info for a stale row, `release_level(kind)` for a count mismatch.
 
-    `applicable_before` holds the rows the pre-guards found applicable on the
-    unbranded tree. Such a row no longer found as expected at apply time was
-    not made stale by a newer OrcaSlicer base: an earlier stage (the overlay,
-    another row) changed its file. The tables conflict with themselves, so it
-    is reported at `release_level(kind)`, like any other count."""
+    `applicable_before` holds the positions in the table of the rows the
+    pre-guards found applicable on the unbranded tree. Such a row no longer
+    found as expected at apply time was not made stale by a newer OrcaSlicer
+    base: an earlier stage (the overlay, another row) changed its file. The
+    tables conflict with themselves, so it is reported at
+    `release_level(kind)`, like any other count."""
     level = release_level(kind)
+    stale = list(zip(triaged.stale, triaged.stale_at))
     result = [
         Finding(guard, level, patch.file, f"{describe(patch)}: {why} once the earlier stages had written the file; row not applied")
-        for patch, why in triaged.stale
-        if patch in applicable_before
+        for (patch, why), index in stale
+        if index in applicable_before
     ]
     result += [
         Finding(guard, "info", patch.file, f"stale row skipped: {why}: {describe(patch)}")
-        for patch, why in triaged.stale
-        if patch not in applicable_before
+        for (patch, why), index in stale
+        if index not in applicable_before
     ]
     result += [
         Finding(

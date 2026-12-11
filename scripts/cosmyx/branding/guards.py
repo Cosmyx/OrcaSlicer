@@ -94,12 +94,15 @@ def g4_new_orca_images(ctx, phase: str) -> list[Finding]:
 
 
 def patch_findings(ctx, guard: str, patches: list) -> list[Finding]:
-    """Stale text rows (info) and count mismatches (release_level). The rows
-    found applicable are kept in `ctx.snapshot`, for the apply-time triage
-    (`apply.apply_rows`)."""
+    """Stale text rows (info) and count mismatches (release_level). The
+    positions of the rows found applicable, and these findings, are kept in
+    `ctx.snapshot` for the apply-time triage (`apply.apply_rows`), which
+    replaces the findings with the ones of the rows as they were applied."""
     triaged = textpatch.triage(ctx.root, patches)
-    ctx.snapshot[f"applicable_{guard}"] = frozenset(triaged.applicable)
-    return textpatch.findings(guard, ctx.kind, triaged)
+    found = textpatch.findings(guard, ctx.kind, triaged)
+    ctx.snapshot[f"applicable_{guard}"] = frozenset(triaged.applicable_at)
+    ctx.snapshot[f"row_findings_{guard}"] = found
+    return found
 
 
 def scope_files(root: Path, patterns: list) -> list[str]:
