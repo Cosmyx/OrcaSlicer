@@ -113,7 +113,7 @@ class DecisionTests(unittest.TestCase):
         found, errors = decisions.list_decisions(decisions.DECISIONS_DIR)
         self.assertEqual(errors, [])
         numbers = [number for number, _, _ in found]
-        for number in ("0001", "0002", "0004"):
+        for number in ("0001", "0002", "0004", "0262"):
             self.assertIn(number, numbers)
 
     def test_bad_names_and_duplicates_are_reported(self) -> None:
