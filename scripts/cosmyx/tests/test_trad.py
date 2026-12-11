@@ -1,8 +1,9 @@
 """Tests of scripts/cosmyx/trad.py (decision 0257).
 
-The build tests need GNU gettext (msgcat, msgfmt). When it is missing they skip
-with that reason, unless COSMYX_REQUIRE_GETTEXT=1 (the Linux CI tests job sets
-it), which turns the skip into a failure. The union tests run real git merges
+The build tests need GNU gettext (msgcat, msgmerge, msgattrib, msgfmt: the
+tools in trad.TOOLS). When one is missing they skip with that reason, unless
+COSMYX_REQUIRE_GETTEXT=1 (the Linux CI tests job sets it), which turns the skip
+into a failure. The union tests run real git merges
 in temporary repositories carrying the committed cosmyx-src/trad/.gitattributes.
 """
 
@@ -40,8 +41,8 @@ def require_gettext() -> None:
     if all(shutil.which(tool) for tool in trad.TOOLS):
         return
     if os.environ.get("COSMYX_REQUIRE_GETTEXT", "").strip() == "1":
-        raise AssertionError("GNU gettext is required (COSMYX_REQUIRE_GETTEXT=1) but msgcat/msgfmt are missing")
-    raise unittest.SkipTest("GNU gettext (msgcat, msgfmt) is not installed; the Linux tests job runs these with it")
+        raise AssertionError("GNU gettext is required (COSMYX_REQUIRE_GETTEXT=1) but one of " + ", ".join(trad.TOOLS) + " is missing")
+    raise unittest.SkipTest("GNU gettext (" + ", ".join(trad.TOOLS) + ") is not installed; the Linux tests job runs these with it")
 
 
 def make_root(base: Path) -> Path:
