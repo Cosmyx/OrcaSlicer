@@ -63,7 +63,12 @@ def read_entries(jsonl: Path) -> dict[tuple, dict]:
     """The entries of one jsonl file by (msgctxt, msgid); the header line is
     skipped. Raises ValueError naming the line of a malformed one."""
     entries = {}
-    for number, line in enumerate(jsonl.read_text(encoding="utf-8").splitlines(), 1):
+    # Split on LF only, as trad.py does: str.splitlines() also breaks on U+0085,
+    # U+2028 and U+2029, which are valid inside a JSON string.
+    lines = jsonl.read_text(encoding="utf-8").split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    for number, line in enumerate(lines, 1):
         try:
             entry = json.loads(line)
         except json.JSONDecodeError as error:
