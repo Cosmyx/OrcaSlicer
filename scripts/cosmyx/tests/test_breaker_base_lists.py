@@ -30,28 +30,49 @@ GUI_MODULE = Path("src", "slic3r", "GUI", "Cosmyx")
 EXTENDERS = LIB_MODULE / "ConfigDefExtenders.inc"
 HOOKS = LIB_MODULE / "GCodeHooks.hpp"
 GUI_HEADER = GUI_MODULE / "Cosmyx.hpp"
-EXTENDER_LINE = re.compile(r"COSMYX_EXTENDER\((\w+)\)")
-INCLUDE_LINE = re.compile(r'#include "([^"]+)"')
+# The strict line convention of the union lists (decision 0260): a list holds
+# blank lines, "//" comment lines, "#pragma once" and entry lines spelled
+# exactly like these; any other line is refused rather than read loosely.
+EXTENDER_LINE = re.compile(r"COSMYX_EXTENDER\(([A-Za-z_]\w*)\)")
+INCLUDE_LINE = re.compile(r'#include "([\w.-]+(?:/[\w.-]+)*)"')
+COMMENTS = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+
+
+def exists_exact(base: Path, relative: str) -> bool:
+    """relative names a file under base with this exact case, on every OS."""
+    current = base
+    for part in relative.split("/"):
+        if not current.is_dir() or part not in os.listdir(current):
+            return False
+        current = current / part
+    return current.is_file()
 
 
 def stale_lines(root: Path) -> list[str]:
-    """Lines of the union lists that point at code that does not exist.
+    """Lines of the union lists that break the convention or point at code that does not exist.
 
     Union keeps a line one branch removed when another branch appends next to
     it, so a dropped feature can leave its line behind. This names such a line
-    long before the C++ build fails to link or compile.
+    long before the C++ build fails to link or compile. It reads no C++: an
+    extender counts as defined when, comments stripped, a .cpp file under the
+    module has "void <name>(...) {" or "void Cosmyx::<name>(...) {". The C++
+    build stays the final guard.
     """
     stale = []
-    sources = "\n".join(path.read_bytes().decode("utf-8") for path in sorted((root / LIB_MODULE).rglob("*.cpp")))
-    for text in (root / EXTENDERS).read_bytes().decode("utf-8").splitlines():
-        match = EXTENDER_LINE.fullmatch(text.strip())
-        if match and not re.search(rf"\bvoid\s+{match.group(1)}\s*\([^;{{}})]*\)\s*\{{", sources):
-            stale.append(f"{EXTENDERS.as_posix()}: {match.group(1)} is defined in no .cpp file under {LIB_MODULE.as_posix()}")
-    for header in (HOOKS, GUI_HEADER):
-        for text in (root / header).read_bytes().decode("utf-8").splitlines():
-            match = INCLUDE_LINE.fullmatch(text.strip())
-            if match and not any((base / match.group(1)).is_file() for base in ((root / header).parent, root / "src")):
-                stale.append(f"{header.as_posix()}: {match.group(1)} does not exist")
+    sources = COMMENTS.sub(" ", "\n".join(path.read_bytes().decode("utf-8")
+                                          for path in sorted((root / LIB_MODULE).rglob("*.cpp"))))
+    for relative, entry in ((EXTENDERS, EXTENDER_LINE), (HOOKS, INCLUDE_LINE), (GUI_HEADER, INCLUDE_LINE)):
+        for number, text in enumerate((root / relative).read_bytes().decode("utf-8").splitlines(), start=1):
+            match = entry.fullmatch(text)
+            if not match:
+                if text and not text.startswith("//") and text != "#pragma once":
+                    stale.append(f"{relative.as_posix()}:{number}: not a list line of the convention: {text}")
+            elif entry is EXTENDER_LINE:
+                name = match.group(1)
+                if not re.search(rf"\bvoid\s+(?:Cosmyx\s*::\s*)?{name}\s*\([^;{{}})]*\)\s*\{{", sources):
+                    stale.append(f"{relative.as_posix()}: {name} is defined in no .cpp file under {LIB_MODULE.as_posix()}")
+            elif not any(exists_exact(base, match.group(1)) for base in ((root / relative).parent, root / "src")):
+                stale.append(f"{relative.as_posix()}: {match.group(1)} does not exist")
     return stale
 
 

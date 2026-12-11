@@ -55,12 +55,31 @@ not even link.
   this repository features are never merged into DEV: they land through the
   integration of their pull requests, so dropping a feature means dropping its
   pull request, and its lines never reach the lists. A line left behind is
-  still caught early: the script test `test_breaker_base_lists.py` checks that
-  every `COSMYX_EXTENDER(fn)` of `ConfigDefExtenders.inc` has a definition of
-  `fn` in a `.cpp` file under `src/libslic3r/Cosmyx/`, and that every
-  `#include` of `GCodeHooks.hpp` and `Cosmyx.hpp` names an existing file
-  (relative to the header or to `src/`). It runs with the other script tests,
-  long before the C++ build would fail to link or compile.
+  still caught early by the script test `test_breaker_base_lists.py`, which
+  runs with the other script tests, long before the C++ build would fail to
+  link or compile.
+- The lists follow a strict line convention, checked exactly rather than by
+  reading C++. A list line is blank, a `//` comment line, `#pragma once`, or an
+  entry spelled exactly `COSMYX_EXTENDER(<identifier>)` (in
+  `ConfigDefExtenders.inc`) or `#include "<relative/path>"` (in
+  `GCodeHooks.hpp` and `Cosmyx.hpp`): no spaces inside, no trailing comment,
+  no angle brackets. Any other line is refused, so a spelling the check cannot
+  read never passes unchecked. For each entry:
+  - the extender must be defined in a `.cpp` file under
+    `src/libslic3r/Cosmyx/`: with `//` and `/* */` comments stripped, the file
+    has `void <name>(...)` or `void Cosmyx::<name>(...)` followed by `{`
+    (a comment between `)` and `{` is allowed). A commented-out definition
+    does not count. The comment stripping is a regular expression that does
+    not know string literals, so a `//` or `/*` inside a string can mislead
+    it; the C++ build catches what it misreads;
+  - the included file must exist, relative to the header or to `src/`, with
+    the exact case of every path component, compared with the real directory
+    listing, so an include that only builds on a case-insensitive file system
+    (macOS, Windows) is refused on every OS.
+
+  The check is no C++ parser on purpose: the real C++ build in CI remains the
+  final guard for what it cannot see (a definition made by a macro, comment
+  markers inside string literals).
 - The flatpak-only `add_dependencies(libslic3r_tests cosmyx_tests)` of the
   first base is not carried: the Cosmyx CI builds no flatpak, and upstream's
   workflows do not run on the Cosmyx branches.

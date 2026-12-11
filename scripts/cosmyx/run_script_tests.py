@@ -2,9 +2,11 @@
 
 - test_*.py files in scripts/cosmyx/tests and its subfolders (no __init__.py
   needed; fixtures/ and hidden folders are skipped) run with the standard
-  library unittest runner. A file that fails to import, or test files that run
-  no test at all, fail the run.
-- *.Tests.ps1 files, in the same folders, run with Pester. When no PowerShell is installed, Pester is
+  library unittest runner. A file that fails to import, or from which no test
+  is collected, fails the run. Each folder's helper modules are imported
+  apart, so two folders may hold helpers of the same name.
+- *.Tests.ps1 files, in the same folders (fixtures/ skipped too), run with
+  Pester, given the file list. When no PowerShell is installed, Pester is
   skipped with a message, unless COSMYX_REQUIRE_PESTER=1 is set (the Windows CI
   leg sets it), in which case a missing PowerShell is an error.
 """
@@ -46,33 +48,47 @@ def pester_files(directory: Path) -> list[Path]:
 
 
 def load_test_module(directory: Path, path: Path):
-    """Import one test file under a name unique in the tree (feature.test_x for a nested one)."""
+    """Import one test file under a name unique in the tree (feature.test_x for a nested one).
+
+    Like unittest discovery, the file's folder is importable while it loads,
+    for its helpers. The modules it imports from the tree are dropped from the
+    module cache afterwards, so that two folders may each keep a helpers.py:
+    the test module keeps its own reference to its helper.
+    """
     name = ".".join(path.relative_to(directory).with_suffix("").parts)
-    # Like unittest discovery, the file's folder is importable, for its helpers.
-    if str(path.parent) not in sys.path:
-        sys.path.insert(0, str(path.parent))
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
+    saved_path, before = list(sys.path), set(sys.modules)
+    sys.path.insert(0, str(path.parent))
+    try:
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        sys.path[:] = saved_path
+        tree = directory.resolve()
+        for added in set(sys.modules) - before - {name}:
+            origin = getattr(sys.modules[added], "__file__", None)
+            if origin and Path(origin).resolve().is_relative_to(tree):
+                del sys.modules[added]
 
 
 def run_python_tests(directory: Path) -> bool:
-    files = test_files(directory, "test_*.py")
+    """Run every test file; a file that fails to import or holds no test fails the run."""
     suite = unittest.TestSuite()
-    import_ok = True
-    for path in files:
+    ok = True
+    for path in test_files(directory, "test_*.py"):
         try:
-            suite.addTests(unittest.defaultTestLoader.loadTestsFromModule(load_test_module(directory, path)))
+            tests = unittest.defaultTestLoader.loadTestsFromModule(load_test_module(directory, path))
         except Exception:  # noqa: BLE001 - any import failure is reported and fails the run
             print(f"Cannot import {path}:\n{traceback.format_exc()}", file=sys.stderr)
-            import_ok = False
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if files and result.testsRun == 0:
-        print(f"No test ran although {len(files)} test file(s) exist under {directory}.", file=sys.stderr)
-        return False
-    return import_ok and result.wasSuccessful()
+            ok = False
+            continue
+        if tests.countTestCases() == 0:
+            print(f"No test collected from {path}.", file=sys.stderr)
+            ok = False
+        suite.addTests(tests)
+    return unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() and ok
 
 
 def run_pester_tests(directory: Path, powershell: str | None, require: bool) -> bool:
@@ -86,12 +102,13 @@ def run_pester_tests(directory: Path, powershell: str | None, require: bool) -> 
             return False
         print("Pester skipped: PowerShell (pwsh) is not installed on this machine.")
         return True
-    # PowerShell single-quoted strings escape a quote by doubling it.
-    quoted_dir = str(directory).replace("'", "''")
+    # The file list, not the folder, so that Pester skips fixtures/ as Python
+    # discovery does. PowerShell single-quoted strings escape a quote by doubling it.
+    paths = ", ".join("'" + str(path).replace("'", "''") + "'" for path in files)
     command = (
         "$ErrorActionPreference = 'Stop'; Import-Module Pester -MinimumVersion 5.0; "
         "$config = New-PesterConfiguration; "
-        f"$config.Run.Path = '{quoted_dir}'; "
+        f"$config.Run.Path = @({paths}); "
         "$config.Run.Exit = $true; $config.Output.Verbosity = 'Detailed'; "
         "Invoke-Pester -Configuration $config"
     )
