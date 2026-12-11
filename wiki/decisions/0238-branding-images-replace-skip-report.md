@@ -45,7 +45,11 @@ process useless and set the rules (2026-12-04):
   space. Such a name validates on macOS and Linux but breaks the Windows
   checkout, so it is refused on every OS.
 - A row with `src` whose `dest` the tree lacks is skipped (G3, info, every
-  build). The engine never creates a file.
+  build). The engine never creates a file. The tree has `dest` when it holds
+  a regular file under that exact spelling (compared with the folder's
+  entries), so a case-only spelling is skipped on every OS alike. A `dest`
+  that is a symlink, or under a symlinked folder, is a table error (G6): the
+  overlay never writes through a link.
 - An OrcaSlicer brand image without a row (teal SVGs under
   `resources/images` and `resources/web`, files matching the logo name
   patterns) is a new OrcaSlicer image (G4) at release level.

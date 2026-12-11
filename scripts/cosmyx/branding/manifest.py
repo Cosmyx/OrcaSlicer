@@ -10,8 +10,10 @@ sorted by `dest`. A row is one of:
 - `{"dest": "<repo path>"}`: an OrcaSlicer image that is known and kept.
 
 `usage` (a free-text note shown in the review tables) is the only other field
-allowed. Anything else, a `src` file that is missing, a symlink, or with
-another extension than `dest`, is a table error. Tables written in the older
+allowed. Anything else, a path no checkout on every OS can hold
+(`check_relative`), a `dest` that is a symlink or under a symlinked folder,
+and a `src` file that is missing, a symlink, or with another extension than
+`dest`, is a table error. Tables written in the older
 schema 1 (`path`, `status`, hashes...) are refused.
 
 `brand-sync` adds `{"dest": ...}` for every new OrcaSlicer image and never
@@ -44,6 +46,7 @@ from . import (
     load_json,
     relative_posix,
     repo_path,
+    symlinked,
     write_text,
 )
 
@@ -83,12 +86,7 @@ def symlink_in(root: Path, src: str) -> bool:
     """True when `src`, or a folder between it and cosmyx-src/branding/, is a
     symlink. Git checks a symlink out as a plain text file holding its target
     on Windows, so its content would differ by OS."""
-    current = repo_path(root, BRAND_DIR)
-    for part in src.split("/"):
-        current = current / part
-        if current.is_symlink():
-            return True
-    return False
+    return symlinked(repo_path(root, BRAND_DIR), src)
 
 
 def is_logo_path(path: str) -> bool:
@@ -173,8 +171,8 @@ def save(root: Path, manifest: Manifest) -> None:
 
 def validate(root: Path) -> list[str]:
     """Problems that keep the tables from being used: a missing or malformed
-    file, an older schema, a row with an unknown field, an unclean or
-    duplicate `dest`, unsorted rows, a row in the wrong group, a `src` that is
+    file, an older schema, a row with an unknown field, an unclean,
+    non-portable, symlinked or duplicate `dest`, unsorted rows, a row in the wrong group, a `src` that is
     missing, a symlink, or with another extension than `dest`.
 
     Returns human-readable messages; empty when the tables are sound.
@@ -237,6 +235,8 @@ def validate_row(root: Path, group: str, row) -> list[str]:
         check_relative(dest)
     except BrandingError as error:
         return [f"dest: {error}"]
+    if symlinked(root, dest):
+        return [f"{dest}: dest is a symlink or under a symlinked folder; the overlay writes only regular files of the tree"]
     if not group_allows(group, dest):
         return [f"{dest}: belongs to group {group_for(dest)}, not {group}"]
     if "usage" in row and not isinstance(row["usage"], str):

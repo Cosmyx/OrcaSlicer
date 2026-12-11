@@ -35,7 +35,10 @@ sorted by `dest` (decision 0238). A row is:
 
 `usage`, a free-text note shown in the review tables, is the only other field.
 An unknown field, a `src` that is missing, a symlink, or of another extension,
-and a table in any other schema are table errors (G6) on every build.
+and a table in any other schema are table errors (G6) on every build. So is a
+`dest` that is a symlink, or lies under a symlinked folder: the overlay
+writes only regular files of the tree, never through a link that may lead
+out of it.
 
 Every path a table names (`dest`, `src`, a text row's `file`) must be one a
 checkout can hold on macOS, Linux and Windows alike, or G6 refuses it on
@@ -52,7 +55,11 @@ What the build does with each row:
    over `dest`.
 2. **Skip.** A row with `src` whose `dest` the tree lacks is skipped (G3,
    info, on every build): expected when the Cosmyx tables are newer than the
-   OrcaSlicer base being built. The engine never creates a file.
+   OrcaSlicer base being built. The engine never creates a file. "The tree
+   has `dest`" means a regular file under that exact spelling, compared with
+   the folder's entries: a row naming `Grey.svg` for the tree's `grey.svg` is
+   skipped on every OS, as Linux would, never written into `grey.svg` by a
+   case-insensitive macOS or Windows disk.
 3. **Report new OrcaSlicer images.** An OrcaSlicer file that looks like a brand
    image (a teal SVG under `resources/images` or `resources/web`, or a file
    matching the logo name patterns of `manifest.py`) but has no row is a new

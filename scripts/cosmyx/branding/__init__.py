@@ -149,6 +149,32 @@ def repo_path(root: Path, relative: str) -> Path:
     return root.joinpath(*check_relative(relative).split("/"))
 
 
+def spelled_as_on_disk(root: Path, relative: str) -> bool:
+    """True when every part of `relative` names an entry of its folder under
+    that exact spelling. A case-insensitive macOS or Windows disk opens
+    `Grey.svg` for `grey.svg` while Linux does not; comparing with the
+    directory entries makes every OS see the same tree."""
+    current = root
+    for part in relative.split("/"):
+        try:
+            if part not in os.listdir(current):
+                return False
+        except OSError:
+            return False
+        current = current / part
+    return True
+
+
+def symlinked(base: Path, relative: str) -> bool:
+    """True when `relative`, or a folder between it and `base`, is a symlink."""
+    current = base
+    for part in relative.split("/"):
+        current = current / part
+        if current.is_symlink():
+            return True
+    return False
+
+
 def tree_path(root: Path, relative: str) -> Path:
     """The on-disk path of `relative`, checked to be a real file of the tree
     under that exact spelling, for a file the engine writes into.
