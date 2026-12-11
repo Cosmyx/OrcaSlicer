@@ -421,14 +421,41 @@ class BuildTest(unittest.TestCase):
                         self.assertNotIn("${{", step.get("run", ""))
 
     def test_only_intermediate_uploads(self) -> None:
+        names = []
         for job_id, job in self.jobs.items():
             for step in job.get("steps", []):
                 if str(step.get("uses", "")).startswith("actions/upload-artifact"):
+                    names.append(step["with"]["name"])
                     with self.subTest(job_id):
-                        self.assertEqual(step["with"]["name"], "cosmyx-release-notes")
+                        self.assertIn(step["with"]["name"], ("cosmyx-release-notes", "cosmyx-trad"))
                         self.assertEqual(step["with"]["retention-days"], 1)
+        self.assertEqual(sorted(names), ["cosmyx-release-notes", "cosmyx-trad"])
         deleted = find(self.wf, "publish", "Delete the intermediate artifacts")["with"]["name"]
         self.assertEqual(deleted, "cosmyx-release-notes")
+
+    def test_plan_builds_the_translations_once_and_uploads_them(self) -> None:
+        # Decision 0258: one gettext on Linux, before any release step pushes a tag.
+        names = step_names(self.wf, "plan")
+        install = find(self.wf, "plan", "Install gettext")
+        self.assertIn("apt-get install -y -qq gettext", install["run"])
+        build = find(self.wf, "plan", "Build the Cosmyx translations")
+        self.assertEqual(build["run"].split(" # Cosmyx")[0].strip(),
+                         '$JUST build-plan trad --mode "$BUILD_MODE" --out "$RUNNER_TEMP/cosmyx-trad"')
+        self.assertNotIn("if", build)
+        upload = find(self.wf, "plan", "Hand the translations to the build legs")
+        self.assertEqual(upload["uses"], "actions/upload-artifact@v7")
+        self.assertEqual(upload["with"], {"name": "cosmyx-trad", "path": "${{ runner.temp }}/cosmyx-trad",
+                                          "retention-days": 1, "overwrite": True, "if-no-files-found": "error"})
+        order = [names.index(name) for name in ("Restrict to the release publishers", "Install gettext",
+                                                "Build the Cosmyx translations",
+                                                "Hand the translations to the build legs", "Plan the release")]
+        self.assertEqual(order, sorted(order))
+
+    def test_every_build_leg_waits_for_the_plan(self) -> None:
+        # The legs download cosmyx-trad: each app job runs after the plan job.
+        for job_id in ("app-linux", "app-windows", "app-macos", "app-macos-universal"):
+            with self.subTest(job_id):
+                self.assertIn("plan", needs(self.jobs[job_id]))
 
     def test_notify(self) -> None:
         step = find(self.wf, "notify", "Notify")
@@ -787,6 +814,17 @@ class AppTest(unittest.TestCase):
         self.before("Create DMG without notary", "Cosmyx package names mac-app")
         self.before("Cosmyx package names mac-app", "Cosmyx sign and notarize macOS")
         self.before("Cosmyx sign and notarize macOS", "Upload artifacts mac")
+
+    def test_every_leg_downloads_the_translations_before_prepare(self) -> None:
+        # Decision 0258: the plan job's cosmyx-trad, copied in by prepare.
+        download = find(self.wf, "build_orca", "Download the Cosmyx translations")
+        self.assertEqual(download["uses"], "actions/download-artifact@v8")
+        self.assertEqual(download["with"], {"name": "cosmyx-trad", "path": "${{ runner.temp }}/cosmyx-trad"})
+        prepare = find(self.wf, "build_orca", "Prepare Cosmyx sources")
+        self.assertEqual(download["if"], prepare["if"])
+        self.assertEqual(prepare["with"], {"mode": "${{ inputs.mode }}", "trad-dir": "${{ runner.temp }}/cosmyx-trad"})
+        self.before("Checkout", "Download the Cosmyx translations")
+        self.before("Download the Cosmyx translations", "Prepare Cosmyx sources")
 
     def test_mac_unit_tests_keep_display_tests_off_a_headless_mac(self) -> None:
         # The ignore list is written into the folder ctest runs, before it runs,

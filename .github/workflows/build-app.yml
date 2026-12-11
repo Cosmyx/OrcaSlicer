@@ -121,11 +121,21 @@ jobs:
           fi # Cosmyx
           cp "$src" scripts/sign_windows.ps1 # Cosmyx
 
+      # The Cosmyx translations the plan job built once for the run (decision # Cosmyx
+      # 0258); prepare copies them into localization/i18n. # Cosmyx
+      - name: Download the Cosmyx translations # Cosmyx
+        if: ${{ !inputs.macos-combine-only }} # Cosmyx
+        uses: actions/download-artifact@v8 # Cosmyx
+        with: # Cosmyx
+          name: cosmyx-trad # Cosmyx
+          path: ${{ runner.temp }}/cosmyx-trad # Cosmyx
+
       - name: Prepare Cosmyx sources # Cosmyx
         if: ${{ !inputs.macos-combine-only }} # Cosmyx
         uses: ./.github/actions/prepare # Cosmyx
         with: # Cosmyx
           mode: ${{ inputs.mode }} # Cosmyx
+          trad-dir: ${{ runner.temp }}/cosmyx-trad # Cosmyx
 
       # Same key and path as the check_cache job of build-deps.yml. # Cosmyx
       - name: Name the deps cache # Cosmyx

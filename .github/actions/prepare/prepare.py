@@ -1,21 +1,33 @@
 """Apply the Cosmyx build-time edits to the checked-out tree (prepare action).
 
-    python3 .github/actions/prepare/prepare.py [--mode dev|release] [--root DIR] [--only-brand-mode]
+    python3 .github/actions/prepare/prepare.py [--mode dev|release] [--root DIR] [--trad-dir DIR]
+    python3 .github/actions/prepare/prepare.py [--mode dev|release] [--root DIR] --trad-out DIR
+    python3 .github/actions/prepare/prepare.py [--mode dev|release] [--root DIR] --only-brand-mode
 
 The edits belong to feature branches, not to the CI (decision 0243): the
-languages (scripts/cosmyx/languages.py), the translation graft
-(scripts/cosmyx/i18n_graft.py), the branding engine
+translation build (scripts/cosmyx/trad.py), the branding engine
 (scripts/cosmyx/branding/cli.py) and the helper that hides the edited files
 from `git diff` (scripts/cosmyx/worktree_clean.py). Each one runs as a
 program, never imported, and only when the built branch carries it: a dev
 build of a branch without it skips that step with a notice (once per script);
 a release build fails at the first missing script, in the order below, and
-names it, so a release never ships unbranded or with the wrong languages.
+names it, so a release never ships unbranded or without its translations.
+
+Translations (decision 0258): the Cosmyx translations are built once per run,
+on Linux, in the plan job of build.yml, and every build leg copies the result.
+`--trad-out DIR` is the plan job's half: it runs `trad.py check` then
+`trad.py build --out DIR`, which writes `DIR/<lang>/OrcaSlicer_<lang>.po` for
+every language with Cosmyx entries and `DIR/trad.json` (`{"languages": [...]}`).
+Without trad.py it writes an empty `trad.json` in dev mode and fails in
+release mode. `--trad-dir DIR` is the legs' half: it copies the .po files of
+every language listed in `DIR/trad.json` into `localization/i18n/<lang>/`
+(a language Orca lacks gets its folder), where Orca's own run_gettext compiles
+them. Languages Cosmyx lacks are left as they are.
 
 Order (decision 0256): the committed tree is restored first, then the fast
-tests of those scripts (COSMYX_TEST_PROFILE=prepare, each file only when the
-branch has it), then languages install, graft, branding apply, languages drop,
-and hide last so it covers every edit.
+tests of the edit scripts (COSMYX_TEST_PROFILE=prepare, each file only when the
+branch has it), then the translations are copied in, then branding apply, and
+hide last so it covers every edit.
 
 Restoring the committed tree: a self-hosted runner keeps its workspace from one
 run to the next, and `hide` leaves git's skip-worktree bit on every file an
@@ -38,7 +50,10 @@ Exit 0 when everything ran or was skipped, 1 otherwise.
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -51,18 +66,20 @@ from common import EXIT_OK, CosmyxCIError, annotate, run_main, write_summary  # 
 
 MODES = ("dev", "release")
 TESTS_DIR = "scripts/cosmyx/tests"
-# Test files of the edit scripts, run before the edits (glob patterns).
-TEST_PATTERNS = ("test_i18n_graft.py", "test_worktree_clean.py", "test_branding_*.py", "test_languages.py")
-LANGUAGES = "scripts/cosmyx/languages.py"
+# Test files of the edit scripts, run before the edits (glob patterns). The translation
+# tests (test_trad.py) need gettext: they run in the tests job, not here.
+TEST_PATTERNS = ("test_worktree_clean.py", "test_branding_*.py")
 BRANDING = "scripts/cosmyx/branding/cli.py"
-# The edits, in order: (name, script, arguments). Languages install comes first, so the
-# graft finds the catalogues it adds; drop comes after the graft and the branding; hide
-# stays last.
+TRAD = "scripts/cosmyx/trad.py"
+TRAD_INDEX = "trad.json"
+I18N_DIR = "localization/i18n"
+# Orca's language folder codes (`fr`, `pt_BR`); anything else in trad.json is refused,
+# so a listed name can never point outside the language folders.
+LANGUAGE_RE = re.compile(r"^[a-z]{2,3}(_[A-Z]{2})?$")
+# The edits, in order: (name, script, arguments). Hide stays last. The translations are
+# copied in before them (copy_translations), from what the plan job built.
 EDITS = (
-    ("Install the Cosmyx languages", LANGUAGES, ("install",)),
-    ("Graft the Cosmyx translations", "scripts/cosmyx/i18n_graft.py", ()),
     ("Apply the Cosmyx branding", BRANDING, ("apply", "--ci")),
-    ("Drop the languages Cosmyx does not offer", LANGUAGES, ("drop",)),
     ("Hide the build-time edits from git diff", "scripts/cosmyx/worktree_clean.py", ("hide",)),
 )
 BRAND_MODE_ENV = "COSMYX_BRAND_MODE"
@@ -174,13 +191,71 @@ def choose_brand_mode(root: Path, mode: str, python: str, run: Runner) -> str | 
     return chosen
 
 
-def prepare(root: Path, mode: str, python: str = sys.executable, run: Runner = subprocess.run) -> int:
+def build_translations(root: Path, mode: str, out: Path, python: str, run: Runner) -> list[str]:
+    """Plan job: build the Cosmyx catalogues into `out` with trad.py; return the languages built."""
+    script = root / Path(*TRAD.split("/"))
+    if not script.is_file():
+        missing(TRAD, mode)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / TRAD_INDEX).write_text(json.dumps({"languages": []}) + "\n", encoding="utf-8", newline="\n")
+        return []
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    for title, arguments in (("Check the Cosmyx translations", ("check", "--root", str(root))),
+                             ("Build the Cosmyx translations", ("build", "--out", str(out), "--root", str(root)))):
+        print(f"{title}: {TRAD} {arguments[0]}", flush=True)
+        done = run([python, str(script), *arguments], cwd=root, env=env, check=False)
+        if done.returncode != 0:
+            raise CosmyxCIError(f"{title} failed ({TRAD} exit {done.returncode}); see the log above.")
+    languages = read_translation_index(out)
+    write_summary("### Cosmyx translations\n\n"
+                  + (f"Built: {', '.join(languages)}\n" if languages else "No Cosmyx translation.\n"))
+    return languages
+
+
+def read_translation_index(directory: Path) -> list[str]:
+    """The languages listed in `directory/trad.json`, each checked to be a language folder code."""
+    index = directory / TRAD_INDEX
+    try:
+        data = json.loads(index.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise CosmyxCIError(f"Cannot read the Cosmyx translations index {index}: {error}. The plan job writes "
+                            "it in every run (cosmyx-trad artifact).") from error
+    languages = data.get("languages") if isinstance(data, dict) else None
+    if not isinstance(languages, list) or not all(isinstance(code, str) and LANGUAGE_RE.match(code)
+                                                  for code in languages):
+        raise CosmyxCIError(f"{index} is not {{\"languages\": [<language code>, ...]}}: {data!r}")
+    return languages
+
+
+def copy_translations(root: Path, trad_dir: Path) -> list[str]:
+    """Build leg: copy the catalogues the plan job built into Orca's language folders."""
+    languages = read_translation_index(trad_dir)
+    for code in languages:
+        catalogues = sorted((trad_dir / code).glob("*.po"))
+        if not catalogues:
+            raise CosmyxCIError(f"{trad_dir / code} holds no .po file, yet {TRAD_INDEX} lists {code}.")
+        target = root / Path(*I18N_DIR.split("/")) / code
+        target.mkdir(parents=True, exist_ok=True)
+        for catalogue in catalogues:
+            # Byte copy: the file is already LF and UTF-8, as trad.py wrote it.
+            shutil.copyfile(catalogue, target / catalogue.name)
+    if languages:
+        print(f"Copied the Cosmyx translations into {I18N_DIR}: {', '.join(languages)}", flush=True)
+    return languages
+
+
+def prepare(root: Path, mode: str, python: str = sys.executable, run: Runner = subprocess.run,
+            trad_dir: Path | None = None) -> int:
     restored = restore_committed_tree(root)
     if restored:
         print(f"Restored {restored} file(s) an earlier run hid from git (skip-worktree).", flush=True)
     chosen = choose_brand_mode(root, mode, python, run)
     run_tests(root, python, run)
     applied = []
+    if trad_dir is not None:
+        languages = copy_translations(root, trad_dir)
+        applied.append("Copy the Cosmyx translations"
+                       + (f" ({', '.join(languages)})" if languages else " (none built)"))
     skipped: set[str] = set()
     for title, relative, arguments in EDITS:
         script = root / Path(*relative.split("/"))
@@ -205,9 +280,16 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run) -> int
     parser = argparse.ArgumentParser(prog="prepare.py", description=__doc__.split("\n\n")[0])
     parser.add_argument("--mode", choices=MODES, default="dev")
     parser.add_argument("--root", type=Path, default=CI_DIR.parents[2])
-    parser.add_argument("--only-brand-mode", action="store_true",
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--only-brand-mode", action="store_true",
                         help="choose and export the branding mode, apply no edit")
+    action.add_argument("--trad-out", type=Path, metavar="DIR",
+                        help="plan job: build the Cosmyx translations into DIR, apply no edit")
+    parser.add_argument("--trad-dir", type=Path, metavar="DIR",
+                        help="copy the translations the plan job built (DIR) into localization/i18n")
     args = parser.parse_args(argv)
+    if args.trad_dir is not None and (args.only_brand_mode or args.trad_out is not None):
+        parser.error("--trad-dir applies the edits: it cannot go with --only-brand-mode or --trad-out")
     python = os.environ.get("COSMYX_PYTHON") or sys.executable
     root = args.root.resolve()
 
@@ -215,7 +297,11 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run) -> int
         if args.only_brand_mode:
             choose_brand_mode(root, args.mode, python, run)
             return EXIT_OK
-        return prepare(root, args.mode, python, run)
+        if args.trad_out is not None:
+            build_translations(root, args.mode, args.trad_out.resolve(), python, run)
+            return EXIT_OK
+        trad_dir = args.trad_dir.resolve() if args.trad_dir is not None else None
+        return prepare(root, args.mode, python, run, trad_dir)
 
     return run_main(body)
 

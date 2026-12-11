@@ -1,14 +1,14 @@
 # Cosmyx prepare: the build-time edits of the checked-out tree, right after the checkout
 # (wiki/cosmyx-ci/signing.md; the edits themselves belong to the feature branches,
-# decision 0243). prepare.py installs the Cosmyx languages, grafts the Cosmyx translations,
-# applies the branding, drops the languages Cosmyx does not offer and hides the edited files
-# from git diff, each only when the built branch carries its script: a dev build skips a
-# missing one with a notice, a release build fails on it (decision 0256). It also exports
+# decision 0243). prepare.py copies in the Cosmyx translations the plan job built
+# (trad-dir, decision 0258), applies the branding and hides the edited files from git
+# diff, each only when the built branch carries its script: a dev build skips a missing
+# one with a notice, a release build fails on it (decision 0256). It also exports
 # COSMYX_BRAND_MODE (strict in release mode) for the later steps.
 name: Prepare Cosmyx sources
 description: >-
-  Apply the Cosmyx build-time edits (languages, translations graft, branding) to the
-  checked-out tree before a build and hide them from git diff. Exports COSMYX_PYTHON and
+  Apply the Cosmyx build-time edits (translations, branding) to the checked-out tree
+  before a build and hide them from git diff. Exports COSMYX_PYTHON and
   COSMYX_BRAND_MODE for the later Cosmyx steps. Works on Linux, macOS and Windows runners.
 
 inputs:
@@ -16,6 +16,12 @@ inputs:
     description: "Build mode: dev (a missing feature script is skipped) or release (it fails)."
     required: false
     default: dev
+  trad-dir:
+    description: >-
+      Folder holding the cosmyx-trad artifact of the plan job (trad.json and one folder
+      per language). Empty: no translation is copied.
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -69,4 +75,10 @@ runs:
       env:
         PYTHONDONTWRITEBYTECODE: '1'
         MODE: ${{ inputs.mode }}
-      run: '"$COSMYX_PYTHON" .github/actions/prepare/prepare.py --mode "$MODE"'
+        TRAD_DIR: ${{ inputs.trad-dir }}
+      run: |
+        if [ -n "$TRAD_DIR" ]; then
+          "$COSMYX_PYTHON" .github/actions/prepare/prepare.py --mode "$MODE" --trad-dir "$TRAD_DIR"
+        else
+          "$COSMYX_PYTHON" .github/actions/prepare/prepare.py --mode "$MODE"
+        fi

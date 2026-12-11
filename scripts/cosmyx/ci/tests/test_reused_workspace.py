@@ -12,7 +12,8 @@ keeps its workspace from one run to the next. Two layers undo that:
 
 The breaker tests (test_prepare_reused_workspace_breaker.py) reproduce the two
 failures; these tests pin the details: every such job, file names with spaces
-and glob characters, a fresh workspace, and a git failure.
+and glob characters, a fresh workspace, a git failure, and the translations
+copied over the restored tree (decision 0258).
 """
 
 from __future__ import annotations
@@ -260,6 +261,35 @@ class PrepareRestoreTest(unittest.TestCase):
         for relative in HIDDEN:
             self.assertEqual((self.root / relative).read_text(encoding="utf-8"), "committed\n", relative)
         self.assertEqual((self.root / "resources/with space/a 1x.txt").read_text(encoding="utf-8"), "local\n")
+
+    def test_the_translations_are_copied_over_the_restored_tree(self) -> None:
+        # Decision 0258: an earlier run copied Cosmyx catalogues in and hid them. The
+        # next run restores them from HEAD first, then copies its own build: a
+        # language the new build no longer lists goes back to Orca's file.
+        git(self.root, "init", "-q")
+        git(self.root, "config", "core.autocrlf", "false")
+        orca = {code: self.root / "localization" / "i18n" / code / f"OrcaSlicer_{code}.po" for code in ("fr", "ca")}
+        for code, path in orca.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"# orca {code}\n", encoding="utf-8", newline="\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "base")
+        for code, path in orca.items():
+            path.write_text(f"# earlier run {code}\n", encoding="utf-8", newline="\n")
+        git(self.root, "update-index", "--skip-worktree", "--",
+            *(path.relative_to(self.root).as_posix() for path in orca.values()))
+        built = Path(tempfile.mkdtemp(dir=self.root.parent))
+        (built / "fr").mkdir()
+        (built / "fr" / "OrcaSlicer_fr.po").write_text("# this run fr\n", encoding="utf-8", newline="\n")
+        (built / "trad.json").write_text('{"languages": ["fr"]}', encoding="utf-8")
+        env = {key: value for key, value in os.environ.items()
+               if key not in ("GITHUB_ENV", "GITHUB_STEP_SUMMARY", "COSMYX_BRAND_MODE")}
+        with mock.patch.dict(os.environ, env, clear=True), redirect_stdout(io.StringIO()):
+            code = prepare.main(["--mode", "dev", "--root", str(self.root), "--trad-dir", str(built)])
+        self.assertEqual(code, 0)
+        self.assertEqual(hidden(self.root), [])
+        self.assertEqual(orca["fr"].read_text(encoding="utf-8"), "# this run fr\n")
+        self.assertEqual(orca["ca"].read_text(encoding="utf-8"), "# orca ca\n")
 
     def test_a_git_failure_is_an_error_not_a_traceback(self) -> None:
         (self.root / ".git").write_text("gitdir: nowhere\n", encoding="utf-8")
