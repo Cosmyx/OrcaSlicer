@@ -1,16 +1,16 @@
 """Breaker tests of decision 0256: prepare on a reused workspace.
 
 `prepare` ends with `worktree_clean.py hide`, which sets git's skip-worktree
-bit on every file the build-time edits changed or deleted (the graft, the
-branding and, since decision 0256, `languages.py drop`). A self-hosted runner
+bit on every file the build-time edits changed or deleted (the Cosmyx
+translations copied in, decision 0258, and the branding). A self-hosted runner
 (the Mac of COSMYX_MACOS_RUNNER) keeps its workspace from one run to the next,
 and nothing clears those bits:
 
 - `actions/checkout` on the kept workspace runs `git clean -ffdx`,
   `git reset --hard HEAD`, then `git checkout --force <sha>`. None of them
   touches a skip-worktree file, so the next build starts from the previous
-  run's branded files and without the catalogues it dropped, whatever the
-  next branch's language table offers.
+  run's branded and translated files, or without a file an edit deleted,
+  whatever the next branch carries.
 - When the next commit changes one of those files, `git checkout --force`
   stops with "Entry '<file>' not uptodate. Cannot merge." (exit 128), so the
   build fails at its checkout.
@@ -79,7 +79,7 @@ class ReusedWorkspaceBreakerTest(unittest.TestCase):
         git(self.root, "add", "-A")
         git(self.root, "commit", "-q", "-m", "base")
         # What an earlier prepare run leaves in the workspace: the branding
-        # rewrote a tracked file, `languages.py drop` deleted a catalogue, and
+        # rewrote a tracked file, an edit deleted another one, and
         # `worktree_clean.py hide` marked both skip-worktree.
         (self.root / BRANDED).write_text("<svg>cosmyx</svg>\n", encoding="utf-8", newline="\n")
         (self.root / DROPPED).unlink()
@@ -101,7 +101,7 @@ class ReusedWorkspaceBreakerTest(unittest.TestCase):
         hidden = [line for line in git(self.root, "ls-files", "-v").stdout.splitlines() if line.startswith("S ")]
         self.assertEqual(hidden, [], "skip-worktree bits of an earlier run are still set")
         self.assertTrue((self.root / DROPPED).is_file(),
-                        f"{DROPPED}, dropped by an earlier run, is still missing from the build")
+                        f"{DROPPED}, deleted by an earlier run, is still missing from the build")
         self.assertEqual((self.root / BRANDED).read_text(encoding="utf-8"), "<svg>orca</svg>\n",
                          f"{BRANDED} still holds the earlier run's branding")
 
