@@ -85,14 +85,20 @@ Option D.
 - Cosmyx wins silently: a Cosmyx entry replaces Orca's translation of the same
   msgid, translated or fuzzy, with no notice. The overriding entry keeps the
   format flags of Orca's entry (the union of both sides' flags), so `msgfmt -c`
-  still checks its placeholders against Orca's `c-format` or `boost-format`.
-  gettext does this, not a PO parser: `msgcat --more-than=1` lists the entries
-  both files have with the union of their flags, `msgmerge --no-fuzzy-matching`
-  puts the Cosmyx translations under them, and `msgattrib --no-obsolete
-  --clear-fuzzy` keeps those entries (clearing the fuzzy mark msgmerge sets on
-  a translation that breaks the flags, so that `msgfmt -c` reports it rather
-  than hiding it). That file goes first in the `msgcat --use-first` merge. The
-  build therefore needs `msgcat`, `msgmerge`, `msgattrib` and `msgfmt`.
+  still checks its placeholders against Orca's `c-format` or `boost-format`,
+  whether Orca's entry is translated, fuzzy or untranslated (upstream merges
+  new msgids untranslated, so that is the usual state of a string Cosmyx
+  translates first). gettext does this, not a PO parser:
+  `msgmerge --no-fuzzy-matching` puts the Cosmyx translations under every Orca
+  msgid with Orca's flags (Cosmyx-only entries become obsolete),
+  `msgattrib --translated --no-obsolete --clear-fuzzy` keeps only those
+  overrides (clearing the fuzzy mark msgmerge sets on a translation that breaks
+  the flags, so that `msgfmt -c` reports it rather than hiding it), and
+  `msgcat --more-than=1` with the Cosmyx file adds the Cosmyx entry's own
+  flags. `msgcat --more-than=1` is not used on Orca's catalogue itself: it
+  skips untranslated and fuzzy entries. That file goes first in the
+  `msgcat --use-first` merge. The build therefore needs `msgcat`, `msgmerge`,
+  `msgattrib` and `msgfmt`.
 - Languages Cosmyx does not translate are left as they are.
 - Recipes: `just trad-check`, and `just trad-build`, which writes into
   `localization/i18n` in place (undo with `git checkout -- localization/i18n`).

@@ -10,8 +10,9 @@ merge, this script only writes PO text and slices Orca's header block.
 
 When Cosmyx overrides an Orca msgid, the generated entry keeps the format
 flags of Orca's entry (union of both), so `msgfmt -c` still checks its
-placeholders: msgcat lists the common entries with both sides' flags, msgmerge
-puts the Cosmyx translations under them, and msgattrib keeps only those.
+placeholders, whatever state Orca's entry is in (translated, fuzzy or
+untranslated): msgmerge puts the Cosmyx translations under Orca's msgids and
+flags, msgattrib keeps only those, and msgcat adds the Cosmyx entry's flags.
 
     trad.py check [--root R]            validate every jsonl file, no gettext
     trad.py build --out DIR [--root R]  check, then build each language
@@ -328,19 +329,24 @@ def build_language(root: Path, lang: str, entries: list[dict], header: dict | No
     merged = work / "merged.po"
     sources = [str(cosmyx)]
     if header is None:
-        orca, common, probe, overrides = (work / name for name in ("orca.po", "common.po", "probe.po", "overrides.po"))
+        orca, probe, under, overrides = (work / name for name in ("orca.po", "probe.po", "under.po", "overrides.po"))
         orca.write_bytes(read_po(orca_po(root, lang)).encode("utf-8"))
-        # The entries both catalogues have, with the union of their flags. msgcat
-        # writes no file when only the header is common.
-        gettext_tool(lang, [tools["msgcat"], "--more-than=1", "--no-wrap", "-o", str(common), str(cosmyx), str(orca)])
-        if common.is_file():
-            # The Cosmyx translations under those flags (Cosmyx-only entries become
-            # obsolete). msgmerge marks fuzzy a translation that breaks the flags:
-            # clear it, so that msgfmt -c below reports it instead of hiding it.
-            gettext_tool(lang, [tools["msgmerge"], "--quiet", "--no-fuzzy-matching", "--no-wrap", "-o", str(probe),
-                                str(cosmyx), str(common)])
-            gettext_tool(lang, [tools["msgattrib"], "--no-obsolete", "--clear-fuzzy", "--no-wrap", "-o",
-                                str(overrides), str(probe)])
+        # Every Orca msgid with Orca's flags, holding the Cosmyx translation when
+        # Cosmyx has one: Orca's entry counts whether it is translated, fuzzy or
+        # untranslated (msgcat --more-than=1 skips the last two). Cosmyx-only
+        # entries become obsolete. msgmerge marks fuzzy a translation that breaks
+        # the flags: clear it, so that msgfmt -c below reports it instead of
+        # hiding it; --translated then keeps only the overrides.
+        gettext_tool(lang, [tools["msgmerge"], "--quiet", "--no-fuzzy-matching", "--no-wrap", "-o", str(probe),
+                            str(cosmyx), str(orca)])
+        gettext_tool(lang, [tools["msgattrib"], "--translated", "--no-obsolete", "--clear-fuzzy", "--no-wrap",
+                            "-o", str(under), str(probe)])
+        # Add the Cosmyx entry's own flags (union of both sides). Both files hold
+        # the same translations, so msgcat marks nothing fuzzy; it writes no file
+        # when only the header is common.
+        gettext_tool(lang, [tools["msgcat"], "--more-than=1", "--no-wrap", "-o", str(overrides), str(under),
+                            str(cosmyx)])
+        if overrides.is_file():
             sources = [str(overrides)] + sources
         sources.append(str(orca))
     gettext_tool(lang, [tools["msgcat"], "--use-first", "--no-wrap", "-o", str(merged)] + sources)
