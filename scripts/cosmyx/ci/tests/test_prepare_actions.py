@@ -523,6 +523,52 @@ class PrepareActionTests(unittest.TestCase):
         self.assertIn('"$COSMYX_PYTHON" .github/actions/prepare/prepare.py --mode "$MODE" --trad-dir "$TRAD_DIR"',
                       self.text)
 
+    def steps(self) -> list[str]:
+        steps = self.text.split("\n    - name: ")[1:]
+        self.assertTrue(steps, "the prepare action has no steps")
+        return steps
+
+    def step(self, name: str) -> tuple[int, str]:
+        for index, step in enumerate(self.steps()):
+            if step.splitlines()[0] == name:
+                return index, step
+        self.fail(f"no step named {name!r}")
+
+    def test_workspace_is_trusted_before_any_git_use(self) -> None:
+        # In a job container git rejects the workspace as owned by
+        # another user unless it is in safe.directory, so the trust step comes first.
+        steps = self.steps()
+        first = steps[0]
+        self.assertEqual(first.splitlines()[0], "Trust the workspace for git in a container")
+        self.assertIn('git config --global --add safe.directory "$GITHUB_WORKSPACE"', first)
+        self.assertIn("/.dockerenv", first)
+        self.assertIn("/run/.containerenv", first)
+        # Added once only: a reused workspace must not pile up safe.directory entries.
+        self.assertIn('grep -qxF "$GITHUB_WORKSPACE"', first)
+        for step in steps[1:]:
+            with self.subTest(step=step.splitlines()[0]):
+                self.assertNotIn("safe.directory", step)
+
+    def test_container_and_self_hosted_runners_use_their_own_python(self) -> None:
+        # setup-python has Ubuntu builds only and needs sudo on macOS,
+        # so a container or a self-hosted runner uses its own python3 (3.9 or later).
+        found, look = self.step("Look for a container Python")
+        self.assertIn("id: container", look)
+        for marker in ("/.dockerenv", "/run/.containerenv", '"${RUNNER_ENVIRONMENT:-}" = self-hosted',
+                       "command -v python3", "sys.version_info < (3, 9)",
+                       'echo "python=$(command -v python3)" >> "$GITHUB_OUTPUT"'):
+            self.assertIn(marker, look)
+        setup, python = self.step("Set up Python for the Cosmyx scripts")
+        self.assertIn("if: ${{ steps.container.outputs.python == '' }}", python)
+        self.assertIn("uses: actions/setup-python@", python)
+        self.assertIn("update-environment: false", python)
+        export, exported = self.step("Export the Cosmyx interpreter")
+        self.assertIn("PYTHON_PATH: ${{ steps.container.outputs.python || steps.python.outputs.python-path }}",
+                      exported)
+        edits, _ = self.step("Apply the Cosmyx build-time edits")
+        self.assertEqual([found, setup, export, edits], sorted([found, setup, export, edits]))
+        self.assertGreater(found, 0)
+
 
 def bash() -> str | None:
     return shutil.which("bash")
