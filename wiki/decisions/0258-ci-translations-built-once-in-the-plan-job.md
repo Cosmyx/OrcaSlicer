@@ -4,7 +4,10 @@
 
 Accepted. Supersedes the translation parts of decisions 0252 and 0256: the
 `prepare` action no longer installs or drops languages and no longer grafts
-translations; it copies the catalogues the plan job built.
+translations; it copies the catalogues the plan job built. Corrected: the
+build legs still need gettext's `msgfmt`, as before this decision, because
+Orca's own `run_gettext` compiles the copied `.po` files into `.mo` files;
+only `msgcat`, `msgmerge` and `msgattrib` are confined to the plan job.
 
 ## Context
 
@@ -58,7 +61,7 @@ three different catalogues for the same commit. The legacy steps it replaces
 ## Consequences
 
 - One gettext writes the catalogues of a run: the three OS ship the same
-  bytes, and no runner but the plan job needs gettext.
+  bytes. The build legs keep the `msgfmt` that Orca's `run_gettext` needs.
 - The legs depend on the plan job's artifact; they already needed the plan
   job and build the same commit.
 - A local build writes the catalogues itself with the base's `trad-build`
