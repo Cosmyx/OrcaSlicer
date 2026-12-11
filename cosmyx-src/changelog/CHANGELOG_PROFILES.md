@@ -20,8 +20,16 @@ Everything under this `## Rules` heading is ignored by the release notes.
 - An entry is a `- ` line, plus continuation lines that start with two spaces.
   A blank line ends it. HTML comments and fenced code blocks are ignored.
 - Each entry says what changed for someone printing with the profile, and
-  ends with its pull request and the new profile version.
+  ends with the new profile version and its pull request.
 - Every change records its entry in its own branch, in the same pull request.
+  A new entry goes first under its area; a new area goes at the end of
+  `## Unreleased`. Never rewrite another entry.
+- Git merges this file by union (`merge=union` in the `.gitattributes` next to
+  it), so parallel branches never conflict here. Union folds the lines both
+  sides share at the edge of a change, so the last line of an entry holds its
+  pull request link (`[#N](https://...)`) or, until the pull request exists,
+  `Branch: <name>`. Two branches then never end their entries with the same
+  line, and no entry loses its end (decision 0259).
 - Breaking changes, removals and migrations carry **Breaking:**, **Removed:**
   or **Migration:** and say what the reader has to do; the notes list them
   first.
