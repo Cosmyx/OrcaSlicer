@@ -46,7 +46,7 @@ from utf8_stdio import use_utf8_stdio  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SIGN_VARIABLES = ("COSMYX_SIGN_SUBJECT", "COSMYX_SIGN_EKU")
 RUNNERS = {"windows": "windows-latest", "macos": "macos-15", "linux": "ubuntu-24.04"}
-SUBJECT_PATHS = ("version.inc", "src/slic3r/GUI/Cosmyx/logic/CosmyxVersion.hpp", "localization/cosmyx",
+SUBJECT_PATHS = ("version.inc", "src/slic3r/GUI/Cosmyx/logic/CosmyxVersion.hpp", "cosmyx-src/trad",
                  "resources/cosmyx")
 OSES = ("windows", "macos", "linux")
 SMOKE_CHECKS = ("smoke", "slice")
@@ -185,9 +185,9 @@ def load_allowlist(os_name: str) -> tuple[allowlist_mod.Allowlist, list[Record]]
         return allowlist_mod.Allowlist(), [Record(os_name, "allowlist", "data/allowlist.json", check, "fail", str(error))]
 
 
-def tree_hook(os_name: str, tools: Path, subject: Path):
+def tree_hook(os_name: str, subject: Path):
     def hook(artifact: inventory.Artifact, tree: Path) -> list[Record]:
-        return content.tree_records(os_name, artifact.name, tree, tools, subject)
+        return content.tree_records(os_name, artifact.name, tree, subject)
     return hook
 
 
@@ -209,7 +209,7 @@ def cmd_windows(args, run=subprocess.run) -> int:
     records += policy_windows.evaluate(collected.items, facts, args.mode, identity, allow,
                                        expectations["windows"]["own_names"], boolean(args.strict))
     manifests = {}
-    hook = tree_hook("windows", Path(args.tools), Path(args.subject))
+    hook = tree_hook("windows", Path(args.subject))
     for name, tree in collected.trees:
         artifact = next(a for a in artifacts if a.name == name)
         manifests[name] = build_manifest(tree)
@@ -230,7 +230,7 @@ def cmd_macos(args, run=subprocess.run) -> int:
         print(f"::notice::{signing_policy.MAC_NOTICE}")
     # The macOS leg gets the macOS mode (decision 0252) and the TEAM_ID secret,
     # masked by GitHub, as COSMYX_MAC_TEAM_ID.
-    records += macos.check(artifacts_dir, artifacts, work, allow, run, tree_hook("macos", Path(args.tools), Path(args.subject)),
+    records += macos.check(artifacts_dir, artifacts, work, allow, run, tree_hook("macos", Path(args.subject)),
                            manifests, enforce_stale=args.mode == signing_policy.ENFORCE, mode=args.mode,
                            team=os.environ.get("COSMYX_MAC_TEAM_ID", "").strip(), strict=boolean(args.strict),
                            reason=os.environ.get("COSMYX_MAC_REPORT_REASON", "").strip(),
@@ -245,7 +245,7 @@ def cmd_linux(args, run=subprocess.run) -> int:
     artifacts = downloaded(artifacts_dir, "linux", expectations)
     manifests: dict = {}
     records = linux.check(artifacts_dir, artifacts, work, Path(args.subject), expectations, boolean(args.exec_ok), run,
-                          tree_hook("linux", Path(args.tools), Path(args.subject)), manifests,
+                          tree_hook("linux", Path(args.subject)), manifests,
                           xvfb=shutil.which("xvfb-run") is not None)
     write_outputs(out, "linux", records, artifacts_dir, artifacts, manifests)
     return 0
