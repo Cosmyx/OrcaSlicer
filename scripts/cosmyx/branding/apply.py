@@ -60,6 +60,7 @@ from . import (
     STATE_DIR,
     BrandingError,
     Finding,
+    check_relative,
     dump_json,
     errors,
     git_command,
@@ -161,7 +162,36 @@ class State:
         self.file = self.dir / "state.json"
         self.files: dict = {}
         if self.file.is_file():
-            self.files = load_json(self.file).get("files", {})
+            self.files = self._load()
+
+    def _load(self) -> dict:
+        """The `files` of the state file, checked to be the shape `save`
+        writes: `{"schema": 1, "files": {path: {"created": bool}}}`. Any other
+        shape is a BrandingError (exit 2) naming the file, never a crash."""
+
+        def malformed(what: str) -> BrandingError:
+            return BrandingError(
+                f"{STATE_DIR}/state.json is malformed ({what}); check the files the branding wrote out "
+                f"again from git, then delete {STATE_DIR}"
+            )
+
+        try:
+            data = load_json(self.file)
+        except BrandingError as error:
+            raise malformed(str(error)) from error
+        if not isinstance(data, dict) or data.get("schema") != 1:
+            raise malformed('expected an object with "schema": 1')
+        files = data.get("files")
+        if not isinstance(files, dict):
+            raise malformed('"files" must be an object')
+        for relative, entry in files.items():
+            try:
+                check_relative(relative)
+            except BrandingError as error:
+                raise malformed(f"entry {relative!r}: {error}") from None
+            if not isinstance(entry, dict) or not isinstance(entry.get("created"), bool):
+                raise malformed(f'entry {relative!r} must be {{"created": true or false}}')
+        return files
 
     @property
     def active(self) -> bool:

@@ -202,7 +202,11 @@ OS.
 
 - `just brand-apply` brands your checkout; `just brand-revert` restores every
   file byte for byte (the backups live in `build/cosmyx/branding-state/`).
-  Running `brand-apply` twice is the same as once.
+  Running `brand-apply` twice is the same as once. A state file
+  (`build/cosmyx/branding-state/state.json`) that is not the shape the
+  engine writes stops `apply`, `revert` and `check` with exit code 2 and a
+  message naming it: check the branded files out again from git, then delete
+  `build/cosmyx/branding-state/`.
 - `just brand-sync` refuses a branded tree: revert first.
 - `just brand-table` rewrites the review tables alone.
 - The last run's report is `build/cosmyx/branding-report.json`.

@@ -370,6 +370,38 @@ class StepSummaryMarkdownTest(TreeCase):
         self.assertEqual(apply_module.workflow_data("a\n::error::b"), "a%0A::error::b")
 
 
+class MalformedStateMessageTest(TreeCase):
+    """A state file of the wrong shape stops the command line with exit 2 and
+    a message naming the file and the way out."""
+
+    def run_cli(self, *args: str) -> tuple:
+        lines = []
+        with without_brand_env():
+            code = cli.main(["--root", str(self.root), *args], out=lines.append)
+        return code, lines
+
+    def test_each_wrong_shape_names_the_state_file(self) -> None:
+        shapes = (
+            "not json",
+            [],
+            {"files": {}},
+            {"schema": 1, "files": {"README.md": {"created": "no"}}},
+            {"schema": 1, "files": {"../outside": {"created": False}}},
+        )
+        for data in shapes:
+            with self.subTest(data=data):
+                write(self.root, f"{branding.STATE_DIR}/state.json", data if isinstance(data, str) else json.dumps(data))
+                for command in ("revert", "apply", "check"):
+                    code, lines = self.run_cli(command)
+                    self.assertEqual(code, 2, (command, lines))
+                    self.assertIn(f"{branding.STATE_DIR}/state.json is malformed", lines[-1])
+                    self.assertIn(f"then delete {branding.STATE_DIR}", lines[-1])
+
+    def test_a_well_formed_state_still_reverts(self) -> None:
+        self.apply()
+        self.assertEqual(self.run_cli("revert")[0], 0)
+
+
 class GitCleanTest(BrandedTreeCase):
     use_git = True
 
