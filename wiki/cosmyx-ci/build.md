@@ -31,7 +31,7 @@ names neither.
 | Job | Runs on | Does |
 |---|---|---|
 | `tests` | Ubuntu, Windows | The shared tests action (see [pull request checks](#pull-request-checks)) in the run's mode, with the run's number for `profiles-check`. Capped at 45 minutes. |
-| `plan` | Ubuntu | Matrices and settings (`build-plan plan`), profile version (`build-plan profile-version`, through `profiles.py compute`), display version; the Cosmyx translations, built once with gettext (`build-plan trad`) and uploaded as `cosmyx-trad` for every leg (decision 0258); release: `release-publisher` (only `RELEASE_PUBLISHER` may release), then `release-plan`. |
+| `plan` | Ubuntu | Matrices and settings (`build-plan plan`), profile version (`build-plan profile-version`, through `profiles.py compute`), display version; the Cosmyx translations, built once with gettext (`build-plan trad`) and uploaded as `cosmyx-trad` for every leg, kept as long as the run's packages so a failed leg can be re-run later (decision 0258); release: `release-publisher` (only `RELEASE_PUBLISHER` may release), then `release-plan`. |
 | `deps-<os>` | each leg of the OS | `build-deps.yml`: deps cache lookup, build on a miss. |
 | `app-<os>` | each leg of the OS | `build-app.yml`: stamp, prepare, build, Catch2, preset cache, packaging, package names, signing, upload. |
 | `app-macos-universal` | planned macOS runner | Combines the two macOS legs, signs and notarizes, uploads the DMG. |

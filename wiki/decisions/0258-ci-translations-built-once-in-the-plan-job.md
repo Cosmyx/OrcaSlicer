@@ -35,9 +35,11 @@ three different catalogues for the same commit. The legacy steps it replaces
   app job) installs gettext with apt and runs `build-plan trad --mode <mode>
   --out "$RUNNER_TEMP/cosmyx-trad"`, which calls `prepare.py --trad-out DIR`.
   That runs `trad.py check`, then `trad.py build --out DIR`, and reads back
-  `DIR/trad.json`. The plan job uploads DIR as the artifact `cosmyx-trad`
-  (kept one day). It runs after the release publisher gate and before the
-  release plan, so a bad translation fails the run before any tag is pushed.
+  `DIR/trad.json`. The plan job uploads DIR as the artifact `cosmyx-trad`,
+  kept as long as the run's packages (the plan's `retention_days`: 7 days in
+  dev, the repository default in release), so re-running a failed leg days
+  later still finds it. It runs after the release publisher gate and before
+  the release plan, so a bad translation fails the run before any tag is pushed.
 - `trad.py` absent: a dev build writes an empty `trad.json` with a notice; a
   release fails and names it (the rule of decision 0256 for feature scripts).
   A failing check or build, or a build without `trad.json`, fails the job.
