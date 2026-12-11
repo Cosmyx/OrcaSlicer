@@ -117,7 +117,15 @@ refuses a release build (`release_level` in the engine):
 | G8 | Product-name text rows (stale: info; another count: release level), and the app key (data folder, registry key) unchanged after apply (error). | see left |
 
 A failed check before apply writes nothing; a failure after apply puts every
-file back.
+file back. On a tree already branded, apply first runs G6 and G7, which read
+only the tables and the git index, and refuses there without touching the
+tree. The other checks need the unbranded tree, so apply reverts the previous
+branding before running them; if one of them refuses, the previous branded
+files are written back, and the refused apply leaves the tree as it found it.
+
+G7 skips with a warning outside a git checkout (git refuses to search). When
+no `git` program can be run at all, G7 cannot check anything and fails as an
+error, which refuses every build.
 
 ### Release level
 

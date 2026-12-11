@@ -4,7 +4,11 @@ Apply order (frozen contract): pre-guards, overlay, colours, product name,
 post-guards, then the report (`build/cosmyx/branding-report.json`, and the
 GitHub step summary with `--ci`).
 
-- Nothing is written when a pre-guard fails.
+- Nothing is written when a pre-guard fails. On an applied tree, the guards
+  that read only the tables and the git index (G6, G7) run before the
+  previous apply is reverted; the others need the unbranded tree and run
+  after it, and a refusal from them writes the previous branded bytes back,
+  so a refused apply leaves the tree as it found it.
 - Every file is backed up under `build/cosmyx/branding-state/` before its
   first write, so `revert` restores the exact bytes (and deletes the files
   the overlay created). A stage failure of any kind (a plugin bug included)
@@ -178,6 +182,28 @@ class State:
         self.files[relative] = {"created": created}
         self.save()
 
+    def capture(self) -> dict:
+        """{relative path: bytes, or None when absent} of every recorded file,
+        as the branding left it, for `put_back`."""
+        captured = {}
+        for relative in sorted(self.files):
+            path = repo_path(self.root, relative)
+            captured[relative] = path.read_bytes() if path.is_file() else None
+        return captured
+
+    def put_back(self, captured: dict) -> None:
+        """Write the `capture`d branded bytes again over a restored tree,
+        backing each file up first, so the state is the one capture saw."""
+        for relative, data in sorted(captured.items()):
+            self.backup(relative)
+            path = repo_path(self.root, relative)
+            if data is None:
+                if path.exists():
+                    path.unlink()
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+
     def restore(self) -> list[str]:
         """Put back every recorded file. The state is saved after each file
         and a backup is deleted only once the state no longer lists it, so an
@@ -299,14 +325,26 @@ def apply(root: Path, ci: bool = False, env: dict | None = None, out=print, plug
     # before the restore below rewrites a branded tree.
     ref_kind(env)
     state = State(root)
+    # The guards that read only the tables and the index run before the
+    # restore: a refusal they cause leaves a branded tree as it is.
+    ctx = Context(root, env, plugins)
+    findings = guards.run(ctx, "pre", guards.TREE_INDEPENDENT)
+    stages: dict = {}
+    if errors(findings):
+        write_report(root, ctx, "refused", stages, findings, ci, env, out)
+        return 1
+    branded = state.capture()
     if state.active:
         state.restore()
+    # The other pre-guards need the unbranded tree.
     ctx = Context(root, env, plugins)
-    findings = guards.run(ctx, "pre")
-    stages: dict = {}
+    findings += guards.run(ctx, "pre", [guard for guard in guards.GUARDS if guard not in guards.TREE_INDEPENDENT])
     result = "applied"
     if errors(findings):
         result = "refused"
+        # Put the previous branding back, so a refused apply leaves the tree
+        # as it found it.
+        state.put_back(branded)
     else:
         try:
             for name, stage in STAGES:

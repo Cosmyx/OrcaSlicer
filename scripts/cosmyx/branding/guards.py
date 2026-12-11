@@ -226,8 +226,13 @@ def git_grep(root: Path, needle: str, ignore_case: bool) -> tuple:
 
     `--cached` reads the index, not the working tree: build-time edits of
     tracked files (the translation catalogues the CI copies in, a branded
-    tree) are not what is committed."""
-    args = ["git", "-C", str(root), "grep", "--cached", "-I", "-F", "-c", "--full-name"]
+    tree) are not what is committed.
+
+    `-z` with `core.quotePath=false` prints each match as `path NUL count LF`
+    with the path as stored, never quoted or escaped, so a path holding a
+    non-ASCII character, a quote, a tab, a colon or a newline comes back
+    exactly and matches the Cosmyx paths and the allow-list."""
+    args = ["git", "-c", "core.quotePath=false", "-C", str(root), "grep", "--cached", "-I", "-F", "-c", "-z", "--full-name"]
     if ignore_case:
         args.append("-i")
     process = subprocess.run([*args, "-e", needle], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
@@ -235,9 +240,15 @@ def git_grep(root: Path, needle: str, ignore_case: bool) -> tuple:
         message = process.stderr.decode("utf-8", "replace").strip()
         return None, message or f"exit code {process.returncode}"
     counts = {}
-    for line in process.stdout.decode("utf-8", "surrogateescape").splitlines():
-        path, _, count = line.rpartition(":")
-        counts[path] = int(count)
+    output = process.stdout
+    start = 0
+    while start < len(output):
+        separator = output.index(b"\0", start)
+        end = output.find(b"\n", separator)
+        end = len(output) if end < 0 else end
+        path = output[start:separator].decode("utf-8", "surrogateescape")
+        counts[path] = int(output[separator + 1 : end])
+        start = end + 1
     return counts, ""
 
 
@@ -305,20 +316,25 @@ GUARDS = (
     g8_product_name,
 )
 
+# Guards that read only the tables and the git index, never the working tree:
+# apply runs them before it reverts a branded tree, so that a refusal they
+# cause writes nothing.
+TREE_INDEPENDENT = (g6_tables, g7_upstream_stays_orca)
+
 
 def guard_id(guard) -> str:
     """`G3` for g3_skipped."""
     return guard.__name__.split("_", 1)[0].upper()
 
 
-def run(ctx, phase: str) -> list[Finding]:
-    """Every guard's findings. A guard that cannot run (a malformed table row,
+def run(ctx, phase: str, only=GUARDS) -> list[Finding]:
+    """The findings of every guard in `only` (all by default). A guard that cannot run (a malformed table row,
     an unreadable file, a plugin bug) is an error finding, never an exception,
     so apply refuses and reports instead of crashing."""
     if phase not in PHASES:
         raise ValueError(phase)
     findings = []
-    for guard in GUARDS:
+    for guard in only:
         try:
             findings += guard(ctx, phase)
         except Exception as error:  # noqa: BLE001 - reported as a finding

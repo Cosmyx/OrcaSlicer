@@ -34,7 +34,12 @@ merged with upstream) must keep building to show merge problems.
 - G7 uses `git grep --cached`: it reads the committed (index) content of
   tracked files, not the working tree, so build-time edits (the translation
   catalogues the CI copies into `localization/i18n/` before apply, decision
-  0256) are not refused. It skips with a warning outside a git checkout. Cosmyx paths (`cosmyx-src/`, `scripts/cosmyx/`, `wiki/`,
+  0256) are not refused. It runs `git -c core.quotePath=false grep -z`, so a
+  path with a non-ASCII character, a quote or a tab is read exactly as stored
+  and matched against the Cosmyx paths and the allow-list. It skips with a
+  warning outside a git checkout; when no `git` program can be run, the guard
+  fails as an error, which refuses every build (a release must not ship
+  unchecked). Cosmyx paths (`cosmyx-src/`, `scripts/cosmyx/`, `wiki/`,
   `src/*/Cosmyx/`, `tests/cosmyx/`, `resources/cosmyx/`, `.github/`, which
   holds the Cosmyx CI only (decision 0243), names containing `cosmyx`, and
   the justfile) are exempt.
@@ -53,6 +58,13 @@ merged with upstream) must keep building to show merge problems.
   the on-disk name only by case is refused on every OS, so macOS and Windows
   refuse what Linux refuses. Manifest rows whose paths differ only by case
   are invalid (G6).
+- G6 and G7 read only the tables and the git index, so on an already branded
+  tree apply runs them before it reverts the previous apply: their refusal
+  writes nothing. The other pre-guards need the unbranded tree and run after
+  that revert; when they refuse, apply writes the previous branded bytes back
+  (re-recording their backups), so a refused apply always leaves the tree as
+  it found it. Re-applying from the tables instead was rejected: the tables
+  are what was just refused.
 - Revert saves the state after each restored file, so an interrupted revert
   is completed by running it again; a recorded file whose backup is already
   gone is taken as restored, with a warning.
