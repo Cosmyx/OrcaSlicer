@@ -7,25 +7,10 @@ decision, so that parallel branches never edit the same file.
 
 - Name: `NNNN-short-slug.md`, with a four-digit number and a lowercase,
   hyphenated slug (no spaces, safe on every OS).
-- Numbers are reserved in ranges of ten per planned task, so two branches never
-  take the same number:
-
-  | Task | Range     |
-  |------|-----------|
-  | T0   | 0001-0009 |
-  | T1   | 0010-0019 |
-  | T2   | 0020-0029 |
-  | T3   | 0030-0039 |
-  | T4   | 0040-0049 |
-  | T5   | 0050-0059 |
-  | T6   | 0060-0069 |
-  | T7   | 0070-0079 |
-  | T8   | 0080-0089 |
-  | T9   | 0090-0099 |
-  | T10  | 0100-0109 |
-
-  Later tasks take the next free range of ten (0110-0119, and so on) and note
-  it in the coordination register before using it.
+- A new decision takes the next free number, reserved first in the
+  coordination register (the earliest line wins), so two branches never take
+  the same one. The base decisions use 0001-0004 and 0257 onwards; the CI
+  decisions start at 0243.
 - There is no index file to update: `just decisions` lists the register.
 
 ## Content

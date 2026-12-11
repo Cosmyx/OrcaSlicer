@@ -2,7 +2,25 @@
 
 ## Status
 
-Accepted.
+Accepted. Amended: `scripts/cosmyx/run_script_tests.py` discovers and runs
+the script tests itself rather than through `unittest discover`, so that a
+test file never goes silently unrun:
+
+- it finds `test_*.py` in `scripts/cosmyx/tests/` and its subfolders, with or
+  without `__init__.py`, skipping `fixtures/`, `__pycache__/` and hidden
+  folders;
+- a file that fails to import, or from which no test is collected, fails the
+  run; a file raising `unittest.SkipTest` at import is reported as skipped,
+  with its reason;
+- each file's helper modules are dropped from the module cache after it loads,
+  so two folders may each keep a helper of the same name;
+- a folder with `__init__.py` is a package, as in `unittest` discovery: its
+  test files load as package modules, so relative imports work;
+- Pester gets the explicit list of `*.Tests.ps1` files, so it skips
+  `fixtures/` as the Python side does.
+
+Removing this takes going back to `unittest discover` and a Pester folder
+path, which loses the per-file collection check and the same-named helpers.
 
 ## Context
 
