@@ -286,21 +286,44 @@ def tree_files(root: Path, top: Path) -> list[str]:
     """Repository-relative POSIX paths of the regular files under `top`,
     sorted, never descending into a `.git` folder (the repository's own
     metadata is no part of the tree) nor through a symlink: a `top` that is
-    or lies under a symlinked folder yields nothing, and a symlinked file is
-    left out (`readable_tree_file`)."""
-    found = []
+    or lies under a symlinked folder, is not spelled as on disk, or resolves
+    outside `root` or into a `.git` folder yields nothing, and a symlinked
+    file is left out.
+
+    Only `top` gets the full `readable_tree_file` checks. Below it, the walk
+    never follows a symlinked folder (they are pruned, as `.git` folders
+    are), and its names come from the directory listings, so each file needs
+    only its own symlink and regular-file test: checking every component
+    from the root down for each file made a scope `*` about four times
+    slower."""
     try:
         start = relative_posix(root, top)
     except ValueError:
         return []
-    if start != "." and symlinked(root, start):
-        return []
+    if start != ".":
+        parts = start.split("/")
+        if any(is_git_folder(part) for part in parts) or not spelled_as_on_disk(root, start):
+            return []
+        if symlinked(root, start):
+            return []
+        try:
+            inside = top.resolve().relative_to(root.resolve())
+        except (OSError, ValueError):
+            return []
+        if any(is_git_folder(part) for part in inside.parts):
+            return []
+    found = []
     for folder, subfolders, files in os.walk(top):
-        subfolders[:] = [name for name in subfolders if not is_git_folder(name)]
+        subfolders[:] = [
+            name for name in subfolders if not is_git_folder(name) and not os.path.islink(os.path.join(folder, name))
+        ]
+        prefix = relative_posix(root, Path(folder))
+        prefix = "" if prefix == "." else prefix + "/"
         for name in files:
-            relative = relative_posix(root, Path(folder, name))
-            if readable_tree_file(root, relative):
-                found.append(relative)
+            path = os.path.join(folder, name)
+            if is_git_folder(name) or os.path.islink(path) or not os.path.isfile(path):
+                continue
+            found.append(prefix + name)
     # Part by part, as pathlib orders paths, so `a/b` sorts before `a-b/c`.
     return sorted(found, key=lambda relative: relative.split("/"))
 
