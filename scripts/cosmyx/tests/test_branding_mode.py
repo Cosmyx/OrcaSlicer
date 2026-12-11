@@ -52,6 +52,14 @@ class ModeKindTest(unittest.TestCase):
     def test_surrounding_spaces_are_ignored(self) -> None:
         self.assertEqual(branding.ref_kind({**DEV_REF, "COSMYX_BRAND_MODE": " strict\n"}), "release")
 
+    def test_ref_override_spaces_are_ignored(self) -> None:
+        # Same rule as the mode: a padded override is read as its ref, a blank one as unset.
+        for override in (" refs/tags/v1", "refs/heads/release/2.6\n", "\trefs/tags/v1 "):
+            with self.subTest(override=override):
+                self.assertEqual(branding.ref_kind({**DEV_REF, "COSMYX_BRAND_REF": override}), "release")
+        self.assertEqual(branding.ref_kind({**RELEASE_REF, "COSMYX_BRAND_REF": "  "}), "release")
+        self.assertEqual(branding.ref_kind({**DEV_REF, "COSMYX_BRAND_REF": " refs/heads/DEV "}), "development")
+
     def test_another_value_is_refused(self) -> None:
         for value in ("Strict", "loose", "release", "dev", "strict,tolerant"):
             with self.subTest(value=value):

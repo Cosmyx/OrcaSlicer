@@ -298,7 +298,9 @@ def ref_kind(env: dict | None = None) -> str:
     `tolerant`, empty or unset leaves the ref rule below; any other value
     raises BrandingError. Then pull requests are always `development`,
     whatever branch they target. `COSMYX_BRAND_REF` (a full ref such as
-    `refs/tags/v1`) overrides the GitHub variables, for local runs and tests.
+    `refs/tags/v1`) overrides the GitHub variables, for local runs and tests;
+    like the mode, it is stripped, and a blank value counts as unset so it
+    never hides GITHUB_REF.
     """
     env = os.environ if env is None else env
     mode = env.get(BRAND_MODE_ENV, "").strip()
@@ -306,7 +308,7 @@ def ref_kind(env: dict | None = None) -> str:
         return "release"
     if mode not in ("", ENGINE_MODE):
         raise BrandingError(f"{BRAND_MODE_ENV} must be strict, tolerant or unset, not {mode!r}")
-    override = env.get("COSMYX_BRAND_REF", "")
+    override = env.get("COSMYX_BRAND_REF", "").strip()
     if override:
         ref = override
     else:

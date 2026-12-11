@@ -36,7 +36,11 @@ branches and tags). Two things broke against the CI:
     (`COSMYX_BRAND_REF`, else development for a pull request, else
     `GITHUB_REF`);
   - any other value: a `BrandingError` naming the value, so the command line
-    stops with exit 2 rather than guess the level of a release.
+    stops with exit 2 rather than guess the level of a release. `apply`
+    resolves the level before it writes anything, so a refused value leaves
+    a branded tree as it is.
+- `COSMYX_BRAND_REF` follows the same rule: surrounding spaces are ignored,
+  and a blank value counts as unset, so it never hides `GITHUB_REF`.
 - Locally, `COSMYX_BRAND_MODE=strict just brand-check` checks as a release.
 
 ## Consequences

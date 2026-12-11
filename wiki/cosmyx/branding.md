@@ -126,7 +126,8 @@ A build is at release level, first rule that matches:
 1. `COSMYX_BRAND_MODE=strict`: release. The Cosmyx CI sets it on every
    release-mode build, whatever ref it was dispatched from.
 2. `COSMYX_BRAND_MODE` set to anything but `strict`, `tolerant` or empty: the
-   engine stops with an error naming the value (exit 2).
+   engine stops with an error naming the value (exit 2), before `apply`
+   writes anything.
 3. `COSMYX_BRAND_REF` (a full ref such as `refs/tags/v1`): release for a
    `release/*` branch or a tag, development otherwise. For local runs and
    tests.
@@ -134,6 +135,8 @@ A build is at release level, first rule that matches:
 5. `GITHUB_REF`: release for a `release/*` branch or a tag, development
    otherwise (a local run without it is development).
 
+Both variables are read with their surrounding spaces stripped, and a blank
+value counts as unset: a blank `COSMYX_BRAND_REF` never hides `GITHUB_REF`.
 `tolerant` or unset changes nothing: rules 3 to 5 decide. The engine has no
 mode of its own (decision 0238): `cli.py mode`, which the CI calls to choose
 the mode it exports in a development-mode build, always prints `tolerant`

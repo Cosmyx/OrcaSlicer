@@ -295,6 +295,9 @@ def image_counts(ctx: Context) -> dict:
 
 def apply(root: Path, ci: bool = False, env: dict | None = None, out=print, plugins: dict | None = None) -> int:
     """Brand the tree. Returns 0 when applied, 1 when refused or failed."""
+    # Resolve the build kind first: a refused COSMYX_BRAND_MODE must fail
+    # before the restore below rewrites a branded tree.
+    ref_kind(env)
     state = State(root)
     if state.active:
         state.restore()
