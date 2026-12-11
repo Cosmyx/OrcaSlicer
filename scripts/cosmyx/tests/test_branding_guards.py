@@ -6,6 +6,7 @@ error on a release build; a malformed table is an error on every build."""
 from __future__ import annotations
 
 import unittest
+from unittest import mock
 
 from branding_fixture import DEV, RELEASE, TreeCase, apply_module, branding, guards, manifest, svg, write
 
@@ -285,6 +286,18 @@ class G7OutsideGitTest(TreeCase):
         # diagnosable, for example a container workspace git does not trust.
         [finding] = self.findings(guard="G7")
         self.assertRegex(finding.message, r"^skipped: git grep failed: .*fatal")
+
+    def test_a_release_build_is_refused(self) -> None:
+        # Decision 0122: when G7 cannot check, a release must not ship.
+        self.assertEqual(levels(self.findings(env=RELEASE, guard="G7")), ["error"])
+
+    def test_no_git_program_is_release_level(self) -> None:
+        with mock.patch.object(guards.subprocess, "run", side_effect=FileNotFoundError("git")):
+            for env, level in ((DEV, "warning"), (RELEASE, "error")):
+                with self.subTest(env=env):
+                    [finding] = self.findings(env=env, guard="G7")
+                    self.assertEqual(finding.level, level)
+                    self.assertRegex(finding.message, r"^skipped: git grep failed: cannot run git")
 
 
 class G8ProductNameTest(TreeCase):

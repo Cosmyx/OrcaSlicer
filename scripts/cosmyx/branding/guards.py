@@ -34,6 +34,7 @@ Optional stage plugins (`colours`, `product_name`) may expose
 from __future__ import annotations
 
 import fnmatch
+import re
 import subprocess
 from pathlib import Path
 
@@ -47,6 +48,7 @@ from . import (
     in_family,
     is_cosmyx_path,
     git_command,
+    git_env,
     relative_posix,
     repo_path,
     to_lf,
@@ -223,20 +225,29 @@ def palette(ctx) -> list[str]:
 
 def run_git(root: Path, *args: str, stdin: bytes | None = None) -> tuple:
     """(stdout, "") of a git call that exits 0 or 1, else (None, git's error
-    message)."""
-    process = subprocess.run(
-        git_command(root, *args), input=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False
-    )
+    message). A git program that cannot be run at all is such an error."""
+    try:
+        process = subprocess.run(
+            git_command(root, *args),
+            env=git_env(),
+            input=stdin,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+    except OSError as error:
+        return None, f"cannot run git: {error}"
     if process.returncode not in (0, 1):
         message = process.stderr.decode("utf-8", "replace").strip()
         return None, message or f"exit code {process.returncode}"
     return process.stdout, ""
 
 
-def git_grep(root: Path, needle: str, ignore_case: bool) -> tuple:
+def git_grep(root: Path, needle: str) -> tuple:
     """([path], "") of the tracked text files whose committed (index) content
-    holds `needle`, or (None, git's error message) when git cannot search the
-    tree (outside git, or a workspace git rejects as owned by another user).
+    holds `needle` in any case, or (None, git's error message) when git cannot
+    search the tree (outside git, or a workspace git rejects as owned by
+    another user).
 
     `--cached` reads the index, not the working tree: build-time edits of
     tracked files (the translation catalogues the CI copies in, a branded
@@ -244,23 +255,15 @@ def git_grep(root: Path, needle: str, ignore_case: bool) -> tuple:
     as stored, so a path holding a non-ASCII character, a quote, a tab, a
     colon or a newline comes back exactly and matches the Cosmyx paths and
     the allow-list. Paths are relative to `root`."""
-    args = ["grep", "--cached", "-I", "-F", "-l", "-z"]
-    if ignore_case:
-        args.append("-i")
-    output, error = run_git(root, *args, "-e", needle)
+    output, error = run_git(root, "grep", "--cached", "-I", "-F", "-i", "-l", "-z", "-e", needle)
     if output is None:
         return None, error
     return [item.decode("utf-8", "surrogateescape") for item in output.split(b"\0") if item], ""
 
 
-def index_texts(root: Path, paths) -> tuple:
-    """({path: LF text} of the committed (index) content of `paths`, ""), or
-    (None, git's error message). Two git calls whatever the number of files:
-    `ls-files -s -z` maps each path to its blob, `cat-file --batch` reads
-    them all."""
-    wanted = set(paths)
-    if not wanted:
-        return {}, ""
+def index_blobs(root: Path) -> tuple:
+    """({path: blob id} of every file the index tracks under `root`, ""), or
+    (None, git's error message). Paths are relative to `root`."""
     listing, error = run_git(root, "ls-files", "-s", "-z")
     if listing is None:
         return None, error
@@ -269,10 +272,17 @@ def index_texts(root: Path, paths) -> tuple:
         if b"\t" not in entry:
             continue
         info, raw_path = entry.split(b"\t", 1)
-        path = raw_path.decode("utf-8", "surrogateescape")
-        if path in wanted:
-            blobs.setdefault(path, info.split()[1])
-    order = sorted(blobs)
+        blobs.setdefault(raw_path.decode("utf-8", "surrogateescape"), info.split()[1])
+    return blobs, ""
+
+
+def index_texts(root: Path, blobs: dict, paths) -> tuple:
+    """({path: LF text} of the committed (index) content of `paths`, ""), or
+    (None, git's error message). `blobs` maps each path to its blob
+    (`index_blobs`); one `cat-file --batch` reads them all."""
+    order = sorted(path for path in set(paths) if path in blobs)
+    if not order:
+        return {}, ""
     output, error = run_git(root, "cat-file", "--batch", stdin=b"".join(blobs[path] + b"\n" for path in order))
     if output is None:
         return None, error
@@ -291,28 +301,44 @@ def index_texts(root: Path, paths) -> tuple:
 
 
 def occurrences(text: str, needle: str) -> int:
-    """How many times `needle` occurs in `text`: a palette colour by the hex
-    rule G5 counts with (`find_hexes`, any case), the product name as an exact
-    substring."""
+    """How many times `needle` occurs in `text`, in any case: a palette colour
+    by the hex rule G5 counts with (`find_hexes`), the product name as an
+    ASCII case-insensitive substring, as `git grep -i` finds it."""
     if needle.startswith("#"):
         return find_hexes(text).count(needle.upper())
-    return text.count(needle)
+    return len(re.findall(re.escape(needle), text, re.IGNORECASE | re.ASCII))
 
 
 def g7_upstream_stays_orca(ctx, phase: str) -> list[Finding]:
+    """No CosmoSlice name or palette colour, in any case, committed in an
+    upstream-owned file. When G7 cannot check (no git program, no git
+    checkout, a root the index does not track, a failing git call), the
+    finding is at release level: a release must not ship unchecked."""
     if phase != "pre":
         return []
-    needles = [("CosmoSlice", False)] + [(colour, True) for colour in palette(ctx)]
+
+    def skipped(message: str) -> list[Finding]:
+        return [Finding("G7", release_level(ctx.kind), "", f"skipped: {message}")]
+
+    needles = ["CosmoSlice"] + palette(ctx)
     permits = allowed(ctx)
     matches = []
-    for needle, ignore_case in needles:
-        paths, error = git_grep(ctx.root, needle, ignore_case)
+    for needle in needles:
+        paths, error = git_grep(ctx.root, needle)
         if paths is None:
-            return [Finding("G7", "warning", "", f"skipped: git grep failed: {error}")]
+            return skipped(f"git grep failed: {error}")
         matches += [(path, needle) for path in paths if not is_cosmyx_path(path)]
-    texts, error = index_texts(ctx.root, {path for path, _ in matches})
+    # A tree that is not a checkout of its own but sits, untracked or ignored,
+    # inside another repository: git searches the outer index, which tracks
+    # nothing under the root, so an empty grep proves nothing.
+    blobs, error = index_blobs(ctx.root)
+    if blobs is None:
+        return skipped(f"git ls-files failed: {error}")
+    if not blobs:
+        return skipped("no file under the root is tracked by a git checkout")
+    texts, error = index_texts(ctx.root, blobs, {path for path, _ in matches})
     if texts is None:
-        return [Finding("G7", "warning", "", f"skipped: git cat-file failed: {error}")]
+        return skipped(f"git cat-file failed: {error}")
     findings = []
     for path, needle in sorted(matches):
         # An allow-list row permits an exact count of occurrences, as for G5.

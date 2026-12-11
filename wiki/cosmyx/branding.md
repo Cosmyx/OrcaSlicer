@@ -113,7 +113,7 @@ refuses a release build (`release_level` in the engine):
 | G4 | A brand-looking OrcaSlicer image without a row is listed as new. | release level |
 | G5 | Colour text rows (stale: info; another count: release level), and no teal left in the colour scopes after apply unless allow-listed (release level). | see left |
 | G6 | Every table can be read and is well formed: image rows clean, sorted, unique, in the right group, every `src` present, no symlink, with the extension of `dest`; text rows in the format above. A stale review table is a warning. | error |
-| G7 | No CosmoSlice colour or name is committed in an upstream-owned file (it reads the index, so build-time copies such as the translation catalogues are not refused). | error |
+| G7 | No CosmoSlice colour or name, in any case, is committed in an upstream-owned file (it reads the index, so build-time copies such as the translation catalogues are not refused): error. When it cannot check (see below): release level. | see left |
 | G8 | Product-name text rows (stale: info; another count: release level), and the app key (data folder, registry key) unchanged after apply (error). | see left |
 
 A failed check before apply writes nothing; a failure after apply puts every
@@ -126,14 +126,23 @@ on them, and the refused apply leaves the tree as it found it.
 
 G7 counts occurrences, not lines: an `allow_residue` row gives the number of
 times a colour appears in the committed file, counted by the same hex rule as
-G5, and a finding says how many times the colour or the name appears. Every
-git call the engine reads turns colour off and ignores the user's pager, so a
-`color.ui=always` setting changes nothing. Paths are relative to `--root`: a
-root below the top of its repository is checked as itself.
+G5, and a finding says how many times the colour or the name appears. The
+name is matched in any case, like the colours: `cosmoslice.example` or
+`COSMOSLICE_DIR` counts as the name. Every git call the engine reads turns
+colour off, prints paths relative to the root whatever `grep.fullName` says,
+and ignores the user's pager, so a `color.ui=always` setting changes nothing.
+It also drops the variables that point git at another repository or index
+(`GIT_DIR`, `GIT_INDEX_FILE`, `GIT_WORK_TREE` and the rest of git's own
+`rev-parse --local-env-vars` list), so running it from a git hook changes
+nothing either. Paths are relative to `--root`: a root below the top of its
+repository is checked as itself.
 
-G7 skips with a warning outside a git checkout (git refuses to search). When
-no `git` program can be run at all, G7 cannot check anything and fails as an
-error, which refuses every build.
+When G7 cannot check, it says so at release level, never passing silently:
+no `git` program, a root outside a git checkout, a root under which the index
+tracks nothing (a source archive unpacked, untracked or ignored, inside
+another repository), or a git call that fails (a broken config, a workspace
+git refuses as owned by another user). A development build warns; a release
+build is refused.
 
 ### Release level
 

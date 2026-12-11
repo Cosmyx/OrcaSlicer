@@ -70,6 +70,10 @@ class BrandedTreeCase(TreeCase):
 
 
 class ApplyRevertTest(BrandedTreeCase):
+    # A git checkout, as in CI: outside one G7 cannot check and refuses a
+    # release build (decision 0122).
+    use_git = True
+
     def test_apply_writes_every_stage(self) -> None:
         code, lines = self.apply()
         self.assertEqual(code, 0, lines)
@@ -162,7 +166,7 @@ class ApplyRevertTest(BrandedTreeCase):
 
     def test_release_with_only_kept_orca_rows_applies(self) -> None:
         # Rows without src (OrcaSlicer images kept on purpose) and rows whose
-        # dest exists: nothing but G7's git notice, the release applies.
+        # dest exists: nothing a release refuses, the release applies.
         self.set_row("resources/images/OrcaSlicer_new.svg")
         write(self.root, "resources/images/nut.svg", svg("#00897B"))
         self.sync()
@@ -261,6 +265,10 @@ class TextRowTest(BrandedTreeCase):
     """Colour literals and product-name patches share the text row rules: a
     stale row is info on every build, another count is a warning on a
     development build and an error on a release build."""
+
+    # A git checkout, as in CI: outside one G7 cannot check and refuses a
+    # release build (decision 0122).
+    use_git = True
 
     def findings_of(self, level: str) -> list:
         report = json.loads(read(self.root, branding.REPORT_FILE))

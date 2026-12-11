@@ -243,15 +243,52 @@ def same_text(path: Path, expected: str) -> bool:
 # ---------------------------------------------------------------- git
 
 
+# Variables that tell git where the repository, its index or its objects
+# are: git's own `rev-parse --local-env-vars` list (what git clears before it
+# runs in another repository), plus GIT_NAMESPACE. Git hooks and CI wrappers
+# export some of them (pre-commit sets GIT_INDEX_FILE, a hook may set
+# GIT_DIR), and `-C root` does not override them, so the engine drops them
+# and `root` alone decides which repository and index are read.
+# GIT_CONFIG_PARAMETERS and GIT_CONFIG_COUNT are kept on purpose: they carry
+# config such as `safe.directory` that a CI may need to trust its workspace,
+# and the `-c` options of `git_command` come after them, so they cannot
+# change the output the engine reads.
+GIT_LOCATION_ENV = (
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_CONFIG",
+    "GIT_DIR",
+    "GIT_GRAFT_FILE",
+    "GIT_IMPLICIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_NAMESPACE",
+    "GIT_NO_REPLACE_OBJECTS",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_PREFIX",
+    "GIT_REPLACE_REF_BASE",
+    "GIT_SHALLOW_FILE",
+    "GIT_WORK_TREE",
+)
+
+
+def git_env() -> dict:
+    """The environment of a git call the engine makes: os.environ without
+    GIT_LOCATION_ENV, so `-C root` always decides which repository is read."""
+    return {name: value for name, value in os.environ.items() if name not in GIT_LOCATION_ENV}
+
+
 def git_command(root: Path, *args: str) -> list[str]:
-    """The argv of a git call in `root` whose output the engine reads.
+    """The argv of a git call in `root` whose output the engine reads. Run it
+    with `env=git_env()`.
 
     The `-c` options override the user's and the system's git config (and
     GIT_CONFIG_COUNT): colour off, so `color.ui=always` or `color.grep=always`
-    never wraps a path in ANSI escapes, and `core.quotePath=false`, so a path
-    is printed as stored. `--no-pager` keeps a pager out even on a terminal.
-    Paths are read and given relative to `root` (never `--full-name`), so a
-    root below the top of its repository is searched and patched as itself."""
+    never wraps a path in ANSI escapes; `core.quotePath=false`, so a path is
+    printed as stored; `grep.fullName=false`, so `git grep` prints paths
+    relative to `root` like `ls-files` does. `--no-pager` keeps a pager out
+    even on a terminal. Paths are read and given relative to `root` (never
+    `--full-name`), so a root below the top of its repository is searched and
+    patched as itself."""
     return [
         "git",
         "--no-pager",
@@ -261,6 +298,8 @@ def git_command(root: Path, *args: str) -> list[str]:
         "color.grep=never",
         "-c",
         "core.quotePath=false",
+        "-c",
+        "grep.fullName=false",
         "-C",
         str(root),
         *args,

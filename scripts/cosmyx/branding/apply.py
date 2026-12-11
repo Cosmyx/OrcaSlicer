@@ -62,6 +62,7 @@ from . import (
     dump_json,
     errors,
     git_command,
+    git_env,
     load_json,
     ref_kind,
     repo_path,
@@ -256,7 +257,11 @@ def skip_worktree_paths(root: Path, paths) -> list[str]:
         return []
     wanted = {path.encode("utf-8", "surrogateescape") for path in paths}
     listing = subprocess.run(
-        git_command(root, "ls-files", "-v", "-z"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False
+        git_command(root, "ls-files", "-v", "-z"),
+        env=git_env(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
     )
     if listing.returncode != 0:
         warn_git_failure("ls-files -v", listing)
@@ -275,6 +280,7 @@ def set_skip_worktree(root: Path, paths, hidden: bool) -> None:
     flag = "--skip-worktree" if hidden else "--no-skip-worktree"
     update = subprocess.run(
         git_command(root, "update-index", flag, "-z", "--stdin"),
+        env=git_env(),
         input=b"\0".join(path.encode("utf-8", "surrogateescape") for path in paths) + b"\0",
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,

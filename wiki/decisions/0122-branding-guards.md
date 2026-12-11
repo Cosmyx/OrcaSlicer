@@ -40,15 +40,28 @@ merged with upstream) must keep building to show merge problems.
   reads the matching blobs from the index (`ls-files -s`, one
   `cat-file --batch`) and counts occurrences, not lines: a palette colour by
   the hex rule G5 uses, the name as an exact substring, on LF text, so an
-  `allow_residue` count means the same for G5 and G7. Every git call whose
-  output the engine reads passes `--no-pager -c color.ui=never
-  -c color.grep=never`, so the user's colour config never puts escapes in a
-  path. Paths are relative to the root the engine is given (no
-  `--full-name`), so a root below the top of its repository is checked as
-  itself. It skips with a
-  warning outside a git checkout; when no `git` program can be run, the guard
-  fails as an error, which refuses every build (a release must not ship
-  unchecked). Cosmyx paths (`cosmyx-src/`, `scripts/cosmyx/`, `wiki/`,
+  `allow_residue` count means the same for G5 and G7. The name, like a
+  colour, is matched in any case (`git grep -i`, ASCII case folding when
+  counting), so `cosmoslice.example` or `COSMOSLICE_DIR` is refused as well;
+  an `allow_residue` row for the name counts its occurrences in every case.
+  Every git call whose output the engine reads passes `--no-pager
+  -c color.ui=never -c color.grep=never -c grep.fullName=false`, so the
+  user's colour or grep config never changes a path, and runs without the
+  variables that point git at another repository or index (git's own
+  `rev-parse --local-env-vars` list, such as `GIT_DIR` or the
+  `GIT_INDEX_FILE` a pre-commit hook exports, plus `GIT_NAMESPACE`), so
+  `-C root` alone decides what is read. `GIT_CONFIG_PARAMETERS` and
+  `GIT_CONFIG_COUNT` are kept: they may carry the `safe.directory` a CI
+  needs, and the engine's own `-c` options override them. Paths are
+  relative to the root the engine is given (no `--full-name`), so a root
+  below the top of its repository is checked as itself. When G7 cannot
+  check, its finding is at release level (a warning on a development build,
+  an error that refuses a release build), never a silent pass: no `git`
+  program, a root outside a git checkout, a root the index tracks nothing
+  under (an archive unpacked, untracked or ignored, inside another
+  repository), or a failing git call (a broken config, a workspace git
+  rejects as owned by another user). A release must not ship
+  unchecked. Cosmyx paths (`cosmyx-src/`, `scripts/cosmyx/`, `wiki/`,
   `src/*/Cosmyx/`, `tests/cosmyx/`, `resources/cosmyx/`, `.github/`, which
   holds the Cosmyx CI only (decision 0243), names containing `cosmyx`, and
   the justfile) are exempt.
