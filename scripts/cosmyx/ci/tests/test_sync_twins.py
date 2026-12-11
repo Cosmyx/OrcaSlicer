@@ -181,6 +181,16 @@ class RebuildTest(TwinCase):
         self.assertEqual(self.run_git(["show", f"{partial}:scripts/cosmyx/ci/tool.py"], cwd=self.work),
                          "print('v2')")
 
+    def test_an_adaptation_appending_to_a_union_file_reapplies_cleanly(self) -> None:
+        # Decision 0261: the scratch repository is bare, so the tip's .gitattributes is read through attr.tree.
+        self.ci_commit({"wiki/cosmyx-ci/.gitattributes": "log.md merge=union\n", "wiki/cosmyx-ci/log.md": "- a\n"})
+        self.assertEqual(self.rebuild(), 0, self.stdout)
+        self.adapt({"wiki/cosmyx-ci/log.md": "- a\n- twin\n"})
+        self.ci_commit({"wiki/cosmyx-ci/log.md": "- a\n- b\n"})
+        self.assertEqual(self.rebuild(), 0, self.stdout)
+        self.assertEqual(sorted(self.run_git(["show", f"{TWIN}:wiki/cosmyx-ci/log.md"], cwd=self.work).splitlines()),
+                         ["- a", "- b", "- twin"])
+
     def test_a_twin_rebased_onto_itself_is_refused(self) -> None:
         # A rebuilt twin rebased onto the old one replays the same source commit twice.
         self.assertEqual(self.rebuild(), 0, self.stdout)

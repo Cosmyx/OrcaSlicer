@@ -191,6 +191,46 @@ class MergeTest(IntegrationCase):
         self.assertIn("git could not merge it", self.summary())
 
 
+class MergeAttributesTest(IntegrationCase):
+    """merge=union in the target's .gitattributes applies in the bare scratch repository (decision 0261)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.checkout(self.dev, new_branch="DEV")
+        self.dev = self.commit({".gitattributes": "*.jsonl merge=union\nCHANGELOG.md merge=union\n",
+                                "trad/fr.jsonl": '{"msgid": "a"}\n', "CHANGELOG.md": "# Changelog\n\n### CI\n- one\n"},
+                               "DEV merges appended files by union")
+        self.push(self.origin, self.dev, "DEV")
+        self.one = self.pr(30, "feat/one", {"trad/fr.jsonl": '{"msgid": "a"}\n{"msgid": "b"}\n',
+                                            "CHANGELOG.md": "# Changelog\n\n### CI\n- one\n- two\n"})
+        self.two = self.pr(31, "feat/two", {"trad/fr.jsonl": '{"msgid": "a"}\n{"msgid": "c"}\n',
+                                            "CHANGELOG.md": "# Changelog\n\n### CI\n- one\n- three\n"})
+
+    def test_parallel_appends_merge_directly(self) -> None:
+        self.assertEqual(self.check(), 0, self.stdout)
+        for number in (30, 31):
+            self.assertTrue(self.items()[number]["mergeable"], self.items())
+        self.assertIn("#### Merge directly without conflict (2)", self.summary())
+        self.assertIn("#### Conflicts (0)", self.summary())
+
+    def test_the_bare_scratch_repository_needs_the_target_tree(self) -> None:
+        with WorkRepo.create() as repo:
+            repo.git(["fetch", "-q", str(self.origin), "refs/heads/*:refs/heads/*"])
+            first = integration.merge(repo, self.dev, self.one)
+            self.assertIsNotNone(first.tree)
+            state = repo.out(["commit-tree", first.tree, "-p", self.dev, "-p", self.one, "-m", "one"],
+                             env=integration.MERGE_ENV)
+            stacked = integration.merge(repo, state, self.two)
+            self.assertIsNotNone(stacked.tree, stacked)
+            self.assertEqual(repo.out(["show", f"{stacked.tree}:trad/fr.jsonl"]).splitlines(),
+                             ['{"msgid": "a"}', '{"msgid": "b"}', '{"msgid": "c"}'])
+            # Control: the same merge without attr.tree reads no attributes and conflicts.
+            bare = repo.git(["merge-tree", "--write-tree", "--name-only", "--no-messages", state,
+                             self.two], check=False)
+            self.assertEqual(bare.returncode, 1, bare.stdout)
+            self.assertEqual(set(bare.stdout.split()[1:]), {"CHANGELOG.md", "trad/fr.jsonl"})
+
+
 class BranchTest(IntegrationCase):
     def test_dry_run_pushes_nothing(self) -> None:
         self.pr(10, "feat/one", {"src/new.txt": "n\n"})
