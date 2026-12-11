@@ -428,7 +428,9 @@ class BuildTest(unittest.TestCase):
                     names.append(step["with"]["name"])
                     with self.subTest(job_id):
                         self.assertIn(step["with"]["name"], ("cosmyx-release-notes", "cosmyx-trad"))
-                        self.assertEqual(step["with"]["retention-days"], 1)
+                        # cosmyx-trad follows the packages (asserted below); the notes live one day.
+                        if step["with"]["name"] == "cosmyx-release-notes":
+                            self.assertEqual(step["with"]["retention-days"], 1)
         self.assertEqual(sorted(names), ["cosmyx-release-notes", "cosmyx-trad"])
         deleted = find(self.wf, "publish", "Delete the intermediate artifacts")["with"]["name"]
         self.assertEqual(deleted, "cosmyx-release-notes")
@@ -445,7 +447,11 @@ class BuildTest(unittest.TestCase):
         upload = find(self.wf, "plan", "Hand the translations to the build legs")
         self.assertEqual(upload["uses"], "actions/upload-artifact@v7")
         self.assertEqual(upload["with"], {"name": "cosmyx-trad", "path": "${{ runner.temp }}/cosmyx-trad",
-                                          "retention-days": 1, "overwrite": True, "if-no-files-found": "error"})
+                                          "retention-days": "${{ fromJSON(steps.plan.outputs.retention_days) }}",
+                                          "overwrite": True, "if-no-files-found": "error"})
+        # Kept as long as the packages: re-running a failed leg days later still finds it.
+        self.assertLess(step_names(self.wf, "plan").index("Plan the legs"),
+                        step_names(self.wf, "plan").index("Hand the translations to the build legs"))
         order = [names.index(name) for name in ("Restrict to the release publishers", "Install gettext",
                                                 "Build the Cosmyx translations",
                                                 "Hand the translations to the build legs", "Plan the release")]
