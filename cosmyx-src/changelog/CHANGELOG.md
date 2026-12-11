@@ -220,6 +220,19 @@ heading is ignored by the release notes.
   [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140).
   Decisions: 0244, 0253.
 
+### Base
+
+- Base: the Cosmyx base is rebuilt on Orca v2.5.3. It carries the libslic3r
+  and GUI modules with one-line hooks, the extender and include lists that
+  each feature extends by one line, the `cosmyx_tests` suite, the script test
+  runner, the decision register and the build-time helper that keeps edited
+  files out of `git diff`. Translations now live in one JSON Lines file per
+  language in `cosmyx-src/trad/`, written into Orca's catalogues at build
+  time. **Removed:** the translation graft, the root `CHANGELOG.md` and its
+  per-task slots, the feature stubs and the Flatpak and old CI hooks; feature
+  branches stacked on the old base must be rebased onto it. Decisions: 0257,
+  0260, 0262. Pull request: [#86](https://github.com/Cosmyx/OrcaSlicer/pull/86).
+
 ### CI - DEV twin
 
 <!-- Reserved for the adaptations of the twin CI branch ci/cosmyx-dev. -->
