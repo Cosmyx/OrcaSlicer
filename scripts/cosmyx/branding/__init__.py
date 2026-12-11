@@ -100,9 +100,14 @@ def errors(findings: Iterable[Finding]) -> list[Finding]:
 # Characters and names no Windows checkout can hold. A table naming one
 # validates on macOS and Linux but cannot be checked out on Windows, or (`a:b`)
 # writes an NTFS alternate stream instead of the file, so every OS refuses it.
+# The device names are the ones Git for Windows refuses to check out: COM and
+# LPT take the digits 1-9 and the superscripts 1, 2 and 3 (COM0, LPT0 are
+# free), and the console has CONIN$ and CONOUT$.
 NON_PORTABLE_CHARS = frozenset('<>:"|?*')
+_DEVICE_DIGITS = "123456789\u00b9\u00b2\u00b3"
 RESERVED_NAMES = frozenset(
-    ["CON", "PRN", "AUX", "NUL"] + [f"COM{n}" for n in range(1, 10)] + [f"LPT{n}" for n in range(1, 10)]
+    ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"]
+    + [f"{port}{digit}" for port in ("COM", "LPT") for digit in _DEVICE_DIGITS]
 )
 
 
@@ -110,7 +115,9 @@ def portable_problem(part: str) -> str:
     """Why the path component `part` cannot exist on every OS, or ""."""
     if any(char in NON_PORTABLE_CHARS or ord(char) < 32 for char in part):
         return 'holds a control character or one of < > : " | ? *'
-    if part.split(".", 1)[0].upper() in RESERVED_NAMES:
+    # Windows ignores the spaces and dots after a device name, so `CON .svg`
+    # and `CON..svg` open the console just like `CON.svg`.
+    if part.split(".", 1)[0].rstrip(" ").upper() in RESERVED_NAMES:
         return "is a reserved device name on Windows"
     if part.endswith((".", " ")):
         return "ends with a dot or a space"

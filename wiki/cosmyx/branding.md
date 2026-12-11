@@ -44,8 +44,11 @@ Every path a table names (`dest`, `src`, a text row's `file`) must be one a
 checkout can hold on macOS, Linux and Windows alike, or G6 refuses it on
 every OS: none of the characters `< > : " | ? *` or a control character
 (a newline included), no Windows device name (`CON`, `PRN`, `AUX`, `NUL`,
-`COM1` to `COM9`, `LPT1` to `LPT9`, in any case and with any extension, such
-as `con.svg`), and no part ending with a dot or a space. Such a name
+`CONIN$`, `CONOUT$`, `COM1` to `COM9`, `LPT1` to `LPT9`, and `COM` or `LPT`
+followed by a superscript 1, 2 or 3, in any case, with any extension and
+with spaces before it, such as `con.svg` or `CON .svg`), and no part ending
+with a dot or a space. `COM0` and `LPT0` are allowed, as Git for Windows
+allows them. Such a name
 validates on macOS and Linux, but a Windows checkout cannot hold it, or
 (`a.svg:x`) writes an NTFS alternate stream instead of the file.
 
