@@ -6,6 +6,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -269,6 +270,45 @@ class BrandModeTest(TreeCase):
 
     def test_unknown_mode_is_refused(self) -> None:
         self.assertEqual(self.brand_mode("nightly")[0], 2)
+
+
+class TradTest(TreeCase):
+    """`trad`: the plan job builds the translations once for every leg (decision 0258)."""
+
+    SCRIPT = "scripts/cosmyx/trad.py"
+
+    def trad(self, mode: str) -> tuple[int, Path]:
+        out = self.root / "out dir"
+        # A child process: prepare.py's own output stays out of this suite's.
+        env = {key: value for key, value in os.environ.items() if not key.startswith("GITHUB_")}
+        code = subprocess.run([sys.executable, str(build_plan.__file__), "--root", str(self.root), "trad",
+                               "--mode", mode, "--out", str(out)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              env=env, check=False).returncode
+        return code, out
+
+    def test_runs_check_then_build_into_the_folder(self) -> None:
+        # A stand-in of trad.py (contract 2.2): logs its arguments, writes the index on build.
+        self.write(self.SCRIPT, "import json, sys\nfrom pathlib import Path\n"
+                                "a = sys.argv[1:]\n"
+                                "with open(Path(a[a.index('--root') + 1]) / 'calls.txt', 'a') as f:\n"
+                                "    f.write(a[0] + '\\n')\n"
+                                "if a[0] == 'build':\n"
+                                "    out = Path(a[a.index('--out') + 1]); out.mkdir(parents=True)\n"
+                                "    (out / 'trad.json').write_text(json.dumps({'languages': []}))\n")
+        code, out = self.trad("release")
+        self.assertEqual(code, 0)
+        self.assertEqual((self.root / "calls.txt").read_text(encoding="utf-8").split(), ["check", "build"])
+        self.assertEqual(json.loads((out / "trad.json").read_text(encoding="utf-8")), {"languages": []})
+
+    def test_absent_script_is_an_empty_build_in_dev_and_a_failure_in_release(self) -> None:
+        code, out = self.trad("dev")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads((out / "trad.json").read_text(encoding="utf-8")), {"languages": []})
+        (out / "trad.json").unlink()
+        self.assertEqual(self.trad("release")[0], 1)
+
+    def test_unknown_mode_is_refused(self) -> None:
+        self.assertEqual(self.trad("nightly")[0], 2)
 
 
 class DecisionsTest(TreeCase):

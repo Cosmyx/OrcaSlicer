@@ -7,7 +7,7 @@ them afterwards are in [artifact-checks.md](artifact-checks.md).
 
 | Action | When | What |
 |---|---|---|
-| `prepare` | right after the checkout, every OS | build-time edits: languages, translations graft, branding, hidden from `git diff`; branding mode |
+| `prepare` | right after the checkout, every OS | build-time edits: Cosmyx translations, branding, hidden from `git diff`; branding mode |
 | `package-names` | after packaging (`mac-app`, `windows`, `linux`) | renames the packages to CosmoSlice and outputs their names and paths |
 | `sign-macos` | on the universal app, dev and release | Developer ID signing, notarization, stapling, DMG rebuilt and verified |
 | `sign-windows` | release only (`setup`, `sign`, `verify`) | Azure Artifact Signing of the shipped files and the installer |
@@ -28,9 +28,8 @@ these secrets are not set: ...`): a release is never published unsigned
 ## Feature scripts the actions call
 
 The build-time edits and the package names are code of the feature branches,
-not of the CI: `scripts/cosmyx/languages.py`, `scripts/cosmyx/i18n_graft.py`,
-`scripts/cosmyx/branding/cli.py`, `scripts/cosmyx/worktree_clean.py` and
-`scripts/cosmyx/package_names.py`. The
+not of the CI: `scripts/cosmyx/trad.py`, `scripts/cosmyx/branding/cli.py`,
+`scripts/cosmyx/worktree_clean.py` and `scripts/cosmyx/package_names.py`. The
 actions run them as programs, never import them, and only when the built
 branch has them:
 
@@ -41,7 +40,23 @@ branch has them:
   release from the integration branch, which carries them.
 
 Both actions take an optional `mode` input (`dev` by default). `prepare` also
-exports `COSMYX_PYTHON` for the later Cosmyx steps.
+takes `trad-dir`, the folder of the translations the plan job built (empty:
+none copied), and exports `COSMYX_PYTHON` for the later Cosmyx steps.
+
+### Translations, built once
+
+The Cosmyx translations (`cosmyx-src/trad/<lang>.jsonl`) are built once per
+run, on Linux, in the plan job of `build.yml` (decision 0258): it installs
+gettext, runs `build-plan trad`, which calls `prepare.py --trad-out DIR`, and
+uploads DIR as the artifact `cosmyx-trad`. `prepare.py --trad-out` runs
+`trad.py check` then `trad.py build --out DIR`; trad.py writes
+`DIR/<lang>/OrcaSlicer_<lang>.po` (the Cosmyx entries merged over Orca's
+catalogue, Cosmyx first) for every language with entries, and
+`DIR/trad.json`, `{"languages": [...]}`. Without `trad.py`, a dev build writes
+an empty `trad.json` with a notice, a release fails. Every build leg downloads
+`cosmyx-trad` before `prepare`, which copies the listed catalogues in (step 3
+below). One gettext builds them, so the three OS ship the same bytes, and a
+bad translation fails the run before any deps or app job.
 
 ### Prepare, in order
 
@@ -63,22 +78,23 @@ script:
    fails. A branch without the branding engine leaves it unset. A
    `GITHUB_ENV` that cannot be written fails the step with an error.
 2. The fast tests of the scripts (`COSMYX_TEST_PROFILE=prepare`):
-   `test_i18n_graft.py`, `test_worktree_clean.py`, `test_branding_*.py`,
-   `test_languages.py`, each file only when present. A failure stops before
-   any edit.
-3. `languages.py install`: the catalogues of the languages OrcaSlicer does
-   not ship go into `localization/i18n`.
-4. `i18n_graft.py`: the Cosmyx catalogues grafted into OrcaSlicer's.
-5. `branding/cli.py apply --ci`.
-6. `languages.py drop`: the catalogues of the languages Cosmyx does not offer
-   are deleted from the checkout.
-7. `worktree_clean.py hide`, last, so every edit above is hidden from
-   `git diff`.
+   `test_worktree_clean.py` and `test_branding_*.py`, each file only when
+   present. A failure stops before any edit. The translation tests
+   (`test_trad.py`) need gettext and run in the tests job instead, where
+   `COSMYX_REQUIRE_GETTEXT=1` on Linux turns a missing gettext into a failure.
+3. With `trad-dir`: the catalogues of every language listed in its
+   `trad.json` are copied into `localization/i18n/<lang>/` (a language Orca
+   lacks gets its folder); Orca's `run_gettext` compiles them with the rest.
+   A missing or malformed `trad.json`, a name that is not a language code, or
+   a listed language without a `.po` fails the step. Languages Cosmyx lacks
+   are left as Orca ships them.
+4. `branding/cli.py apply --ci`.
+5. `worktree_clean.py hide`, last, so every edit above is hidden from
+   `git diff`. A new language folder is untracked: the next checkout's clean
+   removes it.
 
-A dev build notes a missing script once, even when it backs two steps
-(`languages.py`). A release fails at the first missing script in this order,
-before any later edit: a tree without `languages.py` fails before the graft,
-as a tree without the branding engine fails before the branding.
+A release fails at the first missing script in this order: a tree without
+the branding engine fails before the branding.
 
 `package-names` never uploads nor deletes an artifact: the build uploads the
 seven packages itself. Its outputs are `dmg_name`/`dmg_path` (stage `mac-app`,

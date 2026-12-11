@@ -99,8 +99,9 @@ jobs: # Cosmyx
           mode: ${{ inputs.mode }} # Cosmyx
           run-number: ${{ github.run_number }} # Cosmyx
 
-  # Matrix, versions and per-mode settings; in release mode also the release # Cosmyx
-  # branch, tag and notes. Every later job checks out outputs.ref. # Cosmyx
+  # Matrix, versions and per-mode settings, the Cosmyx translations (artifact # Cosmyx
+  # cosmyx-trad); in release mode also the release branch, tag and notes. # Cosmyx
+  # Every later job checks out outputs.ref. # Cosmyx
   plan: # Cosmyx
     name: Plan # Cosmyx
     needs: tests # Cosmyx
@@ -173,6 +174,25 @@ jobs: # Cosmyx
       - name: Read the display version # Cosmyx
         id: display # Cosmyx
         run: $JUST build-plan display-version --mode "$BUILD_MODE" --github-output "$GITHUB_OUTPUT" # Cosmyx
+
+      # The Cosmyx translations are built once per run, here on Linux, with one # Cosmyx
+      # gettext, and every build leg copies the result before its prepare step # Cosmyx
+      # (decision 0258): the 3 OS ship the same bytes, and a bad translation # Cosmyx
+      # fails the run before any deps or app job and before a release tag. # Cosmyx
+      - name: Install gettext # Cosmyx
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gettext # Cosmyx
+
+      - name: Build the Cosmyx translations # Cosmyx
+        run: $JUST build-plan trad --mode "$BUILD_MODE" --out "$RUNNER_TEMP/cosmyx-trad" # Cosmyx
+
+      - name: Hand the translations to the build legs # Cosmyx
+        uses: actions/upload-artifact@v7 # Cosmyx
+        with: # Cosmyx
+          name: cosmyx-trad # Cosmyx
+          path: ${{ runner.temp }}/cosmyx-trad # Cosmyx
+          retention-days: 1 # Cosmyx
+          overwrite: true # Cosmyx
+          if-no-files-found: error # Cosmyx
 
       # Version check, notes from the Cosmyx changelogs, then the annotated # Cosmyx
       # tag and the release branch, both on the built commit, in one atomic # Cosmyx
