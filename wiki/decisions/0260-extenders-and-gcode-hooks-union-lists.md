@@ -59,8 +59,11 @@ not even link.
   runs with the other script tests, long before the C++ build would fail to
   link or compile.
 - The lists follow a strict line convention, checked exactly rather than by
-  reading C++. A list line is blank, a `//` comment line, `#pragma once`, or an
-  entry spelled exactly `COSMYX_EXTENDER(<identifier>)` (in
+  reading C++. A list line is blank, a `//` comment line that does not end
+  with a backslash (which would swallow the next line), `#pragma once` (in the
+  two headers only: the extender list is included once per definition of
+  `COSMYX_EXTENDER`, so there it would empty every include after the first),
+  or an entry spelled exactly `COSMYX_EXTENDER(<identifier>)` (in
   `ConfigDefExtenders.inc`) or `#include "<relative/path>"` (in
   `GCodeHooks.hpp` and `Cosmyx.hpp`): no spaces inside, no trailing comment,
   no angle brackets. Any other line is refused, so a spelling the check cannot

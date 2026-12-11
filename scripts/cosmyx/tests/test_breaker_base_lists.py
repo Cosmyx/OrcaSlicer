@@ -31,8 +31,10 @@ EXTENDERS = LIB_MODULE / "ConfigDefExtenders.inc"
 HOOKS = LIB_MODULE / "GCodeHooks.hpp"
 GUI_HEADER = GUI_MODULE / "Cosmyx.hpp"
 # The strict line convention of the union lists (decision 0260): a list holds
-# blank lines, "//" comment lines, "#pragma once" and entry lines spelled
-# exactly like these; any other line is refused rather than read loosely.
+# blank lines, "//" comment lines not ending with a backslash (which would
+# swallow the next line), "#pragma once" in the two headers only (the extender
+# list is included once per definition of COSMYX_EXTENDER), and entry lines
+# spelled exactly like these; any other line is refused rather than read loosely.
 EXTENDER_LINE = re.compile(r"COSMYX_EXTENDER\(([A-Za-z_]\w*)\)")
 INCLUDE_LINE = re.compile(r'#include "([\w.-]+(?:/[\w.-]+)*)"')
 COMMENTS = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
@@ -65,7 +67,9 @@ def stale_lines(root: Path) -> list[str]:
         for number, text in enumerate((root / relative).read_bytes().decode("utf-8").splitlines(), start=1):
             match = entry.fullmatch(text)
             if not match:
-                if text and not text.startswith("//") and text != "#pragma once":
+                comment = text.startswith("//") and not text.endswith("\\")
+                pragma = text == "#pragma once" and relative != EXTENDERS
+                if text and not comment and not pragma:
                     stale.append(f"{relative.as_posix()}:{number}: not a list line of the convention: {text}")
             elif entry is EXTENDER_LINE:
                 name = match.group(1)
