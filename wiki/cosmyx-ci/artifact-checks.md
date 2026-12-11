@@ -78,6 +78,16 @@ secure timestamp, be notarized, stapled and accepted by Gatekeeper.
   Cosmyx translations read the same from the shipped catalogues, and the files
   of `resources/cosmyx/` are shipped unchanged. A part whose sources are not on
   the built branch is skipped and says so.
+- **Translations**: each entry of `cosmyx-src/trad/<lang>.jsonl` of the built
+  commit must read the same from the shipped
+  `i18n/<lang>/OrcaSlicer.mo`, looked up with its `msgctxt` when it has one;
+  each plural form is read through a count the catalogue's plural rule maps to
+  it. The check reads the jsonl lines itself (the header line of a new
+  language carries no entry) and never runs `trad.py`: the build already
+  refused a malformed file, so a line that is not JSON fails here too. A
+  language with entries but no shipped `.mo` fails; a language whose file is
+  empty is not checked; without `cosmyx-src/trad/` or any entry, the check is
+  skipped.
 
 ## Smoke run
 
