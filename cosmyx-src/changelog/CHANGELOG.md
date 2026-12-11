@@ -233,6 +233,21 @@ heading is ignored by the release notes.
   branches stacked on the old base must be rebased onto it. Decisions: 0257,
   0260, 0262. Pull request: [#86](https://github.com/Cosmyx/OrcaSlicer/pull/86).
 
+### Branding
+
+- Branding: every Cosmyx build now ships the CosmoSlice images while the git
+  tree stays OrcaSlicer. The build copies each Cosmyx image of the tables in
+  `cosmyx-src/branding/` over the OrcaSlicer file it replaces, skips a row
+  whose file this OrcaSlicer version lacks, and lists in its report every
+  OrcaSlicer brand image no table row covers yet; `just brand-apply` and
+  `just brand-revert` do the same on a local checkout, byte for byte. A
+  release build refuses a new OrcaSlicer brand image or a text row found
+  with another count; a development build only warns. A release-mode CI
+  build counts as a release whatever ref it is built from
+  (`COSMYX_BRAND_MODE=strict`). Decisions: 0120, 0121, 0122, 0123, 0237,
+  0238, 0263.
+  Pull request: [#99](https://github.com/Cosmyx/OrcaSlicer/pull/99).
+
 ### CI - DEV twin
 
 <!-- Reserved for the adaptations of the twin CI branch ci/cosmyx-dev. -->
