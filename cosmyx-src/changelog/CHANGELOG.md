@@ -56,6 +56,11 @@ heading is ignored by the release notes.
   CI script tests refuse any other ending. The root `CHANGELOG.md` and its
   per-task slots are gone. Pull request:
   [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0259.
+- Checks: the artifact check now compares the shipped translations with the
+  entries of `cosmyx-src/trad/<lang>.jsonl` instead of the retired
+  `localization/cosmyx` catalogues, every plural form and context included;
+  a language with entries but no shipped catalogue fails. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0252.
 
 - Build: a build on the self-hosted Mac starts from the committed tree again:
   the files an earlier build branded, or the catalogues it dropped, no longer
