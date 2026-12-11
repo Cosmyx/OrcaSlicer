@@ -281,6 +281,11 @@ def in_family(hex_colour: str, family: dict | None = None, ignore: Iterable[str]
 # ---------------------------------------------------------------- ref policy
 
 
+BRAND_MODE_ENV = "COSMYX_BRAND_MODE"
+# The only mode `cli.py mode` ever prints (decision 0263).
+ENGINE_MODE = "tolerant"
+
+
 def ref_kind(env: dict | None = None) -> str:
     """Classify the build: `release` (release/* branches and tags) or `development`.
 
@@ -288,11 +293,19 @@ def ref_kind(env: dict | None = None) -> str:
     release must not ship with (`release_level`) and is passed to the stage
     plugins.
 
-    Pull requests are always `development`, whatever branch they target.
-    `COSMYX_BRAND_REF` (a full ref such as `refs/tags/v1`) overrides the
-    GitHub variables, for local runs and tests.
+    `COSMYX_BRAND_MODE` comes first (decision 0263): `strict`, which the CI
+    exports on a release-mode build, makes a release build whatever the ref;
+    `tolerant`, empty or unset leaves the ref rule below; any other value
+    raises BrandingError. Then pull requests are always `development`,
+    whatever branch they target. `COSMYX_BRAND_REF` (a full ref such as
+    `refs/tags/v1`) overrides the GitHub variables, for local runs and tests.
     """
     env = os.environ if env is None else env
+    mode = env.get(BRAND_MODE_ENV, "").strip()
+    if mode == "strict":
+        return "release"
+    if mode not in ("", ENGINE_MODE):
+        raise BrandingError(f"{BRAND_MODE_ENV} must be strict, tolerant or unset, not {mode!r}")
     override = env.get("COSMYX_BRAND_REF", "")
     if override:
         ref = override

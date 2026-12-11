@@ -12,9 +12,12 @@ Commands:
 - `sync`: add a `{"dest"}` row for every new OrcaSlicer image, then write
   the review tables.
 - `render [--check]`: write the review tables, or check they are up to date.
+- `mode`: print the branding mode the engine asks for, always `tolerant`
+  (decision 0263). The CI reads the last line and exports it as
+  `COSMYX_BRAND_MODE`, or `strict` on a release-mode build.
 
-The build kind (development or release, `ref_kind`) comes from the GitHub
-variables or `COSMYX_BRAND_REF`.
+The build kind (development or release, `ref_kind`) comes from
+`COSMYX_BRAND_MODE=strict`, else the GitHub variables or `COSMYX_BRAND_REF`.
 
 Exit codes: 0 done, 1 guard failure, 2 usage or table error.
 """
@@ -29,7 +32,7 @@ if __package__ in (None, ""):
     # Run as a script: make the package importable from scripts/cosmyx.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from branding import BrandingError, errors, manifest, render  # noqa: E402
+from branding import ENGINE_MODE, BrandingError, errors, manifest, render  # noqa: E402
 from branding import apply as apply_module  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -82,7 +85,11 @@ def main(argv: list[str] | None = None, out=print) -> int:
     sub.add_parser("sync", help="add rows for new OrcaSlicer images, then the review tables")
     renderer = sub.add_parser("render", help="write or check the review tables")
     renderer.add_argument("--check", action="store_true")
+    sub.add_parser("mode", help="print the branding mode for the CI (always tolerant)")
     args = parser.parse_args(argv)
+    if args.command == "mode":
+        out(ENGINE_MODE)
+        return 0
     root = args.root.resolve()
 
     try:

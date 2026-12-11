@@ -402,7 +402,8 @@ class CliTest(TreeCase):
         self.assertEqual(self.run_cli("revert")[0], 0)
 
     def test_removed_commands_are_unknown(self) -> None:
-        for command in (["validate", "logos", "--i-am-the-user"], ["refresh", "logos"], ["mode"], ["check", "--mode", "tolerant"]):
+        # `mode` came back as the CI's bridge (decision 0263); see test_branding_mode.py.
+        for command in (["validate", "logos", "--i-am-the-user"], ["refresh", "logos"], ["check", "--mode", "tolerant"]):
             with self.subTest(command=command[0]), redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as raised:
                     self.run_cli(*command)
