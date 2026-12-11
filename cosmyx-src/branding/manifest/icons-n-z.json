@@ -1,0 +1,1182 @@
+{
+  "schema": 2,
+  "group": "icons-n-z",
+  "rows": [
+    {
+      "dest": "resources/images/node_dot.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/note.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_close_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_close_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_documentation_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_documentation_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_eject_sd_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_minimalize_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_minimalize_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_preferences_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_preferences_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_right_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_right_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/notification_slicing_complete.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/obj_variable_layer_height.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/objlist_color_painting.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/objlist_fuzzy_skin_paint.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/objlist_seam_painting.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/objlist_support_painting.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/one_layer_off.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/one_layer_off_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/one_layer_off_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/one_layer_off_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/one_layer_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/one_layer_on_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/one_layer_on_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/one_layer_on_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/open.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/open_in_browser.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/outlined_rect.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_3dhoneycomb.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_acceleration.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_accessory.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_adaptive_mesh.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_adaptivecubic.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_adhension.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_advanced.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_alignedrectilinear.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_archimedeanchords.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_bed_temp.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_bridge.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_chamber_temp.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_concentric.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_cooling.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_cooling_aux_fan.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_cooling_exhaust.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_cooling_fan.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_cooling_part_fan.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_cooling_specific_layer.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_crosshatch.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_crosszag.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_cubic.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_dependencies_presets.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_dependencies_printers.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_extruder_clearance.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_extruder_lift_enforcement.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_extruder_size.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_extruder_temp.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_filament_for_features.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_flow_ratio_and_pressure_advance.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_flush.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_gcode.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_grid.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_gyroid.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_hilbertcurve.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_honeycomb.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_infill.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_information.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_ironing.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_jerk.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_junction_deviation.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_lateral-honeycomb.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_lateral-lattice.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_layer_height.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_lightning.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_line.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_line_width.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_lockedzag.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_monotonic.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_monotonicline.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_multi_material.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_octagramspiral.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_ooze_prevention.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_overhang.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_overhang_speed.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_position.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_precision.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_printable_space.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_quartercubic.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_raft.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_rectilinear-grid.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_rectilinear.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_rectilinear_interlaced.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_resonance_avoidance.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_retraction.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_retraction_material_change.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_seam.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_settings.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_shell.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_skirt.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_special.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_speed.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_speed_first.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_spiralinset.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_support.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_support_filament.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_support_tree.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_supportcubic.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_temperature.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_toolchange.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_toolchange_multi_extruder.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_tower.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_tpmsd.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_tpmsfk.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_travel_speed.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_tri-hexagon.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_triangles.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_volumetric_speed.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_wall.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_wall_generator.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_wall_surface.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_z_contouring.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/param_zigzag.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/pellets.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/pipe_of_empty.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/pipe_of_filled.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/pipe_of_loading_selected.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/pipe_of_unloading_selected.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_arrange_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_arrange_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_imex_copy_mode_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_imex_copy_mode_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_imex_custom_mode_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_imex_custom_mode_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_imex_mirror_mode_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_imex_mirror_mode_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_imex_normal_mode_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_imex_normal_mode_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_locked.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_locked_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_locked_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_locked_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_move_front_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_move_front_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_name_edit_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_name_edit_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_orient_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_orient_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_set_filament_map_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_set_filament_map_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_settings_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_settings_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_unlocked_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/plate_unlocked_hover_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/print-time.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/print-weight.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/print_control_resume_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/print_info_time.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/print_info_weight.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/print_options_bg.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/print_options_bg_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/printer.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/printer_host_browser.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/printer_host_test.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/printer_in_lan.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/printer_status_idle.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/printer_sync.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/printer_sync_ok.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/process.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/question.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/radio_off_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/radio_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/radio_on_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/reflection_x.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/reflection_y.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/refresh.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/refresh_nozzle.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/refresh_nozzle_1.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/refresh_nozzle_2.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/refresh_nozzle_3.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/refresh_nozzle_4.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/refresh_printer.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/right_extruder_active_filled.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/right_nozzle.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/sdcard_state_normal.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/sdcard_state_normal_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/shield.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/single_nozzle_n.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/split_objects.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/split_objects_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/split_parts.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/split_parts_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/spool.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/step_1.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/step_2.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/step_is_ok.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/support.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/svg_modifier.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/svg_negative.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/svg_part.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/switch_filament_maps.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/switch_send_mode_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/switch_send_mode_tag_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/table.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/test.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_add.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_add_negative.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_adjust.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_avg_scale.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_brush.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_checker.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_connected_area.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_cut.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_distortion.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_erase_all.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_face.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_fast_preview.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_frame.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_join.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_map_model_uv.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_map_unwrap.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_map_view.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_move_down.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_move_up.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_real_preview.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_select_all.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_snap.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_tile_repeat.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_unjoin.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_avg_scale.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_bg_height.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_clear_edits.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_cut.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_frame.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_join.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_path.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_seam.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_select_edge.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_select_island.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_select_vertex.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_snap.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_uv_unjoin.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/texture_displacement_wireframe.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toggle_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_add_plate.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_add_plate_bodies.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_add_plate_bodies_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_add_plate_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_arrange.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_arrange_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_assemble.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_assemble_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_assembly.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_assembly_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_big_brush.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_brimears.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_brimears_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_cut.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_cut_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_face.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_flatten.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_flatten_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_fuzzy_skin_paint.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_fuzzy_skin_paint_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_measure.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_measure_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_meshboolean.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_meshboolean_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_move.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_move_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_open.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_open_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_orient.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_orient_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_painted_modifier.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_painted_modifier_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_rotate.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_rotate_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_scale.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_scale_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_seam.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_seam_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_support.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_support_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_text.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_text_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_texture_displacement.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_variable_layer_height.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/toolbar_variable_layer_height_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/triangle_paint.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/triangle_paint_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/undefined.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/unlock_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/video_state_on.svg",
+      "usage": "icon"
+    }
+  ]
+}

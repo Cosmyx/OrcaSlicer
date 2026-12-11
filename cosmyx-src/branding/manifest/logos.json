@@ -1,0 +1,150 @@
+{
+  "schema": 2,
+  "group": "logos",
+  "rows": [
+    {
+      "dest": "resources/Icon.icns",
+      "usage": "macOS app bundle icon (src/CMakeLists.txt MACOSX_BUNDLE_ICON_FILE)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer-mac_128px.png",
+      "usage": "unreferenced, replaced anyway"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer-mac_256px.ico",
+      "usage": "macOS main frame icon (MainFrame.cpp)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer.icns",
+      "usage": "macOS document icon (MacOSXBundleInfo.plist.in)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer.ico",
+      "usage": "Windows executable and installer icon (OrcaSlicer.rc.in, CPack/NSIS)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer.png",
+      "usage": "Linux desktop integration (DesktopIntegrationDialog.cpp)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer.svg",
+      "usage": "app logo: release notes, update and message dialogs, Flatpak icon"
+    },
+    {
+      "dest": "resources/images/OrcaSlicerTitle.ico",
+      "usage": "Windows dialog title icon (AMSDryControl, AmsMappingPopup, DeviceErrorDialog, SafetyOptionsDialog)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicerTitle.png",
+      "usage": "unreferenced, replaced anyway"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_128px.png",
+      "usage": "main frame icon (MainFrame.cpp); Linux hicolor 128"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_154.png",
+      "usage": "unreferenced, replaced anyway"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_154_title.png",
+      "usage": "unreferenced, replaced anyway"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_192px.png",
+      "usage": "About dialog, system info dialog; Linux hicolor 192"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_192px_grayscale.png",
+      "usage": "message dialog (MsgDialog.cpp)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_192px_transparent.png",
+      "usage": "configuration wizard (ConfigWizard.cpp)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_32px.png",
+      "usage": "Linux hicolor 32 (CMakeLists.txt)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_64.png",
+      "usage": "unreferenced, replaced anyway"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_about.svg",
+      "usage": "About dialog banner, light (AboutDialog.cpp)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_about_dark.svg",
+      "usage": "About dialog banner, dark (AboutDialog.cpp)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_gradient.svg",
+      "usage": "unreferenced, replaced anyway"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_gradient_circle.svg",
+      "usage": "native commands, web home page, MSIX asset source"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_gradient_narrow.svg",
+      "usage": "unreferenced, replaced anyway"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_gray.svg",
+      "usage": "unreferenced, replaced anyway"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_horizontal_dark.svg",
+      "usage": "troubleshoot dialog logo, dark (TroubleshootDialog.cpp)"
+    },
+    {
+      "dest": "resources/images/OrcaSlicer_horizontal_light.svg",
+      "usage": "troubleshoot dialog logo, light (TroubleshootDialog.cpp)"
+    },
+    {
+      "dest": "resources/images/gcode.icns",
+      "usage": "macOS G-code document icon (MacOSXBundleInfo.plist.in)"
+    },
+    {
+      "dest": "resources/images/splash_logo.svg",
+      "usage": "splash screen, light (GUI_App.cpp, 480x480 canvas)"
+    },
+    {
+      "dest": "resources/images/splash_logo_dark.svg",
+      "usage": "splash screen, dark (GUI_App.cpp, 480x480 canvas)"
+    },
+    {
+      "dest": "resources/images/stl.icns",
+      "usage": "macOS STL document icon (MacOSXBundleInfo.plist.in)"
+    },
+    {
+      "dest": "resources/images/studio_logo.svg",
+      "usage": "unreferenced, replaced anyway"
+    },
+    {
+      "dest": "resources/web/image/logo.png",
+      "usage": "setup guide page logo (web/guide/1/index.html)"
+    },
+    {
+      "dest": "resources/web/image/logo2.png",
+      "usage": "unreferenced, replaced anyway"
+    },
+    {
+      "dest": "scripts/msix/assets/Square150x150Logo.png",
+      "usage": "MSIX tile (AppxManifest.xml)"
+    },
+    {
+      "dest": "scripts/msix/assets/Square44x44Logo.png",
+      "usage": "MSIX small tile (AppxManifest.xml)"
+    },
+    {
+      "dest": "scripts/msix/assets/Square44x44Logo.targetsize-44_altform-unplated.png",
+      "usage": "MSIX taskbar icon (AppxManifest.xml)"
+    },
+    {
+      "dest": "scripts/msix/assets/StoreLogo.png",
+      "usage": "MSIX store logo (AppxManifest.xml)"
+    }
+  ]
+}
