@@ -54,7 +54,8 @@ heading is ignored by the release notes.
   **Migration:** in a feature area, the last line of an entry must hold its
   pull request link, or `Branch: <name>` until the pull request exists; the
   CI script tests refuse any other ending. The root `CHANGELOG.md` and its
-  per-task slots are gone. Pull request:
+  per-task slots are gone. The decision checks count only the CI areas'
+  citations, so a feature area may cite its own decisions. Pull request:
   [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0259.
 - Checks: the artifact check now compares the shipped translations with the
   entries of `cosmyx-src/trad/<lang>.jsonl` instead of the retired
