@@ -55,8 +55,9 @@ catalogue, Cosmyx first) for every language with entries, and
 `DIR/trad.json`, `{"languages": [...]}`. Without `trad.py`, a dev build writes
 an empty `trad.json` with a notice, a release fails. Every build leg downloads
 `cosmyx-trad` before `prepare`, which copies the listed catalogues in (step 3
-below). One gettext builds them, so the three OS ship the same bytes, and a
-bad translation fails the run before any deps or app job.
+below). One gettext builds them, so the three OS compile the same `.po` files
+(each leg compiles its `.mo` files with its own `msgfmt`), and a bad
+translation fails the run before any deps or app job.
 
 ### Prepare, in order
 
