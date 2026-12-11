@@ -33,8 +33,9 @@ merged with upstream) must keep building to show merge problems.
   row once the palette exists.
 - G7 uses `git grep` on tracked files and skips with a warning outside a git
   checkout. Cosmyx paths (`cosmyx-src/`, `scripts/cosmyx/`, `wiki/`,
-  `src/*/Cosmyx/`, `localization/cosmyx/`, names containing `cosmyx`, the
-  changelog and the justfile) are exempt.
+  `src/*/Cosmyx/`, `tests/cosmyx/`, `resources/cosmyx/`, `.github/`, which
+  holds the Cosmyx CI only (decision 0243), names containing `cosmyx`, and
+  the justfile) are exempt.
 - G5 and G8 are inactive until their tables exist, and call the guards of the
   colour and product-name plugins when those exist.
 - A guard never raises: one that cannot run (a malformed row path, an

@@ -48,7 +48,7 @@ What the build does with each row:
    image (a teal SVG under `resources/images` or `resources/web`, or a file
    matching the logo name patterns of `manifest.py`) but has no row is a new
    OrcaSlicer image (G4): a warning on a development build, an error that
-   refuses a release build (`release/*` branches and tags).
+   refuses a release build (see [Release level](#release-level)).
 
 A Cosmyx file that no row points at is simply unused.
 
@@ -82,8 +82,9 @@ before it left.
    Commit the image, the table and the review table together.
 2. **See it.** `just brand-apply`, build, look, then `just brand-revert`.
 3. **Check.** `just brand-check` runs every guard, writes nothing and lists
-   every finding. `COSMYX_BRAND_REF=refs/heads/release/x just brand-check`
-   checks as a release build.
+   every finding. `COSMYX_BRAND_MODE=strict just brand-check` (or
+   `COSMYX_BRAND_REF=refs/heads/release/x just brand-check`) checks as a
+   release build.
 
 After an upstream merge, the build report lists any new OrcaSlicer image. To
 replace it, add its Cosmyx image as above; to keep it, run `just brand-sync`,
@@ -118,6 +119,26 @@ refuses a release build (`release_level` in the engine):
 A failed check before apply writes nothing; a failure after apply puts every
 file back.
 
+### Release level
+
+A build is at release level, first rule that matches:
+
+1. `COSMYX_BRAND_MODE=strict`: release. The Cosmyx CI sets it on every
+   release-mode build, whatever ref it was dispatched from.
+2. `COSMYX_BRAND_MODE` set to anything but `strict`, `tolerant` or empty: the
+   engine stops with an error naming the value (exit 2).
+3. `COSMYX_BRAND_REF` (a full ref such as `refs/tags/v1`): release for a
+   `release/*` branch or a tag, development otherwise. For local runs and
+   tests.
+4. A pull request: development, whatever branch it targets.
+5. `GITHUB_REF`: release for a `release/*` branch or a tag, development
+   otherwise (a local run without it is development).
+
+`tolerant` or unset changes nothing: rules 3 to 5 decide. The engine has no
+mode of its own (decision 0238): `cli.py mode`, which the CI calls to choose
+the mode it exports in a development-mode build, always prints `tolerant`
+(decision 0263).
+
 Line endings never matter. A Windows checkout (`core.autocrlf`, the default on
 the runners) has CRLF text files: every match and count is made on LF text, a
 patched file is written back with its own line ending (never a mix), and the
@@ -132,11 +153,14 @@ OS.
 - `just brand-sync` refuses a branded tree: revert first.
 - `just brand-table` rewrites the review tables alone.
 - The last run's report is `build/cosmyx/branding-report.json`.
+- `COSMYX_BRAND_MODE=strict just brand-check` shows what a release build
+  would refuse.
 
 ## Dark mode
 
 Dark mode is forced for everyone, on every system, and cannot be switched
 off: there is no way back to the light theme, and the Windows Preferences
-toggle has no effect (decision 0139). Replacements therefore only need to
+toggle has no effect (a decision of the dark-mode branch, not on this
+branch). Replacements therefore only need to
 look right on the dark background; the `_dark` variants of the logos are the
 ones on screen.

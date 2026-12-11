@@ -3,7 +3,8 @@
 ## Status
 
 Accepted. Supersedes 0121 and 0237, the image parts and tolerant mode of
-0122, and the image parts of 0123.
+0122, and the image parts of 0123. Amended by 0263: `COSMYX_BRAND_MODE=strict`,
+set by the CI on a release-mode build, also makes a build release level.
 
 ## Context
 

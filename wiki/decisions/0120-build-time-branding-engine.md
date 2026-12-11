@@ -27,13 +27,15 @@ inside it would ship next to the originals.
   failure restores the backups at once; `revert` restores the exact bytes and
   deletes the files the overlay created. Applying a branded tree reverts it
   first, so apply is idempotent.
-- The CI runs it in `.github/actions/cosmyx-prepare`, after the translation
-  graft and before the hide step (decision 0087), so a branded build is not
-  marked `-dirty`. The branding tests run in the same action first, with
-  `COSMYX_TEST_PROFILE=prepare`: only fast, hermetic tests run on a build
-  leg, and a test needing Docker, the network or a long build carries
-  `skip_in_prepare` (`scripts/cosmyx/tests/branding_fixture.py`) and runs in
-  `just test-scripts` and the Cosmyx checks workflow instead.
+- The Cosmyx CI runs `cli.py apply --ci` in its prepare action
+  (`.github/actions/prepare/prepare.py`, owned by the CI branch), after the
+  translations are copied in and before the hide step
+  (`scripts/cosmyx/worktree_clean.py hide`, decision 0262), so a branded
+  build is not marked `-dirty`. The same action runs the branding tests
+  first, with `COSMYX_TEST_PROFILE=prepare`: only fast, hermetic tests run
+  on a build leg, and a test needing Docker, the network or a long build
+  carries `skip_in_prepare` (`scripts/cosmyx/tests/branding_fixture.py`) and
+  runs in `just test-scripts` and the CI's pull request checks instead.
 - The colour and product-name stages apply their table rows with the shared
   counted text patcher, then call an optional plugin module of the package
   (`colours`, `product_name`) exposing `apply(ctx, backup)` and
@@ -50,10 +52,10 @@ inside it would ship next to the originals.
 ## Consequences
 
 - No upstream file is edited in git for the branding; the only hook is the
-  existing prepare action.
-- The build tree differs from git; `just worktree-hidden` shows the edited
-  files on a CI checkout.
-- Removing it: delete the "Apply Cosmyx branding" step and the test line in
-  the prepare action, `scripts/cosmyx/branding/`, `cosmyx-src/branding/`,
-  `scripts/cosmyx/just/branding*.just` and the wiki pages; builds then ship
-  the OrcaSlicer branding.
+  CI's prepare action, which runs the engine when the branch has it.
+- The build tree differs from git; `python3 scripts/cosmyx/worktree_clean.py
+  show` lists the edited files on a CI checkout.
+- Removing it: delete `scripts/cosmyx/branding/`, `cosmyx-src/branding/`,
+  `scripts/cosmyx/just/branding*.just`, the branding tests and the wiki
+  pages. The CI's prepare action then skips the branding step on a
+  development build and refuses a release build, which needs the engine.
