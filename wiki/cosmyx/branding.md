@@ -57,6 +57,21 @@ case, its Windows short name `git~1` in any case, either one followed by
 dots or spaces, and `.git` holding the invisible Unicode characters HFS+
 ignores. A text row naming `.git/config` or `GIT~1/config` would otherwise
 rewrite the repository's own configuration.
+Nor may a part name a file Git reads from the checkout to decide how it
+treats the tree: `.gitattributes`, `.gitmodules`, `.gitignore` and
+`.mailmap`, in any folder and any case, followed by dots or spaces or holding
+the characters HFS+ ignores, and their Windows short names as Git matches
+them (`gitatt~1` to `gitatt~4` or `gi7d29~N`, `gitmod~N` or `gi7eba~N`,
+`gitign~N` or `gi250a~N`, `mailma~N` or `maba30~N`). Git matches the whole
+part, so `.github`, `.gitignore.svg` or `.git-blame-ignore-revs` are allowed.
+A colour row turning `eol=lf` into `eol=crlf` in `.gitattributes` would
+otherwise change how Git converts every file of the checkout.
+
+The colour `scopes` (globs read by G5 after apply, `!` to exclude) follow
+the same rules for every part holding no glob character (`* ? [`); a
+malformed scope is a G6 error. No scope walk enters a `.git` folder, so a
+scope `*` reads the tree only. A scope is only read, never written, so a
+glob may still match a `.gitignore`.
 
 What the build does with each row:
 

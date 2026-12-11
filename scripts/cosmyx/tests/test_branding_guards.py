@@ -161,6 +161,20 @@ class G5ColoursTest(TreeCase):
         self.colours["scopes"] = ["src/slic3r/*.cpp", "!src/slic3r/GUI/Cosmyx/*", "!src/slic3r/GUI/Widget.cpp"]
         self.assertEqual(self.findings("post", guard="G5", ctx=self.ctx_with_colours()), [])
 
+    def test_scopes_never_walk_into_git_and_name_portable_paths(self) -> None:
+        """A scope glob never reads the `.git` folder, and a scope naming a
+        literal path follows the table path rules (G6), without raising."""
+        write(self.root, ".git/hooks/teal.cpp", 'auto c = "#009688";\n')
+        self.colours["scopes"] = ["*"]
+        paths = [f.path for f in self.findings("post", guard="G5", ctx=self.ctx_with_colours())]
+        self.assertIn("src/slic3r/GUI/Widget.cpp", paths)
+        self.assertEqual([path for path in paths if path.startswith(".git/")], [])
+        bad = [".git/*.cpp", "src/.gitattributes", "../src/*", "src/CON.cpp", "C:/x/*", ""]
+        self.colours["scopes"] = ["src/slic3r/*.cpp", *bad]
+        found = [f for f in self.findings(guard="G6", ctx=self.ctx_with_colours()) if "scope" in f.message]
+        self.assertEqual(len(found), len(bad), found)
+        self.assertEqual(len(self.findings("post", guard="G5", ctx=self.ctx_with_colours())), 1)
+
     def test_plugin_guards_are_called(self) -> None:
         calls = []
 

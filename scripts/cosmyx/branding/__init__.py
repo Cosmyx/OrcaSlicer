@@ -121,11 +121,67 @@ _HFS_IGNORABLE = frozenset(
     for code in range(first, last + 1)
 )
 
+# The files Git reads from the checkout itself to decide how it treats the
+# tree (attributes, submodules, ignore rules, author mapping), each with the
+# hashed prefix of its NTFS 8.3 fallback short name, as Git's own
+# is_ntfs_dot<name> checks spell them. A table row rewriting one would change
+# how Git converts, diffs, ignores or fetches the tree.
+_GIT_READ_FILES = {
+    "gitattributes": "gi7d29",
+    "gitmodules": "gi7eba",
+    "gitignore": "gi250a",
+    "mailmap": "maba30",
+}
+
+
+def _git_name(part: str) -> str:
+    """`part` as Git compares it: lowercased, without the HFS+ ignorables."""
+    return "".join(char for char in part if char not in _HFS_IGNORABLE).lower()
+
+
+def _only_dots_and_spaces(rest: str) -> bool:
+    return rest.rstrip(". ") == ""
+
+
+def _is_ntfs_dot_generic(name: str, stem: str, short_prefix: str) -> bool:
+    """Git's is_ntfs_dot_generic on a lowercased name: `.<stem>`, its short
+    name `<first 6 of stem>~1`..`~4`, or the fallback short name: up to 6
+    characters of `short_prefix`, `~`, a digit 1-9, then digits to 8
+    characters; each followed by nothing but dots and spaces."""
+    if name.startswith("." + stem):
+        return _only_dots_and_spaces(name[len(stem) + 1 :])
+    if name[:6] == stem[:6] and name[6:7] == "~" and name[7:8] in ("1", "2", "3", "4"):
+        return _only_dots_and_spaces(name[8:])
+    if len(name) < 8:
+        return False
+    index, saw_tilde = 0, False
+    while index < 8:
+        char = name[index]
+        if saw_tilde:
+            if not char.isdigit() or not char.isascii():
+                return False
+        elif char == "~":
+            index += 1
+            if name[index : index + 1] not in tuple("123456789"):
+                return False
+            saw_tilde = True
+        elif index >= 6 or char != short_prefix[index]:
+            return False
+        index += 1
+    return saw_tilde and _only_dots_and_spaces(name[8:])
+
 
 def is_git_folder(part: str) -> bool:
     """True when Git treats the path component `part` as its `.git` folder."""
-    name = "".join(char for char in part if char not in _HFS_IGNORABLE).rstrip(". ").lower()
-    return name in (".git", "git~1")
+    return _git_name(part).rstrip(". ") in (".git", "git~1")
+
+
+def git_reads(part: str) -> bool:
+    """True when Git reads the path component `part` as one of its own files:
+    `.gitattributes`, `.gitmodules`, `.gitignore` or `.mailmap`, under any
+    spelling Git itself matches."""
+    name = _git_name(part)
+    return any(_is_ntfs_dot_generic(name, stem, prefix) for stem, prefix in _GIT_READ_FILES.items())
 
 
 def portable_problem(part: str) -> str:
@@ -134,6 +190,8 @@ def portable_problem(part: str) -> str:
         return 'holds a control character or one of < > : " | ? *'
     if is_git_folder(part):
         return "names the .git folder, which Git refuses to check out"
+    if git_reads(part):
+        return "names a file Git reads from the checkout (.gitattributes, .gitmodules, .gitignore or .mailmap)"
     # Windows ignores the spaces and dots after a device name, so `CON .svg`
     # and `CON..svg` open the console just like `CON.svg`.
     if part.split(".", 1)[0].rstrip(" ").upper() in RESERVED_NAMES:
@@ -199,6 +257,21 @@ def symlinked(base: Path, relative: str) -> bool:
         if current.is_symlink():
             return True
     return False
+
+
+def tree_files(root: Path, top: Path) -> list[str]:
+    """Repository-relative POSIX paths of the regular files under `top`,
+    sorted, never descending into a `.git` folder (the repository's own
+    metadata is no part of the tree) nor through a symlinked folder."""
+    found = []
+    for folder, subfolders, files in os.walk(top):
+        subfolders[:] = [name for name in subfolders if not is_git_folder(name)]
+        for name in files:
+            path = Path(folder, name)
+            if path.is_file():
+                found.append(relative_posix(root, path))
+    # Part by part, as pathlib orders paths, so `a/b` sorts before `a-b/c`.
+    return sorted(found, key=lambda relative: relative.split("/"))
 
 
 def tree_path(root: Path, relative: str) -> Path:

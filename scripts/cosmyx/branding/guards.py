@@ -47,11 +47,12 @@ from . import (
     find_hexes,
     in_family,
     is_cosmyx_path,
+    portable_problem,
     git_command,
     git_env,
-    relative_posix,
     repo_path,
     to_lf,
+    tree_files,
 )
 from . import manifest as manifest_module
 from . import overlay as overlay_module
@@ -105,22 +106,60 @@ def patch_findings(ctx, guard: str, patches: list) -> list[Finding]:
     return found
 
 
+_GLOB_CHARS = frozenset("*?[")
+
+
+def scope_problem(pattern) -> str:
+    """Why a colours.json `scopes` pattern is not usable, or "". The parts
+    holding no glob character name a literal path, so they follow the table
+    path rules (`check_relative`); a glob part is matched as written."""
+    if not isinstance(pattern, str) or not pattern.removeprefix("!"):
+        return f"scope must be a non-empty string: {pattern!r}"
+    body = pattern.removeprefix("!")
+    if "\\" in body:
+        return f"scope must use forward slashes: {pattern}"
+    if body.startswith("/") or re.match(r"^[A-Za-z]:", body):
+        return f"scope must be relative to the repository root: {pattern}"
+    for part in body.split("/"):
+        if part in ("", ".", ".."):
+            return f"scope must not contain empty, '.' or '..' parts: {pattern}"
+        problem = "" if _GLOB_CHARS & set(part) else portable_problem(part)
+        if problem:
+            return f"scope is not portable to every OS ({part!r} {problem}): {pattern}"
+    return ""
+
+
+def scope_problems(ctx) -> list[str]:
+    patterns = (ctx.colours or {}).get("scopes", [])
+    if not isinstance(patterns, list):
+        return ["scopes must be a list"]
+    return [problem for problem in map(scope_problem, patterns) if problem]
+
+
 def scope_files(root: Path, patterns: list) -> list[str]:
-    """Files matched by colours.json `scopes`: fnmatch globs, `!` excludes."""
-    includes = [pattern for pattern in patterns if not pattern.startswith("!")]
-    excludes = [pattern[1:] for pattern in patterns if pattern.startswith("!")]
+    """Files matched by colours.json `scopes`: fnmatch globs, `!` excludes.
+    Malformed patterns are left out (G6 reports them), and no `.git` folder
+    is walked."""
+    if not isinstance(patterns, list):
+        return []
+    usable = [pattern for pattern in patterns if not scope_problem(pattern)]
+    includes = [pattern for pattern in usable if not pattern.startswith("!")]
+    excludes = [pattern[1:] for pattern in usable if pattern.startswith("!")]
     found = set()
     for pattern in includes:
-        prefix = pattern.split("*", 1)[0].rsplit("/", 1)[0]
-        base = repo_path(root, prefix) if prefix else root
-        if base.is_file():
-            candidates = [base]
+        # Walk from the literal folders before the first glob part.
+        parts = pattern.split("/")
+        literal = 0
+        while literal < len(parts) - 1 and not _GLOB_CHARS & set(parts[literal]):
+            literal += 1
+        base = root.joinpath(*parts[:literal])
+        if not _GLOB_CHARS & set(pattern):
+            candidates = [pattern] if root.joinpath(*parts).is_file() else []
         elif base.is_dir():
-            candidates = (path for path in base.rglob("*") if path.is_file())
+            candidates = tree_files(root, base)
         else:
             continue
-        for path in candidates:
-            relative = relative_posix(root, path)
+        for relative in candidates:
             if fnmatch.fnmatchcase(relative, pattern) and not any(fnmatch.fnmatchcase(relative, ex) for ex in excludes):
                 found.add(relative)
     return sorted(found)
@@ -135,7 +174,8 @@ def residue(ctx) -> dict:
     family, ignore = ctx.family()
     result = {}
     for relative in scope_files(ctx.root, (ctx.colours or {}).get("scopes", [])):
-        text = repo_path(ctx.root, relative).read_bytes().decode("utf-8", "replace")
+        # Read only: a scope may hold files no table row may write, such as .gitignore.
+        text = ctx.root.joinpath(*relative.split("/")).read_bytes().decode("utf-8", "replace")
         for colour in find_hexes(text):
             if in_family(colour, family, ignore):
                 result[(relative, colour)] = result.get((relative, colour), 0) + 1
@@ -216,6 +256,7 @@ def g6_tables(ctx, phase: str) -> list[Finding]:
         if ctx.colours.get("schema") != 1:
             findings.append(Finding("G6", "error", COLOURS_FILE, "schema must be 1"))
         findings += [Finding("G6", "error", COLOURS_FILE, problem) for problem in allow_residue_problems(ctx)]
+        findings += [Finding("G6", "error", COLOURS_FILE, problem) for problem in scope_problems(ctx)]
     for name, problem in ctx.table_problems:
         findings.append(Finding("G6", "error", name, problem))
     return findings

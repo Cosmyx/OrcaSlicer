@@ -47,6 +47,7 @@ from . import (
     relative_posix,
     repo_path,
     symlinked,
+    tree_files,
     write_text,
 )
 
@@ -264,9 +265,7 @@ def walk_files(root: Path, top: str):
     base = repo_path(root, top)
     if not base.is_dir():
         return
-    for path in sorted(base.rglob("*")):
-        if path.is_file():
-            yield relative_posix(root, path)
+    yield from tree_files(root, base)
 
 
 def is_teal_svg(path: Path, family: dict | None = None, ignore=DEFAULT_IGNORE) -> bool:
