@@ -1,82 +1,19 @@
-"""content: translations against a .mo written at runtime, models, the display
-version, with a stand-in i18n_graft.parse_po (and the real one once T8 is in)."""
+"""content: the jsonl translations against a .mo written at runtime, models,
+the display version."""
 
 from __future__ import annotations
 
 import struct
 import sys
+import json
 import tempfile
-import textwrap
 import unittest
 from pathlib import Path
 
 CI_DIR = Path(__file__).resolve().parents[1]
-COSMYX_DIR = CI_DIR.parent
 sys.path.insert(0, str(CI_DIR))
 
 from artifact_checks import content  # noqa: E402
-
-# A small stand-in with the interface content.py uses from i18n_graft.py:
-# parse_po(text, path) -> catalogue with messages(); entries carry msgctxt,
-# msgid, msgid_plural, msgstr, msgstr_plural, is_plural, translated, fuzzy.
-# Like the real file it uses `from __future__ import annotations`, whose string
-# annotations make dataclasses look the module up in sys.modules.
-STUB_GRAFT = textwrap.dedent('''
-    from __future__ import annotations
-
-    import re
-    from dataclasses import dataclass, field
-
-    @dataclass
-    class Entry:
-        flags: list = field(default_factory=list)
-        msgctxt: object = None
-        msgid: object = None
-        msgid_plural: object = None
-        msgstr: str = ""
-        msgstr_plural: dict = field(default_factory=dict)
-
-        @property
-        def is_plural(self):
-            return self.msgid_plural is not None
-
-        @property
-        def fuzzy(self):
-            return "fuzzy" in self.flags
-
-        @property
-        def translated(self):
-            if self.is_plural:
-                return bool(self.msgstr_plural) and all(self.msgstr_plural.values())
-            return self.msgstr != ""
-
-    class Catalogue:
-        def __init__(self, entries):
-            self.entries = entries
-
-        def messages(self):
-            return [e for e in self.entries if e.msgid]
-
-    def parse_po(text, path=None):
-        entries, current = [], Entry()
-        for line in text.splitlines() + [""]:
-            if not line.strip():
-                if current.msgid is not None:
-                    entries.append(current)
-                current = Entry()
-                continue
-            if line.startswith("#,"):
-                current.flags += [f.strip() for f in line[2:].split(",")]
-                continue
-            key, value = re.match(r'^(\\S+) "(.*)"$', line).groups()
-            value = value.replace("\\\\n", "\\n")
-            if key.startswith("msgstr["):
-                current.msgstr_plural[int(key[7:-1])] = value
-            else:
-                setattr(current, key, value)
-        return Catalogue(entries)
-''')
-
 
 def write_mo(path: Path, messages: dict[str, str], plural_forms: str = "nplurals=2; plural=(n > 1);") -> None:
     """A GNU .mo catalogue (no hash table)."""
@@ -101,29 +38,16 @@ def write_mo(path: Path, messages: dict[str, str], plural_forms: str = "nplurals
     path.write_bytes(out + blob)
 
 
-FR_PO = textwrap.dedent('''
-    msgid ""
-    msgstr "Language: fr\\n"
+FR_ENTRIES = [
+    {"msgid": "Nozzle", "msgstr": "Buse", "comment": "AI Translated"},
+    {"msgctxt": "Camera View", "msgid": "Back", "msgstr": "Arrière"},
+    {"msgid": "%d plate", "msgid_plural": "%d plates", "msgstr[0]": "%d plateau", "msgstr[1]": "%d plateaux",
+     "flags": ["c-format"]},
+]
 
-    msgid "Nozzle"
-    msgstr "Buse"
 
-    msgctxt "Camera View"
-    msgid "Back"
-    msgstr "Arrière"
-
-    msgid "%d plate"
-    msgid_plural "%d plates"
-    msgstr[0] "%d plateau"
-    msgstr[1] "%d plateaux"
-
-    #, fuzzy
-    msgid "Fuzzy one"
-    msgstr "Flou"
-
-    msgid "Untranslated"
-    msgstr ""
-''')
+def canonical(entry: dict) -> str:
+    return json.dumps(entry, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 class TranslationTests(unittest.TestCase):
@@ -131,19 +55,20 @@ class TranslationTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         root = Path(self.tmp.name)
-        self.tools, self.subject, self.resources = root / "tools", root / "subject", root / "app" / "resources"
-        graft = self.tools / "scripts" / "cosmyx" / "i18n_graft.py"
-        graft.parent.mkdir(parents=True)
-        graft.write_text(STUB_GRAFT, encoding="utf-8")
-        po = self.subject / "localization" / "cosmyx" / "cht-nozzle" / "fr.po"
-        po.parent.mkdir(parents=True)
-        po.write_text(FR_PO, encoding="utf-8")
+        self.subject, self.resources = root / "subject", root / "app" / "resources"
+        self.trad = self.subject / "cosmyx-src" / "trad"
+        self.trad.mkdir(parents=True)
+        self.write_trad("fr", FR_ENTRIES)
         (self.resources / "profiles").mkdir(parents=True)
         self.good = {"Nozzle": "Buse", "Camera View\x04Back": "Arrière",
-                     "%d plate\x00%d plates": "%d plateau\x00%d plateaux"}
+                     "%d plate\x00%d plates": "%d plateau\x00%d plateaux",
+                     "Back": "Retour"}
+
+    def write_trad(self, language: str, entries: list[dict]) -> None:
+        (self.trad / f"{language}.jsonl").write_bytes("".join(canonical(e) + "\n" for e in entries).encode("utf-8"))
 
     def records(self):
-        return content.translation_records("linux", "app", self.resources, self.tools, self.subject)
+        return content.translation_records("linux", "app", self.resources, self.subject)
 
     def test_shipped_catalogue_passes(self) -> None:
         write_mo(self.resources / "i18n" / "fr" / "OrcaSlicer.mo", self.good)
@@ -151,46 +76,82 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual([(r.path, r.status) for r in records], [("i18n/fr/OrcaSlicer.mo", "pass")])
         self.assertIn("3 Cosmyx entries", records[0].reason)
 
-    def test_context_and_plural_mismatches_fail(self) -> None:
-        for key, wrong in (("Camera View\x04Back", "Retour"), ("%d plate\x00%d plates", "%d plaque\x00%d plaques"),
-                           ("Nozzle", "Bec")):
-            with self.subTest(key=key):
+    def test_wrong_msgstr_context_and_plural_fail(self) -> None:
+        for key, wrong, form in (("Nozzle", "Bec", "msgstr"), ("Camera View\x04Back", "Retour", "msgstr"),
+                                 ("%d plate\x00%d plates", "%d plateau\x00%d plaques", "msgstr[1]"),
+                                 ("%d plate\x00%d plates", "%d plaque\x00%d plateaux", "msgstr[0]")):
+            with self.subTest(key=key, wrong=wrong):
                 messages = dict(self.good)
                 messages[key] = wrong
                 write_mo(self.resources / "i18n" / "fr" / "OrcaSlicer.mo", messages)
                 record = self.records()[0]
                 self.assertEqual(record.status, "fail")
                 self.assertEqual(len(record.details["entries"]), 1)
+                self.assertIn(form, record.details["entries"][0])
 
-    def test_missing_entry_fails(self) -> None:
+    def test_context_is_kept_apart(self) -> None:
+        # The same msgid without its context must not stand in for the context entry.
         messages = dict(self.good)
         del messages["Camera View\x04Back"]
+        messages["Back"] = "Arrière"
         write_mo(self.resources / "i18n" / "fr" / "OrcaSlicer.mo", messages)
-        self.assertEqual(self.records()[0].status, "fail")
+        record = self.records()[0]
+        self.assertEqual(record.status, "fail")
+        self.assertIn("'Camera View' 'Back'", record.details["entries"][0])
 
-    def test_plural_index_follows_the_catalogue(self) -> None:
-        # French: n=1 takes form 0 whatever the plural rule says about n > 1.
-        write_mo(self.resources / "i18n" / "fr" / "OrcaSlicer.mo", self.good, "nplurals=2; plural=(n==0 || n==1) ? 0 : 1;")
-        self.assertEqual(self.records()[0].status, "pass")
-
-    def test_missing_mo_fails_and_unshipped_language_warns(self) -> None:
-        (self.resources / "i18n" / "fr").mkdir(parents=True)
-        self.assertEqual(self.records()[0].status, "fail")
-        (self.resources / "i18n" / "fr").rmdir()
-        self.assertEqual(self.records()[0].status, "warn")
-
-    def test_skips_before_t8(self) -> None:
-        records = content.translation_records("linux", "app", self.resources, self.tools, self.subject / "none")
-        self.assertEqual(records[0].status, "skip")
-        self.assertIn("T8", records[0].reason)
-        records = content.translation_records("linux", "app", self.resources, self.tools / "none", self.subject)
-        self.assertIn("T8", records[0].reason)
-
-    @unittest.skipUnless((COSMYX_DIR / "i18n_graft.py").is_file(), "T8 (i18n_graft.py) not merged on this branch")
-    def test_with_the_real_parse_po(self) -> None:
+    def test_every_plural_form_follows_the_catalogue(self) -> None:
+        # Polish: three forms, each reached through a count that selects it.
+        rule = "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);"
+        self.write_trad("pl", [{"msgid": "%d file", "msgid_plural": "%d files",
+                                "msgstr[0]": "%d plik", "msgstr[1]": "%d pliki", "msgstr[2]": "%d plików"}])
+        good = {"%d file\x00%d files": "%d plik\x00%d pliki\x00%d plików"}
         write_mo(self.resources / "i18n" / "fr" / "OrcaSlicer.mo", self.good)
-        records = content.translation_records("linux", "app", self.resources, COSMYX_DIR.parents[1], self.subject)
-        self.assertEqual(records[0].status, "pass")
+        write_mo(self.resources / "i18n" / "pl" / "OrcaSlicer.mo", good, rule)
+        self.assertEqual([r.status for r in self.records()], ["pass", "pass"])
+        write_mo(self.resources / "i18n" / "pl" / "OrcaSlicer.mo", {"%d file\x00%d files": "%d plik\x00%d pliki\x00%d pliki"}, rule)
+        record = self.records()[1]
+        self.assertEqual((record.path, record.status), ("i18n/pl/OrcaSlicer.mo", "fail"))
+        self.assertIn("msgstr[2]", record.details["entries"][0])
+
+    def test_missing_mo_fails(self) -> None:
+        for make_folder in (True, False):
+            with self.subTest(folder=make_folder):
+                if make_folder:
+                    (self.resources / "i18n" / "fr").mkdir(parents=True)
+                record = self.records()[0]
+                self.assertEqual((record.path, record.status), ("i18n/fr/OrcaSlicer.mo", "fail"))
+                self.assertIn("catalogue missing", record.reason)
+                if make_folder:
+                    (self.resources / "i18n" / "fr").rmdir()
+
+    def test_header_line_is_ignored(self) -> None:
+        header = {"header": {"Language": "eo", "Plural-Forms": "nplurals=2; plural=(n != 1);"}}
+        self.write_trad("eo", [header, {"msgid": "Nozzle", "msgstr": "Ajuto"}])
+        write_mo(self.resources / "i18n" / "fr" / "OrcaSlicer.mo", self.good)
+        write_mo(self.resources / "i18n" / "eo" / "OrcaSlicer.mo", {"Nozzle": "Ajuto"})
+        records = self.records()
+        self.assertEqual([(r.path, r.status) for r in records],
+                         [("i18n/eo/OrcaSlicer.mo", "pass"), ("i18n/fr/OrcaSlicer.mo", "pass")])
+        self.assertIn("1 Cosmyx entries", records[0].reason)
+
+    def test_identical_lines_count_once(self) -> None:
+        self.write_trad("fr", FR_ENTRIES + FR_ENTRIES[:1])
+        write_mo(self.resources / "i18n" / "fr" / "OrcaSlicer.mo", self.good)
+        self.assertIn("3 Cosmyx entries", self.records()[0].reason)
+
+    def test_malformed_line_fails_with_its_number(self) -> None:
+        (self.trad / "fr.jsonl").write_text(canonical(FR_ENTRIES[0]) + "\n{oops\n", encoding="utf-8")
+        record = self.records()[0]
+        self.assertEqual(record.status, "fail")
+        self.assertIn("fr.jsonl:2", record.reason)
+
+    def test_no_trad_skips(self) -> None:
+        records = content.translation_records("linux", "app", self.resources, self.subject / "none")
+        self.assertEqual([r.status for r in records], ["skip"])
+        self.assertIn("cosmyx-src/trad", records[0].reason)
+        (self.trad / "fr.jsonl").write_bytes(b"")
+        self.write_trad("eo", [{"header": {"Language": "eo", "Plural-Forms": "nplurals=2; plural=(n != 1);"}}])
+        self.assertEqual([r.status for r in self.records()], ["skip"])
 
 
 class ModelTests(unittest.TestCase):
@@ -219,7 +180,7 @@ class ModelTests(unittest.TestCase):
             (res / "profiles").mkdir()
             self.assertEqual(content.find_resources(root), res)
             self.assertIsNone(content.find_resources(res / "i18n"))
-            records = content.tree_records("macos", "a", res / "i18n", root, root)
+            records = content.tree_records("macos", "a", res / "i18n", root)
             self.assertEqual({r.status for r in records}, {"fail"})
 
 
