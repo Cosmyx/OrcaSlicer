@@ -256,6 +256,20 @@ class GuiHeaderTests(unittest.TestCase):
             self.assertEqual([text for text in merged if text.startswith("#include")],
                              ['#include "Featurea.hpp"', '#include "Featureb.hpp"'])
 
+    def test_module_folders_force_lf_on_every_file(self) -> None:
+        # Both module folders pin LF on every file, not only on their lists,
+        # so a file written on Windows never lands with CRLF; the lists keep
+        # merge=union on top of it.
+        unions = {LIB_MODULE: (EXTENDERS, HOOKS), GUI_MODULE: (GUI_HEADER,)}
+        for module, lists in unions.items():
+            for relative in (module / "NewFeature.cpp", module / "logic" / "NewLogic.hpp", *lists):
+                attrs = subprocess.run(
+                    ["git", "check-attr", "text", "eol", "merge", "--", relative.as_posix()],
+                    cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
+                self.assertIn(": text: set", attrs, attrs)
+                self.assertIn(": eol: lf", attrs, attrs)
+                self.assertEqual(": merge: union" in attrs, relative in lists, attrs)
+
     def test_header_ends_with_its_comment(self) -> None:
         # An appended line must be the last one: no closing brace or guard
         # may follow, or union appends land after it.
