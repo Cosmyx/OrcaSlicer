@@ -15,13 +15,25 @@ heading is ignored by the release notes.
   next release, then one `## <version>` per published release (`2.5.2.8`,
   `v2.5.2.8` or `2.5.2-8`). Any other `## ` heading and everything under it is
   ignored.
-- Inside a period, `### Area` headings group the entries (`### CI` for the
-  Cosmyx CI); they are optional.
+- Inside a period, `### Area` headings group the entries: `### CI` for the
+  Cosmyx CI, and one area per feature, named after its module (`### Branding`,
+  for example). `### CI` stays the first area of `## Unreleased`.
 - An entry is a `- ` line, plus continuation lines that start with two spaces.
   A blank line ends it. HTML comments and fenced code blocks are ignored.
 - Each entry says what changed for someone reading the history, not how, and
-  ends with its pull request and the decisions it implements.
+  ends with its pull request and the decisions it implements (in a feature
+  area, the pull request link comes last, see below).
 - Every change records its entry in its own branch, in the same pull request.
+  A new entry goes first under its area; a new area goes just above
+  `### CI - DEV twin`. A feature branch never edits `### CI` or
+  `### CI - DEV twin`, and never rewrites another entry.
+- Git merges this file by union (`merge=union` in the `.gitattributes` next to
+  it), so parallel branches never conflict here. Union folds the lines both
+  sides share at the edge of a change, so in every area but `### CI` and
+  `### CI - DEV twin` the last line of an entry holds its pull request link
+  (`[#N](https://...)`) or, until the pull request exists, `Branch: <name>`.
+  Two branches then never end their entries with the same line, and no entry
+  loses its end (decision 0259).
 - Breaking changes, removals and migrations carry **Breaking:**, **Removed:**
   or **Migration:** and say what the reader has to do; the notes list them
   first.
@@ -35,6 +47,15 @@ heading is ignored by the release notes.
 ## Unreleased
 
 ### CI
+
+- Changelog: feature branches write their entries in the two changelogs of
+  `cosmyx-src/changelog/`, under an area named after their module, and git
+  merges these files by union, so parallel branches no longer conflict there.
+  **Migration:** in a feature area, the last line of an entry must hold its
+  pull request link, or `Branch: <name>` until the pull request exists; the
+  CI script tests refuse any other ending. The root `CHANGELOG.md` and its
+  per-task slots are gone. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0259.
 
 - Build: a build on the self-hosted Mac starts from the committed tree again:
   the files an earlier build branded, or the catalogues it dropped, no longer
