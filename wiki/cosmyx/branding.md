@@ -90,6 +90,18 @@ other key is a table error. For each row, against the tree:
 Rows on one file are checked in order, each on the text the applied rows
 before it left.
 
+No row is ever dropped without a finding. The rows are sorted as above twice:
+on the unbranded tree before anything is written, and again right before
+they are applied, on the files as the earlier stages left them (the overlay
+runs first, then the colour rows, then the product-name rows). A row stale
+or of another count both times is listed once, as above. A row found as
+expected on the unbranded tree but no longer once an earlier stage wrote its
+file (the overlay replaced it, another row changed its text) is a conflict
+between the tables themselves, not an older OrcaSlicer base: it is not
+applied and is at release level whether it is now absent or of another
+count. A release-level error found at that point refuses the build, and the
+tree is put back as apply found it, the previous branding included.
+
 ## Workflow
 
 1. **Add or change a Cosmyx image.** Put the file anywhere under

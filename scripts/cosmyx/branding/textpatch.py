@@ -14,7 +14,9 @@ path), and every occurrence becomes `new`. Any other key is a table error.
   build and an error on a release build (`release_level`).
 
 `findings` turns a triage into guard findings; `apply` writes the applicable
-rows. Rows on the same file are checked in order, each on the text left by
+rows. The pipeline triages the rows twice: before any write (the
+pre-guards), and again on the files as the earlier stages left them, right
+before it applies them, so no row is ever dropped without a finding. Rows on the same file are checked in order, each on the text left by
 the applied rows before it. Patched files must be UTF-8. Matching is done on
 LF text and a patched file is written back with its own dominant line ending,
 so a CRLF checkout (Windows, core.autocrlf) patches exactly like an LF one.
@@ -119,10 +121,24 @@ def describe(patch: Patch) -> str:
     return f"{text} ({patch.reason})" if patch.reason else text
 
 
-def findings(guard: str, kind: str, triaged: Triage) -> list[Finding]:
-    """Info for a stale row, `release_level(kind)` for a count mismatch."""
+def findings(guard: str, kind: str, triaged: Triage, applicable_before=frozenset()) -> list[Finding]:
+    """Info for a stale row, `release_level(kind)` for a count mismatch.
+
+    `applicable_before` holds the rows the pre-guards found applicable on the
+    unbranded tree. Such a row no longer found as expected at apply time was
+    not made stale by a newer OrcaSlicer base: an earlier stage (the overlay,
+    another row) changed its file. The tables conflict with themselves, so it
+    is reported at `release_level(kind)`, like any other count."""
+    level = release_level(kind)
     result = [
-        Finding(guard, "info", patch.file, f"stale row skipped: {why}: {describe(patch)}") for patch, why in triaged.stale
+        Finding(guard, level, patch.file, f"{describe(patch)}: {why} once the earlier stages had written the file; row not applied")
+        for patch, why in triaged.stale
+        if patch in applicable_before
+    ]
+    result += [
+        Finding(guard, "info", patch.file, f"stale row skipped: {why}: {describe(patch)}")
+        for patch, why in triaged.stale
+        if patch not in applicable_before
     ]
     result += [
         Finding(

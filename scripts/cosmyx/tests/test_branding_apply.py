@@ -332,6 +332,46 @@ class TextRowTest(BrandedTreeCase):
                 self.assertEqual(code, 1, lines)
                 self.assertTrue(any(line.startswith("error: G5") and "lacks old, new" in line for line in lines), lines)
 
+    def test_a_row_an_earlier_stage_changed_follows_the_build_kind(self) -> None:
+        """apple.svg holds the teal once on the unbranded tree, but the
+        overlay replaces it before the colour stage: the row is reported at
+        release level, never dropped silently. A release is refused and a
+        tree branded before is left branded."""
+        overlaid = {"file": "resources/images/apple.svg", "old": "#009688", "new": "#8000FF", "count": 1, "reason": "x"}
+        self.write_json(branding.COLOURS_FILE, dict(COLOURS, literals=[*COLOURS["literals"], overlaid]))
+        self.commit("tables")
+        before = snapshot(self.root)
+        code, lines = self.apply()
+        self.assertEqual(code, 0, lines)
+        self.assertTrue(
+            any(line.startswith("warning: G5 resources/images/apple.svg:") and "once the earlier stages had written the file" in line for line in lines),
+            lines,
+        )
+        self.assertIn(("G5", "resources/images/apple.svg"), self.findings_of("warning"))
+        branded = snapshot(self.root)
+        code, lines = self.apply(env=RELEASE)
+        self.assertEqual(code, 1, lines)
+        self.assertIn(("G5", "resources/images/apple.svg"), self.findings_of("error"))
+        self.assertEqual(json.loads(read(self.root, branding.REPORT_FILE))["result"], "refused")
+        self.assertEqual(snapshot(self.root), branded)
+        apply_module.revert(self.root)
+        self.assertEqual(snapshot(self.root), before)
+
+    def test_a_row_another_stage_changed_on_the_same_file(self) -> None:
+        # A colour row rewrites the text the product-name row looks for.
+        clash = {"file": "version.inc", "old": '"OrcaSlicer")\nset(SLIC3R_APP_KEY', "new": '"Orca")\nset(SLIC3R_APP_KEY', "count": 1}
+        self.write_json(branding.COLOURS_FILE, dict(COLOURS, literals=[*COLOURS["literals"], clash]))
+        code, lines = self.apply()
+        self.assertEqual(code, 0, lines)
+        self.assertIn(("G8", "version.inc"), self.findings_of("warning"))
+        self.assertNotIn(b"CosmoSlice", read(self.root, "version.inc"))
+
+    def test_a_row_stale_before_any_write_is_listed_once(self) -> None:
+        self.write_json(branding.COLOURS_FILE, dict(COLOURS, literals=[*COLOURS["literals"], GONE_LITERAL]))
+        code, lines = self.apply()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(self.findings_of("info").count(("G5", "src/slic3r/GUI/Gone.cpp")), 1)
+
     def test_image_of_a_gone_upstream_file(self) -> None:
         # The dest is gone: the row is skipped, and no file is created.
         (self.root / "resources/images/apple.svg").unlink()

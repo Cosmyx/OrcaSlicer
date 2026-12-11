@@ -253,7 +253,13 @@ heading is ignored by the release notes.
   check does. It finds the name in any case, and a release build is refused
   whenever it cannot check (no git, a tree git does not track, a failing git
   call), where a development build only warns. A refused apply on a branded tree
-  leaves it branded, with the files the build hid from git still hidden. Decisions: 0120, 0121, 0122, 0123, 0237,
+  leaves it branded, with the files the build hid from git still hidden. No
+  text row is dropped silently: one an earlier step of the build changed is
+  reported, and refuses a release. The tables refuse file names a Windows
+  checkout cannot hold, an image is never written through a symlink or into
+  a file spelled in another case, the CI annotations and step summary stay
+  intact whatever a message holds, and a damaged branding state stops the
+  command with a message saying how to recover. Decisions: 0120, 0121, 0122, 0123, 0237,
   0238, 0263.
   Pull request: [#99](https://github.com/Cosmyx/OrcaSlicer/pull/99).
 

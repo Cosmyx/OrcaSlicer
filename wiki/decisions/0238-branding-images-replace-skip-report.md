@@ -61,6 +61,14 @@ process useless and set the rules (2026-12-04):
   0 times or file absent, a stale row, skipped (info, every build); found
   another number of times, not applied, at release level. `textpatch.findings`
   turns a triage into findings; `textpatch.apply` writes the applied rows.
+  The rows are triaged again right before they are applied, on the files as
+  the earlier stages left them, so no row is dropped without a finding. A
+  row found as expected on the unbranded tree but not after an earlier stage
+  wrote its file (the overlay replaced it, another row changed its text) is
+  a conflict within the tables, not a newer table on an older base: it is
+  at release level whether its text is now absent or of another count. A
+  release-level error found then refuses the build and puts back the tree as
+  apply found it.
   Teal left in the colour scopes after apply (G5 post) is at release level
   too, since a row not applied on a development build leaves its teal.
 - Release level is one public helper, `branding.release_level(kind)`: `error`

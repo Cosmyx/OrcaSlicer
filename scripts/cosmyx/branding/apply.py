@@ -22,6 +22,10 @@ GitHub step summary with `--ci`).
   a text row found with another count are a warning on a development build
   and an error that refuses a release build (`release_level`). A malformed
   table is an error on every build.
+- Text rows are triaged again right before each stage applies them, on the
+  files as the earlier stages left them (`apply_rows`): a row not applied
+  then is reported, and a row an earlier stage changed is at release level.
+  An error found there refuses the build and puts the tree back as found.
 
 Stages:
 
@@ -98,6 +102,8 @@ class Context:
         self.product_name = self._load_product_name()
         self.plugins = load_plugins() if plugins is None else plugins
         self.snapshot: dict = {}
+        # Findings of the stages themselves (`apply_rows`).
+        self.stage_findings: list = []
 
     def _load_colours(self):
         path = repo_path(self.root, COLOURS_FILE)
@@ -344,11 +350,21 @@ def stage_overlay(ctx: Context, state: State) -> dict:
     return overlay.apply(ctx.root, ctx.manifest, state.backup)
 
 
+def apply_rows(ctx: Context, state: State, guard: str, patches: list) -> list[str]:
+    """Apply the text rows `patches` on the files as the earlier stages left
+    them. Each row is triaged again there; a row not applied is reported in
+    `ctx.stage_findings` by the pre-guard rule (`textpatch.findings`), so
+    none is dropped silently."""
+    triaged = textpatch.triage(ctx.root, patches)
+    ctx.stage_findings += textpatch.findings(guard, ctx.kind, triaged, ctx.snapshot.get(f"applicable_{guard}", frozenset()))
+    return textpatch.apply(ctx.root, triaged.applicable, state.backup)
+
+
 def stage_colours(ctx: Context, state: State) -> dict:
     if ctx.colours is None:
         return {"active": False}
     literals = [textpatch.normalise(row) for row in ctx.colours.get("literals", [])]
-    report = {"active": True, "literals": textpatch.apply(ctx.root, literals, state.backup)}
+    report = {"active": True, "literals": apply_rows(ctx, state, "G5", literals)}
     for plugin in ctx.plugins.get("colours", []):
         report["plugin"] = plugin.apply(ctx, state.backup)
     return report
@@ -358,7 +374,7 @@ def stage_product_name(ctx: Context, state: State) -> dict:
     if ctx.product_name is None:
         return {"active": False}
     patches = [textpatch.normalise(row) for row in ctx.product_name.get("patches", [])]
-    report = {"active": True, "patches": textpatch.apply(ctx.root, patches, state.backup)}
+    report = {"active": True, "patches": apply_rows(ctx, state, "G8", patches)}
     for plugin in ctx.plugins.get("product_name", []):
         report["plugin"] = plugin.apply(ctx, state.backup)
     return report
@@ -420,12 +436,21 @@ def apply(root: Path, ci: bool = False, env: dict | None = None, out=print, plug
         except Exception as error:  # noqa: BLE001 - a stage bug must still revert
             findings.append(Finding("apply", "error", "", f"stage {name} failed: {type(error).__name__}: {error}"))
             result = "failed"
+        # A row the pre-guards already reported gives the same finding again:
+        # listed once.
+        findings += [finding for finding in dict.fromkeys(ctx.stage_findings) if finding not in findings]
+        if result == "applied" and errors(findings):
+            # A release-level row found at apply time refuses the build.
+            result = "refused"
         if result == "applied":
             findings += guards.run(ctx, "post")
             if errors(findings):
                 result = "failed"
-        if result == "failed":
+        if result != "applied":
             state.restore()
+        if result == "refused":
+            # As for a pre-guard refusal: the tree is left as apply found it.
+            state.put_back(branded)
     write_report(root, ctx, result, stages, findings, ci, env, out)
     return 0 if result == "applied" else 1
 
