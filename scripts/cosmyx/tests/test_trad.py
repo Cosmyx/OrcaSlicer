@@ -566,5 +566,48 @@ class UnionTests(unittest.TestCase):
         self.assertIn("same msgctxt and msgid as line", done.stderr)
 
 
+class FlagUnionBreakerTests(TempCase):
+    """An override must keep Orca's format check whatever state Orca's entry is in.
+
+    Upstream's run_gettext merges new msgids untranslated and may leave entries
+    fuzzy; a Cosmyx translation of such an entry is the common case. If its
+    c-format flag is dropped, a wrong placeholder ships and the formatting call
+    reads the wrong argument type at runtime.
+    """
+
+    def setUp(self) -> None:
+        require_gettext()
+        super().setUp()
+        self.po = self.root / "localization" / "i18n" / "fr" / "OrcaSlicer_fr.po"
+
+    def assert_wrong_placeholder_fails(self, orca_entry: str, cosmyx_line: str) -> None:
+        self.po.write_bytes(self.po.read_bytes() + b"\n" + orca_entry.encode("utf-8"))
+        write_jsonl(self.root, "fr", [cosmyx_line])
+        done = self.build()
+        built = self.out / "fr" / "OrcaSlicer_fr.po"
+        self.assertEqual(done.returncode, 1, built.read_text(encoding="utf-8") if built.exists() else done.stderr)
+        self.assertIn("fr:", done.stderr)
+        self.assertFalse(built.exists())
+
+    def test_override_of_untranslated_orca_entry_keeps_format_check(self):
+        self.assert_wrong_placeholder_fails('#, c-format\nmsgid "Empty %d"\nmsgstr ""\n',
+                                            line(msgid="Empty %d", msgstr="Vide %s"))
+
+    def test_override_of_fuzzy_orca_entry_keeps_format_check(self):
+        self.assert_wrong_placeholder_fails('#, fuzzy, c-format\nmsgid "Fuzzy %d"\nmsgstr "Flou %d"\n',
+                                            line(msgid="Fuzzy %d", msgstr="Flou %s"))
+
+    def test_override_of_fuzzy_orca_entry_with_context_keeps_format_check(self):
+        self.assert_wrong_placeholder_fails('#, fuzzy, c-format\nmsgctxt "K"\nmsgid "Ctx %d"\nmsgstr "Ctx %d"\n',
+                                            line(msgctxt="K", msgid="Ctx %d", msgstr="Ctx %s"))
+
+    def test_override_of_fuzzy_orca_plural_entry_keeps_format_check(self):
+        orca = ('#, fuzzy, c-format\nmsgid "%d part"\nmsgid_plural "%d parts"\n'
+                'msgstr[0] "%d piece"\nmsgstr[1] "%d pieces"\n')
+        cosmyx = trad.canonical({"msgid": "%d part", "msgid_plural": "%d parts",
+                                 "msgstr[0]": "%s piece", "msgstr[1]": "%s pieces"})
+        self.assert_wrong_placeholder_fails(orca, cosmyx)
+
+
 if __name__ == "__main__":
     unittest.main()
