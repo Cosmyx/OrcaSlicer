@@ -347,6 +347,10 @@ def build_language(root: Path, lang: str, entries: list[dict], header: dict | No
         gettext_tool(lang, [tools["msgcat"], "--more-than=1", "--no-wrap", "-o", str(overrides), str(under),
                             str(cosmyx)])
         if overrides.is_file():
+            # --clear-fuzzy above also cleared a fuzzy mark on the header, and
+            # this file leads the merge: put Orca's header back, byte for byte.
+            body = read_po(overrides).split("\n\n", 1)[1]
+            overrides.write_bytes((head + "\n" + body).encode("utf-8"))
             sources = [str(overrides)] + sources
         sources.append(str(orca))
     gettext_tool(lang, [tools["msgcat"], "--use-first", "--no-wrap", "-o", str(merged)] + sources)

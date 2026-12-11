@@ -97,7 +97,9 @@ Option D.
   `msgcat --more-than=1` with the Cosmyx file adds the Cosmyx entry's own
   flags. `msgcat --more-than=1` is not used on Orca's catalogue itself: it
   skips untranslated and fuzzy entries. That file goes first in the
-  `msgcat --use-first` merge. The build therefore needs `msgcat`, `msgmerge`,
+  `msgcat --use-first` merge, with its header block replaced by Orca's, byte
+  for byte (`--clear-fuzzy` also clears a fuzzy mark on the header), so the
+  built header is Orca's whether or not Cosmyx overrides a string. The build therefore needs `msgcat`, `msgmerge`,
   `msgattrib` and `msgfmt`.
 - Languages Cosmyx does not translate are left as they are.
 - Recipes: `just trad-check`, and `just trad-build`, which writes into
