@@ -19,8 +19,10 @@ on a release build; `error` fails every build.
   formed, every `src` exists, is no symlink and has the extension of its
   `dest` (error); the review tables under wiki/cosmyx/branding-assets are up
   to date (warning).
-- G7 upstream stays Orca: no palette colour and no "CosmoSlice" in tracked
-  files outside the Cosmyx paths (pre), except allow-listed palette rows.
+- G7 upstream stays Orca: no palette colour and no "CosmoSlice" in the
+  committed (index) content of tracked files outside the Cosmyx paths (pre),
+  except allow-listed palette rows. Build-time edits of the working tree are
+  not committed content and are not read.
 - G8 product name: the patches.json text rows (textpatch.findings) (pre),
   and the lines naming SLIC3R_APP_KEY in the patched files are unchanged
   (error, post). Inactive until product-name/patches.json exists.
@@ -218,10 +220,14 @@ def palette(ctx) -> list[str]:
 
 
 def git_grep(root: Path, needle: str, ignore_case: bool) -> tuple:
-    """({path: count} of `needle` in tracked text files, ""), or (None, git's
-    error message) when git cannot search the tree (outside git, or a
-    workspace git rejects as owned by another user)."""
-    args = ["git", "-C", str(root), "grep", "-I", "-F", "-c", "--full-name"]
+    """({path: count} of `needle` in the committed (index) content of tracked
+    text files, ""), or (None, git's error message) when git cannot search the
+    tree (outside git, or a workspace git rejects as owned by another user).
+
+    `--cached` reads the index, not the working tree: build-time edits of
+    tracked files (the translation catalogues the CI copies in, a branded
+    tree) are not what is committed."""
+    args = ["git", "-C", str(root), "grep", "--cached", "-I", "-F", "-c", "--full-name"]
     if ignore_case:
         args.append("-i")
     process = subprocess.run([*args, "-e", needle], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)

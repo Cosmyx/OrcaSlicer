@@ -244,7 +244,10 @@ heading is ignored by the release notes.
   release build refuses a new OrcaSlicer brand image or a text row found
   with another count; a development build only warns. A release-mode CI
   build counts as a release whatever ref it is built from
-  (`COSMYX_BRAND_MODE=strict`). Decisions: 0120, 0121, 0122, 0123, 0237,
+  (`COSMYX_BRAND_MODE=strict`), and a refused mode value stops the build
+  before it rewrites anything. The guard against CosmoSlice names in
+  OrcaSlicer files reads the committed content only, so the translations the
+  build copies in never refuse it. Decisions: 0120, 0121, 0122, 0123, 0237,
   0238, 0263.
   Pull request: [#99](https://github.com/Cosmyx/OrcaSlicer/pull/99).
 

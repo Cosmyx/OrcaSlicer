@@ -31,8 +31,10 @@ merged with upstream) must keep building to show merge problems.
   file, both for the G5 residue and for the G7 palette check: upstream itself
   contains `#8000FF` (for example a colour picker palette), which needs such a
   row once the palette exists.
-- G7 uses `git grep` on tracked files and skips with a warning outside a git
-  checkout. Cosmyx paths (`cosmyx-src/`, `scripts/cosmyx/`, `wiki/`,
+- G7 uses `git grep --cached`: it reads the committed (index) content of
+  tracked files, not the working tree, so build-time edits (the translation
+  catalogues the CI copies into `localization/i18n/` before apply, decision
+  0256) are not refused. It skips with a warning outside a git checkout. Cosmyx paths (`cosmyx-src/`, `scripts/cosmyx/`, `wiki/`,
   `src/*/Cosmyx/`, `tests/cosmyx/`, `resources/cosmyx/`, `.github/`, which
   holds the Cosmyx CI only (decision 0243), names containing `cosmyx`, and
   the justfile) are exempt.

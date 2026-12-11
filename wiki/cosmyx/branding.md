@@ -113,7 +113,7 @@ refuses a release build (`release_level` in the engine):
 | G4 | A brand-looking OrcaSlicer image without a row is listed as new. | release level |
 | G5 | Colour text rows (stale: info; another count: release level), and no teal left in the colour scopes after apply unless allow-listed (release level). | see left |
 | G6 | Every table can be read and is well formed: image rows clean, sorted, unique, in the right group, every `src` present, no symlink, with the extension of `dest`; text rows in the format above. A stale review table is a warning. | error |
-| G7 | No CosmoSlice colour or name is committed in an upstream-owned file. | error |
+| G7 | No CosmoSlice colour or name is committed in an upstream-owned file (it reads the index, so build-time copies such as the translation catalogues are not refused). | error |
 | G8 | Product-name text rows (stale: info; another count: release level), and the app key (data folder, registry key) unchanged after apply (error). | see left |
 
 A failed check before apply writes nothing; a failure after apply puts every
