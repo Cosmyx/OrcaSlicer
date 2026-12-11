@@ -37,6 +37,15 @@ sorted by `dest` (decision 0238). A row is:
 An unknown field, a `src` that is missing, a symlink, or of another extension,
 and a table in any other schema are table errors (G6) on every build.
 
+Every path a table names (`dest`, `src`, a text row's `file`) must be one a
+checkout can hold on macOS, Linux and Windows alike, or G6 refuses it on
+every OS: none of the characters `< > : " | ? *` or a control character
+(a newline included), no Windows device name (`CON`, `PRN`, `AUX`, `NUL`,
+`COM1` to `COM9`, `LPT1` to `LPT9`, in any case and with any extension, such
+as `con.svg`), and no part ending with a dot or a space. Such a name
+validates on macOS and Linux, but a Windows checkout cannot hold it, or
+(`a.svg:x`) writes an NTFS alternate stream instead of the file.
+
 What the build does with each row:
 
 1. **Replace.** A row with `src` whose `dest` the tree has: `src` is copied

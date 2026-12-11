@@ -97,11 +97,33 @@ def errors(findings: Iterable[Finding]) -> list[Finding]:
 # ---------------------------------------------------------------- paths
 
 
+# Characters and names no Windows checkout can hold. A table naming one
+# validates on macOS and Linux but cannot be checked out on Windows, or (`a:b`)
+# writes an NTFS alternate stream instead of the file, so every OS refuses it.
+NON_PORTABLE_CHARS = frozenset('<>:"|?*')
+RESERVED_NAMES = frozenset(
+    ["CON", "PRN", "AUX", "NUL"] + [f"COM{n}" for n in range(1, 10)] + [f"LPT{n}" for n in range(1, 10)]
+)
+
+
+def portable_problem(part: str) -> str:
+    """Why the path component `part` cannot exist on every OS, or ""."""
+    if any(char in NON_PORTABLE_CHARS or ord(char) < 32 for char in part):
+        return 'holds a control character or one of < > : " | ? *'
+    if part.split(".", 1)[0].upper() in RESERVED_NAMES:
+        return "is a reserved device name on Windows"
+    if part.endswith((".", " ")):
+        return "ends with a dot or a space"
+    return ""
+
+
 def check_relative(path: str) -> str:
-    """Return `path` if it is a clean repository-relative POSIX path, else raise.
+    """Return `path` if it is a clean, portable repository-relative POSIX
+    path, else raise.
 
     Rejected: empty, absolute (`/x`, `C:/x`, `C:x`), backslashes, `.` or `..`
-    parts, empty parts and trailing slashes.
+    parts, empty parts and trailing slashes, and a part no checkout on macOS,
+    Linux and Windows alike can hold (`portable_problem`).
     """
     if not isinstance(path, str) or not path:
         raise BrandingError(f"path must be a non-empty string: {path!r}")
@@ -112,6 +134,13 @@ def check_relative(path: str) -> str:
     parts = path.split("/")
     if any(part in ("", ".", "..") for part in parts):
         raise BrandingError(f"path must not contain empty, '.' or '..' parts: {path!r}")
+    for part in parts:
+        problem = portable_problem(part)
+        if problem:
+            # The path is named as written (not repr'd), so a reader can search
+            # the table for it; the report escapes what the log or the step
+            # summary cannot show as is.
+            raise BrandingError(f"path is not portable to every OS ({part!r} {problem}): {path}")
     return path
 
 

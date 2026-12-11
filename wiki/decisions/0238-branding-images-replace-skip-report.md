@@ -37,7 +37,13 @@ process useless and set the rules (2026-12-04):
 - Table errors, on every build (G6): a table that cannot be read, another
   schema, an unknown field, an unclean, duplicate, case-only duplicate or
   misplaced `dest`, unsorted rows, and a `src` that is missing, a symlink (git
-  checks it out as a text file on Windows) or of another extension.
+  checks it out as a text file on Windows) or of another extension. Every
+  path a table names must be portable to macOS, Linux and Windows
+  (`check_relative`): none of `< > : " | ? *` or a control character, no
+  Windows device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`,
+  `LPT1`-`LPT9`, any case, any extension), no part ending with a dot or a
+  space. Such a name validates on macOS and Linux but breaks the Windows
+  checkout, so it is refused on every OS.
 - A row with `src` whose `dest` the tree lacks is skipped (G3, info, every
   build). The engine never creates a file.
 - An OrcaSlicer brand image without a row (teal SVGs under
