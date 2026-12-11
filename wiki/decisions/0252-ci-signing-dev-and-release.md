@@ -3,7 +3,7 @@
 ## Status
 
 Accepted. Amended by decision 0256: `prepare` also exports the branding
-mode. The translation graft below is superseded by decision 0258: `prepare`
+mode. Superseded by decision 0258 for the translation graft below: `prepare`
 copies the catalogues the plan job built with `trad.py`.
 
 ## Context
