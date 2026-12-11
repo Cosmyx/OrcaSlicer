@@ -221,7 +221,7 @@ def read_translation_index(directory: Path) -> list[str]:
         raise CosmyxCIError(f"Cannot read the Cosmyx translations index {index}: {error}. The plan job writes "
                             "it in every run (cosmyx-trad artifact).") from error
     languages = data.get("languages") if isinstance(data, dict) else None
-    if not isinstance(languages, list) or not all(isinstance(code, str) and LANGUAGE_RE.match(code)
+    if not isinstance(languages, list) or not all(isinstance(code, str) and LANGUAGE_RE.fullmatch(code)
                                                   for code in languages):
         raise CosmyxCIError(f"{index} is not {{\"languages\": [<language code>, ...]}}: {data!r}")
     return languages
