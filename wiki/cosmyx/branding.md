@@ -73,7 +73,10 @@ malformed scope is a G6 error. No scope walk enters a `.git` folder, so a
 scope `*` reads the tree only. No file is read through a symlink either: a
 file that is a symlink, lies under a symlinked folder (a scope starting at
 one included), or resolves outside the repository or into a `.git` folder
-is left out of the scan, and of the discovery walk too. A scope is only
+is left out of the scan, and of the discovery walk too. A scope path is
+read only under its exact on-disk spelling (case and Unicode form), so a
+macOS or Windows disk reads what Linux reads, and each file is listed
+once, under its own name. A scope is only
 read, never written, so a glob may still match a `.gitignore`.
 
 What the build does with each row:

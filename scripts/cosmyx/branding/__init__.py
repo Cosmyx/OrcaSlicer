@@ -261,12 +261,18 @@ def symlinked(base: Path, relative: str) -> bool:
 
 def readable_tree_file(root: Path, relative: str) -> bool:
     """True when `relative` is a regular file of the tree the engine may read:
-    reached through no symlink from `root` down (the file itself included),
-    resolving inside `root`, and in no `.git` folder. A committed symlink
-    such as `meta -> .git`, or one leaving the repository, would otherwise
-    let a scan read the repository metadata or files outside the tree."""
+    spelled exactly as on disk (`spelled_as_on_disk`), reached through no
+    symlink from `root` down (the file itself included), resolving inside
+    `root`, and in no `.git` folder. A committed symlink such as
+    `meta -> .git`, or one leaving the repository, would otherwise let a scan
+    read the repository metadata or files outside the tree; and a
+    case-insensitive or normalisation-insensitive disk (macOS, Windows) would
+    open `Teal.svg` for `teal.svg`, so a path would be read on one OS and not
+    on Linux, and listed under a name the tree does not have."""
     parts = relative.split("/")
-    if any(is_git_folder(part) for part in parts) or symlinked(root, relative):
+    if any(is_git_folder(part) for part in parts) or not spelled_as_on_disk(root, relative):
+        return False
+    if symlinked(root, relative):
         return False
     path = root.joinpath(*parts)
     try:
