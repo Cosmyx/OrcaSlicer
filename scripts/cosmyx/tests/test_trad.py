@@ -609,5 +609,27 @@ class FlagUnionBreakerTests(TempCase):
         self.assert_wrong_placeholder_fails(orca, cosmyx)
 
 
+class PipelineBreakerTests(TempCase):
+    def setUp(self) -> None:
+        require_gettext()
+        super().setUp()
+
+    def test_fuzzy_orca_header_is_kept_byte_for_byte_with_an_override(self):
+        # Decision 0257 copies Orca's header block byte for byte. A fuzzy header
+        # (as msginit writes it) keeps its mark when Cosmyx only adds strings,
+        # but loses it when Cosmyx overrides one: the msgattrib --clear-fuzzy
+        # step runs on the header too, and its output goes first in the merge.
+        po = self.root / "localization" / "i18n" / "fr" / "OrcaSlicer_fr.po"
+        po.write_bytes(po.read_bytes().replace(b'msgid ""\nmsgstr ""', b'#, fuzzy\nmsgid ""\nmsgstr ""', 1))
+        head = po.read_bytes().split(b"\n\n", 1)[0] + b"\n\n"
+        for msgid in ("Cosmyx only", "Translated"):
+            with self.subTest(msgid=msgid):
+                write_jsonl(self.root, "fr", [line(msgid=msgid, msgstr="Cosmyx")])
+                done = self.build()
+                self.assertEqual(done.returncode, 0, done.stderr)
+                built = self.out / "fr" / "OrcaSlicer_fr.po"
+                self.assertTrue(built.read_bytes().startswith(head), built.read_bytes()[:400])
+
+
 if __name__ == "__main__":
     unittest.main()
