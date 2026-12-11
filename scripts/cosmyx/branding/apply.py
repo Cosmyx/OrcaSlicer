@@ -442,10 +442,13 @@ def apply(root: Path, ci: bool = False, env: dict | None = None, out=print, plug
             findings.append(Finding("apply", "error", "", f"stage {name} failed: {type(error).__name__}: {error}"))
             result = "failed"
         # The rows of a table the stages applied are reported as the stage
-        # found them, not as the pre-guards did; a row the pre-guards already
-        # reported the same way is listed once.
-        findings = [finding for finding in findings if finding not in ctx.superseded]
-        findings += [finding for finding in dict.fromkeys(ctx.stage_findings) if finding not in findings]
+        # found them, not as the pre-guards did. Each row keeps its own
+        # finding: the superseded ones are dropped by identity (the very
+        # objects the pre-guards returned), not by value, so two rows whose
+        # findings read the same are both listed, as `check` lists them.
+        superseded = {id(finding) for finding in ctx.superseded}
+        findings = [finding for finding in findings if id(finding) not in superseded]
+        findings += ctx.stage_findings
         if result == "applied" and errors(findings):
             # A release-level row found at apply time refuses the build.
             result = "refused"

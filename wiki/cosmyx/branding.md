@@ -106,7 +106,9 @@ runs first, then the colour rows, then the product-name rows). A row is
 known by its position in its table, never by its text, so two equal rows are
 judged each on its own. Once a table is applied, its rows are reported as
 the second sort found them, not the first: a row stale or of another count
-both times is listed once, as above, and a row an earlier stage made
+both times is listed once, as above, even when another row of the table
+reads the same finding (each row keeps its own, so `check` and `apply` list
+as many), and a row an earlier stage made
 applicable (its `old` is the text another row writes) is applied and keeps
 no finding. A row found as
 expected on the unbranded tree but no longer once an earlier stage wrote its
