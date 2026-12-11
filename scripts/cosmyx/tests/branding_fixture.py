@@ -5,6 +5,7 @@ Not a test module itself (the runner only collects test_*.py).
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import struct
@@ -14,6 +15,7 @@ import tempfile
 import unittest
 import zlib
 from pathlib import Path
+from unittest import mock
 
 COSMYX_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = COSMYX_DIR.parents[1]
@@ -27,6 +29,21 @@ from branding import cli  # noqa: E402
 
 DEV = {}
 RELEASE = {"COSMYX_BRAND_REF": "refs/heads/release/2.6"}
+
+# Variables that set the build kind (`ref_kind`) or the CI report. A test
+# that goes through code reading os.environ (the command line) runs without
+# them, so a shell or CI run that exports them does not change its outcome
+# (decision 0263).
+BRAND_ENV = ("COSMYX_BRAND_MODE", "COSMYX_BRAND_REF", "GITHUB_REF", "GITHUB_EVENT_NAME", "GITHUB_STEP_SUMMARY")
+
+
+@contextlib.contextmanager
+def without_brand_env():
+    """Run the block with the BRAND_ENV variables removed from os.environ."""
+    with mock.patch.dict(os.environ):
+        for name in BRAND_ENV:
+            os.environ.pop(name, None)
+        yield
 
 # The CI's prepare action runs the branding tests on every build leg with this
 # variable set to "prepare": only fast, hermetic tests belong there. A test that
@@ -260,6 +277,7 @@ def lf_snapshot(root: Path) -> dict:
 
 __all__ = [
     "BINARY",
+    "BRAND_ENV",
     "DEV",
     "RELEASE",
     "REPO_ROOT",
@@ -282,5 +300,6 @@ __all__ = [
     "textpatch",
     "to_crlf",
     "to_lf",
+    "without_brand_env",
     "write",
 ]

@@ -15,6 +15,7 @@ from unittest import mock
 from pathlib import Path
 
 from branding_fixture import (
+    DEV,
     RELEASE,
     REPO_ROOT,
     TreeCase,
@@ -31,6 +32,7 @@ from branding_fixture import (
     svg,
     to_crlf,
     to_lf,
+    without_brand_env,
     write,
 )
 
@@ -386,7 +388,9 @@ class OutsideGitTest(BrandedTreeCase):
 class CliTest(TreeCase):
     def run_cli(self, *args):
         lines = []
-        return cli.main(["--root", str(self.root), *args], out=lines.append), lines
+        # The command line reads os.environ: run it without the build-kind variables.
+        with without_brand_env():
+            return cli.main(["--root", str(self.root), *args], out=lines.append), lines
 
     def test_commands(self) -> None:
         self.assertEqual(self.run_cli("check")[0], 0)
@@ -424,7 +428,7 @@ class RealTreeTest(unittest.TestCase):
     def test_committed_tables_apply_and_revert(self) -> None:
         before = snapshot(self.root)
         lines = []
-        code = apply_module.apply(self.root, out=lines.append)
+        code = apply_module.apply(self.root, env=DEV, out=lines.append)
         self.assertEqual(code, 0, "\n".join(lines))
         self.assertFalse([line for line in lines if line.startswith("error")])
         apply_module.revert(self.root)
@@ -438,7 +442,7 @@ class RealTreeTest(unittest.TestCase):
         manifest.save(self.root, manifest.Manifest(dict(current.groups, logos=rows)))
         render.write(self.root, manifest.load(self.root))
         before = snapshot(self.root)
-        self.assertEqual(apply_module.apply(self.root, out=lambda _: None), 0)
+        self.assertEqual(apply_module.apply(self.root, env=DEV, out=lambda _: None), 0)
         self.assertEqual(read(self.root, target), svg("#8000FF", 64).encode())
         apply_module.revert(self.root)
         self.assertEqual(snapshot(self.root), before)
@@ -474,7 +478,7 @@ class CrlfRealTreeTest(unittest.TestCase):
         before = snapshot(self.crlf)
         for root in (self.lf, self.crlf):
             lines = []
-            code = apply_module.apply(root, out=lines.append)
+            code = apply_module.apply(root, env=DEV, out=lines.append)
             self.assertEqual(code, 0, f"{root.name}:\n" + "\n".join(lines))
         lf_after, crlf_after = lf_snapshot(self.lf), lf_snapshot(self.crlf)
         self.assertEqual(sorted(crlf_after), sorted(lf_after))

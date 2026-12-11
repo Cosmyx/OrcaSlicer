@@ -47,7 +47,8 @@ branches and tags). Two things broke against the CI:
 - A typo in `COSMYX_BRAND_MODE` stops the build instead of silently
   downgrading a release.
 - The branding tests read their own environments, so a CI run that exports
-  `COSMYX_BRAND_MODE` does not change their outcome.
+  `COSMYX_BRAND_MODE`, `COSMYX_BRAND_REF` or the GitHub variables does not
+  change their outcome.
 - Removing it: drop the `mode` command and the `COSMYX_BRAND_MODE` branch of
   `ref_kind` (`scripts/cosmyx/branding/__init__.py`) and their tests; the CI
   then cannot choose a mode for a branch that carries the engine.
