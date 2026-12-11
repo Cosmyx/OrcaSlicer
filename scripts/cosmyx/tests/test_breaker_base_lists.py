@@ -294,5 +294,127 @@ class RunnerDiscoveryTests(unittest.TestCase):
             self.assertEqual(self.runner.pester_files(Path(tmp)), [nested / "Feature.Tests.ps1"])
 
 
+class StaleLineShapeTests(unittest.TestCase):
+    """stale_lines must judge the code the compiler sees, not one spelling of it.
+
+    A false positive turns a correct feature red; a false negative lets a line
+    union brought back reach the C++ build, which the check exists to prevent.
+    """
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        for relative in (EXTENDERS, HOOKS, GUI_HEADER):
+            (self.root / relative).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO_ROOT / relative, self.root / relative)
+
+    def append(self, relative: Path, text: str) -> None:
+        path = self.root / relative
+        path.write_bytes(path.read_bytes() + (text + "\n").encode("utf-8"))
+
+    def source(self, text: str) -> None:
+        (self.root / LIB_MODULE / "Feature.cpp").write_bytes(text.encode("utf-8"))
+
+    def test_qualified_definition_is_not_stale(self) -> None:
+        # Valid C++: the extender is declared in Slic3r::Cosmyx and defined by its qualified name.
+        self.append(EXTENDERS, "COSMYX_EXTENDER(extend_feature)")
+        self.source("namespace Slic3r {\nvoid Cosmyx::extend_feature(PrintConfigDef& def)\n{\n}\n}\n")
+        self.assertEqual(stale_lines(self.root), [])
+
+    def test_comment_between_signature_and_body_is_not_stale(self) -> None:
+        self.append(EXTENDERS, "COSMYX_EXTENDER(extend_feature)")
+        self.source("void extend_feature(PrintConfigDef& def) // adds the feature options\n{\n}\n")
+        self.assertEqual(stale_lines(self.root), [])
+
+    def test_commented_out_definition_is_stale(self) -> None:
+        self.append(EXTENDERS, "COSMYX_EXTENDER(extend_feature)")
+        for text in ("// void extend_feature(PrintConfigDef& def) {}\n",
+                     "/*\nvoid extend_feature(PrintConfigDef& def) {}\n*/\n"):
+            with self.subTest(text=text):
+                self.source(text)
+                self.assertEqual(len(stale_lines(self.root)), 1)
+
+    def test_list_line_spelled_differently_is_checked(self) -> None:
+        # Both compile, so union can bring either back like the plain spelling.
+        for text in ("COSMYX_EXTENDER( extend_gone )", "COSMYX_EXTENDER(extend_gone) // feature gone"):
+            with self.subTest(text=text):
+                self.setUp()
+                self.append(EXTENDERS, text)
+                self.assertEqual(len(stale_lines(self.root)), 1)
+
+    def test_include_spelled_differently_is_checked(self) -> None:
+        for text in ("#include <libslic3r/Cosmyx/Gone.hpp>", '#  include "Gone.hpp"', '#include "Gone.hpp" // gone'):
+            with self.subTest(text=text):
+                self.setUp()
+                self.append(HOOKS, text)
+                self.assertEqual(len(stale_lines(self.root)), 1)
+
+    def test_include_differing_by_case_is_stale_on_every_os(self) -> None:
+        # Compiles on macOS and Windows, fails on Linux: the check must say so on every OS.
+        (self.root / LIB_MODULE / "Feature.hpp").write_bytes(b"#pragma once\n")
+        self.append(HOOKS, '#include "feature.hpp"')
+        self.assertEqual(len(stale_lines(self.root)), 1)
+
+
+class RunnerBreakerTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.runner = load_runner()
+
+    def run_tree(self, files: dict[str, str]) -> bool:
+        with tempfile.TemporaryDirectory() as tmp:
+            for relative, text in files.items():
+                path = Path(tmp, relative)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            saved_path, saved_modules = list(sys.path), set(sys.modules)
+            try:
+                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                    return self.runner.run_python_tests(Path(tmp))
+            finally:
+                sys.path[:] = saved_path
+                for name in set(sys.modules) - saved_modules:
+                    sys.modules.pop(name, None)
+
+    def test_nested_helpers_with_the_same_name_do_not_collide(self) -> None:
+        # Two features each keep a helpers.py beside their tests (the runner makes
+        # the folder importable for that); each test must get its own helper.
+        test = ("import unittest\nimport helpers\n\n\nclass T(unittest.TestCase):\n"
+                "    def test_own_helper(self):\n        self.assertEqual(helpers.NAME, {name!r})\n")
+        files = {}
+        for name in ("alpha", "beta"):
+            files[f"{name}/helpers.py"] = f"NAME = {name!r}\n"
+            files[f"{name}/test_{name}.py"] = test.format(name=name)
+        self.assertTrue(self.run_tree(files))
+
+    def test_nested_file_without_tests_fails_although_others_run(self) -> None:
+        # A feature's test file whose tests are never collected (a typo in a
+        # method name) must not pass silently because another file ran tests.
+        passing = "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n"
+        typo = "import unittest\n\n\nclass T(unittest.TestCase):\n    def tset_feature(self):\n        self.fail()\n"
+        self.assertFalse(self.run_tree({"test_ok.py": passing, "feature/test_feature.py": typo}))
+
+    def test_pester_does_not_run_fixtures(self) -> None:
+        # Python discovery skips fixtures/; Pester, given the whole folder,
+        # recurses into it and runs a fixture's *.Tests.ps1 as a real test.
+        commands = []
+        fake = lambda command, **kwargs: commands.append(command) or subprocess.CompletedProcess(command, 0)  # noqa: E731
+        with tempfile.TemporaryDirectory() as tmp:
+            real = Path(tmp, "feature", "Feature.Tests.ps1")
+            fixture = Path(tmp, "fixtures", "Broken.Tests.ps1")
+            for path in (real, fixture):
+                path.parent.mkdir(parents=True)
+                path.write_text("Describe 'x' {}\n", encoding="utf-8")
+            saved, self.runner.subprocess.run = self.runner.subprocess.run, fake
+            try:
+                with redirect_stdout(io.StringIO()):
+                    self.runner.run_pester_tests(Path(tmp), "pwsh", True)
+            finally:
+                self.runner.subprocess.run = saved
+            script = commands[0][-1]
+            whole_folder = f"$config.Run.Path = '{str(Path(tmp)).replace(chr(39), chr(39) * 2)}'" in script
+            self.assertFalse(whole_folder and "fixtures" not in script, script)
+
+
 if __name__ == "__main__":
     unittest.main()
