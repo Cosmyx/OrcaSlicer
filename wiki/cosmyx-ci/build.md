@@ -31,7 +31,7 @@ names neither.
 | Job | Runs on | Does |
 |---|---|---|
 | `tests` | Ubuntu, Windows | The shared tests action (see [pull request checks](#pull-request-checks)) in the run's mode, with the run's number for `profiles-check`. Capped at 45 minutes. |
-| `plan` | Ubuntu | Matrices and settings (`build-plan plan`), profile version (`build-plan profile-version`, through `profiles.py compute`), display version; release: `release-publisher` (only `RELEASE_PUBLISHER` may release), then `release-plan`. |
+| `plan` | Ubuntu | Matrices and settings (`build-plan plan`), profile version (`build-plan profile-version`, through `profiles.py compute`), display version; the Cosmyx translations, built once with gettext (`build-plan trad`) and uploaded as `cosmyx-trad` for every leg (decision 0258); release: `release-publisher` (only `RELEASE_PUBLISHER` may release), then `release-plan`. |
 | `deps-<os>` | each leg of the OS | `build-deps.yml`: deps cache lookup, build on a miss. |
 | `app-<os>` | each leg of the OS | `build-app.yml`: stamp, prepare, build, Catch2, preset cache, packaging, package names, signing, upload. |
 | `app-macos-universal` | planned macOS runner | Combines the two macOS legs, signs and notarizes, uploads the DMG. |
@@ -64,7 +64,8 @@ it once and every macOS job uses its `macos_runner` output).
 2. Profile version stamped into `resources/profiles/Cosmyx.json` (workspace
    only), so every OS generates its preset cache with the same version.
 3. Release: the Cosmyx `sign_windows.ps1` copied over the workspace copy.
-4. `prepare` action (branding mode, languages, catalogues, branding; see
+4. The plan job's `cosmyx-trad` downloaded, then the `prepare` action
+   (branding mode, Cosmyx translations copied in, branding; see
    [signing.md](signing.md#prepare-in-order)), then the deps cache restore.
 5. Build, then Catch2 (`scripts/run_unit_tests.sh`) on the build runner.
    On macOS, `unit-tests-prepare` runs first: on a Mac without a screen (the
