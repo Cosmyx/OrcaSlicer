@@ -52,6 +52,7 @@ from . import (
     git_env,
     repo_path,
     to_lf,
+    readable_tree_file,
     tree_files,
 )
 from . import manifest as manifest_module
@@ -139,7 +140,7 @@ def scope_problems(ctx) -> list[str]:
 def scope_files(root: Path, patterns: list) -> list[str]:
     """Files matched by colours.json `scopes`: fnmatch globs, `!` excludes.
     Malformed patterns are left out (G6 reports them), and no `.git` folder
-    is walked."""
+    is walked nor any file read through a symlink (`readable_tree_file`)."""
     if not isinstance(patterns, list):
         return []
     usable = [pattern for pattern in patterns if not scope_problem(pattern)]
@@ -154,7 +155,7 @@ def scope_files(root: Path, patterns: list) -> list[str]:
             literal += 1
         base = root.joinpath(*parts[:literal])
         if not _GLOB_CHARS & set(pattern):
-            candidates = [pattern] if root.joinpath(*parts).is_file() else []
+            candidates = [pattern] if readable_tree_file(root, pattern) else []
         elif base.is_dir():
             candidates = tree_files(root, base)
         else:

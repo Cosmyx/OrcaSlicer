@@ -119,6 +119,19 @@ class SyncTest(TreeCase):
             self.assertEqual(row, {"dest": path})
         self.assertEqual(manifest.validate(self.root), [])
 
+    def test_discovery_reads_no_file_through_a_symlink(self) -> None:
+        """A symlinked file, or a file under a symlinked folder, is no file of
+        the tree: discovery lists neither, nor a symlinked logo."""
+        try:
+            (self.root / "resources/images/linked.svg").symlink_to(self.root / "resources/images/apple.svg")
+            (self.root / "resources/images/OrcaSlicer_link.svg").symlink_to(self.root / "resources/images/OrcaSlicer.svg")
+            (self.root / "resources/images/sub").symlink_to(self.root / "resources/web", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable on this host")
+        found = manifest.discover(self.root)
+        self.assertIn("resources/images/apple.svg", found)
+        self.assertEqual([path for path in found if "link" in path or "/sub/" in path], [])
+
     def test_sync_is_deterministic(self) -> None:
         before = {group: read(self.root, f"{branding.MANIFEST_DIR}/{group}.json") for group in branding.GROUPS}
         tables = {group: read(self.root, f"{branding.TABLES_DIR}/{group}.md") for group in branding.GROUPS}

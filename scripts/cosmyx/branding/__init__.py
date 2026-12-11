@@ -259,17 +259,42 @@ def symlinked(base: Path, relative: str) -> bool:
     return False
 
 
+def readable_tree_file(root: Path, relative: str) -> bool:
+    """True when `relative` is a regular file of the tree the engine may read:
+    reached through no symlink from `root` down (the file itself included),
+    resolving inside `root`, and in no `.git` folder. A committed symlink
+    such as `meta -> .git`, or one leaving the repository, would otherwise
+    let a scan read the repository metadata or files outside the tree."""
+    parts = relative.split("/")
+    if any(is_git_folder(part) for part in parts) or symlinked(root, relative):
+        return False
+    path = root.joinpath(*parts)
+    try:
+        inside = path.resolve().relative_to(root.resolve())
+    except (OSError, ValueError):
+        return False
+    return not any(is_git_folder(part) for part in inside.parts) and path.is_file()
+
+
 def tree_files(root: Path, top: Path) -> list[str]:
     """Repository-relative POSIX paths of the regular files under `top`,
     sorted, never descending into a `.git` folder (the repository's own
-    metadata is no part of the tree) nor through a symlinked folder."""
+    metadata is no part of the tree) nor through a symlink: a `top` that is
+    or lies under a symlinked folder yields nothing, and a symlinked file is
+    left out (`readable_tree_file`)."""
     found = []
+    try:
+        start = relative_posix(root, top)
+    except ValueError:
+        return []
+    if start != "." and symlinked(root, start):
+        return []
     for folder, subfolders, files in os.walk(top):
         subfolders[:] = [name for name in subfolders if not is_git_folder(name)]
         for name in files:
-            path = Path(folder, name)
-            if path.is_file():
-                found.append(relative_posix(root, path))
+            relative = relative_posix(root, Path(folder, name))
+            if readable_tree_file(root, relative):
+                found.append(relative)
     # Part by part, as pathlib orders paths, so `a/b` sorts before `a-b/c`.
     return sorted(found, key=lambda relative: relative.split("/"))
 

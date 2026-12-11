@@ -47,6 +47,7 @@ from . import (
     relative_posix,
     repo_path,
     symlinked,
+    readable_tree_file,
     tree_files,
     write_text,
 )
@@ -290,7 +291,7 @@ def discover(root: Path, family: dict | None = None, ignore=DEFAULT_IGNORE) -> d
             continue
         for entry in sorted(directory.iterdir()):
             relative = relative_posix(root, entry)
-            if entry.is_file() and is_logo_path(relative):
+            if is_logo_path(relative) and readable_tree_file(root, relative):
                 found[relative] = "logos"
     return found
 

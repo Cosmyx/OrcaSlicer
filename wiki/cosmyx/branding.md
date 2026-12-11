@@ -70,8 +70,11 @@ otherwise change how Git converts every file of the checkout.
 The colour `scopes` (globs read by G5 after apply, `!` to exclude) follow
 the same rules for every part holding no glob character (`* ? [`); a
 malformed scope is a G6 error. No scope walk enters a `.git` folder, so a
-scope `*` reads the tree only. A scope is only read, never written, so a
-glob may still match a `.gitignore`.
+scope `*` reads the tree only. No file is read through a symlink either: a
+file that is a symlink, lies under a symlinked folder (a scope starting at
+one included), or resolves outside the repository or into a `.git` folder
+is left out of the scan, and of the discovery walk too. A scope is only
+read, never written, so a glob may still match a `.gitignore`.
 
 What the build does with each row:
 
