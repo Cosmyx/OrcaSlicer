@@ -41,6 +41,26 @@ not even link.
   LF on the folder), so two branches that each append a line merge, rebase and
   cherry-pick without a conflict. Order in either list carries no meaning, and
   a feature never edits another feature's line.
+- `src/slic3r/GUI/Cosmyx/Cosmyx.hpp`, the one header upstream GUI files
+  include, follows the same pattern: `#pragma once` and a comment, then one
+  `#include "<Feature>.hpp"` line per feature, appended. A feature declares its
+  entry points in its own header in that folder, inside
+  `Slic3r::GUI::Cosmyx`, never in `Cosmyx.hpp` itself: declarations written
+  inside a shared namespace block land at the same place on every branch and
+  conflict. `src/slic3r/GUI/Cosmyx/.gitattributes` sets
+  `Cosmyx.hpp text eol=lf merge=union`.
+- Union cannot carry a removal. When one branch deletes a line and another
+  appends next to it, union keeps both sides, so the deleted line comes back,
+  after a merge and after a rebase alike; no merge setting prevents it. In
+  this repository features are never merged into DEV: they land through the
+  integration of their pull requests, so dropping a feature means dropping its
+  pull request, and its lines never reach the lists. A line left behind is
+  still caught early: the script test `test_breaker_base_lists.py` checks that
+  every `COSMYX_EXTENDER(fn)` of `ConfigDefExtenders.inc` has a definition of
+  `fn` in a `.cpp` file under `src/libslic3r/Cosmyx/`, and that every
+  `#include` of `GCodeHooks.hpp` and `Cosmyx.hpp` names an existing file
+  (relative to the header or to `src/`). It runs with the other script tests,
+  long before the C++ build would fail to link or compile.
 - The flatpak-only `add_dependencies(libslic3r_tests cosmyx_tests)` of the
   first base is not carried: the Cosmyx CI builds no flatpak, and upstream's
   workflows do not run on the Cosmyx branches.
@@ -49,11 +69,15 @@ not even link.
 
 - Adding a feature touches no shared line: it adds its own source files, one
   line at the end of `ConfigDefExtenders.inc` and, if it acts on G-code, one
-  line at the end of `GCodeHooks.hpp`.
+  line at the end of `GCodeHooks.hpp`, and, if upstream GUI files call it, one
+  line at the end of `Cosmyx.hpp`.
+- Removing a feature's line is done in the same change that removes its files;
+  if union brings the line back, the stale line test names it.
 - GitHub ignores merge attributes when it reports pull request mergeability,
   so a pull request may show a conflict on these files that a local git merge
   resolves cleanly.
 - If a flatpak build with an explicit target list is ever used, ctest reports
   `cosmyx_tests_NOT_BUILT` until `cosmyx_tests` is added to that list.
 - Removing the mechanism means replacing the two `#include` of the list by
-  hand-written declarations and calls, and dropping the `.gitattributes` lines.
+  hand-written declarations and calls, writing the GUI declarations back into
+  `Cosmyx.hpp`, dropping the `.gitattributes` lines and the stale line test.

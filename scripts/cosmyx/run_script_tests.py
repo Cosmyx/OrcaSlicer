@@ -1,8 +1,10 @@
 """Run the Cosmyx tooling script tests.
 
-- test_*.py files in scripts/cosmyx/tests run with the standard library
-  unittest runner.
-- *.Tests.ps1 files run with Pester. When no PowerShell is installed, Pester is
+- test_*.py files in scripts/cosmyx/tests and its subfolders (no __init__.py
+  needed; fixtures/ and hidden folders are skipped) run with the standard
+  library unittest runner. A file that fails to import, or test files that run
+  no test at all, fail the run.
+- *.Tests.ps1 files, in the same folders, run with Pester. When no PowerShell is installed, Pester is
   skipped with a message, unless COSMYX_REQUIRE_PESTER=1 is set (the Windows CI
   leg sets it), in which case a missing PowerShell is an error.
 """
@@ -10,9 +12,11 @@
 from __future__ import annotations
 
 import os
+import importlib.util
 import shutil
 import subprocess
 import sys
+import traceback
 import unittest
 from pathlib import Path
 
@@ -28,14 +32,47 @@ def find_powershell() -> str | None:
     return None
 
 
+def test_files(directory: Path, pattern: str) -> list[Path]:
+    """Files matching pattern under directory, outside fixtures/, __pycache__/ and hidden folders."""
+    return sorted(
+        path for path in directory.rglob(pattern)
+        if not any(part in ("fixtures", "__pycache__") or part.startswith(".")
+                   for part in path.relative_to(directory).parent.parts)
+    )
+
+
 def pester_files(directory: Path) -> list[Path]:
-    return sorted(directory.glob("*.Tests.ps1"))
+    return test_files(directory, "*.Tests.ps1")
+
+
+def load_test_module(directory: Path, path: Path):
+    """Import one test file under a name unique in the tree (feature.test_x for a nested one)."""
+    name = ".".join(path.relative_to(directory).with_suffix("").parts)
+    # Like unittest discovery, the file's folder is importable, for its helpers.
+    if str(path.parent) not in sys.path:
+        sys.path.insert(0, str(path.parent))
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def run_python_tests(directory: Path) -> bool:
-    suite = unittest.defaultTestLoader.discover(str(directory), pattern="test_*.py", top_level_dir=str(directory))
+    files = test_files(directory, "test_*.py")
+    suite = unittest.TestSuite()
+    import_ok = True
+    for path in files:
+        try:
+            suite.addTests(unittest.defaultTestLoader.loadTestsFromModule(load_test_module(directory, path)))
+        except Exception:  # noqa: BLE001 - any import failure is reported and fails the run
+            print(f"Cannot import {path}:\n{traceback.format_exc()}", file=sys.stderr)
+            import_ok = False
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    return result.wasSuccessful()
+    if files and result.testsRun == 0:
+        print(f"No test ran although {len(files)} test file(s) exist under {directory}.", file=sys.stderr)
+        return False
+    return import_ok and result.wasSuccessful()
 
 
 def run_pester_tests(directory: Path, powershell: str | None, require: bool) -> bool:
