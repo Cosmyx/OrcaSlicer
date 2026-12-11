@@ -22,3 +22,11 @@ test-scripts:
 # List the decision register (wiki/decisions) and fail on a misnamed or duplicate decision.
 decisions:
     {{python}} scripts/cosmyx/decisions.py
+
+# Check the Cosmyx translations (cosmyx-src/trad/*.jsonl); needs no gettext.
+trad-check:
+    {{python}} scripts/cosmyx/trad.py check
+
+# Write the Cosmyx translations into localization/i18n (needs GNU gettext). Edits tracked .po files: undo with `git checkout -- localization/i18n`.
+trad-build:
+    {{python}} scripts/cosmyx/trad.py build --out localization/i18n
