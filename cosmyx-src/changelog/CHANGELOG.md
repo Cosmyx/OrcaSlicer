@@ -66,6 +66,12 @@ heading is ignored by the release notes.
   append to the changelogs or the translation files are listed as merging
   directly instead of conflicting. They need git 2.46 or later. Pull request:
   [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0261.
+- Build: the Cosmyx translations are built once per run, on Linux, from
+  `cosmyx-src/trad/` by the branch's `trad.py`, and every build leg ships the
+  same catalogues; a bad translation fails the run before anything is
+  compiled. **Removed:** the languages install and drop steps and the
+  translation graft of prepare. Pull request:
+  [#140](https://github.com/Cosmyx/OrcaSlicer/pull/140). Decisions: 0258.
 
 - Build: a build on the self-hosted Mac starts from the committed tree again:
   the files an earlier build branded, or the catalogues it dropped, no longer
