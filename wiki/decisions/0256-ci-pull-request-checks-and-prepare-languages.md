@@ -7,8 +7,8 @@ script and exports the branding mode. Amends decision 0248: the `tests` job
 of the Cosmyx build runs its tests through a shared composite action.
 A build on a runner that keeps its workspace starts from the committed tree:
 the skip-worktree bits `prepare` leaves are cleared before every checkout and
-again inside `prepare`. The languages and graft parts below (install, graft,
-drop, their test patterns) are superseded by decision 0258: `prepare` copies
+again inside `prepare`. Superseded by decision 0258 for the languages and
+graft parts below (install, graft, drop, their test patterns): `prepare` copies
 the catalogues the plan job built, after the restore and before the branding.
 
 ## Context
