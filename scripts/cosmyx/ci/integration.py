@@ -278,8 +278,13 @@ def _conflict_paths(messages: Sequence[str]) -> Set[str]:
 
 
 def merge(repo: WorkRepo, ours: str, theirs: str) -> Merged:
-    """In-memory merge of `theirs` onto `ours` (git merge-tree, nothing written to a branch)."""
-    done = repo.git(["merge-tree", "--write-tree", "-z", "--name-only", ours, theirs], check=False)
+    """In-memory merge of `theirs` onto `ours` (git merge-tree, nothing written to a branch).
+
+    The scratch repository is bare, so git would read no .gitattributes: attr.tree
+    makes the merge use the target's (merge=union on appended files, decision 0261).
+    """
+    done = repo.git(["-c", f"attr.tree={ours}", "merge-tree", "--write-tree", "-z", "--name-only", ours, theirs],
+                    check=False)
     parts = done.stdout.split("\0")
     if done.returncode == 0:
         return Merged(tree=parts[0].strip())

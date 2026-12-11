@@ -154,7 +154,8 @@ class Conflict:
 
 def _reapply(repo: WorkRepo, tip: str, commit: str) -> Tuple[Optional[str], List[str]]:
     """(new commit, []) for `commit` re-applied on `tip` by a three-way merge, or (None, conflicted files)."""
-    done = repo.git(["merge-tree", "--write-tree", "--name-only", "--no-messages",
+    # The scratch repository is bare: read the tip's .gitattributes (merge=union, decision 0261).
+    done = repo.git(["-c", f"attr.tree={tip}", "merge-tree", "--write-tree", "--name-only", "--no-messages",
                      f"--merge-base={commit}^", tip, commit], check=False)
     lines = [line for line in done.stdout.splitlines() if line]
     if done.returncode == 1:
