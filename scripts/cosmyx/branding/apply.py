@@ -33,10 +33,10 @@ Stages:
   when the tree has it, and is skipped (and reported) when it does not.
 - colours: active when `colours.json` exists. Its `literals` text rows found
   with their exact count are applied with `textpatch`, then the optional
-  plugin `colours.py` (T11c) runs.
+  plugin `colours.py` runs when it is present.
 - product name: active when `product-name/*.json` exists. The `patches` text
   rows found with their exact count are applied with `textpatch`, then the
-  optional plugin `product_name/` (T11e) runs.
+  optional plugin `product_name/` runs when it is present.
 
 A plugin is a module of this package exposing
 `apply(ctx, backup) -> dict` (it calls `backup(path)` before writing any file

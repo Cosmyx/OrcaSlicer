@@ -60,8 +60,8 @@ COSMYX_PATHS = (
     "justfile",
 )
 
-# The teal family the Orca brand colours belong to, used until colours.json
-# (T11c) provides its own `family` and `ignore`.
+# The teal family the Orca brand colours belong to, used when colours.json is
+# absent or does not set its own `family` and `ignore`.
 DEFAULT_FAMILY = {"hue": [160, 190], "min_saturation": 0.25, "min_lightness": 0.15}
 DEFAULT_IGNORE = ("#00AE42", "#1F8EEA")
 
@@ -384,6 +384,7 @@ def content_sha256(data: bytes, fmt: str) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+# Not called by the engine itself: kept for the plugins and guards that hash files.
 def file_sha256(path: Path, fmt: str | None = None) -> str:
     return content_sha256(path.read_bytes(), fmt if fmt is not None else file_format(path.name))
 
@@ -432,6 +433,7 @@ def decode_text(data: bytes, errors: str = "strict") -> tuple[str, str]:
     return to_lf(data).decode("utf-8", errors), line_ending(data).decode("ascii")
 
 
+# Not called by the engine itself: kept for the plugins that read text files.
 def read_lf(path: Path, errors: str = "strict") -> str:
     """A text file's content with LF line endings, whatever is on disk."""
     return to_lf(path.read_bytes()).decode("utf-8", errors)
