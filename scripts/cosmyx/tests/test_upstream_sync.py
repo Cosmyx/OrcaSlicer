@@ -447,9 +447,11 @@ class WorkflowFileTests(unittest.TestCase):
     def setUp(self) -> None:
         self.text = (REPO_ROOT / ".github" / "workflows" / "cosmyx-upstream-sync.yml").read_text(encoding="utf-8")
 
-    def test_is_scheduled_and_dispatchable(self) -> None:
-        self.assertTrue(sync.is_scheduled(self.text))
-        self.assertIn("cron: '23 */2 * * *'", self.text)
+    def test_runs_only_when_dispatched(self) -> None:
+        # The release branch keeps no automatic trigger: the sync runs only
+        # when it is dispatched by hand.
+        self.assertFalse(sync.is_scheduled(self.text))
+        self.assertNotIn("cron:", self.text)
         self.assertIn("workflow_dispatch:", self.text)
         self.assertIn("dry_run:", self.text)
 

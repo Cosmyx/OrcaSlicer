@@ -343,10 +343,11 @@ class WorkflowTests(unittest.TestCase):
         self.text = WORKFLOW.read_bytes().decode("utf-8").replace("\r\n", "\n")
         self.jobs = jobs(self.text)
 
-    def test_name_and_pull_request_trigger(self) -> None:
+    def test_name_and_dispatch_only_trigger(self) -> None:
+        # The release branch keeps no automatic trigger: no pull request build.
         self.assertIn("\nname: Cosmyx dev build\n", self.text)
-        self.assertIn("    types: [opened, synchronize, reopened, labeled, unlabeled]\n", self.text)
-        self.assertIn("    branches: ['cosmyx-ci/**']\n", self.text)
+        self.assertNotIn("\n  pull_request:\n", self.text)
+        self.assertIn("\n  workflow_dispatch:\n", self.text)
 
     def test_dispatch_checkboxes(self) -> None:
         dispatch = self.text.split("  workflow_dispatch:\n", 1)[1].split("\nconcurrency:", 1)[0]

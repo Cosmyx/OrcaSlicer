@@ -13,9 +13,6 @@
 name: Cosmyx dev build
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
-    branches: ['cosmyx-ci/**']
   workflow_dispatch:
     inputs:
       linux:

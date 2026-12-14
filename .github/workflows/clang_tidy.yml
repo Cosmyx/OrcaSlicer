@@ -12,11 +12,7 @@ name: clang-tidy
 # approve_pr_checks.yml approves this workflow's runs for first-time
 # contributors and finds it by its file name.
 on:
-  pull_request:
-    branches:
-      - main
-      - release/*
-
+  workflow_dispatch: # Cosmyx: automatic triggers removed on this release branch
 permissions:
   contents: read
   # Listing caches and builds while waiting for a deps cache.

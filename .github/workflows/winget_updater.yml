@@ -1,7 +1,6 @@
 name: Publish to WinGet
 on:
-  release:
-    types: [ released ]
+  workflow_dispatch: # Cosmyx: automatic triggers removed on this release branch
 jobs:
   publish:
     runs-on: windows-latest

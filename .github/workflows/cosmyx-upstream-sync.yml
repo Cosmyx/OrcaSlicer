@@ -21,8 +21,6 @@
 name: Cosmyx upstream sync
 
 on:
-  schedule:
-    - cron: '23 */2 * * *'
   workflow_dispatch:
     inputs:
       dry_run:

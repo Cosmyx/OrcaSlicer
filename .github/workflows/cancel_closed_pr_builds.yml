@@ -1,12 +1,7 @@
 name: Cancel builds of closed pull requests
 
 on:
-  # pull_request_target needs no approval for first-time contributors and must never
-  # check out pull request code.
-  pull_request_target:
-    types:
-      - closed
-
+  workflow_dispatch: # Cosmyx: automatic triggers removed on this release branch
 permissions: {}
 
 jobs:

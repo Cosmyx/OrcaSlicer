@@ -32,6 +32,12 @@ here; see the upstream release notes.
   renderer drew as solid black.
 ### CI-release
 
+- No workflow of the release branch starts by itself any more: pushes, pull
+  requests, schedules, issues and releases no longer trigger "Build all", the
+  old upstream sync or the upstream bots, so the branch can be made the default
+  branch while "Cosmyx build" is dispatched on it. Builds start only from
+  "Cosmyx build", "Build all" or another manual run; the checks that follow a
+  build still run after it.
 - The Cosmyx prepare step uses the runner's own Python 3.9+ on self-hosted
   runners, so macOS builds on the self-hosted Mac no longer fail installing
   Python 3.12 (that install needs sudo and a `/Users/runner` folder).

@@ -134,22 +134,32 @@ class DecisionSlotTests(unittest.TestCase):
                 self.assertIn(f"- `{area}`: {', '.join(slots)}.", text)
 
 
+AUTOMATIC_TRIGGERS = (
+    "push", "pull_request", "pull_request_target", "schedule",
+    "issue_comment", "issues", "release",
+)
+
+
 class ChecksWorkflowTests(unittest.TestCase):
-    def test_paths_cover_cosmyx_owned_files(self) -> None:
+    def test_checks_run_only_when_dispatched(self) -> None:
         text = (REPO_ROOT / ".github" / "workflows" / "cosmyx-checks.yml").read_text(encoding="utf-8")
-        required = (
-            "justfile", "CHANGELOG.md", "scripts/cosmyx/**", "wiki/**",
-            ".github/workflows/cosmyx-checks.yml", "cosmyx-src/**", ".github/actions/**",
-            ".github/cosmyx/**", ".github/workflows/cosmyx-*.yml",
-            "localization/cosmyx/**", "scripts/sign_windows.ps1",
-            ".github/workflows/build_orca.yml", ".github/workflows/build_flatpak.yml",
-            "resources/profiles/Cosmyx/**", "resources/profiles/Cosmyx.json",
-            "scripts/orca_profile_tool.py",
-        )
-        for path in required:
-            with self.subTest(path=path):
-                # Listed once under pull_request and once under push.
-                self.assertEqual(text.count(f"      - '{path}'\n"), 2)
+        self.assertNotIn("\n  push:\n", text)
+        self.assertNotIn("\n  pull_request:\n", text)
+        self.assertIn("\n  workflow_dispatch:\n", text)
+
+    def test_no_workflow_starts_by_itself(self) -> None:
+        # The release branch may become the default branch while it is built:
+        # no workflow on it may start on a push, a pull request, a schedule,
+        # an issue or a release, only by hand or after another run.
+        for path in sorted((REPO_ROOT / ".github" / "workflows").glob("*.yml")):
+            text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+            block = re.search(r"^on:[^\n]*\n((?:[ #][^\n]*\n|\n)*)", text, flags=re.MULTILINE)
+            self.assertIsNotNone(block, path.name)
+            indent = re.match(r"(?:#[^\n]*\n|\n| +#[^\n]*\n)*( +)[a-z_]+:", block.group(1))
+            self.assertIsNotNone(indent, path.name)
+            keys = re.findall(rf"^{indent.group(1)}([a-z_]+):", block.group(1), flags=re.MULTILINE)
+            with self.subTest(workflow=path.name):
+                self.assertFalse(set(keys) & set(AUTOMATIC_TRIGGERS), keys)
 
     def test_paths_drop_the_unused_root_cosmyx_folder(self) -> None:
         # No branch ships a root cosmyx/ folder; Cosmyx sources live in cosmyx-src/.
