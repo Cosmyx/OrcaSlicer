@@ -145,6 +145,24 @@ class BundleTests(unittest.TestCase):
             with self.subTest(filament=name):
                 self.assertTrue(data.get("compatible_printers"))
 
+    def test_models_preselect_exactly_their_cosmyx_filaments(self) -> None:
+        # The setup guide preselects a model's default_materials: every Cosmyx
+        # filament one of the model's printers can use, and nothing else.
+        for model in self.models:
+            printers = {
+                name for name in self.printers
+                if self.presets[name].get("printer_model") == model["name"]
+            }
+            expected = {
+                name for name, data in self.presets.items()
+                if data.get("type") == "filament" and data.get("instantiation") == "true"
+                and printers & set(data.get("compatible_printers", []))
+            }
+            listed = [name for name in model.get("default_materials", "").split(";") if name]
+            with self.subTest(model=model["name"]):
+                self.assertEqual(len(listed), len(set(listed)))
+                self.assertEqual(set(listed), expected)
+
     def test_sndt_defaults_to_the_common_standard_process(self) -> None:
         printer = "Cosmyx SuperNova Double Tete 0.4 nozzle"
         self.assertEqual(resolve(self.presets, printer, "default_print_profile"), "0.20mm Standard @Cosmyx Common")
