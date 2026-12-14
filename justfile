@@ -10,6 +10,7 @@ python := if os_family() == "windows" { "python" } else { "python3" }
 # Feature recipes, one file per feature, loaded when present.
 import? 'scripts/cosmyx/just/branding.just'
 import? 'scripts/cosmyx/just/goldens.just'
+import? 'scripts/cosmyx/just/languages.just'
 
 # List every recipe.
 default:

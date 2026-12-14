@@ -30,7 +30,7 @@ run_script_tests = load_module("run_script_tests")
 
 
 # Feature recipe files the base justfile loads when a branch brings them.
-FEATURE_IMPORTS = ("branding", "goldens")
+FEATURE_IMPORTS = ("branding", "goldens", "languages")
 
 # Recipes the base itself provides.
 BASE_RECIPES = ("default", "test-scripts", "decisions")
