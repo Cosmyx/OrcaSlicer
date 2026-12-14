@@ -26,6 +26,11 @@ here; see the upstream release notes.
 
 ### profiles
 
+- The TENET PP-CF15 filament is removed from the Cosmyx bundle and from the
+  default materials of every Cosmyx printer; user presets based on it keep
+  their settings but lose their parent. TECTONIC PP-CF15 cools at 30%
+  instead of 70% (fan and overhang fan), and ENKY TPU 95A prints with a
+  flow ratio of 1.05. Cosmyx bundle 02.00.00.05.
 - Each Cosmyx printer model has its own model id (CX-NOVA, CX-SUPERNOVA-DT…)
   instead of reused Bambu Lab ids: the sidebar showed the previous printer's
   picture after switching between Nova and SuperNova Double Tete, and Nova
