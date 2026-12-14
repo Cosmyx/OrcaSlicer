@@ -235,32 +235,20 @@ heading is ignored by the release notes.
 
 ### Branding
 
-- Branding: every Cosmyx build now ships the CosmoSlice images while the git
-  tree stays OrcaSlicer. The build copies each Cosmyx image of the tables in
-  `cosmyx-src/branding/` over the OrcaSlicer file it replaces, skips a row
-  whose file this OrcaSlicer version lacks, and lists in its report every
-  OrcaSlicer brand image no table row covers yet; `just brand-apply` and
-  `just brand-revert` do the same on a local checkout, byte for byte. A
-  release build refuses a new OrcaSlicer brand image or a text row found
-  with another count; a development build only warns. A release-mode CI
-  build counts as a release whatever ref it is built from
-  (`COSMYX_BRAND_MODE=strict`), and a refused mode value stops the build
-  before it rewrites anything. The guard against CosmoSlice names in
-  OrcaSlicer files reads the committed content only, so the translations the
-  build copies in never refuse it, whatever characters a file name holds or
-  how the user's git colours its output or which repository a git hook
-  points it at, and its allow-list counts every occurrence, as the colour
-  check does. It finds the name in any case, and a release build is refused
-  whenever it cannot check (no git, a tree git does not track, a failing git
-  call), where a development build only warns. A refused apply on a branded tree
-  leaves it branded, with the files the build hid from git still hidden. No
-  text row is dropped silently: one an earlier step of the build changed is
-  reported, and refuses a release. The tables refuse file names a Windows
-  checkout cannot hold, an image is never written through a symlink or into
-  a file spelled in another case, the CI annotations and step summary stay
-  intact whatever a message holds, and a damaged branding state stops the
-  command with a message saying how to recover. Decisions: 0120, 0121, 0122, 0123, 0237,
-  0238, 0263.
+- Branding: every Cosmyx build ships the CosmoSlice images and text while
+  the git tree stays OrcaSlicer. The tables in `cosmyx-src/branding/` list
+  the images to replace and the text rows to patch; the build applies them
+  and never commits the result. An image whose OrcaSlicer file exists is
+  replaced, a row whose file this OrcaSlicer version lacks is skipped, and
+  the report lists every OrcaSlicer brand image no row covers yet. A release
+  build refuses a new uncovered brand image or a text row found with another
+  count, where a development build warns; a release-mode CI build asks for
+  the release level (`COSMYX_BRAND_MODE=strict`) whatever its ref. The build
+  is also refused when a committed upstream-owned file names CosmoSlice, when
+  a table path is not portable to every OS, or when a row would write `.git`
+  or a file Git reads, and no table file is read through a symlink.
+  `just brand-apply` and `just brand-revert` do the same on a local
+  checkout. Decisions: 0120, 0121, 0122, 0123, 0237, 0238, 0263.
   Pull request: [#99](https://github.com/Cosmyx/OrcaSlicer/pull/99).
 
 ### CI - DEV twin
