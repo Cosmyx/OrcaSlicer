@@ -244,6 +244,25 @@ class G6TablesTest(TreeCase):
         self.findings("post")
 
 
+class ColourTableCrashTest(TreeCase):
+    def test_bad_allow_residue_count_is_a_finding(self) -> None:
+        """An allow_residue row with a non-numeric count is a G5 or G6 error,
+        never an exception out of the guards."""
+        self.write_json(
+            branding.COLOURS_FILE,
+            {
+                "schema": 1,
+                "literals": [],
+                "allow_residue": [{"file": "README.md", "match": "#009688", "count": "two", "reason": "t"}],
+            },
+        )
+        try:
+            found = self.findings("pre")
+        except ValueError as error:
+            self.fail(f"guards raised {error!r}")
+        self.assertTrue(any(f.level == "error" and f.guard in ("G5", "G6") for f in found), found)
+
+
 class G7UpstreamStaysOrcaTest(TreeCase):
     use_git = True
 

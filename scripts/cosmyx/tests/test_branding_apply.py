@@ -1,12 +1,14 @@
 """Tests of the branding pipeline: apply, revert, idempotence, the clean
-git tree after apply + hide, the report, the stage plugins, the CLI and a
-real-tree apply on a scratch copy of this repository's branded files."""
+git tree after apply + hide, the report, the stage plugins, the CLI, a
+refused or failed apply that leaves the tree as it found it, the state file,
+and a real-tree apply on a scratch copy of this repository's branded files."""
 
 from __future__ import annotations
 
 import importlib.util
 import io
 import json
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -605,6 +607,149 @@ class CrlfRealTreeFromCrlfCheckoutTest(CrlfRealTreeTest):
     Windows runners: the copies must still start as true LF and true CRLF."""
 
     checkout_crlf = True
+
+
+class PipelineFailureTest(TreeCase):
+    """Whatever stops a stage, the pipeline leaves the tree as it found it and
+    can always be reverted."""
+
+    use_git = False
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write_json(
+            f"{branding.PRODUCT_NAME_DIR}/patches.json",
+            {
+                "schema": 1,
+                "rows": [
+                    {"file": "README.md", "old": "OrcaSlicer", "new": "CosmoSlice", "count": 1, "reason": "t"},
+                    {
+                        "file": "version.inc",
+                        "old": 'SLIC3R_APP_NAME "OrcaSlicer"',
+                        "new": 'SLIC3R_APP_NAME "CosmoSlice"',
+                        "count": 1,
+                        "reason": "t",
+                    },
+                ],
+            },
+        )
+        self.original = snapshot(self.root)
+
+    def test_unexpected_stage_error_reverts(self) -> None:
+        """A stage that fails with anything but BrandingError or OSError (a
+        plugin bug: KeyError, ValueError, UnicodeError) is a refused apply:
+        exit 1, and the files already written are reverted."""
+
+        class Buggy:
+            @staticmethod
+            def apply(ctx, backup):
+                return {}["missing key"]
+
+            @staticmethod
+            def guards(ctx, phase):
+                return []
+
+        try:
+            code, _ = self.apply(plugins={"product_name": [Buggy]})
+        except KeyError:
+            code = None
+        self.assertEqual(code, 1)
+        self.assertEqual(snapshot(self.root), self.original)
+
+    def test_interrupted_revert_can_be_resumed(self) -> None:
+        """revert restores and deletes the backups one by one: a revert
+        interrupted after the first file can be run again and finishes the
+        restore."""
+        code, lines = self.apply()
+        self.assertEqual(code, 0, lines)
+        real_copy = shutil.copy2
+        calls = []
+
+        def flaky(source, destination, *args, **kwargs):
+            calls.append(source)
+            if len(calls) == 2:
+                raise OSError("disk went away")
+            return real_copy(source, destination, *args, **kwargs)
+
+        with mock.patch.object(apply_module.shutil, "copy2", flaky):
+            with self.assertRaises(OSError):
+                apply_module.revert(self.root)
+        apply_module.revert(self.root)
+        self.assertEqual(snapshot(self.root), self.original)
+
+
+class RefusedApplyKeepsTheBrandedTreeTest(TreeCase):
+    """Nothing is written when a pre-guard fails: a malformed table (G6, an
+    error on every build) refuses the apply before the restore, so the last
+    apply's branded tree stays as it is."""
+
+    def test_a_table_error_does_not_revert_a_branded_tree(self) -> None:
+        self.add_image("resources/images/apple.svg", svg("#8000FF"))
+        self.assertEqual(self.apply(env=DEV)[0], 0)
+        branded = snapshot(self.root)
+        # A malformed colours table: a G6 error on every build.
+        write(self.root, branding.COLOURS_FILE, "{ not json")
+        branded[branding.COLOURS_FILE] = (self.root / branding.COLOURS_FILE).read_bytes()
+        code, lines = self.apply(env=DEV)
+        self.assertEqual(code, 1, lines)
+        self.assertIn("refused", lines[-1])
+        self.assertTrue(apply_module.State(self.root).active, "a refused apply reverted the branded tree")
+        self.assertEqual(snapshot(self.root), branded)
+
+
+class RefusedApplyKeepsTheFilesHiddenTest(TreeCase):
+    """The CI brands the tree, then `worktree_clean.py hide` sets skip-worktree
+    on the edited files so the build is not marked "-dirty". An apply refused
+    after the restore writes the branded bytes back and keeps them hidden:
+    `git diff --quiet HEAD` passes and `worktree_clean.py show` and
+    `unhide` know the files."""
+
+    use_git = True
+
+    def test_a_refused_apply_keeps_the_branded_files_hidden(self) -> None:
+        self.add_image("resources/images/apple.svg", svg("#8000FF"))
+        self.commit("cosmyx image")
+        self.assertEqual(self.apply()[0], 0)
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(worktree_clean.hide(self.root), 0)
+        hidden = worktree_clean.hidden_files(self.root)
+        self.assertIn(b"resources/images/apple.svg", hidden)
+        # A new teal OrcaSlicer image without a row: G4, an error on a
+        # release build, found only after the restore.
+        write(self.root, "resources/images/new_logo.svg", svg("#009688"))
+        code, lines = self.apply(env=RELEASE)
+        self.assertEqual(code, 1, lines)
+        self.assertTrue(apply_module.State(self.root).active)
+        self.assertEqual(worktree_clean.hidden_files(self.root), hidden)
+        self.assertEqual(git(self.root, "diff", "--quiet", "HEAD").returncode, 0, "a refused apply left the tree dirty")
+
+
+class MalformedStateTest(TreeCase):
+    """A state file that is valid JSON but not the engine's shape (a list, a
+    `files` that is not an object, an entry that is not an object) is a usage
+    error, exit 2, on `revert` and `apply`, never a traceback exiting 1 (the
+    exit code of a guard failure)."""
+
+    def run_cli(self, *args: str) -> int:
+        lines = []
+        with without_brand_env():
+            code = cli.main(["--root", str(self.root), *args], out=lines.append)
+        return code
+
+    def write_state(self, data) -> None:
+        write(self.root, f"{branding.STATE_DIR}/state.json", json.dumps(data))
+
+    def test_a_list_state_is_a_usage_error_on_revert(self) -> None:
+        self.write_state([])
+        self.assertEqual(self.run_cli("revert"), 2)
+
+    def test_a_list_of_files_is_a_usage_error_on_apply(self) -> None:
+        self.write_state({"schema": 1, "files": []})
+        self.assertEqual(self.run_cli("apply"), 2)
+
+    def test_an_entry_that_is_not_an_object_is_a_usage_error(self) -> None:
+        self.write_state({"schema": 1, "files": {"README.md": True}})
+        self.assertEqual(self.run_cli("revert"), 2)
 
 
 if __name__ == "__main__":

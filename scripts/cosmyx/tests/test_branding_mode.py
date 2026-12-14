@@ -10,15 +10,19 @@ or unset keeps the ref rule; any other value is refused.
 
 from __future__ import annotations
 
+import importlib.util
 import io
 import os
 import subprocess
 import sys
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
 from unittest import mock
 
-from branding_fixture import COSMYX_DIR, TreeCase, branding, cli, svg, write
+from branding_fixture import COSMYX_DIR, DEV, TreeCase, apply_module, branding, cli, svg, write
+
+TESTS_DIR = Path(__file__).resolve().parent
 
 DEV_REF = {"GITHUB_REF": "refs/heads/DEV"}
 RELEASE_REF = {"GITHUB_REF": "refs/heads/release/2.6"}
@@ -34,6 +38,18 @@ def environment(**values: str) -> dict:
     env = {key: value for key, value in os.environ.items() if key not in KIND_VARIABLES}
     env.update(values)
     return env
+
+
+def load_sibling(name: str):
+    """Import a sibling test module under a private name, so the runner's own copy is untouched."""
+    spec = importlib.util.spec_from_file_location(f"isolated_{name}", TESTS_DIR / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(TESTS_DIR))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.remove(str(TESTS_DIR))
+    return module
 
 
 class ModeKindTest(unittest.TestCase):
@@ -124,6 +140,58 @@ class ModeCommandTest(TreeCase):
             with self.assertRaises(SystemExit) as raised:
                 cli.main(["--root", str(self.root), "mode", "--strict"])
         self.assertEqual(raised.exception.code, 2)
+
+
+class BrandingTestsReadTheirOwnEnvironmentTest(unittest.TestCase):
+    """0263: "The branding tests read their own environments, so a CI run that
+    exports COSMYX_BRAND_MODE does not change their outcome." CliTest and
+    RealTreeTest pass with a COSMYX_BRAND_MODE value the engine refuses set in
+    the process environment."""
+
+    def run_case(self, module_name: str, test_id: str, mode: str) -> unittest.TestResult:
+        module = load_sibling(module_name)
+        suite = unittest.defaultTestLoader.loadTestsFromName(test_id, module)
+        result = unittest.TestResult()
+        with mock.patch.dict(os.environ, {"COSMYX_BRAND_MODE": mode}):
+            suite.run(result)
+        return result
+
+    def test_cli_test_does_not_depend_on_the_process_mode(self) -> None:
+        result = self.run_case("test_branding_apply", "CliTest.test_commands", "loose")
+        self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+
+    def test_real_tree_test_does_not_depend_on_the_process_mode(self) -> None:
+        result = self.run_case("test_branding_apply", "RealTreeTest.test_committed_tables_apply_and_revert", "loose")
+        self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+
+
+class BadModeLeavesTheTreeAloneTest(TreeCase):
+    """A refused COSMYX_BRAND_MODE value is refused before the restore: like
+    `check` with the same value, `apply` writes nothing and the last apply's
+    branded tree stays as it is."""
+
+    def test_refused_mode_does_not_revert_a_branded_tree(self) -> None:
+        self.add_image("resources/images/apple.svg", svg("#8000FF"))
+        self.assertEqual(self.apply(env=DEV)[0], 0)
+        target = self.root / "resources/images/apple.svg"
+        branded = target.read_bytes()
+        self.assertTrue(apply_module.State(self.root).active)
+        with self.assertRaises(branding.BrandingError):
+            apply_module.apply(self.root, env={"COSMYX_BRAND_MODE": "loose"}, out=lambda line: None, plugins={})
+        self.assertTrue(apply_module.State(self.root).active, "a refused mode reverted the branded tree")
+        self.assertEqual(target.read_bytes(), branded)
+
+
+class BlankRefOverrideTest(unittest.TestCase):
+    """A COSMYX_BRAND_REF holding only spaces counts as unset, like the spaces
+    around COSMYX_BRAND_MODE: it never hides GITHUB_REF, so a tag or
+    release/* build keeps the release level."""
+
+    def test_a_blank_ref_override_does_not_hide_a_release_ref(self) -> None:
+        for blank in (" ", "\n", "\r\n", "\t"):
+            for ref in ("refs/tags/v1", "refs/heads/release/2.6"):
+                with self.subTest(override=blank, ref=ref):
+                    self.assertEqual(branding.ref_kind({"COSMYX_BRAND_REF": blank, "GITHUB_REF": ref}), "release")
 
 
 if __name__ == "__main__":
