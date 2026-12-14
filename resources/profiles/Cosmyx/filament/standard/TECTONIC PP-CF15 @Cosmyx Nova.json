@@ -10,10 +10,10 @@
         "#808080"
     ],
     "fan_max_speed": [
-        "70"
+        "30"
     ],
     "fan_min_speed": [
-        "70"
+        "30"
     ],
     "filament_settings_id": [
         "TECTONIC PP-CF15 @Cosmyx Nova"
@@ -28,7 +28,7 @@
         "295"
     ],
     "overhang_fan_speed": [
-        "70"
+        "30"
     ],
     "reduce_fan_stop_start_freq": [
         "1"

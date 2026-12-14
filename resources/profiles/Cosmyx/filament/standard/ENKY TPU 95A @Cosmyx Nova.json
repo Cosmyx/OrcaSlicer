@@ -60,6 +60,9 @@
     "required_nozzle_HRC": [
         "1"
     ],
+	"filament_flow_ratio": [
+		"1.05"
+	],
     "compatible_printers": [
         "Cosmyx Nova 0.25 nozzle",
         "Cosmyx Nova 0.4 nozzle",
