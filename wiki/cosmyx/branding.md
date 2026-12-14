@@ -120,24 +120,22 @@ other key is a table error. For each row, against the tree:
 Rows on one file are checked in order, each on the text the applied rows
 before it left.
 
-No row is ever dropped without a finding. The rows are sorted as above twice:
-on the unbranded tree before anything is written, and again right before
+No row is ever dropped without a finding. The rows are sorted as above
+twice: on the unbranded tree before anything is written, then right before
 they are applied, on the files as the earlier stages left them (the overlay
-runs first, then the colour rows, then the product-name rows). A row is
-known by its position in its table, never by its text, so two equal rows are
-judged each on its own. Once a table is applied, its rows are reported as
-the second sort found them, not the first: a row stale or of another count
-both times is listed once, as above, even when another row of the table
-reads the same finding (each row keeps its own, so `check` and `apply` list
-as many), and a row an earlier stage made
-applicable (its `old` is the text another row writes) is applied and keeps
-no finding. A row found as
-expected on the unbranded tree but no longer once an earlier stage wrote its
-file (the overlay replaced it, another row changed its text) is a conflict
-between the tables themselves, not an older OrcaSlicer base: it is not
-applied and is at release level whether it is now absent or of another
-count. A release-level error found at that point refuses the build, and the
-tree is put back as apply found it, the previous branding included.
+runs first, then the colour rows, then the product-name rows). A row is known
+by its position in its table, never by its text, so two equal rows each keep
+their own finding. The report gives the second sort:
+
+- A row an earlier stage made applicable (its `old` is the text another row
+  writes) is applied and has no finding.
+- A row found as expected on the unbranded tree but not once an earlier
+  stage wrote its file is a conflict between the tables, not an older
+  OrcaSlicer base: it is not applied, and is at release level whether it is
+  now absent or of another count.
+
+A release-level error found at that point refuses the build, and the tree is
+put back as apply found it, the previous branding included.
 
 ## Workflow
 
@@ -264,9 +262,6 @@ OS.
 
 ## Dark mode
 
-Dark mode is forced for everyone, on every system, and cannot be switched
-off: there is no way back to the light theme, and the Windows Preferences
-toggle has no effect (a decision of the dark-mode branch, not on this
-branch). Replacements therefore only need to
-look right on the dark background; the `_dark` variants of the logos are the
-ones on screen.
+Dark mode is forced in every Cosmyx build, on every system, by the dark-mode
+feature. Replacements therefore only need to look right on the dark
+background; the `_dark` variants of the logos are the ones on screen.
