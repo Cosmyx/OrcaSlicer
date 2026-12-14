@@ -26,6 +26,11 @@ here; see the upstream release notes.
 
 ### profiles
 
+- In the setup guide, every Cosmyx printer preselects all the Cosmyx
+  filaments its nozzles can use, and only those: the three Cosmyx ABS
+  filaments on every printer, Cosmyx ULTEM on the Nova Haute Temperature and
+  Zetamix Zirconia on the Metal Ceramique printers were missing. Cosmyx
+  bundle 02.00.00.06.
 - The TENET PP-CF15 filament is removed from the Cosmyx bundle and from the
   default materials of every Cosmyx printer; user presets based on it keep
   their settings but lose their parent. TECTONIC PP-CF15 cools at 30%
