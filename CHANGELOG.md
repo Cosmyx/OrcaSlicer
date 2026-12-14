@@ -26,6 +26,10 @@ here; see the upstream release notes.
 
 ### profiles
 
+- The Cosmyx bundle now installs itself without asking (`force_update`): a
+  user who already has an older Cosmyx bundle gets this one at the next start,
+  with a notification, so every printer has its own model id and its full
+  filament preselection. Cosmyx bundle 02.00.00.07.
 - In the setup guide, every Cosmyx printer preselects all the Cosmyx
   filaments its nozzles can use, and only those: the three Cosmyx ABS
   filaments on every printer, Cosmyx ULTEM on the Nova Haute Temperature and
