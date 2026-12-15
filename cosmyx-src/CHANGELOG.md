@@ -4,6 +4,7 @@ One line per merge into DEV_V<n>, written by the integration, newest first.
 
 ## V8 (Orca 2.5.3)
 
+- Rename OrcaSlicer to CosmoSlice in the application and its translations ([#150](https://github.com/Cosmyx/OrcaSlicer/pull/150))
 - Replace the OrcaSlicer logos by CosmoSlice's ([#151](https://github.com/Cosmyx/OrcaSlicer/pull/151))
 - Add the Cosmyx printers, processes and filaments ([#149](https://github.com/Cosmyx/OrcaSlicer/pull/149))
 - Add the CHT nozzle type the Cosmyx printers use ([#155](https://github.com/Cosmyx/OrcaSlicer/pull/155))
