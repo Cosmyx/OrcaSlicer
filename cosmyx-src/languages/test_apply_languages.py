@@ -50,7 +50,7 @@ class ApplyLanguagesTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self.write("localization/i18n/fr/OrcaSlicer_fr.po", FR)
-        self.write("cosmyx-src/languages/addition/da_DK/OrcaSlicer_da_DK.po", ADDED)
+        self.write("cosmyx-src/languages/addition/OrcaSlicer_da_DK.po", ADDED)
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -96,6 +96,14 @@ class ApplyLanguagesTest(unittest.TestCase):
     def test_refuses_when_orca_ships_the_folder_only(self):
         (self.root / "localization/i18n/da_DK").mkdir(parents=True)
         self.assert_fails("already exists")
+
+    def test_refuses_a_language_subfolder_in_the_addition(self):
+        self.write("cosmyx-src/languages/addition/el_GR/OrcaSlicer_el_GR.po", ADDED)
+        self.assert_fails("addition/el_GR", "OrcaSlicer_<lang>.po")
+
+    def test_refuses_a_misnamed_file_in_the_addition(self):
+        self.write("cosmyx-src/languages/addition/el_GR.po", ADDED)
+        self.assert_fails("addition/el_GR.po", "OrcaSlicer_<lang>.po")
 
     def test_sets_existing_msgstr_and_clears_fuzzy(self):
         self.feature("cloud", {"fr": [{"msgid": "Open %s", "msgstr": "Ouvrir %s"},
@@ -205,7 +213,7 @@ class RealTreeTest(unittest.TestCase):
     """The step on a copy of this checkout's catalogues and languages folder."""
 
     def test_real_catalogues_round_trip(self):
-        for po in sorted((REPO / "localization" / "i18n").glob("*/*.po")) + sorted(HERE.glob("addition/*/*.po")):
+        for po in sorted((REPO / "localization" / "i18n").glob("*/*.po")) + sorted(HERE.glob("addition/*.po")):
             data = po.read_bytes()
             self.assertEqual(apply_languages.Catalogue(data, po.name).data(), data, po.name)
 
@@ -227,7 +235,7 @@ class RealTreeTest(unittest.TestCase):
                 "ga_IE": [{"msgid": "%1% sample", "msgid_plural": "%1% samples",
                            "msgstr": ["%1% a", "%1% b", "%1% c", "%1% d", "%1% e"]}],
             }), encoding="utf-8")
-            additions = sorted(p.name for p in (HERE / "addition").iterdir() if p.is_dir())
+            additions = sorted(p.name[len("OrcaSlicer_"):-len(".po")] for p in (HERE / "addition").glob("*.po"))
             self.assertEqual(apply_languages.main(["--root", str(root)], out=lambda _: None), 0)
             for lang in additions:
                 self.assertTrue((root / f"localization/i18n/{lang}/OrcaSlicer_{lang}.po").is_file(), lang)

@@ -6,8 +6,10 @@ standard library only: the gettext tools may be missing on a runner. The
 Cosmyx translations are written at build time only and never committed in
 localization/i18n/, so merging Orca never conflicts on a catalogue.
 
-1. Every ``cosmyx-src/languages/addition/<lang>/OrcaSlicer_<lang>.po`` (the
-   languages Cosmyx adds) is copied to ``localization/i18n/<lang>/``. If Orca
+1. Every ``cosmyx-src/languages/addition/OrcaSlicer_<lang>.po`` (the
+   languages Cosmyx adds, one flat file each, ``<lang>`` read from the file
+   name) is copied to ``localization/i18n/<lang>/``. Anything else in that
+   folder is an error. If Orca
    already ships that folder, the step fails: Orca now has the language, and
    someone has to decide which catalogue wins.
 2. Every ``cosmyx-src/<feature>/I18N.json`` (features in name order) holds the
@@ -51,6 +53,7 @@ import sys
 from pathlib import Path
 
 ADDITION = Path("cosmyx-src") / "languages" / "addition"
+ADDITION_NAME = re.compile(r"OrcaSlicer_([A-Za-z]{2,3}(?:_[A-Za-z0-9]+)*)\.po")
 CATALOGUES = Path("localization") / "i18n"
 ENTRY_KEYS = {"msgctxt", "msgid", "msgid_plural", "msgstr"}
 KEYWORD = re.compile(r'^(msgctxt|msgid_plural|msgid|msgstr(?:\[\d+\])?)\s+(".*")\s*$')
@@ -272,11 +275,25 @@ def read_features(root):
     return wanted
 
 
+def read_additions(root):
+    """The added catalogues: {lang: path} of every addition/OrcaSlicer_<lang>.po."""
+    folder = root / ADDITION
+    if not folder.is_dir():
+        return {}
+    additions = {}
+    for path in sorted(folder.iterdir()):
+        match = ADDITION_NAME.fullmatch(path.name)
+        if not match or not path.is_file():
+            raise StepError(f"{ADDITION.as_posix()}/{path.name}: expected only files "
+                            f"named OrcaSlicer_<lang>.po")
+        additions[match.group(1)] = path
+    return additions
+
+
 def plan(root):
     """Compute every file to write: ({path: bytes}, copied, {lang: (set, added)})."""
     tree = root / CATALOGUES
-    additions = sorted(p.name for p in (root / ADDITION).iterdir() if p.is_dir()) \
-        if (root / ADDITION).is_dir() else []
+    additions = read_additions(root)
     wanted = read_features(root)
     known = {p.name for p in tree.iterdir() if p.is_dir()} | set(additions)
     for lang in sorted(wanted):
@@ -286,7 +303,7 @@ def plan(root):
     outputs, counts, copied = {}, {}, 0
     for lang in sorted(known):
         is_addition = lang in additions
-        source = (root / ADDITION if is_addition else tree) / lang / catalogue_name(lang)
+        source = additions[lang] if is_addition else tree / lang / catalogue_name(lang)
         target = tree / lang / catalogue_name(lang)
         if not is_addition and lang not in wanted:
             continue
@@ -309,7 +326,7 @@ def plan(root):
                 if not target.is_file() or target.read_bytes() != data:
                     raise StepError(f"{CATALOGUES.as_posix()}/{lang} already exists: Orca "
                                     f"now ships {lang}; drop or merge the Cosmyx catalogue "
-                                    f"in {ADDITION.as_posix()}/{lang}")
+                                    f"{ADDITION.as_posix()}/{catalogue_name(lang)}")
                 if lang in counts:
                     counts[lang] = (0, 0)
                 continue  # already applied by an earlier run
