@@ -1,8 +1,8 @@
 """Derive branding rasters (PNG, ICO, ICNS) from their SVG master, as listed in derived-assets.toml.
 
-    python scripts/cosmyx/branding/derive/derive.py write --docker   # re-render, rewrite only changed outputs
-    python scripts/cosmyx/branding/derive/derive.py check --docker   # exit 1 and list outputs that differ
-    python scripts/cosmyx/branding/derive/derive.py stable --docker  # render twice, exit 1 if the runs differ
+    python cosmyx-src/branding/derive/derive.py write --docker   # re-render, rewrite only changed outputs
+    python cosmyx-src/branding/derive/derive.py check --docker   # exit 1 and list outputs that differ
+    python cosmyx-src/branding/derive/derive.py stable --docker  # render twice, exit 1 if the runs differ
 
 Rendering uses the resvg of the pinned image (Dockerfile in this folder, linux/amd64): `--docker` builds it if
 needed and runs this script inside it. Without `--docker` resvg must be on PATH, which is only the case inside
@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 if __package__ in (None, ""):
-    # Run as a script: make the branding package importable from scripts/cosmyx.
+    # Run as a script: make the branding package importable from cosmyx-src.
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from branding.derive import icns, ico, raster  # noqa: E402
@@ -34,7 +34,7 @@ from branding.derive import icns, ico, raster  # noqa: E402
 MODULE_DIR = Path(__file__).resolve().parent
 MANIFEST = MODULE_DIR / "derived-assets.toml"
 DOCKERFILE = MODULE_DIR / "Dockerfile"
-REPO_ROOT = MODULE_DIR.parents[3]
+REPO_ROOT = MODULE_DIR.parents[2]
 FORMATS = ("png", "ico", "icns")
 KEYS = {"source", "output", "format", "size", "grayscale"}
 PLATFORM = "linux/amd64"

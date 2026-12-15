@@ -3,7 +3,7 @@
 The OrcaSlicer tree stays untouched in git: the Cosmyx branding (vendored
 images, colours, product name) is applied to the checked-out tree at build
 time from the tables under `cosmyx-src/branding/`, as one step of the step
-list `cosmyx_steps.py` (`scripts/cosmyx/apply_branding.py`, decision 0268),
+list `cosmyx_steps.py` (`cosmyx-src/branding/apply_branding.py`, decision 0268),
 and undone locally with `revert`.
 
 Modules:
@@ -53,7 +53,6 @@ GROUPS = ("logos", "icons-a-m", "icons-n-z", "web")
 # runner of the step list (decision 0267).
 COSMYX_PATHS = (
     "cosmyx-src/*",
-    "scripts/cosmyx/*",
     "wiki/*",
     "src/*/Cosmyx/*",
     "tests/cosmyx/*",

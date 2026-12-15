@@ -1,6 +1,6 @@
 """Command line of the Cosmyx branding engine.
 
-    python scripts/cosmyx/branding/cli.py <command> [options]
+    python cosmyx-src/branding/cli.py <command> [options]
 
 Commands:
 
@@ -15,7 +15,7 @@ Commands:
 
 The build kind (development or release, `ref_kind`) comes from
 `COSMYX_BRAND_REF`, else the GitHub variables. The build runs `apply` through
-`scripts/cosmyx/apply_branding.py`, one step of `cosmyx_steps.py`.
+`cosmyx-src/branding/apply_branding.py`, one step of `cosmyx_steps.py`.
 
 Exit codes: 0 done, 1 guard failure, 2 usage or table error.
 """
@@ -27,18 +27,18 @@ import sys
 from pathlib import Path
 
 if __package__ in (None, ""):
-    # Run as a script: make the package importable from scripts/cosmyx.
+    # Run as a script: make the package importable from cosmyx-src.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from branding import BrandingError, errors, manifest, render  # noqa: E402
 from branding import apply as apply_module  # noqa: E402
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def refuse_when_branded(root: Path) -> None:
     if apply_module.State(root).active:
-        raise BrandingError("the tree is branded; run `just -f scripts/cosmyx/branding/justfile brand-revert` first")
+        raise BrandingError("the tree is branded; run `just brand-revert` first")
 
 
 def cmd_check(root: Path, out) -> int:

@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 COSMYX_DIR = Path(__file__).resolve().parents[1]
-REPO_ROOT = COSMYX_DIR.parents[1]
+REPO_ROOT = COSMYX_DIR.parent
 if str(COSMYX_DIR) not in sys.path:
     sys.path.insert(0, str(COSMYX_DIR))
 
@@ -160,7 +160,7 @@ class FreshRenderTest(unittest.TestCase):
     def test_derived_outputs_equal_a_fresh_render(self) -> None:
         reason = derive.docker_unavailable() if derive.shutil.which("resvg") is None else None
         if reason:
-            self.skipTest(f"pinned resvg image unavailable ({reason}); run `just -f scripts/cosmyx/branding/justfile brand-derive-check` where it is")
+            self.skipTest(f"pinned resvg image unavailable ({reason}); run `just brand-derive-check` where it is")
         if derive.shutil.which("resvg"):
             stale = derive.check(derive.load_manifest(), REPO_ROOT, derive.resvg_renderer())
             self.assertEqual(stale, [])

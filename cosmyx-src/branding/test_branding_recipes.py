@@ -1,4 +1,4 @@
-"""Checks of the branding recipe layout: scripts/cosmyx/branding/branding.just
+"""Checks of the branding recipe layout: cosmyx-src/branding/branding.just
 holds every branding recipe and the root justfile imports it, so `just`
 lists them (decision 0268)."""
 
@@ -10,10 +10,10 @@ import subprocess
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 ROOT_JUSTFILE = REPO_ROOT / "justfile"
-BRANDING = REPO_ROOT / "scripts" / "cosmyx" / "branding" / "branding.just"
-IMPORT = "import 'scripts/cosmyx/branding/branding.just'"
+BRANDING = Path(__file__).resolve().parent / "branding.just"
+IMPORT = "import 'cosmyx-src/branding/branding.just'"
 EXPECTED = [
     "brand-check",
     "brand-apply",
