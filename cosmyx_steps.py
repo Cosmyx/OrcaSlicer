@@ -9,3 +9,4 @@
 # line, so the line order is the run order.
 run("cosmyx-src/languages/apply_languages.py")
 run("cosmyx-src/branding/apply_branding.py")
+run("cosmyx-src/rename/rename_to_cosmoslice.py")
