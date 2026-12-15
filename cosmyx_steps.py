@@ -8,3 +8,4 @@
 # branch appends its line, and a stacked branch appends after its parent's
 # line, so the line order is the run order.
 run("cosmyx-src/languages/apply_languages.py")
+run("cosmyx-src/branding/apply_branding.py")
