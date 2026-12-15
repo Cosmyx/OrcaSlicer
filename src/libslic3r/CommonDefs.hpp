@@ -16,6 +16,7 @@ namespace Slic3r
         ntStainlessSteel,
         ntTungstenCarbide,
         ntBrass,
+        ntCHT, // Cosmyx: before ntE3D so it equals its index in nozzle_type's enum_values
         ntE3D,
         ntCount
     };

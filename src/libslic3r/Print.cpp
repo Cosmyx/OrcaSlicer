@@ -4670,6 +4670,7 @@ int Print::get_hrc_by_nozzle_type(const NozzleType&type)
                 {"stainless_steel",20},
                 {"tungsten_carbide", 85},
                 {"brass",2},
+                {"cht", 65}, // Cosmyx
                 {"undefine",0}
             };
         }
