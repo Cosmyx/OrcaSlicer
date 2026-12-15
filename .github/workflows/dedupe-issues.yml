@@ -1,7 +1,7 @@
 name: Orca Issue Dedupe
 description: Automatically dedupe GitHub issues using AI
 on:
-  # Cosmyx: issues removed (decision 0267); run it by hand with workflow_dispatch.
+  # Cosmyx: issues removed; run it by hand with workflow_dispatch.
   workflow_dispatch:
     inputs:
       issue_number:

@@ -36,7 +36,7 @@ name: PR Merge Bot
 #   gh variable set MERGE_BOT_DRY_RUN --body true
 
 on:
-  # Cosmyx: issue_comment and pull_request_target removed (decision 0267); run it by hand with workflow_dispatch.
+  # Cosmyx: issue_comment and pull_request_target removed; run it by hand with workflow_dispatch.
   workflow_dispatch:
 
 # One merge attempt per PR at a time, so two quick comments cannot race.

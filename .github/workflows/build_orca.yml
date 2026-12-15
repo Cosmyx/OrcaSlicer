@@ -45,7 +45,7 @@ jobs:
           lfs: 'false'
 
       # Cosmyx: run the step list on the fresh checkout and commit the result
-      # locally, never pushed, so this leg builds it (decision 0267).
+      # locally, never pushed, so this leg builds it.
       - name: Run the Cosmyx steps
         shell: bash
         run: |
@@ -522,8 +522,8 @@ jobs:
           distribution: microsoft
           java-version: '21'
 
-      # Cosmyx: Windows release builds of the fork are signed with Azure Artifact Signing
-      # (decisions 0090-0099, 0232): "Build all" on release/* branches and v* tags only, to fit the
+      # Cosmyx: Windows release builds of the fork are signed with Azure Artifact Signing:
+      # "Build all" on release/* branches and v* tags only, to fit the
       # monthly signature quota. Orca's Google Cloud steps above stay skipped (their condition pins
       # the upstream repository). No AZURE_* secret set: unsigned with a notice; only some: fail.
       # ORCA_SIGN_KMS_KEY is only the sentinel CMakeLists.txt tests to wire signing into NSIS;
@@ -709,8 +709,8 @@ jobs:
           }
           ./scripts/sign_windows.ps1 -Verify -Path $paths
 
-      # Cosmyx: Orca's checks, except that a missing installer fails the step where one is built
-      # (decision 0099), and any product prefix matches the installer name.
+      # Cosmyx: Orca's checks, except that a missing installer fails the step where one is built,
+      # and any product prefix matches the installer name.
       - name: Verify Windows signatures (Cosmyx)
         if: steps.cosmyx_sign.outputs.enabled == 'true'
         timeout-minutes: 20

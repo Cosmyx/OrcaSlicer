@@ -1,7 +1,7 @@
 name: Assign Issue
 
 on:
-  # Cosmyx: schedule and issue_comment removed (decision 0267); run it by hand with workflow_dispatch.
+  # Cosmyx: schedule and issue_comment removed; run it by hand with workflow_dispatch.
   workflow_dispatch:
 
 jobs:

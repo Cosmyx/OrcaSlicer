@@ -1,6 +1,6 @@
 name: Publish to WinGet
 on:
-  # Cosmyx: release removed (decision 0267); run it by hand with workflow_dispatch.
+  # Cosmyx: release removed; run it by hand with workflow_dispatch.
   workflow_dispatch:
 jobs:
   publish:

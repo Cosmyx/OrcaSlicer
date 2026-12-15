@@ -1,4 +1,4 @@
-"""Run the Cosmyx build steps listed in cosmyx_steps.py (decision 0267).
+"""Run the Cosmyx build steps listed in cosmyx_steps.py.
 
 Each step is a line run("cosmyx-src/<feature>/<script>.py") in the step list. The
 scripts run in order, from the repository root, with this same Python; the

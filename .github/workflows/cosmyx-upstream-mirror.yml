@@ -1,5 +1,5 @@
-# Cosmyx: keeps the UPSTREAM/main branch an exact mirror of OrcaSlicer main
-# (decisions 0266, 0267). Nothing is added to it: the branch is moved
+# Cosmyx: keeps the UPSTREAM/main branch an exact mirror of OrcaSlicer main.
+# Nothing is added to it: the branch is moved
 # forward to the very commit upstream main points at. Like every UPSTREAM/*
 # branch it is protected (no force-push, no deletion, no ordinary push), so
 # the move is a fast-forward only: if upstream ever rewrote main, the run

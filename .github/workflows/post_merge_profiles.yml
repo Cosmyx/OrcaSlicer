@@ -37,7 +37,7 @@ run-name: >-
 # Setup (App + secrets): docs/ota/post-merge-profiles-setup.md
 
 on:
-  # Cosmyx: push removed (decision 0267); run it by hand with workflow_dispatch.
+  # Cosmyx: push removed; run it by hand with workflow_dispatch.
   workflow_dispatch:
     inputs:
       vendor:

@@ -7,7 +7,7 @@ on:
     paths:
       - '**.sh'
       - 'scripts/linux.d/*'
-  # Cosmyx: the daily schedule is removed (decision 0267).
+  # Cosmyx: the daily schedule is removed.
   workflow_dispatch: # allows for manual dispatch
 
 name: "Shellcheck"

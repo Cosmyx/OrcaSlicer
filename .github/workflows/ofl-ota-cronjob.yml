@@ -19,7 +19,7 @@ run-name: Daily OFL OTA Update [OFL barrier]
 # after that timestamp remain pending for the next run.
 
 on:
-  # Cosmyx: schedule removed (decision 0267); run it by hand with workflow_dispatch.
+  # Cosmyx: schedule removed; run it by hand with workflow_dispatch.
   workflow_dispatch:
 
 permissions:

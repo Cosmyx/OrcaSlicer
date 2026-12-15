@@ -1,7 +1,7 @@
 name: PR Label Bot
 
 on:
-  # Cosmyx: pull_request_target and issue_comment removed (decision 0267); run it by hand with workflow_dispatch.
+  # Cosmyx: pull_request_target and issue_comment removed; run it by hand with workflow_dispatch.
   workflow_dispatch:
 
 permissions:

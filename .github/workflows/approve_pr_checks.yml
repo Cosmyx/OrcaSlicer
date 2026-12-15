@@ -10,7 +10,7 @@ name: Approve PR checks
 # or run pull request code. It reads run, pull request and git tree metadata only.
 
 on:
-  # Cosmyx: pull_request_target and schedule removed (decision 0267); run it by hand with workflow_dispatch.
+  # Cosmyx: pull_request_target and schedule removed; run it by hand with workflow_dispatch.
   workflow_dispatch:
 
 permissions: {}
