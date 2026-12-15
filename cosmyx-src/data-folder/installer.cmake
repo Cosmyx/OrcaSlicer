@@ -4,8 +4,9 @@
 #
 # A Cosmyx build installs side by side with upstream OrcaSlicer: its own folder
 # (Program Files\Cosmyx\CosmoSlice), its own uninstall registry key and its own
-# publisher, so neither installer upgrades or removes the other.
-# See wiki/cosmyx/data-folder.md.
+# publisher, so neither installer upgrades or removes the other. The file
+# association ProgID still carries the upstream name: the app that registered
+# last opens .3mf, .stl and the other model files.
 
 set(CPACK_PACKAGE_VENDOR "Cosmyx")
 # Relative to CPACK_NSIS_INSTALL_ROOT (Program Files). The backslash is doubled

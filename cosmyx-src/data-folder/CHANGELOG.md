@@ -18,4 +18,4 @@ plain words.
   key (`Cosmyx OrcaSlicer`) and publisher identify it as Cosmyx.
 - Done by one-line hand edits of Orca files marked `Cosmyx`, no build step;
   the installer values, the removal snippet and the tests live in
-  `cosmyx-src/data-folder/`. Decisions: 0180, 0181, 0182, 0183, 0184.
+  `cosmyx-src/data-folder/`.

@@ -3,6 +3,33 @@
 The CPack overrides of installer.cmake, the legacy-install removal snippet
 remove_legacy_install.nsh, and the one-line hooks in Orca's files that move the
 user data folder under a Cosmyx folder.
+
+A Cosmyx build keeps its user data in <config folder>/Cosmyx/OrcaSlicer
+(%APPDATA%, ~/Library/Application Support, $XDG_CONFIG_HOME), so it lives
+side by side with an upstream install without sharing presets, sign-in or
+plugins; the folder name stays SLIC3R_APP_KEY, only the Cosmyx parent is
+added. A portable data_dir folder and --datadir still override it, as
+upstream. wxWidgets' GetUserDataDir() moves for every caller too (on Linux
+~/.Cosmyx/OrcaSlicer, used only by the login token fallback file).
+
+Fresh start: nothing is copied from the un-nested OrcaSlicer folder, and the
+hook in migrate_flatpak_legacy_datadir() returns before upstream copies the
+data of its legacy Flatpak id. check_old_linux_datadir() needs no hook: its
+result does not depend on the default path.
+
+The data folder is set by one-line hand edits (GUI_App.cpp init_app_config()
+and migrate_flatpak_legacy_datadir(), utils.cpp default_data_dir(), the
+upstream test in test_utils.cpp, the installer.cmake include in
+CMakeLists.txt), not by a build step: a build step would hide a conflict with
+the next Orca tag behind a "row not found" at build time, where a hand edit
+shows it in the merge. The SetAppDisplayName line below the GUI_App.cpp hook
+is left untouched because the rename step patches that exact line. These
+tests pin every hook line, its place, and that all name the same vendor
+folder.
+
+Still shared with upstream: the file association ProgID, the Linux
+single-instance D-Bus names, the macOS bundle id and the Flatpak app id (the
+Cosmyx folder keeps the data apart inside its sandbox).
 """
 
 from __future__ import annotations
