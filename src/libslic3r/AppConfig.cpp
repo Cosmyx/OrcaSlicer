@@ -107,6 +107,7 @@ std::string AppConfig::get_hms_host()
 
 bool AppConfig::get_stealth_mode()
 {
+    return true; // Cosmyx: stealth mode forced on, no cloud login, sync or online update
     // always return true when user did not finish setup wizard yet
     if (!get_bool("firstguide","finish")) {
         return true;
