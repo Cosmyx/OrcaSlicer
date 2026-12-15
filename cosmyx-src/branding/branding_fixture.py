@@ -18,7 +18,7 @@ from pathlib import Path
 from unittest import mock
 
 COSMYX_DIR = Path(__file__).resolve().parents[1]
-REPO_ROOT = COSMYX_DIR.parents[1]
+REPO_ROOT = COSMYX_DIR.parent
 if str(COSMYX_DIR) not in sys.path:
     sys.path.insert(0, str(COSMYX_DIR))
 

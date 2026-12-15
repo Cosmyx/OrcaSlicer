@@ -1,4 +1,4 @@
-"""Tests of the branding derivation tool (scripts/cosmyx/branding/derive) with a fake renderer.
+"""Tests of the branding derivation tool (cosmyx-src/branding/derive) with a fake renderer.
 
 The real renders (pinned resvg) are checked by test_branding_logos.py.
 """
@@ -342,7 +342,7 @@ class DockerTest(unittest.TestCase):
         command = derive.docker_command("cosmyx-resvg:x", "check")
         self.assertEqual(command[:6], ["docker", "run", "--rm", "--platform", "linux/amd64", "--mount"])
         self.assertIn(f"type=bind,source={derive.REPO_ROOT},target=/repo", command)
-        self.assertEqual(command[-3:], ["python", "/repo/scripts/cosmyx/branding/derive/derive.py", "check"])
+        self.assertEqual(command[-3:], ["python", "/repo/cosmyx-src/branding/derive/derive.py", "check"])
 
     def test_docker_unavailable_reasons(self) -> None:
         with mock.patch.object(derive.shutil, "which", return_value=None):

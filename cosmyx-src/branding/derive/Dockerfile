@@ -1,4 +1,4 @@
-# Pinned image the branding derivation renders in (scripts/cosmyx/branding/derive, decision 0124).
+# Pinned image the branding derivation renders in (cosmyx-src/branding/derive, decision 0124).
 # Built and run as linux/amd64 by derive.py --docker, so every host gets the same bytes.
 # It needs no build context: derive.py pipes this file to `docker build -`.
 

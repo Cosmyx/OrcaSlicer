@@ -15,7 +15,7 @@ build changes today.
 ## The build step
 
 The branding is one step of the step list (decision 0267): the line
-`run("scripts/cosmyx/apply_branding.py")` in `cosmyx_steps.py`. `ci.py` runs
+`run("cosmyx-src/branding/apply_branding.py")` in `cosmyx_steps.py`. `ci.py` runs
 the steps in order, from the repository root of a fresh checkout, before
 "Build all" builds; once every step has run, the build commits the result
 locally (`git add -A`, never pushed) and builds that commit.
@@ -40,13 +40,21 @@ files only. A step that renames files must run after this one: a row whose
 | `cosmyx-src/branding/colours.json` | The colour palette, literal text rows, scopes and allowed residue (see [Colours](#colours)). |
 | `cosmyx-src/branding/product-name/` | The product name: `patches.json` text rows, `rename.json`, `allowlist.json` (see [Product name](#product-name)). |
 | `wiki/cosmyx/branding-assets/<group>.md` | The review tables: `dest`, `src` (or "OrcaSlicer image kept") and `usage` of every row. |
-| `scripts/cosmyx/branding/` | The engine: guards, apply, revert, sync. |
-| `scripts/cosmyx/branding/derive/` | The rasters derived from the SVG master, and the pinned resvg image that renders them (see [Logos](#logos)). |
-| `scripts/cosmyx/branding/branding.just` | The `brand-*` recipes, imported by the root `justfile`. |
-| `scripts/cosmyx/apply_branding.py` | The build step (see [The build step](#the-build-step)). |
+| `cosmyx-src/branding/*.py` | The engine, the Python package `branding` (guards, apply, revert, sync). |
+| `cosmyx-src/branding/derive/` | The rasters derived from the SVG master, and the pinned resvg image that renders them (see [Logos](#logos)). |
+| `cosmyx-src/branding/branding.just` | The `brand-*` recipes, imported by the root `justfile`. |
+| `cosmyx-src/branding/apply_branding.py` | The build step (see [The build step](#the-build-step)). |
+| `cosmyx-src/branding/test_*.py`, `branding_fixture.py` | The tests of the engine, the derivation, the recipes and the build step. |
+| `cosmyx-src/branding/CHANGELOG.md` | What the branding brings, in dated entries. |
 
 The Cosmyx images sit outside `resources/` because CMake installs that folder
 whole: a file kept there would ship twice.
+
+The feature folder is itself the `branding` package: the build step, the
+scripts and the tests put `cosmyx-src/` on `sys.path` and import `branding`.
+The modules `manifest.py` and `overlay.py` sit beside the data folders
+`manifest/` and `overlay/`; those folders hold no `__init__.py`, so Python
+imports the modules.
 
 ## Images
 
@@ -142,7 +150,7 @@ and the splash screen, light and dark, and the setup guide logo; every other
   `splash_logo.svg` and `splash_logo_dark.svg`, under
   `overlay/resources/images/`.
 - **Derived** (decisions 0125 and 0126) from the master by
-  `scripts/cosmyx/branding/derive/derive.py`, as listed in
+  `cosmyx-src/branding/derive/derive.py`, as listed in
   `derived-assets.toml`: `resources/Icon.icns`, `resources/images/OrcaSlicer.ico`,
   `resources/web/image/logo.png` and the four `scripts/msix/assets/` PNGs,
   each at the sizes of the Orca file it replaces. They are committed, and
@@ -167,7 +175,7 @@ which draws every SVG in the app, ignores them and would paint black.
 
 The colour literals (`colours.json` `literals`) and the product-name patches
 (`product-name/patches.json` `rows`) share one row format, read by
-`scripts/cosmyx/branding/textpatch.py`:
+`cosmyx-src/branding/textpatch.py`:
 
 ```json
 {"file": "src/slic3r/GUI/Widget.cpp", "old": "wxColour(0, 150, 136)", "new": "wxColour(128, 0, 255)", "count": 1, "reason": "brand colour"}

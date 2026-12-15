@@ -1,4 +1,4 @@
-"""Tests of the branding build step (scripts/cosmyx/apply_branding.py,
+"""Tests of the branding build step (cosmyx-src/branding/apply_branding.py,
 decision 0268): its line in cosmyx_steps.py, the engine arguments it
 chooses, and a run through ci.py on a scratch copy of the files the
 committed tables read, as the build runs it on a fresh checkout."""
@@ -14,16 +14,16 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from branding_fixture import COSMYX_DIR, REPO_ROOT, apply_module, branding, copy_real_tree, manifest, snapshot, without_brand_env, write
+from branding_fixture import REPO_ROOT, apply_module, branding, copy_real_tree, manifest, snapshot, without_brand_env, write
 
 sys.path.insert(0, str(REPO_ROOT))
 import ci  # noqa: E402
 
-STEP = "scripts/cosmyx/apply_branding.py"
+STEP = "cosmyx-src/branding/apply_branding.py"
 
 
 def load_step():
-    sys.path.insert(0, str(COSMYX_DIR))
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     import apply_branding
 
     return apply_branding
@@ -46,7 +46,8 @@ class ArgumentsTest(unittest.TestCase):
 
 class StepRunTest(unittest.TestCase):
     """The step on a scratch copy: the committed tables and their images,
-    the files they replace, ci.py, the step list and the step itself."""
+    the files they replace, ci.py, the step list and the step itself (the
+    engine lives in cosmyx-src/branding/, which copy_real_tree copies)."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -54,12 +55,6 @@ class StepRunTest(unittest.TestCase):
         copy_real_tree(self.root)
         for name in ("ci.py", "cosmyx_steps.py"):
             shutil.copyfile(REPO_ROOT / name, self.root / name)
-        shutil.copytree(
-            COSMYX_DIR,
-            self.root / "scripts" / "cosmyx",
-            ignore=shutil.ignore_patterns("tests", "__pycache__", "*.smbdelete*"),
-            dirs_exist_ok=True,
-        )
 
     def tearDown(self) -> None:
         self._tmp.cleanup()

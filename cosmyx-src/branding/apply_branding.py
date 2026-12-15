@@ -2,7 +2,7 @@
 
 Listed in cosmyx_steps.py, run by ci.py from the repository root before
 "Build all" builds. ci.py passes no argument, so this step chooses them: it
-runs the engine's `apply` (scripts/cosmyx/branding/cli.py), with GitHub
+runs the engine's `apply` (cosmyx-src/branding/cli.py), with GitHub
 annotations and the step summary (`--ci`) when it runs in GitHub Actions.
 Every finding is printed; the exit code is the engine's, so a refused or
 failed apply (1) or a table error (2) fails the build.
@@ -12,7 +12,7 @@ import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from branding import cli  # noqa: E402
 
