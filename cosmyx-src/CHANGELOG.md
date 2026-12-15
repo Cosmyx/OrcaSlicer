@@ -4,5 +4,6 @@ One line per merge into DEV_V<n>, written by the integration, newest first.
 
 ## V8 (Orca 2.5.3)
 
+- Add the Cosmyx printers, processes and filaments ([#149](https://github.com/Cosmyx/OrcaSlicer/pull/149))
 - Add Danish, Greek, British English, Finnish, Irish, Norwegian, Belgian Dutch, European Portuguese and Hong Kong Chinese, and write each feature's translations into the catalogues ([#148](https://github.com/Cosmyx/OrcaSlicer/pull/148))
 - Run Cosmyx's build steps and signing on Orca's CI, and mirror OrcaSlicer main ([#147](https://github.com/Cosmyx/OrcaSlicer/pull/147))
