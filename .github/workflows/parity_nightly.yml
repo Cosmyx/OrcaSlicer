@@ -138,8 +138,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # Cosmyx: any package prefix, OrcaSlicer_ or CosmoSlice_ (decision 0210).
           gh run download "${{ needs.build.outputs.run_id }}" --dir appimage \
-            --pattern "OrcaSlicer_Linux_ubuntu_2404*"
+            --pattern "*_Linux_ubuntu_2404*"
           appimage=$(find appimage -name "*.AppImage" ! -name "*aarch64*" | head -1)
           [ -n "$appimage" ] || { echo "no x86_64 AppImage in run ${{ needs.build.outputs.run_id }}"; exit 1; }
           chmod +x "$appimage"

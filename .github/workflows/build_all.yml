@@ -295,6 +295,9 @@ jobs:
       date:
       ver:
       ver_pure:
+      # Cosmyx: the bundle is named CosmoSlice on the fork, OrcaSlicer on Orca's
+      # repository (decision 0210).
+      PKG: ${{ github.repository == 'OrcaSlicer/OrcaSlicer' && 'OrcaSlicer' || 'CosmoSlice' }} # Cosmyx
     steps:
     - name: "Remove unneeded stuff to free disk space"
       run:
@@ -408,7 +411,7 @@ jobs:
       shell: bash
     - uses: flatpak/flatpak-github-actions/flatpak-builder@master
       with:
-        bundle: OrcaSlicer-Linux-flatpak_${{ env.ver }}_${{ matrix.variant.arch }}.flatpak
+        bundle: ${{ env.PKG }}-Linux-flatpak_${{ env.ver }}_${{ matrix.variant.arch }}.flatpak # Cosmyx
         manifest-path: scripts/flatpak/com.orcaslicer.OrcaSlicer.yml
         # cache only turns on flatpak-builder --ccache; the caching itself is above.
         cache: true
@@ -466,13 +469,13 @@ jobs:
     - name: Upload artifacts Flatpak
       uses: actions/upload-artifact@v7
       with:
-        name: OrcaSlicer-Linux-flatpak_${{ env.ver }}_${{ matrix.variant.arch }}.flatpak
-        path: '/__w/OrcaSlicer/OrcaSlicer/OrcaSlicer-Linux-flatpak_${{ env.ver }}_${{ matrix.variant.arch }}.flatpak'
+        name: ${{ env.PKG }}-Linux-flatpak_${{ env.ver }}_${{ matrix.variant.arch }}.flatpak # Cosmyx
+        path: '/__w/OrcaSlicer/OrcaSlicer/${{ env.PKG }}-Linux-flatpak_${{ env.ver }}_${{ matrix.variant.arch }}.flatpak' # Cosmyx
     - name: Deploy Flatpak to nightly release
       if: github.repository == 'OrcaSlicer/OrcaSlicer' && github.ref == 'refs/heads/main'
       uses: ./.github/actions/deploy-nightly
       with:
-        asset_path: /__w/OrcaSlicer/OrcaSlicer/OrcaSlicer-Linux-flatpak_${{ env.ver }}_${{ matrix.variant.arch }}.flatpak
+        asset_path: /__w/OrcaSlicer/OrcaSlicer/${{ env.PKG }}-Linux-flatpak_${{ env.ver }}_${{ matrix.variant.arch }}.flatpak # Cosmyx
         asset_name: OrcaSlicer-Linux-flatpak_nightly_${{ matrix.variant.arch }}.flatpak
     # The asset is /app (the exes link it at runtime) plus the build tree
     # slimmed to what ctest needs.
