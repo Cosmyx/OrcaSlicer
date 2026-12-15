@@ -4,6 +4,7 @@ One line per merge into DEV_V<n>, written by the integration, newest first.
 
 ## V8 (Orca 2.5.3)
 
+- Check for updates on the Cosmyx releases ([#157](https://github.com/Cosmyx/OrcaSlicer/pull/157))
 - Keep stealth mode always on and finish the setup guide without its stealth and network plugin pages ([#156](https://github.com/Cosmyx/OrcaSlicer/pull/156))
 - Offer exactly the 22 CosmoSlice languages in Preferences ([#154](https://github.com/Cosmyx/OrcaSlicer/pull/154))
 - Keep CosmoSlice's user data under a Cosmyx folder and install it apart from OrcaSlicer ([#153](https://github.com/Cosmyx/OrcaSlicer/pull/153))
