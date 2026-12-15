@@ -44,6 +44,16 @@ jobs:
         with:
           lfs: 'false'
 
+      # Cosmyx: run the step list on the fresh checkout and commit the result
+      # locally, never pushed, so this leg builds it (decision 0267).
+      - name: Run the Cosmyx steps
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$(command -v python3 || command -v python)" ci.py
+          git add -A
+          git -c user.name=cosmyx-ci -c user.email=ci@invalid commit -q --allow-empty -m "Cosmyx build steps"
+
       - name: load cached deps
         if: ${{ !(runner.os == 'macOS' && inputs.macos-combine-only) }}
         uses: actions/cache@v6
