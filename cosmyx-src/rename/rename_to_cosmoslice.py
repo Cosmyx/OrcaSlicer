@@ -1,10 +1,10 @@
-"""Rename OrcaSlicer to CosmoSlice in this checkout (build step, decision 0267).
+"""Rename OrcaSlicer to CosmoSlice in this checkout (build step).
 
     python cosmyx-src/rename/rename_to_cosmoslice.py [--root DIR]
 
 Run by ci.py from the repository root, on a fresh checkout, before the build;
 the build commits the result locally. The tables are in cosmyx-src/rename/,
-the logic in the package cosmyx-src/rename/, the page is wiki/cosmyx/rename.md.
+the logic in the package cosmyx-src/rename/ (see its docstring).
 Standard library only.
 """
 

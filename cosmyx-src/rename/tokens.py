@@ -27,7 +27,7 @@
   outside URLs, file names,
   the names of real files and folders, which keep the upstream name
   (`OrcaSlicer.conf`, `OrcaSlicer.app`, `OrcaSlicer.AppImage` and the Windows
-  data folder `...\\OrcaSlicer`, decision 0132) and the kept names
+  data folder `...\\OrcaSlicer`) and the kept names
   (`KEPT_NAMES`: things upstream calls that, such as the Orca Cube model), so
   a link to the upstream wiki, an icon name, a real file or a built-in model
   keeps working. With a language, the
@@ -82,7 +82,7 @@ NATIVE_TOKENS = {
 }
 
 # Names that keep "Orca" on purpose: they name an upstream service, a built-in
-# model or calibration, or a file format, not this application (decision 0134).
+# model or calibration, or a file format, not this application.
 KEPT_NAMES = (
     r"Orca Cube",
     r"Orca String Hell",
@@ -103,7 +103,7 @@ _PROTECTED = re.compile(
     r"(?:[a-z][a-z0-9+.-]*://|www\.)[^\s\"'<>)\]]*"  # URLs
     r"|[\w.%-]*[Oo]rca[\w%-]*\.(?:png|svg|ico|icns|3mf|stl|step|dll|exe|desktop|json|html|js|css)\b"  # file names
     # The config file, the .app and the AppImage keep the upstream name
-    # (decision 0132): a text that names them points at a real file.
+    # on purpose: a text that names them points at a real file.
     r"|[\w.%-]*[Oo]rca[\w%-]*\.(?:conf|app|AppImage)\b"
     r"|[\w-]+/[\w./-]*[Oo]rca[\w./-]*"  # paths such as orca/OrcaCube_v2.3mf
     # Paths such as OrcaSlicer/build: a slash, a doubled (C source) backslash,
