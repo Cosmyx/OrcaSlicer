@@ -1,6 +1,7 @@
 """Checks of the Cosmyx vendor bundle (resources/profiles/Cosmyx.json and
 resources/profiles/Cosmyx/): the upstream profile tool's check passes on it,
-and the choices of decision 0224 hold."""
+and the choices the bundle is built on (ids, models, filaments, processes)
+hold."""
 
 from __future__ import annotations
 
