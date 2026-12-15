@@ -296,7 +296,7 @@ jobs:
       ver:
       ver_pure:
       # Cosmyx: the bundle is named CosmoSlice on the fork, OrcaSlicer on Orca's
-      # repository (decision 0210).
+      # repository.
       PKG: ${{ github.repository == 'OrcaSlicer/OrcaSlicer' && 'OrcaSlicer' || 'CosmoSlice' }} # Cosmyx
     steps:
     - name: "Remove unneeded stuff to free disk space"

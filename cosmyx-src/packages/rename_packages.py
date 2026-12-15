@@ -1,4 +1,4 @@
-"""Name every package CosmoSlice in this checkout (build step, decision 0210).
+"""Name every package CosmoSlice in this checkout (build step).
 
     python cosmyx-src/packages/rename_packages.py [--root DIR]
     python cosmyx-src/packages/rename_packages.py --check [--github-env FILE]
@@ -17,6 +17,23 @@ the macOS bundle in every copy), and the names that stay OrcaSlicer must stay.
 --github-env FILE appends PKG=<package name> to FILE (the workflow's
 GITHUB_ENV), so the workflow uploads, signs and packs the names the build
 wrote. Standard library only.
+
+It is a feature of its own, not rename rows, because it changes what the
+workflows must look for. GitHub reads the workflows before the checkout, so
+no step can rename what they name: their package names are hand edits marked
+`# Cosmyx` that use ${{ env.PKG }}, written right after the steps. PKG comes
+from the tree, not from the repository, so the workflow always looks for the
+files the build wrote. Orca's nightly asset names keep the upstream prefix
+(those steps run only in Orca's repository); the Flatpak job, which runs no
+step, sets PKG from the repository. Before the unsigned DMG, the workflow
+seals the app ad hoc and verifies it: macOS reports an unsealed bundle as
+damaged.
+
+What stays OrcaSlicer (KEPT and the guards): the app key and everything named
+after it, CPACK_PACKAGE_NAME, the Linux binary orca-slicer, OrcaSlicer.dll,
+the portable folder, build/<arch>/OrcaSlicer, the profile validator and
+build_win.bat, whose printed summary an upstream test asserts. Existing
+installs, tools and scripts keep finding them.
 """
 
 from __future__ import annotations

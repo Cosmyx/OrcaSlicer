@@ -56,8 +56,8 @@ jobs:
 
       # Cosmyx: PKG is the name the build gives its packages (CosmoSlice after the
       # packages step, OrcaSlicer without it); every upload, signing and DMG step
-      # below uses it, so the workflow always finds the files the build wrote
-      # (decision 0210). The step's guards fail the job if those names disagree.
+      # below uses it, so the workflow always finds the files the build wrote.
+      # The step's guards fail the job if those names disagree.
       - name: Name the Cosmyx packages # Cosmyx
         shell: bash # Cosmyx
         run: '"$(command -v python3 || command -v python)" cosmyx-src/packages/rename_packages.py --check --github-env "$GITHUB_ENV"' # Cosmyx
@@ -351,7 +351,7 @@ jobs:
           fi
           
           # Create main OrcaSlicer DMG without the profile validator helper
-          # Cosmyx: the app, staging folder, volume and DMG are named PKG (decision 0210).
+          # Cosmyx: the app, staging folder, volume and DMG are named PKG.
           mkdir -p ${{ github.workspace }}/build/universal/${{ env.PKG }}_dmg
           rm -rf ${{ github.workspace }}/build/universal/${{ env.PKG }}_dmg/*
           cp -R ${{ github.workspace }}/build/universal/OrcaSlicer/${{ env.PKG }}.app ${{ github.workspace }}/build/universal/${{ env.PKG }}_dmg/
@@ -383,7 +383,7 @@ jobs:
       # Mach-O and no sealed bundle, so macOS calls the downloaded app damaged. Keep
       # a signature that verifies, refuse an identity signature that no longer
       # verifies, seal anything else ad hoc, and fail if the bundle still does not
-      # verify (decision 0210). Orca's own repository keeps its behaviour.
+      # verify. Orca's own repository keeps its behaviour.
       - name: Seal the unsigned macOS app # Cosmyx
         if: github.repository != 'OrcaSlicer/OrcaSlicer' && github.ref != 'refs/heads/main' && !(github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && runner.os == 'macOS' && inputs.macos-combine-only # Cosmyx
         working-directory: ${{ github.workspace }} # Cosmyx
@@ -425,7 +425,7 @@ jobs:
 
       # Delete the per-arch bundles only after signing/DMG creation succeeded, so a
       # failed run keeps them available for a re-run instead of forcing a full rebuild.
-      # Cosmyx: the bundle artifacts are named PKG (decision 0210).
+      # Cosmyx: the bundle artifacts are named PKG.
       - name: Delete intermediate per-arch artifacts
         if: success() && runner.os == 'macOS' && inputs.macos-combine-only
         uses: geekyeggo/delete-artifact@v6
@@ -840,7 +840,7 @@ jobs:
         working-directory: ${{ github.workspace }}
         shell: pwsh
         run: |
-          # Cosmyx: the MSIX file is named PKG (decision 0210).
+          # Cosmyx: the MSIX file is named PKG.
           ./scripts/msix/build_msix.ps1 `
             -InstallDir "${{ github.workspace }}/${{ env.BUILD_DIR }}/OrcaSlicer" `
             -OutputPath "${{ github.workspace }}/${{ env.BUILD_DIR }}/${{ env.PKG }}_Windows_MSIX_${{ env.ver }}${{ env.ARCH_SUFFIX }}.msix" `
@@ -871,7 +871,7 @@ jobs:
           # (x86_64 + aarch64) gets tested by its own unit_tests_linux_* job.
           ./build_linux.sh -istrlL
           ./scripts/check_appimage_libs.sh ./build/package ./build/package/bin/orca-slicer
-          # Cosmyx: the build writes PKG_Linux_V<version>.AppImage (decision 0210).
+          # Cosmyx: the build writes PKG_Linux_V<version>.AppImage.
           appimage=./build/${{ env.PKG }}_Linux_AppImage${{ env.ubuntu-ver-str }}${{ env.arch_suffix }}_${{ env.ver }}.AppImage
           mv -n ./build/${{ env.PKG }}_Linux_V${{ env.ver_pure }}.AppImage "$appimage"
           chmod +x "$appimage"
