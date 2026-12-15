@@ -29,10 +29,40 @@ def load_step():
     return apply_branding
 
 
+def branding_only_step_list(text: str) -> str:
+    """The branding lines of a step list, without the other features' steps.
+
+    cosmyx_steps.py is merged by union, so on an integration branch it also
+    lists the steps of other features, whose scripts and inputs the scratch
+    tree below does not hold: running them there fails before the branding
+    step is reached. The line is taken from the real list, so the tests keep
+    running the line the build runs. Copying the whole list again would only
+    work on a branch where branding is the sole step."""
+    lines = [line for line in text.splitlines() if ci.parse_steps(line) == [STEP]]
+    if not lines:
+        raise AssertionError(f"no branding step ({STEP}) in cosmyx_steps.py")
+    return "\n".join(lines) + "\n"
+
+
 class StepLineTest(unittest.TestCase):
     def test_the_step_list_runs_the_branding_once(self) -> None:
         steps = ci.parse_steps((REPO_ROOT / "cosmyx_steps.py").read_text(encoding="utf-8"))
         self.assertEqual(steps.count(STEP), 1)
+
+
+class BrandingOnlyStepListTest(unittest.TestCase):
+    def test_other_features_steps_are_left_out(self) -> None:
+        text = (
+            "# header\n"
+            'run("cosmyx-src/languages/apply_languages.py")\n'
+            f'run("{STEP}")\n'
+            'run("cosmyx-src/rename/rename_to_cosmoslice.py")\n'
+        )
+        self.assertEqual(ci.parse_steps(branding_only_step_list(text)), [STEP])
+
+    def test_a_missing_branding_line_fails_clearly(self) -> None:
+        with self.assertRaisesRegex(AssertionError, "no branding step"):
+            branding_only_step_list('run("cosmyx-src/languages/apply_languages.py")\n')
 
 
 class ArgumentsTest(unittest.TestCase):
@@ -46,15 +76,17 @@ class ArgumentsTest(unittest.TestCase):
 
 class StepRunTest(unittest.TestCase):
     """The step on a scratch copy: the committed tables and their images,
-    the files they replace, ci.py, the step list and the step itself (the
-    engine lives in cosmyx-src/branding/, which copy_real_tree copies)."""
+    the files they replace, ci.py, a step list holding only the branding
+    line, and the step itself (the engine lives in cosmyx-src/branding/,
+    which copy_real_tree copies)."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         copy_real_tree(self.root)
-        for name in ("ci.py", "cosmyx_steps.py"):
-            shutil.copyfile(REPO_ROOT / name, self.root / name)
+        shutil.copyfile(REPO_ROOT / "ci.py", self.root / "ci.py")
+        steps = (REPO_ROOT / "cosmyx_steps.py").read_text(encoding="utf-8")
+        (self.root / "cosmyx_steps.py").write_text(branding_only_step_list(steps), encoding="utf-8")
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
