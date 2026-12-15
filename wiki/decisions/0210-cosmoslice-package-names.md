@@ -36,7 +36,8 @@ checkout.
 - The unsigned macOS app is sealed ad hoc and verified before its DMG.
 - Kept: the app key, data folder, `OrcaSlicer.conf`, `CFBundleExecutable`,
   the bundle, Flatpak and MSIX application ids, `CPACK_PACKAGE_NAME`, the
-  install folder and registry key, the Linux binary `orca-slicer`,
+  upstream install folder and registry key lines (their values are
+  overridden by decision 0182), the Linux binary `orca-slicer`,
   `OrcaSlicer.dll`, the portable and build folders named `OrcaSlicer`, the
   profile validator, and `build_win.bat`.
 - Guards, run by the step and on their own with `--check`: a row that no

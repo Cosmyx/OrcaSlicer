@@ -53,7 +53,8 @@ macOS. The signed path already verifies every app it signs.
 
 The app key and everything named after it (data folder, `OrcaSlicer.conf`,
 `CFBundleExecutable`, the bundle id, the Flatpak id, the MSIX application
-id), `CPACK_PACKAGE_NAME`, the install folder and registry key, the Linux
+id), `CPACK_PACKAGE_NAME`, the upstream install folder and registry key lines
+(the data folder feature overrides their values, [data-folder.md](data-folder.md)), the Linux
 binary `orca-slicer`, `OrcaSlicer.dll`, the portable folder `OrcaSlicer`, the
 `build/<arch>/OrcaSlicer` folder and the build tree's `OrcaSlicer.app`, the
 profile validator, and `build_win.bat`, whose printed summary an upstream
