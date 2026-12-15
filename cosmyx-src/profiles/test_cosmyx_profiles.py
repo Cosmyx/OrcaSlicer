@@ -11,7 +11,7 @@ import sys
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 PROFILES_DIR = REPO_ROOT / "resources" / "profiles"
 VENDOR = "Cosmyx"
 BUNDLE_DIR = PROFILES_DIR / VENDOR
