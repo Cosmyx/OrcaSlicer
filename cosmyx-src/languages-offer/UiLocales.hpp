@@ -23,7 +23,7 @@ namespace Cosmyx {
 enum class CatalogSource {
     // localization/i18n/<catalogue>, shipped by Orca and never edited.
     Upstream,
-    // cosmyx-src/languages/addition/<catalogue>, a language Orca lacks,
+    // cosmyx-src/languages/addition/OrcaSlicer_<catalogue>.po, a language Orca lacks,
     // copied into localization/i18n by the languages build step
     // (cosmyx-src/languages/apply_languages.py) before the build compiles the
     // catalogues.

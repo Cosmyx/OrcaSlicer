@@ -2,8 +2,9 @@
 
 UiLocaleTable.inc names a catalogue folder per row. An Upstream row's folder
 is one Orca ships in localization/i18n; a Cosmyx row's folder is one of the
-catalogues the languages feature adds (cosmyx-src/languages/addition), which
-its build step copies into localization/i18n. The tests hold before and after
+catalogues the languages feature adds (cosmyx-src/languages/addition/
+OrcaSlicer_<folder>.po), which its build step copies into
+localization/i18n/<folder>. The tests hold before and after
 that step has run.
 """
 
@@ -43,6 +44,11 @@ def folders(root: Path) -> set[str]:
     return {entry.name for entry in root.iterdir() if entry.is_dir()}
 
 
+def added_languages() -> set[str]:
+    """The languages of the flat addition/OrcaSlicer_<lang>.po catalogues."""
+    return {po.name[len("OrcaSlicer_"):-len(".po")] for po in ADDITION.glob("OrcaSlicer_*.po")}
+
+
 def plural_forms_header(po: Path) -> str:
     match = re.search(r'^"Plural-Forms: (.*?)\\n"$', po.read_text(encoding="utf-8"), re.MULTILINE)
     if match is None:
@@ -62,11 +68,11 @@ class TableTests(unittest.TestCase):
                 continue
             with self.subTest(code=row["code"]):
                 self.assertTrue((ORCA_I18N / row["catalog"] / f"OrcaSlicer_{row['catalog']}.po").is_file())
-                self.assertNotIn(row["catalog"], folders(ADDITION))
+                self.assertNotIn(row["catalog"], added_languages())
 
     def test_cosmyx_rows_are_exactly_the_added_catalogues(self) -> None:
         cosmyx = {row["catalog"] for row in table_rows() if row["source"] == "Cosmyx"}
-        self.assertEqual(cosmyx, folders(ADDITION))
+        self.assertEqual(cosmyx, added_languages())
         for row in table_rows():
             if row["source"] == "Cosmyx":
                 with self.subTest(code=row["code"]):
@@ -77,7 +83,7 @@ class TableTests(unittest.TestCase):
             if row["source"] != "Cosmyx":
                 continue
             with self.subTest(code=row["code"]):
-                po = ADDITION / row["catalog"] / f"OrcaSlicer_{row['catalog']}.po"
+                po = ADDITION / f"OrcaSlicer_{row['catalog']}.po"
                 self.assertEqual(row["plural"], plural_forms_header(po))
 
     def test_seeds_name_an_orca_catalogue(self) -> None:
@@ -90,7 +96,7 @@ class TableTests(unittest.TestCase):
         # English is offered as en_GB; Orca's "en" folder holds the source
         # English, which needs no row.
         offered = {row["catalog"] for row in table_rows()}
-        orca = folders(ORCA_I18N) - folders(ADDITION)
+        orca = folders(ORCA_I18N) - added_languages()
         self.assertEqual(orca - offered - {"en"}, HIDDEN)
 
 

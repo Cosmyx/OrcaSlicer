@@ -26,7 +26,7 @@
 //   catalogue     folder holding OrcaSlicer_<folder>.po and, once compiled,
 //                 resources/i18n/<folder>/OrcaSlicer.mo
 //   source        Upstream: localization/i18n/<folder>, shipped by Orca
-//                 Cosmyx:   cosmyx-src/languages/addition/<folder>, a
+//                 Cosmyx:   cosmyx-src/languages/addition/OrcaSlicer_<folder>.po, a
 //                           language Orca lacks, copied into
 //                           localization/i18n by the languages build step
 //   seed          Orca catalogue a Cosmyx catalogue was first copied from
