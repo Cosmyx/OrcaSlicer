@@ -1,0 +1,62 @@
+# Cosmyx: keeps the UPSTREAM/main branch an exact mirror of OrcaSlicer main.
+# Nothing is added to it: the branch is moved
+# forward to the very commit upstream main points at. Like every UPSTREAM/*
+# branch it is protected (no force-push, no deletion, no ordinary push), so
+# the move is a fast-forward only: if upstream ever rewrote main, the run
+# fails and the branch is moved by hand.
+#
+# The fork shares its object store with OrcaSlicer/OrcaSlicer, so the ref is
+# moved with the git refs API and no clone is needed. GITHUB_TOKEN cannot
+# move a branch onto commits that touch .github/workflows, so the update uses
+# the UPSTREAM_SYNC_TOKEN secret (a token with the workflow scope).
+name: Cosmyx upstream mirror
+
+on:
+  schedule:
+    - cron: '0 11,23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cosmyx-upstream-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    name: Mirror OrcaSlicer main to UPSTREAM/main
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+      UPSTREAM_URL: https://github.com/OrcaSlicer/OrcaSlicer
+      BRANCH: UPSTREAM/main
+    steps:
+      - name: Move UPSTREAM/main to OrcaSlicer main
+        shell: bash
+        run: |
+          set -euo pipefail
+          new=$(git ls-remote "$UPSTREAM_URL" refs/heads/main | cut -f1)
+          [ -n "$new" ] || { echo "::error::OrcaSlicer main not found"; exit 1; }
+          old=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha 2>/dev/null || true)
+          if [ "$old" = "$new" ]; then
+            result="already up to date"
+          elif [ -z "$old" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/heads/$BRANCH" -f sha="$new" > /dev/null
+            result="created"
+          else
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" \
+              -f sha="$new" -F force=false > /dev/null \
+              || { echo "::error::$BRANCH cannot fast-forward to OrcaSlicer main $new: upstream rewrote main, move it by hand"; exit 1; }
+            result="moved forward"
+          fi
+          {
+            echo "### $BRANCH mirror: $result"
+            echo
+            echo "| | SHA |"
+            echo "|---|---|"
+            echo "| Old | \`${old:-none}\` |"
+            echo "| New (OrcaSlicer main) | \`$new\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

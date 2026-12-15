@@ -58,8 +58,7 @@ on:
      - 'tests/**'
 
 
-  schedule:
-      - cron: '15 2 * * *' # 10:15 AM Singapore time (UTC+8), when macOS runners are least busy
+  # Cosmyx: the nightly schedule is removed.
 
   workflow_dispatch: # allows for manual dispatch
     inputs:
@@ -288,8 +287,8 @@ jobs:
             runner: ubuntu-24.04
           - arch: aarch64
             runner: ubuntu-24.04-arm
-    # Don't run scheduled builds on forks; skip entirely on self-hosted runners
-    if: ${{ !cancelled() && !vars.SELF_HOSTED && (github.event_name != 'schedule' || github.repository == 'OrcaSlicer/OrcaSlicer') }}
+    # Cosmyx: Flatpak is not shipped, so the job is off.
+    if: false
 
     runs-on: ${{ matrix.variant.runner }}
     env:
@@ -508,7 +507,7 @@ jobs:
   unit_tests_flatpak_x86_64:
     name: Flatpak x86_64
     needs: flatpak
-    if: ${{ !cancelled() && success() }}
+    if: false # Cosmyx: Flatpak is off.
     uses: ./.github/workflows/unit_tests_flatpak.yml
     with:
       os: ubuntu-24.04
@@ -516,7 +515,7 @@ jobs:
   unit_tests_flatpak_aarch64:
     name: Flatpak aarch64
     needs: flatpak
-    if: ${{ !cancelled() && success() }}
+    if: false # Cosmyx: Flatpak is off.
     uses: ./.github/workflows/unit_tests_flatpak.yml
     with:
       os: ubuntu-24.04-arm

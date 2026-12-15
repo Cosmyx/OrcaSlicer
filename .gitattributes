@@ -13,3 +13,4 @@
 
 # OCCT BRep fixtures, kept byte for byte as OCCT wrote them.
 *.brep -text
+cosmyx_steps.py merge=union
