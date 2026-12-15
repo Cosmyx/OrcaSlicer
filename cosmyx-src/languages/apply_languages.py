@@ -2,7 +2,9 @@
 
 Listed in cosmyx_steps.py and run by ci.py from the repository root, with no
 argument (``--root`` points it at another tree, for the tests). Pure Python,
-standard library only: the gettext tools may be missing on a runner.
+standard library only: the gettext tools may be missing on a runner. The
+Cosmyx translations are written at build time only and never committed in
+localization/i18n/, so merging Orca never conflicts on a catalogue.
 
 1. Every ``cosmyx-src/languages/addition/<lang>/OrcaSlicer_<lang>.po`` (the
    languages Cosmyx adds) is copied to ``localization/i18n/<lang>/``. If Orca
@@ -38,6 +40,8 @@ plural forms, a plural/singular mismatch with the catalogue, or one
 one. Each catalogue keeps its encoding and line endings, and entries the step
 does not set are left byte for byte. Running it again on its own output
 changes nothing.
+
+Tests: ``python3 -m unittest discover -s cosmyx-src/languages -p 'test_*.py'``.
 """
 
 import argparse
