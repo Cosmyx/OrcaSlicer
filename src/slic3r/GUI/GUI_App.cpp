@@ -599,6 +599,7 @@ static void migrate_flatpak_legacy_datadir(const boost::filesystem::path &data_d
 {
     if (!is_running_in_flatpak())
         return; // Not running as a Flatpak, nothing to migrate.
+    return; // Cosmyx: start fresh, never copy upstream's legacy Flatpak data in
     
     namespace fs = boost::filesystem;
 
@@ -2748,6 +2749,7 @@ void GUI_App::init_app_config()
 {
 	// Profiles for the alpha are stored into the PrusaSlicer-alpha directory to not mix with the current release.
     SetAppName(SLIC3R_APP_KEY);
+    SetVendorName("Cosmyx"); wxStandardPaths::Get().UseAppInfo(wxStandardPaths::AppInfo_VendorName | wxStandardPaths::AppInfo_AppName); // Cosmyx: user data under a Cosmyx folder
 //	SetAppName(SLIC3R_APP_KEY "-alpha");
 //  SetAppName(SLIC3R_APP_KEY "-beta");
 //	SetAppDisplayName(SLIC3R_APP_NAME);
