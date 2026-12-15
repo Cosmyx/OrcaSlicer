@@ -1,0 +1,906 @@
+{
+  "schema": 2,
+  "group": "icons-a-m",
+  "rows": [
+    {
+      "dest": "resources/images/action_default.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/add_filament.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/add_text_modifier.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/add_text_negative.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/add_text_part.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/advanced.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_horizontal_center.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_horizontal_left.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_horizontal_right.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_vertical_bottom.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_vertical_center.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_vertical_top.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_x_center.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_x_center_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_x_max.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_x_max_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_x_min.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_x_min_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_y_center.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_y_center_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_y_max.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_y_max_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_y_min.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_y_min_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_z_center.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_z_center_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_z_max.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_z_max_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_z_min.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/align_z_min_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ams_1_tray.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ams_4_tray.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ams_fila_sync.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ams_humidity_2.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ams_humidity_3.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ams_humidity_4.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ams_humidity_tips.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ams_setting_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ams_setting_press.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/automatic_material_renewal.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/auxiliary_cover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/backup_tips_img.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/badge.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/bind_machine.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/block_notification_error.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/burn.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/cali_page_caption_help.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/cali_page_caption_help_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/camera_setting_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/canvas_menu_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/canvas_section_active.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/canvas_section_active_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/canvas_section_active_dark_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/canvas_section_active_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/canvas_section_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/canvas_zoom_hover.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/capsule_tag_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/check_half.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/check_half_focused.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/check_off_focused.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/check_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/check_on_focused.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/cog.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/collapse.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/color_palette.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/compare.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/completed.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/completed_2.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/copy_menu.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/copy_menu_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/create_success.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/cross_focus.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/cross_focus_large.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_advanced.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_cooling_fan.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_extruder.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_filament.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_gcode.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_measure.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_motion.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_multi_material.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_note.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_object-info.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_other.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_quality.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_setting_override.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_single.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_slicing-state.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_slicing-state_global.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_speed.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_stats.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_strength.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_support.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_temperature.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_time.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_vector-index.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/custom-gcode_vector.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/cut_.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/cut_connectors.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/delete_all_filaments.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/delete_filament.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/design_import_mesh.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/design_new_sketch.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/design_step.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/dev_ams_dry_ctr_enable.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/dev_rack_home.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/disable_ams_demo_icon.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/distribute_x.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/distribute_x_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/distribute_y.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/distribute_y_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/distribute_z.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/distribute_z_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/enable_ams.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/equal.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/exclamation.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ext_image_default.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ext_image_n1.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ext_image_n2s.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ext_image_n7.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ext_image_o1s.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ext_image_o_left.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ext_image_o_right.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ext_image_xp.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/extruder_badge_both_selected.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/extruder_badge_both_selected_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/extruder_badge_left_selected.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/extruder_badge_left_selected_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/extruder_badge_left_selected_single.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/extruder_badge_left_selected_single_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/extruder_badge_right_selected.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/extruder_badge_right_selected_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/extruder_sync.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/fan_dash_bk.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/fan_icon.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/fan_poppingup_refresh.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/filament.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/filament_green.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/filament_load_expand.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/filament_load_fold.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/fill_paint.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/fill_paint_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/flag_green.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/flag_red.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/flush_mode_panel_icon.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/flush_volumes.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/folder-closed-active.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/fuzzy_skin.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/gap_fill.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/gap_fill_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/height_range.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/height_range_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/height_range_modifier.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/hms_notify_lv3.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/icon_qusetion.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/im_all_plates_idle.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/im_all_plates_idle_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/im_all_plates_slicing.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/im_all_plates_slicing_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/im_all_plates_stats.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/im_all_plates_stats_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/im_gcode_custom.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/im_gcode_pause.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/im_visible.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/info.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/instance_add.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/instance_add_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/instance_remove.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/instance_remove_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/ip_address_step.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/leaf.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/left_extruder_active_filled.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/left_nozzle.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/lock_closed.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/lock_closed_f.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/lock_normal_sys.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/make_bold.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/make_italic.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/match_mode_panel_icon.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/media_play.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_add_modifier.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_add_negative.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_add_painted_modifier.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_add_part.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_mirror_x.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_mirror_y.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_mirror_z.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_precise_seam_add.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_precise_seam_blocked.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_precise_seam_center.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_precise_seam_enforced.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_precise_seam_left.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_precise_seam_neutral.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_precise_seam_right.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_precise_seam_type.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_split_objects.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_split_parts.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_support_blocker.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/menu_support_enforcer.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/mmu_segmentation.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/mmu_segmentation_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/model_time.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/model_weight.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_axis_home.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_axis_home_icon.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_fan.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_fan_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_item_print.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_lamp_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_play.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_recording_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_recording_on_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_signal_middle.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_signal_strong.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_signal_weak.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_speed_active.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_state_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_tasklist_print.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_tasklist_time.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_tasklist_weight.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_timelapse_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_timelapse_on_dark.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_upgrade_online.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_vcamera_on.svg",
+      "usage": "icon"
+    },
+    {
+      "dest": "resources/images/monitor_vcamera_on_dark.svg",
+      "usage": "icon"
+    }
+  ]
+}
