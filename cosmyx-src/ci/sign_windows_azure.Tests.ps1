@@ -1,13 +1,13 @@
-# Pester 5 tests of scripts/cosmyx/sign_windows_azure.ps1 and of its dispatch hook in
+# Pester 5 tests of cosmyx-src/ci/sign_windows_azure.ps1 and of its dispatch hook in
 # scripts/sign_windows.ps1. They never sign anything: signing runs as a dry run
 # (COSMYX_SIGN_DRYRUN=1), and Get-AuthenticodeSignature is replaced by a global stub function
 # (a function wins over a cmdlet of the same name), so the suite runs under pwsh on any OS.
 
 Describe 'Cosmyx Azure signing' {
     BeforeAll {
-        $ScriptsDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-        $AzureScript = Join-Path (Join-Path $ScriptsDir 'cosmyx') 'sign_windows_azure.ps1'
-        $UpstreamScript = Join-Path $ScriptsDir 'sign_windows.ps1'
+        $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+        $AzureScript = Join-Path $PSScriptRoot 'sign_windows_azure.ps1'
+        $UpstreamScript = Join-Path (Join-Path $RepoRoot 'scripts') 'sign_windows.ps1'
         $Subject = 'CN=Cosmyx Test, O=Cosmyx Test, C=FR'
         $CustomerEku = '1.3.6.1.4.1.311.97.123456789.1'
         # What an Artifact Signing certificate carries: the service EKU, code signing and the EKU of

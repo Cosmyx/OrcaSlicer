@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import ci  # noqa: E402
 
 LOG_STEP = (
@@ -20,15 +20,15 @@ class CiStepsTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
-        (self.root / "scripts" / "cosmyx").mkdir(parents=True)
+        (self.root / "cosmyx-src" / "feature").mkdir(parents=True)
 
     def tearDown(self):
         self._tmp.cleanup()
 
     def step(self, name, code=0):
-        (self.root / "scripts" / "cosmyx" / f"{name}.py").write_text(
+        (self.root / "cosmyx-src" / "feature" / f"{name}.py").write_text(
             LOG_STEP.format(name=name, code=code), encoding="utf-8")
-        return f'run("scripts/cosmyx/{name}.py")'
+        return f'run("cosmyx-src/feature/{name}.py")'
 
     def run_ci(self, lines):
         steps = self.root / "cosmyx_steps.py"
@@ -55,16 +55,16 @@ class CiStepsTest(unittest.TestCase):
 
     def test_parses_only_run_lines(self):
         text = "\n".join([
-            "# run(\"scripts/cosmyx/commented.py\")",
+            "# run(\"cosmyx-src/feature/commented.py\")",
             "import os",
-            "  run(\"scripts/cosmyx/indented.py\")",
-            "run('scripts/cosmyx/single_quotes.py')",
-            "run(\"scripts/cosmyx/kept.py\")  ",
-            "x = run(\"scripts/cosmyx/assigned.py\")",
-            "run(\"scripts/cosmyx/second.py\")",
+            "  run(\"cosmyx-src/feature/indented.py\")",
+            "run('cosmyx-src/feature/single_quotes.py')",
+            "run(\"cosmyx-src/feature/kept.py\")  ",
+            "x = run(\"cosmyx-src/feature/assigned.py\")",
+            "run(\"cosmyx-src/feature/second.py\")",
         ])
         self.assertEqual(ci.parse_steps(text),
-                         ["scripts/cosmyx/kept.py", "scripts/cosmyx/second.py"])
+                         ["cosmyx-src/feature/kept.py", "cosmyx-src/feature/second.py"])
 
     def test_repository_step_list_parses(self):
         text = (Path(ci.ROOT) / "cosmyx_steps.py").read_text(encoding="utf-8")

@@ -528,7 +528,7 @@ jobs:
       # the upstream repository). No AZURE_* secret set: unsigned with a notice; only some: fail.
       # ORCA_SIGN_KMS_KEY is only the sentinel CMakeLists.txt tests to wire signing into NSIS;
       # COSMYX_SIGN_BACKEND=azure makes scripts/sign_windows.ps1 hand over to
-      # scripts/cosmyx/sign_windows_azure.ps1.
+      # cosmyx-src/ci/sign_windows_azure.ps1.
       - name: Configure Cosmyx code signing
         id: cosmyx_sign
         # Cosmyx: never on a branch named DEV* (DEV_V<n>): those are development builds, and signing

@@ -1,7 +1,7 @@
 # Cosmyx build steps, run in this order by ci.py before "Build all" builds
 # (decision 0267).
 #
-# One line per step, exactly: run("scripts/cosmyx/<script>.py")
+# One line per step, exactly: run("cosmyx-src/<feature>/<script>.py")
 # ci.py reads only those lines; anything else here is ignored.
 # Each script ships with its test and runs from the repository root on a
 # fresh checkout. This file is merged by union (.gitattributes): a feature
