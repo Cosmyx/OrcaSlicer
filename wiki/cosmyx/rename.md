@@ -2,7 +2,7 @@
 
 The git tree keeps the upstream name OrcaSlicer, so that every Orca tag
 applies without a conflict. The build shows CosmoSlice: before "Build all",
-`ci.py` runs `scripts/cosmyx/rename_to_cosmoslice.py` (a line of
+`ci.py` runs `cosmyx-src/rename/rename_to_cosmoslice.py` (a line of
 `cosmyx_steps.py`, decision 0267) on the fresh checkout, and the build
 commits the result locally, never pushed.
 
@@ -10,13 +10,15 @@ Run it on any checkout to see what the build gets (it changes the tree in
 place, so use a scratch copy):
 
 ```sh
-python3 scripts/cosmyx/rename_to_cosmoslice.py [--root DIR]
+python3 cosmyx-src/rename/rename_to_cosmoslice.py [--root DIR]
 ```
 
-The tables are in `cosmyx-src/rename/`, the logic in `scripts/cosmyx/rename/`,
-the tests in `scripts/cosmyx/tests/test_rename_to_cosmoslice.py`
-(`python3 -m unittest discover -s scripts/cosmyx/tests`). Standard library
-only.
+Everything the rename brings sits flat in `cosmyx-src/rename/`: the tables
+(`*.json`), the logic (the folder is the Python package `rename`, imported
+with `cosmyx-src/` on `sys.path`), the step script, the tests
+(`test_rename_to_cosmoslice.py`, run with
+`python3 -m unittest discover -s cosmyx-src/rename -p 'test_*.py'`) and the
+changelog (`CHANGELOG.md`). Standard library only.
 
 ## What is renamed
 

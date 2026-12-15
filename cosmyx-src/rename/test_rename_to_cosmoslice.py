@@ -1,4 +1,4 @@
-"""Tests of the OrcaSlicer -> CosmoSlice rename (scripts/cosmyx/rename_to_cosmoslice.py).
+"""Tests of the OrcaSlicer -> CosmoSlice rename (cosmyx-src/rename/rename_to_cosmoslice.py).
 
 The token rule, the C++ lexer, the hints and catalogue rename (never fuzzy),
 the tables, the patch rows, a run on a fixture tree (report, idempotence,
@@ -16,13 +16,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
+REPO = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(REPO / "scripts" / "cosmyx"))
+sys.path.insert(0, str(REPO / "cosmyx-src"))
 
 from rename import RenameError, cpp, hints, po, run, tables, tokens  # noqa: E402
 
-SCRIPT = REPO / "scripts" / "cosmyx" / "rename_to_cosmoslice.py"
+SCRIPT = Path(__file__).resolve().parent / "rename_to_cosmoslice.py"
 
 
 def write(root: Path, relative: str, text: str, newline: str = "\n") -> Path:
@@ -514,7 +514,7 @@ class StepListTest(unittest.TestCase):
         import ci
 
         steps = ci.parse_steps((REPO / "cosmyx_steps.py").read_text(encoding="utf-8"))
-        self.assertIn("scripts/cosmyx/rename_to_cosmoslice.py", steps)
+        self.assertIn("cosmyx-src/rename/rename_to_cosmoslice.py", steps)
 
 
 if __name__ == "__main__":
