@@ -20,8 +20,9 @@ on a release build; `error` fails every build.
   `dest` (error).
 - G7 upstream stays Orca: no palette colour and no "CosmoSlice" in the
   committed (index) content of tracked files outside the Cosmyx paths (pre),
-  except allow-listed palette rows. Build-time edits of the working tree are
-  not committed content and are not read.
+  except allow-listed palette rows and lines carrying the Cosmyx hand-edit
+  marker (a `# Cosmyx` or `// Cosmyx` comment, see `is_marked`). Build-time
+  edits of the working tree are not committed content and are not read.
 - G8 product name: the patches.json text rows (textpatch.findings) (pre),
   and the lines naming SLIC3R_APP_KEY in the patched files are unchanged
   (error, post). Inactive until product-name/patches.json exists.
@@ -343,10 +344,31 @@ def index_texts(root: Path, blobs: dict, paths) -> tuple:
     return texts, ""
 
 
+# The Cosmyx hand-edit marker: a `#` or `//` comment opening with the word
+# Cosmyx, at the start of the line or after a blank (`# Cosmyx`,
+# `// Cosmyx: why`). A `//` glued to other text (a URL) is not one.
+HAND_EDIT_MARKER = re.compile(r"(?:^|(?<=\s))(?:#|//)\s*Cosmyx(?![\w-])")
+
+
+def is_marked(line: str) -> bool:
+    """Whether `line` carries the Cosmyx hand-edit marker as a comment. A
+    marker counts only where the text before it closes every double and
+    single quote it opens: one inside a string literal, or after an unclosed
+    quote, does not mark the line. A line this cannot tell (an apostrophe
+    before the marker) stays counted, which is the safe side."""
+    for match in HAND_EDIT_MARKER.finditer(line):
+        before = line[: match.start()]
+        if before.count('"') % 2 == 0 and before.count("'") % 2 == 0:
+            return True
+    return False
+
+
 def occurrences(text: str, needle: str) -> int:
-    """How many times `needle` occurs in `text`, in any case: a palette colour
-    by the hex rule G5 counts with (`find_hexes`), the product name as an
-    ASCII case-insensitive substring, as `git grep -i` finds it."""
+    """How many times `needle` occurs in `text`, in any case, leaving out the
+    lines that carry the Cosmyx hand-edit marker (`is_marked`): a palette
+    colour by the hex rule G5 counts with (`find_hexes`), the product name as
+    an ASCII case-insensitive substring, as `git grep -i` finds it."""
+    text = "\n".join(line for line in text.split("\n") if not is_marked(line))
     if needle.startswith("#"):
         return find_hexes(text).count(needle.upper())
     return len(re.findall(re.escape(needle), text, re.IGNORECASE | re.ASCII))
@@ -354,7 +376,7 @@ def occurrences(text: str, needle: str) -> int:
 
 def g7_upstream_stays_orca(ctx, phase: str) -> list[Finding]:
     """No CosmoSlice name or palette colour, in any case, committed in an
-    upstream-owned file. When G7 cannot check (no git program, no git
+    upstream-owned file outside the lines marked as Cosmyx hand edits. When G7 cannot check (no git program, no git
     checkout, a root the index does not track, a failing git call), the
     finding is at release level: a release must not ship unchecked."""
     if phase != "pre":

@@ -92,6 +92,66 @@ class G7CountsOccurrencesTest(TreeCase):
         self.assertIn("CosmoSlice 2 time(s)", finding.message)
 
 
+class G7HandEditMarkerTest(TreeCase):
+    """A deliberate hand edit of an upstream file (a workflow step that names
+    the CosmoSlice packages) carries a `# Cosmyx` or `// Cosmyx` comment on its
+    line. G7 does not count such a line; every other line still counts. The
+    marker must be a comment: one inside a string literal, an unclosed quote
+    before it, or glued to other text (a URL) does not mark the line."""
+
+    use_git = True
+
+    def g7(self, path: str, text: str) -> list:
+        write(self.root, path, text)
+        self.commit("hand edit")
+        return [(f.path, f.message) for f in self.findings(guard="G7")]
+
+    def test_a_marked_yaml_line_is_not_counted(self) -> None:
+        text = (
+            "env:\n"
+            "  # Cosmyx: the bundle is named CosmoSlice on the fork\n"
+            "  PKG: ${{ github.repository == 'OrcaSlicer/OrcaSlicer' && 'OrcaSlicer' || 'CosmoSlice' }} # Cosmyx\n"
+        )
+        self.assertEqual(self.g7(".github/workflows/build_all.yml", text), [])
+
+    def test_a_marked_cpp_line_is_not_counted(self) -> None:
+        self.assertEqual(self.g7("src/slic3r/GUI/Widget.cpp", 'auto name = "CosmoSlice"; // Cosmyx\n'), [])
+
+    def test_the_marker_may_be_followed_by_text(self) -> None:
+        self.assertEqual(self.g7("scripts/build.sh", "echo CosmoSlice  #Cosmyx: package name\n"), [])
+
+    def test_an_unmarked_line_still_counts(self) -> None:
+        text = "# Cosmyx: package name CosmoSlice\nname: CosmoSlice\n"
+        found = self.g7(".github/workflows/build_orca.yml", text)
+        self.assertEqual(found, [(".github/workflows/build_orca.yml", "tracked upstream file contains CosmoSlice 1 time(s)")])
+
+    def test_a_marker_in_a_string_literal_does_not_mark_the_line(self) -> None:
+        found = self.g7("src/slic3r/GUI/Widget.cpp", 'auto name = "CosmoSlice # Cosmyx";\n')
+        self.assertEqual([path for path, _ in found], ["src/slic3r/GUI/Widget.cpp"])
+
+    def test_a_marker_after_an_unclosed_quote_does_not_mark_the_line(self) -> None:
+        found = self.g7("scripts/build.sh", "echo \"CosmoSlice // Cosmyx\n")
+        self.assertEqual([path for path, _ in found], ["scripts/build.sh"])
+
+    def test_a_marker_glued_to_other_text_does_not_mark_the_line(self) -> None:
+        found = self.g7("README.md", "CosmoSlice at https://Cosmyx.example\n")
+        self.assertEqual([path for path, _ in found], ["README.md"])
+
+    def test_a_longer_word_is_not_the_marker(self) -> None:
+        found = self.g7("README.md", "CosmoSlice # Cosmyxish\n")
+        self.assertEqual([path for path, _ in found], ["README.md"])
+
+    def test_a_marked_palette_colour_is_not_counted(self) -> None:
+        self.write_json(branding.COLOURS_FILE, COLOURS)
+        self.assertEqual(self.g7("src/slic3r/GUI/Brand.cpp", 'auto colour = "#8000FF"; // Cosmyx\n'), [])
+
+    def test_an_allow_row_counts_only_the_unmarked_occurrences(self) -> None:
+        permit = {"file": "src/slic3r/GUI/Picker.cpp", "match": "#8000FF", "count": 1, "reason": "upstream picker"}
+        self.write_json(branding.COLOURS_FILE, dict(COLOURS, allow_residue=[permit]))
+        text = 'auto a = "#8000FF";\nauto b = "#8000FF"; // Cosmyx\n'
+        self.assertEqual(self.g7("src/slic3r/GUI/Picker.cpp", text), [])
+
+
 class G7UserColourConfigTest(TreeCase):
     """With `color.grep=always` in the user's git config, git wraps each path
     in ANSI escapes. G7 turns colour off, so a Cosmyx file stays exempt and an

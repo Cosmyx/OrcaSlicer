@@ -5,6 +5,10 @@ first. One dated entry per change, in plain words.
 
 ## 2026-12-15
 
+- The upstream guard no longer refuses a deliberate hand edit of an Orca
+  file: a line carrying a `# Cosmyx` or `// Cosmyx` comment is not counted,
+  so the workflow lines that name the CosmoSlice packages pass. A marker
+  inside a string literal does not count; every unmarked line still does.
 - The build replaces the OrcaSlicer logos by CosmoSlice's: the application
   icon (window, taskbar, dock, executable, installer, Linux desktop and MSIX
   icons), the About dialog and splash screen logos, light and dark, and the
