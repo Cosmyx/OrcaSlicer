@@ -9,3 +9,4 @@
 run("cosmyx-src/languages/apply_languages.py")
 run("cosmyx-src/branding/apply_branding.py")
 run("cosmyx-src/rename/rename_to_cosmoslice.py")
+run("cosmyx-src/packages/rename_packages.py")
