@@ -1,0 +1,17 @@
+# CI changelog
+
+What the `ci/adapt-orca-workflows` branch brings to Orca's CI, newest first.
+One dated entry per change, in plain words.
+
+## 2026-12-15
+
+- Orca's scheduled workflows, bots and Flatpak build are turned off on the
+  fork.
+- A workflow keeps `UPSTREAM/main` an exact mirror of OrcaSlicer `main`.
+- "Build all" runs the Cosmyx build steps listed in `cosmyx_steps.py`, through
+  `ci.py`, before it builds.
+- The Windows build is signed with Azure Artifact Signing
+  (`cosmyx-src/ci/sign_windows_azure.ps1`, reached from
+  `scripts/sign_windows.ps1`), never on `DEV_V<n>` branches.
+- The macOS build is signed and notarized on the Cosmyx fork.
+- The files of this feature live in `cosmyx-src/ci/`.
