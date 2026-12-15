@@ -1,10 +1,17 @@
-// The UI languages Cosmyx offers, and no others (DECISION.md).
+// The UI languages Cosmyx offers, and no others.
 //
 // This list is the single source of truth: the C++ code expands it through the
 // COSMYX_UI_LOCALE macro (UiLocales.cpp for the wxWidgets-free table,
 // Languages.cpp for the wxLanguage ids), and the Python tests of this folder
 // parse it to check it against wxWidgets and the catalogues. Keep one row per
 // line, in code order, with string literals and bare identifiers only.
+//
+// Orca catalogues of languages missing here stay in the tree and are still
+// compiled; the selector just never lists them. Arabic and Hindi are left out:
+// no font bundled for ImGui holds Arabic or Devanagari (imgui_fonts_cover()),
+// and ImGui has neither shaping nor bidi. Adding a language takes a row here,
+// its catalogue, and its canonical name in the pinned wxWidgets dictionary of
+// test_languages_wx_catalogue.py.
 //
 // Columns:
 //   code          the row's locale, its key in this table. The app config

@@ -1,9 +1,13 @@
 #pragma once
 
-// wxWidgets side of the Cosmyx UI languages (DECISION.md): the table lives in
+// wxWidgets side of the Cosmyx UI languages: the table lives in
 // UiLocaleTable.inc, the matching rules in UiLocales.hpp. Compiled into
 // libslic3r_gui by languages.cmake; Preferences.cpp and GUI_App.cpp include
 // this header through a one-line hook each.
+//
+// GUI_App::current_language_code_safe() needs no hook: it already maps by
+// language part, so the web services get zh_CN for zh_HK, pt_BR for pt_PT,
+// nl_NL for nl_BE and en_US for en_GB, da, el, fi, ga and nb.
 
 #include <vector>
 

@@ -1,4 +1,4 @@
-# Catch2 tests of the wxWidgets-free UI language rules (DECISION.md). Added to
+# Catch2 tests of the wxWidgets-free UI language rules. Added to
 # Orca's test build by a single hook line in tests/CMakeLists.txt. They build
 # UiLocales.cpp on its own, so they link neither wxWidgets nor libslic3r_gui.
 

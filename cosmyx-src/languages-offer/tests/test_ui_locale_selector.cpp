@@ -1,5 +1,5 @@
 // Checks that the Preferences language selector and the language the UI
-// switches to agree (../DECISION.md): the selector always shows the language
+// switches to agree: the selector always shows the language
 // the UI runs in, and the UI never runs in a language the selector does not
 // list. The GUI hooks are modelled on the wxWidgets-free rules they call.
 

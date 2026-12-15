@@ -1,4 +1,4 @@
-# Cosmyx UI languages (DECISION.md). Included once from src/slic3r/CMakeLists.txt,
+# Cosmyx UI languages. Included once from src/slic3r/CMakeLists.txt,
 # right after libslic3r_gui is created, through a single hook line, so the
 # feature's sources join the GUI library without an edit to upstream's source
 # list.

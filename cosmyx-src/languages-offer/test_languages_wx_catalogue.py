@@ -1,4 +1,4 @@
-"""Every UI language loads its own catalogue under wxWidgets 3.3.2 (DECISION.md).
+"""Every UI language loads its own catalogue under wxWidgets 3.3.2.
 
 GUI_App::load_language() hands wxTranslations::SetLanguage() the wxLanguage of
 the row's `wx id` column of UiLocaleTable.inc (test_languages_glue.py pins

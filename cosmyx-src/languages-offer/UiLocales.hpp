@@ -1,6 +1,6 @@
 #pragma once
 
-// The UI languages Cosmyx offers (DECISION.md), read from UiLocaleTable.inc.
+// The UI languages Cosmyx offers, read from UiLocaleTable.inc.
 //
 // The Preferences language selector lists exactly these languages, and
 // GUI_App::load_language() resolves every requested or detected language to
@@ -100,7 +100,7 @@ std::vector<const UiLocale*> offered_ui_locales(const std::vector<std::string>& 
 
 // Whether the fonts OrcaSlicer bundles for ImGui (resources/fonts) hold the
 // glyphs of a script. False for Arabic and Devanagari, which is one reason no
-// language written in them is offered yet (DECISION.md).
+// language written in them is offered yet.
 bool imgui_fonts_cover(Script script);
 
 } // namespace Cosmyx

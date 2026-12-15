@@ -1,4 +1,4 @@
-"""The table of offered UI languages agrees with the catalogues (DECISION.md).
+"""The table of offered UI languages agrees with the catalogues.
 
 UiLocaleTable.inc names a catalogue folder per row. An Upstream row's folder
 is one Orca ships in localization/i18n; a Cosmyx row's folder is one of the

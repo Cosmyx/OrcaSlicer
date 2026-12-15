@@ -1,4 +1,4 @@
-"""Checks of the wxWidgets glue of the UI language selection (DECISION.md).
+"""Checks of the wxWidgets glue of the UI language selection.
 
 Languages.cpp and its hooks in GUI_App.cpp and Preferences.cpp use wxWidgets,
 which the script test runner does not build, so these tests read the C++

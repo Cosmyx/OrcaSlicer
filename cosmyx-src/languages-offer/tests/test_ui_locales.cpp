@@ -1,5 +1,5 @@
 // Checks of the Cosmyx UI language table and its matching rules
-// (../DECISION.md). ../test_languages_table.py checks the same table from the
+//. ../test_languages_table.py checks the same table from the
 // catalogue side.
 
 #include <catch2/catch_test_macros.hpp>
