@@ -95,6 +95,7 @@ add_subdirectory(slic3rutils)
 add_subdirectory(fff_print)
 add_subdirectory(sla_print)
 add_subdirectory(filament_group)
+add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/languages-offer/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_languages_offer) # Cosmyx
 
 # End-to-end checks of the orca-slicer binary. Linux only: they read result.json, which the CLI
 # writes on Linux only. src/ is added before tests/, so the target is known here.
