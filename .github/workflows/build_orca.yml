@@ -531,7 +531,9 @@ jobs:
       # scripts/cosmyx/sign_windows_azure.ps1.
       - name: Configure Cosmyx code signing
         id: cosmyx_sign
-        if: runner.os == 'Windows' && github.repository != 'OrcaSlicer/OrcaSlicer' && github.workflow == 'Build all' && github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/tags/v'))
+        # Cosmyx: never on a branch named DEV* (DEV_V<n>): those are development builds, and signing
+        # them would spend the Azure monthly signature quota.
+        if: runner.os == 'Windows' && github.repository != 'OrcaSlicer/OrcaSlicer' && github.workflow == 'Build all' && github.event_name != 'pull_request' && !startsWith(github.ref_name, 'DEV') && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/tags/v'))
         shell: pwsh
         env:
           AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
