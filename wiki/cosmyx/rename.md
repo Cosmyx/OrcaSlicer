@@ -62,7 +62,8 @@ say CosmoSlice.
 - Every package and executable file name: `orca-slicer.exe`, the Linux binary
   `orca-slicer`, `OrcaSlicer.app`, the installer, AppImage, MSIX and DMG files
   and the CI artifacts. The workflows name those files and are only changed
-  by hand (decision 0267).
+  by hand (decision 0267). The packages step, run right after this one,
+  renames them (see [packages.md](packages.md), decision 0210).
 - URLs, file and path names, dotted ids, identifiers the name runs into
   (`OrcaSlicerVersion`), and the names of upstream things (Orca Cube, Orca
   YOLO, Orca Filament Library...).

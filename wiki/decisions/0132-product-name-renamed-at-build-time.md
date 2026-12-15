@@ -3,7 +3,8 @@
 ## Status
 
 Accepted. Carries the decision of the same number from the archived
-branding engine, reworded for the step list of decision 0267.
+branding engine, reworded for the step list of decision 0267. Amended by
+decision 0210: the package and executable file names no longer stay.
 
 ## Context
 
