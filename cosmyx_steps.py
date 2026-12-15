@@ -7,3 +7,4 @@
 # fresh checkout. This file is merged by union (.gitattributes): a feature
 # branch appends its line, and a stacked branch appends after its parent's
 # line, so the line order is the run order.
+run("scripts/cosmyx/apply_branding.py")
