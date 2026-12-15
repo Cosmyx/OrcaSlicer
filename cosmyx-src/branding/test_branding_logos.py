@@ -57,7 +57,7 @@ def logo_rows() -> list:
 
 
 def overlaid_paths() -> list:
-    """Logo rows that replace the Orca file: they name a Cosmyx image in `src` (decision 0238)."""
+    """Logo rows that replace the Orca file: they name a Cosmyx image in `src`."""
     return [row["dest"] for row in logo_rows() if "src" in row]
 
 

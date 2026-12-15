@@ -1,7 +1,6 @@
 # Branding recipes, imported by the root justfile. Tables: cosmyx-src/branding/.
 # The build applies the branding through cosmyx-src/branding/apply_branding.py, a
-# step of cosmyx_steps.py (decision 0268); these recipes run the same engine
-# by hand.
+# step of cosmyx_steps.py; these recipes run the same engine by hand.
 
 # Run the branding guards on the tree, writing nothing; lists every finding (COSMYX_BRAND_REF=refs/heads/release/x checks as a release).
 brand-check:
@@ -15,13 +14,9 @@ brand-apply:
 brand-revert:
     {{python}} cosmyx-src/branding/cli.py revert
 
-# Add a {"dest"} row for every new OrcaSlicer image, then rewrite the review tables.
+# Add a {"dest"} row for every new OrcaSlicer image (never a src).
 brand-sync:
     {{python}} cosmyx-src/branding/cli.py sync
-
-# Regenerate the review tables under wiki/cosmyx/branding-assets (dest, src or kept, usage).
-brand-table:
-    {{python}} cosmyx-src/branding/cli.py render
 
 # Render the derived logos (ICO, ICNS, MSIX and other PNGs) from the vendored SVG master in the pinned resvg image (needs Docker).
 brand-derive:

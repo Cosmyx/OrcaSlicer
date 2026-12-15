@@ -10,8 +10,7 @@ first. One dated entry per change, in plain words.
   icons), the About dialog and splash screen logos, light and dark, and the
   setup guide logo.
 - The branding engine runs as one step of the step list
-  (`cosmyx-src/branding/apply_branding.py` in `cosmyx_steps.py`), decision
-  0268.
+  (`cosmyx-src/branding/apply_branding.py` in `cosmyx_steps.py`).
 - The derived rasters are rendered again with `just brand-derive`, which needs
   Docker.
 - The engine, its recipes, its tests and its tables live in

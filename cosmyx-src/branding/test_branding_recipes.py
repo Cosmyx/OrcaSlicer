@@ -1,6 +1,6 @@
 """Checks of the branding recipe layout: cosmyx-src/branding/branding.just
 holds every branding recipe and the root justfile imports it, so `just`
-lists them (decision 0268)."""
+lists them."""
 
 from __future__ import annotations
 
@@ -19,7 +19,6 @@ EXPECTED = [
     "brand-apply",
     "brand-revert",
     "brand-sync",
-    "brand-table",
     "brand-derive",
     "brand-derive-check",
     "brand-derive-stable",

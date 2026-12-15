@@ -17,8 +17,7 @@ on a release build; `error` fails every build.
   (release_level, post). Inactive until colours.json exists.
 - G6 tables: the image tables and every other table can be read and are well
   formed, every `src` exists, is no symlink and has the extension of its
-  `dest` (error); the review tables under wiki/cosmyx/branding-assets are up
-  to date (warning).
+  `dest` (error).
 - G7 upstream stays Orca: no palette colour and no "CosmoSlice" in the
   committed (index) content of tracked files outside the Cosmyx paths (pre),
   except allow-listed palette rows. Build-time edits of the working tree are
@@ -57,7 +56,7 @@ from . import (
 )
 from . import manifest as manifest_module
 from . import overlay as overlay_module
-from . import render, textpatch
+from . import textpatch
 
 PHASES = ("pre", "post")
 APP_KEY = "SLIC3R_APP_KEY"
@@ -247,11 +246,6 @@ def g5_colours(ctx, phase: str) -> list[Finding]:
 
 def g6_tables(ctx, phase: str) -> list[Finding]:
     findings = [Finding("G6", "error", "", problem) for problem in manifest_module.validate(ctx.root)]
-    if ctx.manifest_ok:
-        findings += [
-            Finding("G6", "warning", path, "review table is out of date (just brand-table)")
-            for path in render.stale(ctx.root, ctx.manifest)
-        ]
     unreadable = {name for name, _ in ctx.table_problems}
     if ctx.colours is not None and COLOURS_FILE not in unreadable:
         if ctx.colours.get("schema") != 1:

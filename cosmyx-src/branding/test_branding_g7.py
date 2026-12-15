@@ -70,8 +70,8 @@ class G7StillReadsCommittedContentTest(TreeCase):
 
 
 class G7CountsOccurrencesTest(TreeCase):
-    """Decision 0122: an `allow_residue` row permits "an exact count of a
-    colour in a file", for G5 and for G7 alike. G7 counts every occurrence,
+    """An `allow_residue` row permits an exact count of a
+    colour in a file, for G5 and for G7 alike. G7 counts every occurrence,
     not matching lines: a file listing the palette colour twice on one line
     needs a row with count 2, and the finding gives the number of
     occurrences."""
@@ -116,8 +116,8 @@ class G7UserColourConfigTest(TreeCase):
 
 class G7UserGrepFullNameTest(TreeCase):
     """With `grep.fullName=true` in the user's git config, `git grep` prints
-    paths from the top of the repository. A root below the top (decision
-    0122: "checked as itself") has its upstream file found and counted
+    paths from the top of the repository. A root below the top is checked
+    as itself: its upstream file is found and counted
     under its path relative to the root."""
 
     use_git = True
@@ -159,7 +159,7 @@ class G7GitEnvironmentTest(TreeCase):
 
 
 class G7UntrackedTreeInsideAnotherRepositoryTest(unittest.TestCase):
-    """Decision 0122: G7 skips with a warning outside a git checkout. A tree
+    """G7 skips with a warning outside a git checkout. A tree
     that is not a checkout of its own but sits, untracked or ignored, inside
     another repository (a source archive unpacked into a CI workspace, a build
     folder) gets a finding too, never silence."""
@@ -178,7 +178,7 @@ class G7UntrackedTreeInsideAnotherRepositoryTest(unittest.TestCase):
 
 
 class G7GitFailureOnReleaseTest(TreeCase):
-    """Decision 0122: a release must not ship unchecked. Inside a checkout
+    """A release must not ship unchecked. Inside a checkout
     whose git fails (here a broken repository config; in CI a workspace git
     refuses as owned by another user), G7 is an error on a release build."""
 
@@ -210,8 +210,7 @@ class G7NameCaseTest(TreeCase):
 
 class EarlierStepEditsTest(TreeCase):
     """ci.py runs the steps of cosmyx_steps.py in order on one checkout, and
-    the build commits the result only once every step has run (decision
-    0267). A step listed before the branding (the Cosmyx catalogues, the
+    the build commits the result only once every step has run. A step listed before the branding (the Cosmyx catalogues, the
     rename) may already have written CosmoSlice into a tracked upstream file;
     G7 reads the index, so that build-time edit is not refused."""
 

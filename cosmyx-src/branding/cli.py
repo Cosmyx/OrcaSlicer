@@ -9,9 +9,7 @@ Commands:
 - `apply [--ci]`: brand the tree (see apply.py). `--ci` prints GitHub
   annotations and writes the step summary.
 - `revert`: restore every file the last apply wrote, byte for byte.
-- `sync`: add a `{"dest"}` row for every new OrcaSlicer image, then write
-  the review tables.
-- `render [--check]`: write the review tables, or check they are up to date.
+- `sync`: add a `{"dest"}` row for every new OrcaSlicer image.
 
 The build kind (development or release, `ref_kind`) comes from
 `COSMYX_BRAND_REF`, else the GitHub variables. The build runs `apply` through
@@ -30,7 +28,7 @@ if __package__ in (None, ""):
     # Run as a script: make the package importable from cosmyx-src.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from branding import BrandingError, errors, manifest, render  # noqa: E402
+from branding import BrandingError, errors, manifest  # noqa: E402
 from branding import apply as apply_module  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -54,21 +52,8 @@ def cmd_check(root: Path, out) -> int:
 def cmd_sync(root: Path, out) -> int:
     refuse_when_branded(root)
     stats = manifest.sync(root)
-    render.write(root, manifest.load(root))
     counts = ", ".join(f"{group} {stats[group]}" for group in manifest.GROUPS)
     out(f"Synced: {stats['added']} added, {stats['dropped']} dropped; rows {counts}.")
-    return 0
-
-
-def cmd_render(root: Path, check: bool, out) -> int:
-    current = manifest.load(root)
-    if check:
-        stale = render.stale(root, current)
-        for path in stale:
-            out(f"out of date: {path} (just brand-table)")
-        return 1 if stale else 0
-    for path in render.write(root, current):
-        out(f"wrote {path}")
     return 0
 
 
@@ -80,9 +65,7 @@ def main(argv: list[str] | None = None, out=print) -> int:
     applier = sub.add_parser("apply", help="brand the tree")
     applier.add_argument("--ci", action="store_true", help="GitHub annotations and step summary")
     sub.add_parser("revert", help="undo the last apply exactly")
-    sub.add_parser("sync", help="add rows for new OrcaSlicer images, then the review tables")
-    renderer = sub.add_parser("render", help="write or check the review tables")
-    renderer.add_argument("--check", action="store_true")
+    sub.add_parser("sync", help="add rows for new OrcaSlicer images")
     args = parser.parse_args(argv)
     root = args.root.resolve()
 
@@ -95,9 +78,7 @@ def main(argv: list[str] | None = None, out=print) -> int:
             restored = apply_module.revert(root)
             out(f"Reverted {len(restored)} file(s).")
             return 0
-        if args.command == "sync":
-            return cmd_sync(root, out)
-        return cmd_render(root, args.check, out)
+        return cmd_sync(root, out)
     except (BrandingError, OSError) as error:
         out(f"error: {error}")
         return 2

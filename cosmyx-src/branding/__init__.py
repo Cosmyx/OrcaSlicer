@@ -3,7 +3,7 @@
 The OrcaSlicer tree stays untouched in git: the Cosmyx branding (vendored
 images, colours, product name) is applied to the checked-out tree at build
 time from the tables under `cosmyx-src/branding/`, as one step of the step
-list `cosmyx_steps.py` (`cosmyx-src/branding/apply_branding.py`, decision 0268),
+list `cosmyx_steps.py` (`cosmyx-src/branding/apply_branding.py`),
 and undone locally with `revert`.
 
 Modules:
@@ -13,9 +13,30 @@ Modules:
 - `textpatch`: exact, counted, all-or-nothing text replacements.
 - `guards`: the checks G2-G8, run before and after apply.
 - `apply`: the apply / revert pipeline and its stages.
-- `render`: the review tables under `wiki/cosmyx/branding-assets/`.
-- `cli`: the command line (`check`, `apply`, `revert`, `sync`, `render`).
+- `cli`: the command line (`check`, `apply`, `revert`, `sync`).
 - `derive`: the rasters derived from the SVG master in a pinned resvg image.
+
+The colour stage (`colours.json`) and the product-name stage (`product-name/`)
+run only when their table exists; neither is shipped yet.
+
+The feature folder is itself the `branding` package: the build step, the
+scripts and the tests put `cosmyx-src/` on `sys.path` and import `branding`.
+The modules `manifest.py` and `overlay.py` sit beside the data folders
+`manifest/` and `overlay/`; those folders hold no `__init__.py`, so Python
+imports the modules.
+
+The engine's state and report sit under `build/cosmyx/`, which Orca's
+`.gitignore` excludes, so the build's local commit holds the branded files
+only. A step that renames files must run after this one: a row whose `dest`
+is gone is skipped, and the Orca image it named is no longer replaced.
+
+Workflow: put a Cosmyx image anywhere under `cosmyx-src/branding/` and point
+the row of the OrcaSlicer file it replaces at it (`src`); `just brand-apply`
+brands the checkout to look at it, `just brand-revert` restores every file
+byte for byte, and `just brand-check` lists every finding
+(`COSMYX_BRAND_REF=refs/heads/release/x` checks as a release build). After
+an upstream merge, the build report lists any new OrcaSlicer image: give it
+a `src`, or run `just brand-sync` to keep it (`{"dest": ...}`).
 
 This file holds what every module shares: paths, errors, findings, hashing,
 canonical JSON and the hex colour rule. Standard library only, Python 3.9+.
@@ -39,7 +60,6 @@ MANIFEST_DIR = f"{BRAND_DIR}/manifest"
 OVERLAY_DIR = f"{BRAND_DIR}/overlay"
 COLOURS_FILE = f"{BRAND_DIR}/colours.json"
 PRODUCT_NAME_DIR = f"{BRAND_DIR}/product-name"
-TABLES_DIR = "wiki/cosmyx/branding-assets"
 STATE_DIR = "build/cosmyx/branding-state"
 REPORT_FILE = "build/cosmyx/branding-report.json"
 
@@ -48,12 +68,11 @@ GROUPS = ("logos", "icons-a-m", "icons-n-z", "web")
 # Files tracked by the Cosmyx fork itself, where Cosmyx colours and names may
 # appear. Everything else is upstream-owned and must stay Orca-branded in git
 # (guard G7). Patterns use fnmatch on the repository-relative POSIX path.
-# `.github/` is Orca's own folder with a few hand edits (decision 0267), so it
-# stays upstream-owned; the Cosmyx workflows match `*cosmyx*`. `ci.py` is the
-# runner of the step list (decision 0267).
+# `.github/` is Orca's own folder with a few hand edits, so it stays
+# upstream-owned; the Cosmyx workflows match `*cosmyx*`. `ci.py` is the runner
+# of the step list.
 COSMYX_PATHS = (
     "cosmyx-src/*",
-    "wiki/*",
     "src/*/Cosmyx/*",
     "tests/cosmyx/*",
     "resources/cosmyx/*",

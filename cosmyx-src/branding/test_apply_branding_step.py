@@ -1,5 +1,5 @@
-"""Tests of the branding build step (cosmyx-src/branding/apply_branding.py,
-decision 0268): its line in cosmyx_steps.py, the engine arguments it
+"""Tests of the branding build step (cosmyx-src/branding/apply_branding.py):
+its line in cosmyx_steps.py, the engine arguments it
 chooses, and a run through ci.py on a scratch copy of the files the
 committed tables read, as the build runs it on a fresh checkout."""
 

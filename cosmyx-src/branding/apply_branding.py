@@ -1,4 +1,4 @@
-"""Build step: apply the Cosmyx branding to this checkout (decision 0268).
+"""Build step: apply the Cosmyx branding to this checkout.
 
 Listed in cosmyx_steps.py, run by ci.py from the repository root before
 "Build all" builds. ci.py passes no argument, so this step chooses them: it

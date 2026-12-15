@@ -1,6 +1,6 @@
-# Branding rasters derived from the vendored SVG master by `just brand-derive` (derive.py, decisions 0124-0126).
+# Branding rasters derived from the vendored SVG master by `just brand-derive` (derive.py).
 # Never edit an output by hand: change the source or this list, run `just brand-derive`, then
-# `just brand-sync` to add a row for any new output and rewrite the review tables (decision 0238).
+# `just brand-sync` to add a row for any new output.
 #
 # [[derived]]
 # source = "cosmyx-src/branding/overlay/..."  # repository-relative POSIX path of the SVG master

@@ -9,7 +9,7 @@ sorted by `dest`. A row is one of:
   extension as `dest`: bytes are copied, never converted.
 - `{"dest": "<repo path>"}`: an OrcaSlicer image that is known and kept.
 
-`usage` (a free-text note shown in the review tables) is the only other field
+`usage` (a free-text note on where the image shows) is the only other field
 allowed. Anything else, a path no checkout on every OS can hold
 (`check_relative`), a `dest` that is a symlink or under a symlinked folder,
 and a `src` file that is missing, a symlink, or with another extension than
@@ -158,7 +158,7 @@ def load(root: Path) -> Manifest:
         if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
             raise BrandingError(f"{path}: expected an object with a 'rows' list")
         if data.get("schema") != SCHEMA:
-            raise BrandingError(f"{MANIFEST_DIR}/{group}.json: schema {data.get('schema')!r}, expected {SCHEMA} (schema 2, see wiki/cosmyx/branding.md)")
+            raise BrandingError(f"{MANIFEST_DIR}/{group}.json: schema {data.get('schema')!r}, expected {SCHEMA} (schema 2)")
         rows = data["rows"]
         if not all(isinstance(row, dict) and isinstance(row.get("dest"), str) for row in rows):
             raise BrandingError(f"{MANIFEST_DIR}/{group}.json: every row needs a 'dest' string")
@@ -198,7 +198,7 @@ def validate(root: Path) -> list[str]:
             problems.append(f"{name}: expected schema {SCHEMA} and group {group!r}")
             continue
         if data.get("schema") != SCHEMA:
-            problems.append(f"{name}: schema {data.get('schema')!r}, expected {SCHEMA} (schema 2, see wiki/cosmyx/branding.md)")
+            problems.append(f"{name}: schema {data.get('schema')!r}, expected {SCHEMA} (schema 2)")
             continue
         rows = data.get("rows")
         if not isinstance(rows, list):
@@ -231,7 +231,7 @@ def validate_row(root: Path, group: str, row) -> list[str]:
         return [f"row is not an object: {row!r}"]
     unknown = sorted(set(row) - set(ROW_KEYS))
     if unknown:
-        return [f"row {row.get('dest', row.get('path'))!r}: unknown field(s) {', '.join(unknown)} (schema 2, see wiki/cosmyx/branding.md)"]
+        return [f"row {row.get('dest', row.get('path'))!r}: unknown field(s) {', '.join(unknown)} (schema 2)"]
     dest = row.get("dest")
     try:
         check_relative(dest)

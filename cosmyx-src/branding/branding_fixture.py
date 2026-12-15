@@ -24,7 +24,7 @@ if str(COSMYX_DIR) not in sys.path:
 
 import branding  # noqa: E402
 from branding import apply as apply_module  # noqa: E402
-from branding import guards, manifest, overlay, render, textpatch  # noqa: E402
+from branding import guards, manifest, overlay, textpatch  # noqa: E402
 from branding import cli  # noqa: E402
 
 DEV = {}
@@ -136,18 +136,15 @@ class TreeCase(unittest.TestCase):
         self.assertEqual(git(self.root, "commit", "-q", "-m", message).returncode, 0)
 
     def sync(self) -> dict:
-        stats = manifest.sync(self.root)
-        render.write(self.root, manifest.load(self.root))
-        return stats
+        return manifest.sync(self.root)
 
     def set_row(self, dest: str, src: str | None = None, **extra) -> None:
-        """Write the row of `dest` (replacing any), then the review tables."""
+        """Write the row of `dest`, replacing any."""
         current = manifest.load(self.root)
         groups = {group: [row for row in rows if row["dest"] != dest] for group, rows in current.groups.items()}
         row = {"dest": dest, **({"src": src} if src is not None else {}), **extra}
         groups[manifest.group_for(dest)].append(row)
         manifest.save(self.root, manifest.Manifest(groups))
-        render.write(self.root, manifest.load(self.root))
 
     def add_image(self, dest: str, content, src: str | None = None) -> str:
         """Commit a Cosmyx image at `cosmyx-src/branding/<src>` (default
@@ -181,7 +178,7 @@ def copy_real_tree(destination: Path) -> None:
     """Copy into `destination` every file of this checkout the committed
     branding tables read, for the real-tree tests of every stage.
 
-    Always: the branding tables, the review tables, the teal roots and the
+    Always: the branding tables, the teal roots and the
     manifest files. When colours.json exists: its scopes and every file a
     literal or snippet row names. When the product-name tables exist: the
     folders that stage scans and every file a patch row names. A stage whose
@@ -189,7 +186,7 @@ def copy_real_tree(destination: Path) -> None:
     combined. Network-share leftovers are skipped.
     """
     ignore = shutil.ignore_patterns("*.smbdelete*")
-    tops = [branding.BRAND_DIR, branding.TABLES_DIR, *manifest.TEAL_ROOTS]
+    tops = [branding.BRAND_DIR, *manifest.TEAL_ROOTS]
     files = [row["dest"] for _, row in manifest.load(REPO_ROOT).rows()]
     colours_path = REPO_ROOT / branding.COLOURS_FILE
     if colours_path.is_file():
@@ -275,7 +272,6 @@ __all__ = [
     "overlay",
     "png",
     "read",
-    "render",
     "snapshot",
     "svg",
     "textpatch",

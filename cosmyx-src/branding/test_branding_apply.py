@@ -26,7 +26,6 @@ from branding_fixture import (
     lf_snapshot,
     manifest,
     read,
-    render,
     snapshot,
     svg,
     to_crlf,
@@ -64,7 +63,7 @@ class BrandedTreeCase(TreeCase):
 
 class ApplyRevertTest(BrandedTreeCase):
     # A git checkout, as in CI: outside one G7 cannot check and refuses a
-    # release build (decision 0122).
+    # release build.
     use_git = True
 
     def test_apply_writes_every_stage(self) -> None:
@@ -260,7 +259,7 @@ class TextRowTest(BrandedTreeCase):
     development build and an error on a release build."""
 
     # A git checkout, as in CI: outside one G7 cannot check and refuses a
-    # release build (decision 0122).
+    # release build.
     use_git = True
 
     def findings_of(self, level: str) -> list:
@@ -436,8 +435,8 @@ class MalformedStateMessageTest(TreeCase):
 
 
 class BrandedTreeIsCommittableTest(BrandedTreeCase):
-    """The build commits the tree once every step has run (`git add -A`,
-    decision 0267): the commit holds the branded files, and the engine's
+    """The build commits the tree once every step has run (`git add -A`):
+    the commit holds the branded files, and the engine's
     state and report stay out of it under the ignored build folder."""
 
     use_git = True
@@ -476,20 +475,13 @@ class CliTest(TreeCase):
 
     def test_commands(self) -> None:
         self.assertEqual(self.run_cli("check")[0], 0)
-        self.assertEqual(self.run_cli("render", "--check")[0], 0)
-        write(self.root, f"{branding.TABLES_DIR}/web.md", "stale\n")
-        self.assertEqual(self.run_cli("render", "--check")[0], 1)
-        code, lines = self.run_cli("check")
-        self.assertEqual(code, 0, lines)
-        self.assertIn(f"warning: G6 {branding.TABLES_DIR}/web.md: review table is out of date (just brand-table)", lines)
-        self.assertEqual(self.run_cli("render")[0], 0)
         self.assertEqual(self.run_cli("sync")[0], 0)
         self.assertEqual(self.run_cli("apply")[0], 0)
         self.assertEqual(self.run_cli("revert")[0], 0)
 
     def test_removed_commands_are_unknown(self) -> None:
-        # `mode` was the archived CI's bridge (decision 0263); see test_branding_ref_kind.py.
-        for command in (["mode"], ["validate", "logos", "--i-am-the-user"], ["refresh", "logos"], ["check", "--mode", "tolerant"]):
+        # `mode` was the archived CI's bridge; see test_branding_ref_kind.py.
+        for command in (["mode"], ["render"], ["validate", "logos", "--i-am-the-user"], ["refresh", "logos"], ["check", "--mode", "tolerant"]):
             with self.subTest(command=command[0]), redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as raised:
                     self.run_cli(*command)
@@ -522,7 +514,6 @@ class RealTreeTest(unittest.TestCase):
         current = manifest.load(self.root)
         rows = [dict(row, src="vendored/logo.svg") if row["dest"] == target else row for row in current.groups["logos"]]
         manifest.save(self.root, manifest.Manifest(dict(current.groups, logos=rows)))
-        render.write(self.root, manifest.load(self.root))
         before = snapshot(self.root)
         self.assertEqual(apply_module.apply(self.root, env=DEV, out=lambda _: None), 0)
         self.assertEqual(read(self.root, target), svg("#8000FF", 64).encode())

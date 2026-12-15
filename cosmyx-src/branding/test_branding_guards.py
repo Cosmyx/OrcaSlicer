@@ -194,11 +194,6 @@ class G6TablesTest(TreeCase):
     def test_clean(self) -> None:
         self.assertEqual(self.findings(guard="G6"), [])
 
-    def test_stale_review_table_is_a_warning(self) -> None:
-        write(self.root, f"{branding.TABLES_DIR}/web.md", "# edited by hand\n")
-        found = self.findings(guard="G6")
-        self.assertEqual([(f.level, f.path) for f in found], [("warning", f"{branding.TABLES_DIR}/web.md")])
-
     def test_invalid_manifest(self) -> None:
         path = self.root / branding.MANIFEST_DIR / "logos.json"
         path.write_bytes(path.read_bytes().replace(b'"group": "logos"', b'"group": "web"'))
@@ -271,7 +266,7 @@ class G7UpstreamStaysOrcaTest(TreeCase):
 
     def test_product_name_in_upstream_file(self) -> None:
         write(self.root, "README.md", "CosmoSlice\n")
-        write(self.root, "wiki/cosmyx/x.md", "CosmoSlice\n")
+        write(self.root, "cosmyx-src/x.md", "CosmoSlice\n")
         self.commit("name")
         self.assertEqual([(f.level, f.path) for f in self.findings(guard="G7")], [("error", "README.md")])
 
@@ -321,7 +316,7 @@ class G7OutsideGitTest(TreeCase):
         self.assertRegex(finding.message, r"^skipped: git grep failed: .*fatal")
 
     def test_a_release_build_is_refused(self) -> None:
-        # Decision 0122: when G7 cannot check, a release must not ship.
+        # When G7 cannot check, a release must not ship.
         self.assertEqual(levels(self.findings(env=RELEASE, guard="G7")), ["error"])
 
     def test_no_git_program_is_release_level(self) -> None:

@@ -14,7 +14,6 @@ from branding_fixture import (
     manifest,
     png,
     read,
-    render,
     svg,
     write,
 )
@@ -40,7 +39,7 @@ class PathRuleTest(unittest.TestCase):
         self.assertTrue(branding.is_cosmyx_path("src/slic3r/GUI/Cosmyx/ColorMode.cpp"))
         self.assertTrue(branding.is_cosmyx_path("resources/images/menu_add_part_cosmyx.svg"))
         self.assertFalse(branding.is_cosmyx_path("src/slic3r/GUI/Plater.cpp"))
-        # .github/ is Orca's own folder with hand edits (decision 0267); only
+        # .github/ is Orca's own folder with hand edits; only
         # the Cosmyx workflows are Cosmyx-owned, and so are the step runner and list.
         self.assertFalse(branding.is_cosmyx_path(".github/workflows/build_all.yml"))
         self.assertTrue(branding.is_cosmyx_path(".github/workflows/cosmyx-upstream-mirror.yml"))
@@ -138,12 +137,10 @@ class SyncTest(TreeCase):
 
     def test_sync_is_deterministic(self) -> None:
         before = {group: read(self.root, f"{branding.MANIFEST_DIR}/{group}.json") for group in branding.GROUPS}
-        tables = {group: read(self.root, f"{branding.TABLES_DIR}/{group}.md") for group in branding.GROUPS}
         stats = self.sync()
         self.assertEqual((stats["added"], stats["dropped"]), (0, 0))
         for group in branding.GROUPS:
             self.assertEqual(read(self.root, f"{branding.MANIFEST_DIR}/{group}.json"), before[group])
-            self.assertEqual(read(self.root, f"{branding.TABLES_DIR}/{group}.md"), tables[group])
         self.assertTrue(before["logos"].endswith(b"\n"))
         self.assertNotIn(b"\r", before["logos"])
 
@@ -239,34 +236,18 @@ class TableValidationTest(TreeCase):
         for group in branding.GROUPS:
             path = self.root / branding.MANIFEST_DIR / f"{group}.json"
             path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
-            table = render.table_path(self.root, group)
-            table.write_bytes(table.read_bytes().replace(b"\n", b"\r\n"))
         self.assertEqual(manifest.validate(self.root), [])
-        self.assertEqual(render.stale(self.root, manifest.load(self.root)), [])
 
     def test_missing_group_file(self) -> None:
         (self.root / branding.MANIFEST_DIR / "web.json").unlink()
         self.assert_problem("web.json is missing")
 
 
-class ReviewTableTest(TreeCase):
-    def test_shows_dest_src_and_usage(self) -> None:
-        self.add_image("resources/images/apple.svg", svg("#8000FF"), src="drop/apple v2.svg")
-        text = read(self.root, f"{branding.TABLES_DIR}/icons-a-m.md").decode("utf-8")
-        self.assertIn("| Dest | Src | Usage |", text)
-        self.assertIn("| `resources/images/apple.svg` | `drop/apple v2.svg` | - |", text)
-        self.assertIn("Rows: 1 (1 replaced by a Cosmyx image, 0 kept).", text)
-        self.set_row("resources/images/OrcaSlicer.svg", usage="splash | about")
-        logos = read(self.root, f"{branding.TABLES_DIR}/logos.md").decode("utf-8")
-        self.assertIn("| `resources/images/OrcaSlicer.svg` | OrcaSlicer image kept | splash \\| about |", logos)
-
-
 class CommittedTablesTest(unittest.TestCase):
     """The tables committed in this repository."""
 
-    def test_valid_and_rendered(self) -> None:
+    def test_valid(self) -> None:
         self.assertEqual(manifest.validate(REPO_ROOT), [])
-        self.assertEqual(render.stale(REPO_ROOT, manifest.load(REPO_ROOT)), [])
 
 
 if __name__ == "__main__":

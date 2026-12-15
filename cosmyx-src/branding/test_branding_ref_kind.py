@@ -1,8 +1,7 @@
 """Tests of the build kind (`branding.ref_kind`): release/* branches and v*
 tags are release builds, everything else, pull requests included, is a
 development build. `COSMYX_BRAND_REF` overrides the GitHub variables, and the
-`mode` command and COSMYX_BRAND_MODE of the archived CI are gone (decision
-0268)."""
+`mode` command and COSMYX_BRAND_MODE of the archived CI are gone."""
 
 from __future__ import annotations
 
@@ -47,7 +46,7 @@ class RefKindTest(unittest.TestCase):
                     self.assertEqual(branding.ref_kind({"COSMYX_BRAND_REF": blank, "GITHUB_REF": ref}), "release")
 
     def test_the_archived_mode_variable_is_ignored(self) -> None:
-        # COSMYX_BRAND_MODE was the archived CI's bridge (decision 0263); no
+        # COSMYX_BRAND_MODE was the archived CI's bridge; no
         # value of it changes the build kind any more.
         for value in ("strict", "tolerant", "loose"):
             with self.subTest(value=value):
