@@ -18,6 +18,9 @@ VENDOR = "Cosmyx"
 BUNDLE_DIR = PROFILES_DIR / VENDOR
 INDEX = PROFILES_DIR / f"{VENDOR}.json"
 TOOL = REPO_ROOT / "scripts" / "orca_profile_tool.py"
+PRINT_CONFIG_HPP = REPO_ROOT / "src" / "libslic3r" / "PrintConfig.hpp"
+NOZZLE_INFO = REPO_ROOT / "resources" / "info" / "nozzle_info.json"
+FILAMENT_LIBRARY_DIR = PROFILES_DIR / "OrcaFilamentLibrary"
 
 
 def load_presets() -> dict[str, dict]:
@@ -27,6 +30,32 @@ def load_presets() -> dict[str, dict]:
         data = json.loads(path.read_text(encoding="utf-8"))
         presets[data["name"]] = data
     return presets
+
+
+def load_library_presets() -> dict[str, dict]:
+    """Every preset of OrcaFilamentLibrary, by name: Cosmyx filaments may inherit from it."""
+    presets = {}
+    for path in FILAMENT_LIBRARY_DIR.rglob("*.json"):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if "name" in data:
+            presets[data["name"]] = data
+    return presets
+
+
+def orca_nozzle_types() -> set[str]:
+    """The nozzle_type keys Orca deserializes, read from the NozzleTypeStrToEumn map."""
+    source = PRINT_CONFIG_HPP.read_text(encoding="utf-8")
+    block = re.search(r"NozzleTypeStrToEumn\s*=\s*\{(.*?)\};", source, re.S)
+    if block is None:
+        raise AssertionError(f"NozzleTypeStrToEumn not found in {PRINT_CONFIG_HPP}")
+    return set(re.findall(r'\{\s*"([^"]+)"\s*,', block.group(1)))
+
+
+def as_list(value) -> list:
+    """A config value as a list: nozzle_type is written both as a scalar and as an array."""
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
 
 
 def resolve(presets: dict[str, dict], name: str, key: str):
@@ -163,6 +192,38 @@ class BundleTests(unittest.TestCase):
             with self.subTest(model=model["name"]):
                 self.assertEqual(len(listed), len(set(listed)))
                 self.assertEqual(set(listed), expected)
+
+    def test_nozzle_types_are_known_to_orca(self) -> None:
+        # An unknown enum value (the old "cht") fails to deserialize in Orca.
+        known = orca_nozzle_types()
+        self.assertIn("hardened_steel", known)
+        for name, data in self.presets.items():
+            if data.get("type") != "machine" or "nozzle_type" not in data:
+                continue
+            with self.subTest(machine=name):
+                self.assertLessEqual(set(as_list(data["nozzle_type"])), known)
+
+    def test_every_filament_fits_the_nozzle_of_a_compatible_printer(self) -> None:
+        # Slicing warns when a filament needs a harder nozzle than the printer's.
+        # Each filament must suit the nozzle of at least one of its Cosmyx
+        # printers, otherwise the warning is permanent. Brass-nozzle printers
+        # (Metal Ceramique) may still warn on carbon-fibre filaments: that is
+        # Orca's own behaviour, kept on purpose.
+        nozzle_hrc = json.loads(NOZZLE_INFO.read_text(encoding="utf-8"))["nozzle_hrc"]
+        lookup = {**load_library_presets(), **self.presets}
+
+        def printer_hrc(printer: str) -> int:
+            # A multi-extruder printer is read by its hardest nozzle.
+            return max(nozzle_hrc[nozzle] for nozzle in as_list(resolve(self.presets, printer, "nozzle_type")))
+
+        for name, data in self.presets.items():
+            if data.get("type") != "filament" or data.get("instantiation") != "true":
+                continue
+            with self.subTest(filament=name):
+                required = int(as_list(resolve(lookup, name, "required_nozzle_HRC"))[0])
+                printers = as_list(resolve(self.presets, name, "compatible_printers"))
+                self.assertTrue(printers, "no compatible Cosmyx printer")
+                self.assertLessEqual(required, max(printer_hrc(printer) for printer in printers))
 
     def test_sndt_defaults_to_the_common_standard_process(self) -> None:
         printer = "Cosmyx SuperNova Double Tete 0.4 nozzle"

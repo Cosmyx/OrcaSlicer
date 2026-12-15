@@ -6,7 +6,7 @@
     "setting_id": "mL6UYngfFTiCioQw",
     "instantiation": "true",
     "required_nozzle_HRC": [
-        "91"
+        "40"
     ],
     "compatible_printers": [
         "Cosmyx Nova 0.25 nozzle",

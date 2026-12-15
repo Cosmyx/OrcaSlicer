@@ -82,7 +82,7 @@
         "2"
     ],
     "required_nozzle_HRC": [
-        "90"
+        "40"
     ],
     "compatible_printers": [
         "Cosmyx Nova 0.25 nozzle",
