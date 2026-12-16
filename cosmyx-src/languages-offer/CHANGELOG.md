@@ -3,6 +3,12 @@
 What the offered-languages feature changes in the language selector, newest
 first. One dated entry per change, in plain words.
 
+## 2026-12-16
+
+- The check that this feature edits upstream files only through its own hook
+  lines no longer trips on the hook lines other Cosmyx features add to the
+  same files; it still catches a stray extra line of this feature.
+
 ## 2026-12-15
 
 - Preferences offers exactly 22 UI languages, each under its own name: the

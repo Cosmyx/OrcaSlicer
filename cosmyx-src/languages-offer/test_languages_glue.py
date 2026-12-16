@@ -63,6 +63,19 @@ HOOKS = {
 }
 
 
+# The Cosmyx:: functions this feature calls from upstream files, read from the
+# hook lines. Matching only these, not every "Cosmyx::", keeps the hooks of
+# other Cosmyx features in the same files out of this feature's checks.
+FEATURE_CALLS = sorted({f"Cosmyx::{name}(" for hooks in HOOKS.values() for _, hook in hooks
+                        for name in re.findall(r"Cosmyx::(\w+)\(", hook)})
+
+
+def feature_lines(text: str) -> list[str]:
+    """The lines of text that name this feature (its folder or one of its calls), sorted."""
+    return sorted(line for line in text.splitlines()
+                  if "languages-offer" in line or any(call in line for call in FEATURE_CALLS))
+
+
 def function_body(text: str, signature: str) -> str:
     """The brace-balanced body of the first function whose header matches signature."""
     match = re.search(signature, text)
@@ -96,10 +109,18 @@ class HookLineTests(unittest.TestCase):
     def test_no_other_line_of_the_upstream_files_names_the_feature(self) -> None:
         for path, hooks in HOOKS.items():
             expected = sorted(hook for _, hook in hooks)
-            found = sorted(line for line in path.read_text(encoding="utf-8").splitlines()
-                           if "languages-offer" in line or "Cosmyx::" in line)
+            found = feature_lines(path.read_text(encoding="utf-8"))
             with self.subTest(file=path.name):
                 self.assertEqual(found, expected)
+
+    def test_other_cosmyx_features_hook_lines_are_not_counted(self) -> None:
+        text = GUI_APP.read_text(encoding="utf-8") + "\n    Slic3r::GUI::Cosmyx::other_feature(); // Cosmyx\n"
+        self.assertEqual(feature_lines(text), sorted(hook for _, hook in HOOKS[GUI_APP]))
+
+    def test_a_stray_second_call_of_the_feature_is_counted(self) -> None:
+        stray = "    Slic3r::GUI::Cosmyx::ui_language_info(other_info);"
+        text = GUI_APP.read_text(encoding="utf-8") + "\n" + stray + "\n"
+        self.assertIn(stray, feature_lines(text))
 
     def test_select_ui_languages_runs_on_the_sorted_list_before_vlist_copies_it(self) -> None:
         body = function_body(PREFERENCES.read_text(encoding="utf-8"),
