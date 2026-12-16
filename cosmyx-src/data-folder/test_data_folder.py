@@ -12,6 +12,13 @@ added. A portable data_dir folder and --datadir still override it, as
 upstream. wxWidgets' GetUserDataDir() moves for every caller too (on Linux
 ~/.Cosmyx/OrcaSlicer, used only by the login token fallback file).
 
+The cloud session (the refresh token wxSecretStore keeps in the macOS
+keychain, the Windows Credential Manager or libsecret) is saved under the
+service CosmoSlice/Auth instead of upstream's OrcaSlicer/Auth, so a Cosmyx
+build and an installed OrcaSlicer no longer overwrite each other's sign-in and
+macOS no longer asks for keychain access. The old entry is left in place and
+no longer read: a user already signed in signs in once more.
+
 Fresh start: nothing is copied from the un-nested OrcaSlicer folder, and the
 hook in migrate_flatpak_legacy_datadir() returns before upstream copies the
 data of its legacy Flatpak id. check_old_linux_datadir() needs no hook: its
@@ -20,12 +27,14 @@ result does not depend on the default path.
 The data folder is set by one-line hand edits (GUI_App.cpp init_app_config()
 and migrate_flatpak_legacy_datadir(), utils.cpp default_data_dir(), the
 upstream test in test_utils.cpp, the installer.cmake include in
-CMakeLists.txt), not by a build step: a build step would hide a conflict with
+CMakeLists.txt, SECRET_STORE_SERVICE in OrcaCloudServiceAgent.cpp), not by a
+build step: a build step would hide a conflict with
 the next Orca tag behind a "row not found" at build time, where a hand edit
 shows it in the merge. The SetAppDisplayName line below the GUI_App.cpp hook
 is left untouched because the rename step patches that exact line. These
 tests pin every hook line, its place, and that all name the same vendor
-folder.
+folder. The rename step leaves the secret store line alone (it rewrites
+only the literals of its table, and OrcaSlicer/Auth is not one).
 
 Still shared with upstream: the file association ProgID, the Linux
 single-instance D-Bus names, the macOS bundle id and the Flatpak app id (the
@@ -197,6 +206,9 @@ VENDOR_HOOK = ('    SetVendorName("Cosmyx"); wxStandardPaths::Get().UseAppInfo(w
 FLATPAK_HOOK = "    return; // Cosmyx: start fresh, never copy upstream's legacy Flatpak data in"
 LINUX_HOOK = '    return xdg_config_dir("Cosmyx/" SLIC3R_APP_KEY); // Cosmyx: user data under a Cosmyx folder'
 TEST_HOOK = '    CHECK(Slic3r::default_data_dir() == "/tmp/xdg-test/Cosmyx/" SLIC3R_APP_KEY); // Cosmyx'
+CLOUD_AGENT = "src/slic3r/Utils/OrcaCloudServiceAgent.cpp"
+SECRET_STORE_HOOK = ('constexpr const char* SECRET_STORE_SERVICE = "CosmoSlice/Auth";'
+                     ' // Cosmyx: own keychain entry, apart from an installed OrcaSlicer')
 
 
 def lines_of(relative: str) -> list[str]:
@@ -250,6 +262,17 @@ class HookTests(unittest.TestCase):
         self.assertEqual({vendor, linux, test}, {"Cosmyx"})
         # The publisher of the installer is the same name.
         self.assertEqual(top_level_sets(PACKAGING.read_text(encoding="utf-8"))["CPACK_PACKAGE_VENDOR"], vendor)
+
+    def test_cloud_session_has_its_own_secret_store_entry(self) -> None:
+        # One definition only, the Cosmyx one: upstream's "OrcaSlicer/Auth" is gone.
+        lines = lines_of(CLOUD_AGENT)
+        self.assertEqual(lines.count(SECRET_STORE_HOOK), 1)
+        definitions = [line for line in lines if re.match(r"\s*constexpr\s+const\s+char\s*\*\s*SECRET_STORE_SERVICE\b", line)]
+        self.assertEqual(definitions, [SECRET_STORE_HOOK])
+        self.assertNotIn('"OrcaSlicer/Auth"', "\n".join(lines))
+        # The account name is upstream's, only the service moves.
+        index = lines.index(SECRET_STORE_HOOK)
+        self.assertEqual(lines[index + 1], 'constexpr const char* SECRET_STORE_USER    = "orca_refresh_token";')
 
     def test_app_key_stays_upstream(self) -> None:
         # The data folder under Cosmyx keeps the upstream name (and OrcaSlicer.conf).

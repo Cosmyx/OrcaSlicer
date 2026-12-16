@@ -4,6 +4,7 @@ One line per merge into DEV_V<n>, written by the integration, newest first.
 
 ## V8 (Orca 2.5.3)
 
+- Keep the cloud session in its own keychain entry; users already signed in sign in once more ([#153](https://github.com/Cosmyx/OrcaSlicer/pull/153))
 - Show the CosmoSlice version like the release tag, 2.5.3.8, and check updates against it ([#158](https://github.com/Cosmyx/OrcaSlicer/pull/158))
 - Check for updates on the Cosmyx releases ([#157](https://github.com/Cosmyx/OrcaSlicer/pull/157))
 - Keep stealth mode always on and finish the setup guide without its stealth and network plugin pages ([#156](https://github.com/Cosmyx/OrcaSlicer/pull/156))

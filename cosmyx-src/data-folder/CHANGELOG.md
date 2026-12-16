@@ -4,6 +4,15 @@ What the `app/cosmyx-data-folder` branch brings to the user data folder and
 the Windows install folder, newest first. One dated entry per change, in
 plain words.
 
+## 2026-12-16
+
+- **Breaking:** the cloud session is kept in its own system credential entry
+  (`CosmoSlice/Auth` in the macOS keychain, the Windows Credential Manager or
+  libsecret), apart from upstream OrcaSlicer's `OrcaSlicer/Auth`: the two apps
+  no longer overwrite each other's sign-in, and macOS no longer asks for
+  keychain access. Migration: a user already signed in signs in once more; the
+  old `OrcaSlicer/Auth` entry is left in place and no longer read.
+
 ## 2026-12-15
 
 - **Breaking:** user data now lives under a `Cosmyx` folder on every OS
