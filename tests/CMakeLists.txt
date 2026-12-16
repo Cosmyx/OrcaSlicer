@@ -92,6 +92,7 @@ add_subdirectory(libnest2d)
 add_subdirectory(libslic3r)
 add_subdirectory(slic3rutils)
 add_subdirectory(fff_print)
+add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/machine-detection/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_machine_detection) # Cosmyx
 add_subdirectory(sla_print)
 add_subdirectory(filament_group)
 
