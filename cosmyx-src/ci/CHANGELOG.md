@@ -3,6 +3,13 @@
 What the `ci/adapt-orca-workflows` branch brings to Orca's CI, newest first.
 One dated entry per change, in plain words.
 
+## 2026-12-16
+
+- The macOS jobs of "Build all" run on the fork's own Mac, named by the
+  `COSMYX_MACOS_RUNNER` repository variable; pull requests from other forks
+  stay on GitHub's runners. The steps that need sudo or change the machine
+  (pf rule for the stapler, brew installs, deleting Xcodes) are skipped there.
+
 ## 2026-12-15
 
 - Orca's scheduled workflows, bots and Flatpak build are turned off on the

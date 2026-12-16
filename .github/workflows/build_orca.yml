@@ -174,14 +174,14 @@ jobs:
       - name: Install tools mac
         if: runner.os == 'macOS' && !inputs.macos-combine-only
         run: |
-          if [ -z "${{ vars.SELF_HOSTED }}" ]; then
+          if [ -z "${{ vars.SELF_HOSTED }}" ] && [ "${{ runner.environment }}" != self-hosted ]; then # Cosmyx
             brew install libtool
             brew list
           fi
           mkdir -p ${{ github.workspace }}/deps/build/${{ inputs.arch }}
 
       - name: Free disk space
-        if: runner.os == 'macOS' && !inputs.macos-combine-only && !vars.SELF_HOSTED
+        if: runner.os == 'macOS' && !inputs.macos-combine-only && !vars.SELF_HOSTED && runner.environment != 'self-hosted' # Cosmyx
         run: |
           df -hI /
           # Deleting the unused Xcodes takes minutes, so only do it when the
@@ -272,8 +272,9 @@ jobs:
       # the job.
       - name: Force stapler onto TCP
         # Cosmyx: the fork signs and notarizes every macOS build, on every ref; pull requests from
-        # other forks are left out because they get no secrets.
-        if: (github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) || (github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) && runner.os == 'macOS' && inputs.macos-combine-only && !vars.SELF_HOSTED
+        # other forks are left out because they get no secrets. Never on the fork's self-hosted Mac
+        # (COSMYX_MACOS_RUNNER): pf is machine-wide and the runner account has no sudo.
+        if: (github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) || (github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) && runner.os == 'macOS' && inputs.macos-combine-only && !vars.SELF_HOSTED && runner.environment != 'self-hosted'
         run: |
           echo "block return out quick proto udp from any to any port 443" | sudo pfctl -f -
           sudo pfctl -E
