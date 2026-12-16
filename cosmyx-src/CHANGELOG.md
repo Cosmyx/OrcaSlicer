@@ -4,6 +4,7 @@ One line per merge into DEV_V<n>, written by the integration, newest first.
 
 ## V8 (Orca 2.5.3)
 
+- Write the tool change before the new tool's fan command, so each tool gets its own fan speed ([#165](https://github.com/Cosmyx/OrcaSlicer/pull/165))
 - Add a per-filament ironing temperature, used while that filament irons ([#164](https://github.com/Cosmyx/OrcaSlicer/pull/164))
 - List the Cosmyx machines first in the setup guide, then Custom, then the other vendors ([#163](https://github.com/Cosmyx/OrcaSlicer/pull/163))
 - Add the Cosmyx 3D Models menu to the right-click menus on Cosmyx printers, with the Cosmyx calibration and handy models ([#161](https://github.com/Cosmyx/OrcaSlicer/pull/161))
