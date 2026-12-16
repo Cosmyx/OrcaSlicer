@@ -4,6 +4,7 @@ One line per merge into DEV_V<n>, written by the integration, newest first.
 
 ## V8 (Orca 2.5.3)
 
+- Show the Cosmyx setup animation on the Device tab of a Cosmyx printer with no connection set up ([#160](https://github.com/Cosmyx/OrcaSlicer/pull/160))
 - Know whether the selected printer is a Cosmyx machine, so Cosmyx-only features follow the printer ([#159](https://github.com/Cosmyx/OrcaSlicer/pull/159))
 - Keep the cloud session in its own keychain entry; users already signed in sign in once more ([#153](https://github.com/Cosmyx/OrcaSlicer/pull/153))
 - Show the CosmoSlice version like the release tag, 2.5.3.8, and check updates against it ([#158](https://github.com/Cosmyx/OrcaSlicer/pull/158))
