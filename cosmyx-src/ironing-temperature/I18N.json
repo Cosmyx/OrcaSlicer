@@ -1,0 +1,302 @@
+{
+  "ca": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Temperatura de planxat"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Temperatura del broquet mentre aquest filament planxa. El broquet torna a la temperatura d'impressió quan acaba el planxat. 0 vol dir sense canvis."
+    }
+  ],
+  "cs": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Teplota při žehlení"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Teplota trysky během žehlení s tímto filamentem. Po dokončení žehlení se tryska vrátí na teplotu tisku. 0 znamená žádnou změnu."
+    }
+  ],
+  "da_DK": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Strygetemperatur"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Dysens temperatur, mens dette filament stryger. Dysen vender tilbage til printtemperaturen, når strygningen er færdig. 0 betyder ingen ændring."
+    }
+  ],
+  "de": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Temperatur beim Glätten"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Düsentemperatur, solange dieses Filament glättet. Nach dem Glätten kehrt die Düse zur Drucktemperatur zurück. 0 bedeutet keine Änderung."
+    }
+  ],
+  "el_GR": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Θερμοκρασία σιδερώματος"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Θερμοκρασία του ακροφυσίου όταν αυτό το νήμα σιδερώνει. Το ακροφύσιο επιστρέφει στη θερμοκρασία εκτύπωσης μόλις ολοκληρωθεί το σιδέρωμα. Το 0 σημαίνει καμία αλλαγή."
+    }
+  ],
+  "es": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Temperatura de alisado"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Temperatura de la boquilla mientras este filamento realiza el alisado. La boquilla vuelve a la temperatura de impresión cuando termina el alisado. 0 significa sin cambios."
+    }
+  ],
+  "eu": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Lisatze-tenperatura"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Pitaren tenperatura filamentu honek lisatzen duen bitartean. Lisaketa amaitzen denean, pitarra inprimatze-tenperaturara itzultzen da. 0 balioak ez du aldaketarik egiten."
+    }
+  ],
+  "fi_FI": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Silityksen lämpötila"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Suuttimen lämpötila, kun tämä filamentti silittää. Suutin palaa tulostuslämpötilaan silityksen päätyttyä. 0 tarkoittaa, ettei muutosta tehdä."
+    }
+  ],
+  "fr": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Température de lissage"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Température de la buse pendant le lissage avec ce filament. La buse revient à la température d'impression une fois le lissage terminé. 0 signifie aucun changement."
+    }
+  ],
+  "ga_IE": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Teocht iarnála"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Teocht an tsoic nuair a dhéanann an filimint seo iarnáil. Filleann an soc ar theocht na priontála nuair a bhíonn an iarnáil críochnaithe. Ciallaíonn 0 gan athrú."
+    }
+  ],
+  "hu": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Vasalási hőmérséklet"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "A fúvóka hőmérséklete, amíg ez a filament vasal. A vasalás befejezése után a fúvóka visszaáll a nyomtatási hőmérsékletre. A 0 azt jelenti, hogy nincs változtatás."
+    }
+  ],
+  "it": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Temperatura stiratura"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Temperatura dell'ugello mentre questo filamento esegue la stiratura. Al termine della stiratura l'ugello torna alla temperatura di stampa. 0 significa nessuna modifica."
+    }
+  ],
+  "ja": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "アイロン時の温度"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "このフィラメントでアイロンを行う際のノズル温度です。アイロン完了後、ノズルは造形温度に戻ります。0は変更なしを意味します。"
+    }
+  ],
+  "ko": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "다림질 온도"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "이 필라멘트로 다림질하는 동안의 노즐 온도입니다. 다림질이 끝나면 노즐은 출력 온도로 돌아갑니다. 0은 변경 없음을 의미합니다."
+    }
+  ],
+  "lt": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Lyginimo temperatūra"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Purkštuko temperatūra, kai šiuo filamentu atliekamas lyginimas. Baigus lyginimą purkštukas grįžta į spausdinimo temperatūrą. 0 reiškia, kad nekeičiama."
+    }
+  ],
+  "nb_NO": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Stryketemperatur"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Dysetemperatur mens dette filamentet stryker. Dysen går tilbake til utskriftstemperaturen når strykingen er ferdig. 0 betyr ingen endring."
+    }
+  ],
+  "nl": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Temperatuur tijdens strijken"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Mondstuktemperatuur terwijl dit filament strijkt. Het mondstuk keert terug naar de printtemperatuur zodra het strijken klaar is. 0 betekent geen wijziging."
+    }
+  ],
+  "nl_BE": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Temperatuur tijdens strijken"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Mondstuktemperatuur terwijl dit filament strijkt. Zodra het strijken klaar is, gaat het mondstuk terug naar de printtemperatuur. 0 betekent geen wijziging."
+    }
+  ],
+  "pl": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Temperatura prasowania"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Temperatura dyszy podczas prasowania tym filamentem. Po zakończeniu prasowania dysza wraca do temperatury druku. 0 oznacza brak zmiany."
+    }
+  ],
+  "pt_BR": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Temperatura do alisamento"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Temperatura do bico enquanto este filamento faz o alisamento. O bico volta à temperatura de impressão quando o alisamento termina. 0 significa nenhuma alteração."
+    }
+  ],
+  "pt_PT": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Temperatura do alisamento"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Temperatura do bico enquanto este filamento faz o alisamento. O bico volta à temperatura de impressão quando o alisamento termina. 0 significa sem alteração."
+    }
+  ],
+  "ru": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Температура разглаживания"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Температура сопла во время разглаживания этим филаментом. После завершения разглаживания сопло возвращается к температуре печати. 0 означает отсутствие изменений."
+    }
+  ],
+  "sv": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Strykningstemperatur"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Nozzelns temperatur medan detta filament stryker. Nozzeln går tillbaka till utskriftstemperaturen när strykningen är klar. 0 betyder ingen ändring."
+    }
+  ],
+  "th": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "อุณหภูมิรีดผิว"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "อุณหภูมิหัวฉีดขณะรีดผิวด้วยฟิลาเมนต์นี้ เมื่อรีดผิวเสร็จ หัวฉีดจะกลับไปที่อุณหภูมิพิมพ์ 0 หมายถึงไม่เปลี่ยนแปลง"
+    }
+  ],
+  "tr": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Ütüleme sıcaklığı"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Bu filament ütüleme yaparken nozzle sıcaklığı. Ütüleme tamamlandığında nozzle yazdırma sıcaklığına geri döner. 0, değişiklik yok anlamına gelir."
+    }
+  ],
+  "uk": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Температура розгладжування"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Температура сопла під час розгладжування цією ниткою. Після завершення розгладжування сопло повертається до температури друку. 0 означає без змін."
+    }
+  ],
+  "vi": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "Nhiệt độ ủi"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "Nhiệt độ vòi phun khi filament này thực hiện ủi. Vòi phun sẽ quay lại nhiệt độ in sau khi ủi xong. 0 nghĩa là không thay đổi."
+    }
+  ],
+  "zh_CN": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "熨烫温度"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "使用此耗材进行熨烫时的喷嘴温度。熨烫完成后，喷嘴将恢复到打印温度。0 表示不更改。"
+    }
+  ],
+  "zh_HK": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "熨燙溫度"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "此耗材進行熨燙時的噴嘴溫度。熨燙完成後，噴嘴會回復至打印溫度。0 表示不作更改。"
+    }
+  ],
+  "zh_TW": [
+    {
+      "msgid": "Ironing temperature",
+      "msgstr": "熨燙溫度"
+    },
+    {
+      "msgid": "Nozzle temperature while this filament irons. The nozzle goes back to the print temperature once ironing is done. 0 means no change.",
+      "msgstr": "此耗材進行熨燙時的噴嘴溫度。熨燙完成後，噴嘴會回到列印溫度。0 表示不變更。"
+    }
+  ]
+}
