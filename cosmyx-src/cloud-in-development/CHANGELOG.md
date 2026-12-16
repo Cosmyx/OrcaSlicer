@@ -9,6 +9,9 @@ server is ready. Nothing else depends on it.
 
 ## 2026-12-16
 
+- Fixes the build: the message header now includes `MainFrame.hpp` itself,
+  as `GUI_App.cpp` includes the header before `MainFrame.hpp`;
+  `test_cloud_includes.py` checks it.
 - The cloud login is not offered yet: the Login buttons and every feature that
   asks for a cloud login show a "feature in development" message instead of the
   login dialog.
