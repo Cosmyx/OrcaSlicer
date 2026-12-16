@@ -59,6 +59,31 @@ class MacosRunnerTest(unittest.TestCase):
                 brew_guard = run.split("brew install")[0]
                 self.assertIn(guard, brew_guard)
 
+    def test_signing_keychains_are_saved_and_restored_on_a_self_hosted_runner(self):
+        steps = load("build_orca.yml")["jobs"]["build_orca"]["steps"]
+        names = [s.get("name") for s in steps]
+        sign = names.index("Sign app and notary")
+        save = steps[sign - 1]
+        # The restore step comes after the DMG steps (kept clear of the Cosmyx steps placed
+        # right after signing); no step between signing and restore may touch the keychains.
+        restore_at = names.index("Delete intermediate per-arch artifacts") - 1
+        restore = steps[restore_at]
+        for s in steps[sign + 1:restore_at]:
+            with self.subTest(between=s.get("name")):
+                self.assertNotIn("security ", s.get("run", ""))
+        sign_if = steps[sign]["if"]
+        self.assertEqual(save.get("name"), "Save the user keychains")
+        self.assertEqual(restore.get("name"), "Restore the user keychains")
+        self.assertEqual(save["if"], sign_if + " && runner.environment == 'self-hosted'")
+        self.assertEqual(restore["if"],
+                         "always() && " + sign_if + " && runner.environment == 'self-hosted'")
+        for s in (save, restore):
+            with self.subTest(step=s["name"]):
+                self.assertIn("security default-keychain", s["run"])
+                self.assertIn("security list-keychain -d user", s["run"])
+        self.assertIn("security delete-keychain", restore["run"])
+        self.assertNotIn("set -e", restore["run"])
+
 
 if __name__ == "__main__":
     unittest.main()
