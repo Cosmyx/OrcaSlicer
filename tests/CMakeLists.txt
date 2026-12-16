@@ -93,6 +93,7 @@ add_subdirectory(libnest2d)
 add_subdirectory(libslic3r)
 add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/cht-nozzle/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_cht_nozzle) # Cosmyx
 add_subdirectory(slic3rutils)
+add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/models-menu/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_models_menu) # Cosmyx
 add_subdirectory(fff_print)
 add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/machine-detection/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_machine_detection) # Cosmyx
 add_subdirectory(sla_print)
