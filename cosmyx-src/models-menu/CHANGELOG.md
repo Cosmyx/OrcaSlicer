@@ -23,8 +23,8 @@ newest first. One dated entry per change, in plain words.
   `CosmyxModels.hpp`, `ModelsMenuSlot.hpp`) and follow the Cosmyx machine flag
   of `CosmyxMachineHook.hpp`. The models, the Calage 3 preset and the menu icon
   ship in `resources/cosmyx/`. The two headers holding strings are listed in
-  `localization/i18n/list.txt`, and their French translations are in
-  `I18N.json`. The Catch2 tests are in `tests/`, added by one hook line in
+  `localization/i18n/list.txt`, and their translations, in every
+  language CosmoSlice ships, are in `I18N.json`. The Catch2 tests are in `tests/`, added by one hook line in
   `tests/CMakeLists.txt`; `test_models_menu_hooks.py` pins the hook lines,
   `test_models_icon.py` the icon palette and `test_models_i18n.py` the
   translations.
