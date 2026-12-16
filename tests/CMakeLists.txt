@@ -108,5 +108,6 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/languages-offer/tests ${CMAKE_CU
 if (UNIX AND NOT APPLE AND TARGET OrcaSlicer)
     add_subdirectory(cli)
 endif ()
+add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/cloud-in-development/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_cloud_in_development) # Cosmyx
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/stealth-mode/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_stealth_mode) # Cosmyx
