@@ -1,0 +1,88 @@
+{
+  "fr": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Modèles 3D Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Modèles de calibration double tête"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Modèles de calibration simple tête"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Modèles pratiques Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Calage 2 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Calage 3 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Cube bicolore"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Calage 1 Nova Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cube Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Contrôle de la tension des courroies"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Support de bobine"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Oui - Modifier ces réglages automatiquement\nNon - Ne pas modifier ces réglages"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Ce modèle de calibration donne les meilleurs résultats avec des directions de remplissage à 0 degré. Pour une calibration optimale, il est conseillé de régler « Direction du remplissage » et « Direction du remplissage plein » sur 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Suggestion de calibration"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Ce modèle de calibration donne les meilleurs résultats avec des réglages de remplissage précis.\nPour une calibration optimale, il est conseillé de régler :"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Direction du remplissage : %1% degrés"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Direction du remplissage plein : %1% degrés"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Une seule paroi sur la première couche : activé"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Une seule paroi sur la première couche : désactivé"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Ajouter les modificateurs de calibration Cosmyx"
+    }
+  ]
+}
