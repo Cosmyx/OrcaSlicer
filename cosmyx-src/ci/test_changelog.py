@@ -21,11 +21,13 @@ STANDARD = ("Each version lists what breaks, what is new and what is fixed. A br
             "have to do.\nEach version names the CosmoSlice release it ships in.\n")
 
 
-def feature_file(feature, pr, blocks, name=None):
+def feature_file(feature, pr, blocks, name=None, maintainers=False):
     """A feature changelog; blocks is a list of (version, date, target or None, {group: [bullet, ...]})."""
     out = [f"# {name or feature.title()} changelog", "",
-           f"Feature `{feature}`, pull request [#{pr}](https://github.com/Cosmyx/OrcaSlicer/pull/{pr}).", "",
-           STANDARD]
+           f"Feature `{feature}`, pull request [#{pr}](https://github.com/Cosmyx/OrcaSlicer/pull/{pr}).", ""]
+    if maintainers:
+        out += [changelog.MAINTAINERS_ONLY, ""]
+    out += [STANDARD]
     for version, date, target, groups in blocks:
         head = "v" + version.replace(".", "-")
         out += [f"## {version} - {date} {{#{head}}}", ""]
@@ -176,6 +178,34 @@ class AssembleTest(RepoTest):
         self.assertNotIn("### Fixed", out)
         self.assertIn("Current thing.", out)
 
+    def test_breaking_bullets_are_copied_whole_new_and_fixed_by_first_sentence(self):
+        r = self.repo
+        what = " ".join(["Then you do this."] * 8)
+        r.feature("cur", 101, [("2.0.0", "2026-12-15", "2.5.3.8",
+                                {"Breaking": ["The old menu is gone. " + what],
+                                 "New": ["New thing. New details."], "Fixed": ["Fix. Fix details."]})])
+        r.commit()
+        out = r.assemble()
+        lines = out.splitlines()
+        start, end = lines.index("### Breaking {#v2-5-3-8-breaking}"), lines.index("### New {#v2-5-3-8-new}")
+        breaking = lines[start + 2:end - 1]
+        suffix = "([#101](https://github.com/Cosmyx/OrcaSlicer/pull/101), cur 2.0.0)"
+        self.assertEqual(" ".join(line.strip() for line in breaking)[2:], f"The old menu is gone. {what} {suffix}")
+        self.assertTrue(len(breaking) > 1 and all(len(line) <= 120 for line in breaking))
+        self.assertNotIn("New details", out)
+        self.assertNotIn("Fix details", out)
+
+    def test_a_maintainers_only_feature_is_left_out(self):
+        r = self.repo
+        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3.8", {"Breaking": ["CI breaks."],
+                                                                   "New": ["CI thing."]})], maintainers=True)
+        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["Current thing."]})])
+        r.commit()
+        out = r.assemble()
+        self.assertNotIn("CI", out.split(changelog.GLOBAL_PREAMBLE)[1])
+        self.assertNotIn("### Breaking", out)
+        self.assertIn("Current thing.", out)
+
     def test_long_lines_are_wrapped(self):
         r = self.repo
         r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": [" ".join(["word"] * 40) + "."]})])
@@ -281,6 +311,16 @@ class CheckTest(RepoTest):
             with self.subTest(fragment):
                 r.write("cosmyx-src/cur/CHANGELOG.md", text)
                 self.assert_error(fragment)
+
+    def test_a_maintainers_only_feature_is_still_checked(self):
+        r = self.repo
+        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3.9", {"New": ["CI thing."]})], maintainers=True)
+        self.assert_error("targets 2.5.3.9, but the app version is 2.5.3.8")
+        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["CI thing."]})], maintainers=True)
+        self.assertEqual(r.errors(), (0, ""))
+        r.write("cosmyx-src/ci/CHANGELOG.md", feature_file("ci", 147, [
+            ("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["CI thing."]})]) + "\n" + changelog.MAINTAINERS_ONLY + "\n")
+        self.assert_error("the maintainers-only line belongs in the preamble")
 
     def test_group_order_and_duplicates(self):
         r = self.repo
@@ -409,8 +449,9 @@ class TagsTest(RepoTest):
                                ("1.0.0", "2026-12-14", "2.5.3.8", {"New": ["B."]})])
         r.feature("profiles", 149, [("02.00.00.08", "2026-12-15", "2.5.3.8", {"Fixed": ["F."]})])
         r.feature("later", 170, [("1.0.0", "2026-12-15", "2.5.3.9", {"New": ["L."]})])
+        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["C."]})], maintainers=True)
         code, out, _ = r.run("tags", "--version", "2.5.3.8")
-        self.assertEqual((code, out.split()), (0, ["cur/v1.0.0", "profiles/v02.00.00.08"]))
+        self.assertEqual((code, out.split()), (0, ["ci/v1.0.0", "cur/v1.0.0", "profiles/v02.00.00.08"]))
         self.assertEqual(r.run("tags", "--version", "2.5")[0], 2)
         self.assertNotEqual(r.run("tags")[0], 0)
 
@@ -420,6 +461,7 @@ class RepositoryChangelogTest(unittest.TestCase):
         log = changelog.parse((ROOT / "cosmyx-src" / "ci" / "CHANGELOG.md").read_text(encoding="utf-8"),
                               "cosmyx-src/ci/CHANGELOG.md", "ci")
         self.assertEqual(log.errors, [])
+        self.assertTrue(log.maintainers_only)
         self.assertEqual((log.pr, [b.version for b in log.blocks], log.blocks[0].target), (147, ["1.0.0"], "2.5.3.8"))
 
 

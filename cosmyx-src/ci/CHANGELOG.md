@@ -2,6 +2,8 @@
 
 Feature `ci`, pull request [#147](https://github.com/Cosmyx/OrcaSlicer/pull/147).
 
+Maintainers only: this feature is not listed in the CosmoSlice changelog.
+
 Each version lists what breaks, what is new and what is fixed. A breaking change always says what you have to do.
 Each version names the CosmoSlice release it ships in.
 
@@ -32,5 +34,7 @@ For CosmoSlice 2.5.3.8.
 - CI runs are reported to the Cosmyx n8n webhook: every "Build all" and "Publish to draft release" run, and the
   upstream mirror when it fails or when OrcaSlicer has a newer release. A notification never fails a run.
 - Every feature keeps a changelog by version, checked by `changelog.py check`, and the CosmoSlice changelog is
-  assembled from them by `changelog.py assemble`. `changelog.py tags` lists the feature tags a release creates.
+  assembled from them by `changelog.py assemble`: each breaking change whole, with what you have to do, and the first
+  sentence of each new feature and fix. A feature for maintainers only is left out of it. `changelog.py tags` lists
+  the feature tags a release creates.
 - Every "Build all" run uploads the assembled CosmoSlice changelog and the profiles changelog as build artifacts.

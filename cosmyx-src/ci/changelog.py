@@ -12,6 +12,8 @@ Every Cosmyx feature keeps its own changelog, cosmyx-src/<feature>/CHANGELOG.md,
 
     Feature `<feature>`, pull request [#<n>](https://github.com/Cosmyx/OrcaSlicer/pull/<n>).
 
+    <optional: Maintainers only: this feature is not listed in the CosmoSlice changelog.>
+
     <free paragraphs: the standard sentences, "How it is built: ...", "To remove it: ...">
 
     ## <version> - YYYY-MM-DD {#v<version, dots as dashes>}
@@ -22,10 +24,14 @@ Every Cosmyx feature keeps its own changelog, cosmyx-src/<feature>/CHANGELOG.md,
 
     ### Breaking {#v<...>-breaking}
 
-    - <first sentence, lifted into the global changelog> <details>
+    - <a Breaking bullet is lifted whole into the global changelog, with what you have to do>
       <continuation lines indented by two spaces>
 
     ### New {#v<...>-new}
+
+    - <first sentence, lifted into the global changelog> <details>
+      <continuation lines indented by two spaces>
+
     ### Fixed {#v<...>-fixed}
 
 The version is semver, except for `profiles`, which uses the Cosmyx vendor bundle version (02.00.00.08). A version
@@ -35,9 +41,12 @@ line, or targeting a release older than FIRST_RELEASE (the first one made under 
 from the tag rules.
 
 The global changelog, cosmyx-src/CHANGELOG.md, exists only in DEV_V<n> and is generated, never hand-written: the open
-app version is assembled from every feature block that targets it (first sentence of each bullet, sorted by pull
-request then file order), and every released app version (tag v<A.B.C.D>) is copied verbatim from the tagged file,
-so a feature dropped later stays in the release it shipped in.
+app version is assembled from every feature block that targets it (each Breaking bullet whole, since what you have
+to do follows its first sentence, and the first sentence of each New and Fixed bullet, sorted by pull request then
+file order), and every released app version (tag v<A.B.C.D>) is copied verbatim from the tagged file,
+so a feature dropped later stays in the release it shipped in. A feature whose preamble holds the MAINTAINERS_ONLY
+line only matters to the fork's maintainers (its CI, for example): it is left out of the global changelog, but its
+file is still checked and its tag still created, since it is released all the same.
 
 The app version is SoftFever_VERSION in version.inc when it already has four numbers (a tree the build steps ran
 on), else that version followed by the patch number of cosmyx-src/version/patch.txt. A feature branch has no
@@ -73,6 +82,10 @@ WIDTH = 120
 PR_URL = "https://github.com/Cosmyx/OrcaSlicer/pull/"
 
 GROUPS = ("Breaking", "New", "Fixed")
+# Groups whose bullets are copied whole into the global changelog: what you have to do follows the first sentence.
+WHOLE_GROUPS = ("Breaking",)
+# This exact line in a feature's preamble keeps the feature out of the global changelog.
+MAINTAINERS_ONLY = "Maintainers only: this feature is not listed in the CosmoSlice changelog."
 
 GLOBAL_PREAMBLE = """# CosmoSlice changelog
 
@@ -152,6 +165,7 @@ class Changelog:
     feature: str
     name: str | None = None
     pr: int | None = None
+    maintainers_only: bool = False
     blocks: list[Block] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
@@ -219,6 +233,11 @@ def parse(text: str, path: str, feature: str) -> Changelog:
                 log.error(number, "only `## <version>` and `### <group>` headings are allowed after the title")
                 continue
             group = parse_group(log, block, line, number)
+            continue
+        if line == MAINTAINERS_ONLY:
+            if block is not None:
+                log.error(number, "the maintainers-only line belongs in the preamble, before the first version")
+            log.maintainers_only = True
             continue
         if block is None or not line.strip():
             continue
@@ -443,14 +462,17 @@ def existing_date(root: Path, version: str) -> str | None:
 def open_section(logs: list[Changelog], version: str, date: str) -> list[str]:
     entries = {name: [] for name in GROUPS}
     for log in logs:
+        if log.maintainers_only:
+            continue
         for block in log.blocks:
             if block.target != version:
                 continue
             for group in block.groups:
                 for order, bullet in enumerate(group.bullets):
                     suffix = f"([#{log.pr}]({PR_URL}{log.pr}), {log.feature} {block.version})"
+                    summary = bullet.text if group.name in WHOLE_GROUPS else first_sentence(bullet.text)
                     key = (log.pr or 0, log.feature, block.line, group.line, order)
-                    entries[group.name].append((key, f"{first_sentence(bullet.text)} {suffix}"))
+                    entries[group.name].append((key, f"{summary} {suffix}"))
     head = anchor(version)
     out = [f"## {version} - {date} {{#{head}}}", "", f"Based on OrcaSlicer {'.'.join(version.split('.')[:3])}."]
     for name in GROUPS:
