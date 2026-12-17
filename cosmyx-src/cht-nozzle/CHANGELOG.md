@@ -3,6 +3,10 @@
 What the CHT nozzle feature changes in the printer settings, newest first. One
 dated entry per change, in plain words.
 
+## 2026-12-17
+
+- Its Catch2 tests compile the nanosvg implementation, so they link.
+
 ## 2026-12-15
 
 - Printer settings offer a "CHT" nozzle type (key `cht`, hardness HRC 65), as
