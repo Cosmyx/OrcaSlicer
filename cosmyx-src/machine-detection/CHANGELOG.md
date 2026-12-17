@@ -6,6 +6,7 @@ entry per change, in plain words.
 
 ## 2026-12-16
 
+- Copies the Windows DLLs next to its Catch2 tests, so they run on Windows.
 - The application knows whether the selected printer is a Cosmyx machine: its
   preset, or the system preset it inherits from, belongs to the Cosmyx printer
   bundle. A custom printer with no system parent is not one. Features meant for
