@@ -9,6 +9,7 @@ server is ready. Nothing else depends on it.
 
 ## 2026-12-16
 
+- Copies the Windows DLLs next to its Catch2 tests, so they run on Windows.
 - Fixes the build: the message header now includes `MainFrame.hpp` itself,
   as `GUI_App.cpp` includes the header before `MainFrame.hpp`;
   `test_cloud_includes.py` checks it.
