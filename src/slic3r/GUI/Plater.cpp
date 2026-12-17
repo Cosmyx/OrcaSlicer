@@ -4151,6 +4151,7 @@ void Sidebar::update_presets(Preset::Type preset_type)
                 nozzle_type = nozzle_types[0] == ntHardenedSteel   ? _L("Hardened Steel") :
                               nozzle_types[0] == ntStainlessSteel  ? _L("Stainless Steel") :
                               nozzle_types[0] == ntTungstenCarbide ? _L("Tungsten Carbide") :
+                              nozzle_types[0] == ntCHT             ? wxString("CHT") : // Cosmyx
                               nozzle_types[0] == ntBrass           ? _L("Brass")
                                                                    : wxString("-"); // Undefined
             }

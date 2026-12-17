@@ -637,6 +637,7 @@ CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(LayerSeq)
 
 static t_config_enum_values s_keys_map_NozzleType {
     { "undefine",       int(NozzleType::ntUndefine) },
+    { "cht",            int(NozzleType::ntCHT) }, // Cosmyx
     { "hardened_steel", int(NozzleType::ntHardenedSteel) },
     { "stainless_steel", int(NozzleType::ntStainlessSteel)},
     { "tungsten_carbide", int(NozzleType::ntTungstenCarbide)},
@@ -4500,11 +4501,13 @@ void PrintConfigDef::init_fff_params()
     def->enum_values.push_back("stainless_steel");
     def->enum_values.push_back("tungsten_carbide");
     def->enum_values.push_back("brass");
+    def->enum_values.push_back("cht"); // Cosmyx: index 5 == int(ntCHT), the GUI stores the combo index as the value
     def->enum_labels.push_back(L("Undefined"));
     def->enum_labels.push_back(L("Hardened steel"));
     def->enum_labels.push_back(L("Stainless steel"));
     def->enum_labels.push_back(L("Tungsten carbide"));
     def->enum_labels.push_back(L("Brass"));
+    def->enum_labels.push_back(/* TRN Product name of a nozzle type: keep "CHT" as is. */ L("CHT")); // Cosmyx
     def->mode = comAdvanced;
     def->nullable = true;
     def->set_default_value(new ConfigOptionEnumsGenericNullable({ ntUndefine }));
