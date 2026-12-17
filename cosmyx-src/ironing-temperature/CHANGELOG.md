@@ -3,6 +3,10 @@
 What the `print/filament-ironing-temperature` branch changes in how a filament
 irons, newest first. One dated entry per change, in plain words.
 
+## 2026-12-17
+
+- Its Catch2 tests compile the nanosvg implementation, so they link.
+
 ## 2026-12-16
 
 - Each filament can have its own ironing temperature (Filament > Print
