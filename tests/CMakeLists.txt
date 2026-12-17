@@ -89,6 +89,7 @@ function(orcaslicer_discover_tests TARGET)
 endfunction()
 
 add_subdirectory(libnest2d)
+add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/ironing-temperature/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_ironing_temperature) # Cosmyx
 add_subdirectory(libslic3r)
 add_subdirectory(slic3rutils)
 add_subdirectory(fff_print)
