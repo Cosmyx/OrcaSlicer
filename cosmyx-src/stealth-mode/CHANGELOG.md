@@ -4,6 +4,10 @@ What the `app/force-stealth-mode` branch changes in stealth mode and the
 first-run setup guide, newest first. One dated entry per change, in plain
 words.
 
+## 2026-12-16
+
+- Copies the Windows DLLs next to its Catch2 tests, so they run on Windows.
+
 ## 2026-12-15
 
 - Stealth mode is always on: no cloud login, no profile sync and no online

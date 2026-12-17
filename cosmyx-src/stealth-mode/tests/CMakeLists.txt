@@ -11,4 +11,8 @@ target_include_directories(cosmyx_stealth_mode_tests PRIVATE ${CMAKE_SOURCE_DIR}
 target_link_libraries(cosmyx_stealth_mode_tests test_common libslic3r Catch2::Catch2WithMain)
 set_property(TARGET cosmyx_stealth_mode_tests PROPERTY FOLDER "tests")
 
+# The tests link libslic3r, so on Windows the executable needs its DLLs next to
+# it before test discovery runs it after the build.
+orcaslicer_copy_test_dlls(cosmyx_stealth_mode_tests)
+
 orcaslicer_discover_tests(cosmyx_stealth_mode_tests)
