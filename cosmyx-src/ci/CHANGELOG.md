@@ -3,6 +3,12 @@
 What the `ci/adapt-orca-workflows` branch brings to Orca's CI, newest first.
 One dated entry per change, in plain words.
 
+## 2026-12-17
+
+- macOS signing works with the fork's secrets: Orca's script unlocks its
+  temporary keychain with the `.p12` password, so the keychain is now created
+  with `P12_PASSWORD` too and the `KEYCHAIN_PASSWORD` secret is no longer used.
+
 ## 2026-12-16
 
 - On the fork's self-hosted Mac, the user's default keychain and keychain
