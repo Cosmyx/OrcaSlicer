@@ -4,6 +4,10 @@ What the `gcode/tool-change-before-fan` branch changes in the order of a tool
 change and of the new tool's fan command, newest first. One dated entry per
 change, in plain words.
 
+## 2026-12-17
+
+- Its Catch2 tests compile the nanosvg implementation, so they link.
+
 ## 2026-12-16
 
 - At a tool change, the G-code now selects the new tool (`Tn`) before it sets

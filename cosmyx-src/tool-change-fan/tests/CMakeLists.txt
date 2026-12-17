@@ -6,6 +6,7 @@
 add_executable(cosmyx_tool_change_fan_tests
     test_tool_change_fan_order.cpp
     ${CMAKE_SOURCE_DIR}/tests/fff_print/test_helpers.cpp
+    nanosvg_impl.cpp
 )
 target_include_directories(cosmyx_tool_change_fan_tests PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/tests/fff_print)
 target_link_libraries(cosmyx_tool_change_fan_tests test_common libslic3r Catch2::Catch2WithMain)
