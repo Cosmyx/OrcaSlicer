@@ -5,6 +5,8 @@ newest first. One dated entry per change, in plain words.
 
 ## 2026-12-16
 
+- Fixes the Windows build of the models menu tests: the libraries they
+  load are copied next to them, as for Orca's own tests.
 - Right-clicking an empty space of the 3D view or a plate offers a
   "Cosmyx 3D Models" submenu, right after "Add Handy models", while the
   selected printer is a Cosmyx machine: Dual Head calibration models (Calage 1,
