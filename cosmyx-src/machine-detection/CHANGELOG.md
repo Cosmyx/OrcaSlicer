@@ -4,6 +4,10 @@ What the `printer/detect-cosmyx-machine` branch changes in how the application
 knows whether the selected printer is a Cosmyx machine, newest first. One dated
 entry per change, in plain words.
 
+## 2026-12-17
+
+- Its Catch2 tests compile the nanosvg implementation, so they link.
+
 ## 2026-12-16
 
 - Copies the Windows DLLs next to its Catch2 tests, so they run on Windows.
