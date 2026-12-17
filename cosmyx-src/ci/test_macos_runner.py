@@ -84,6 +84,13 @@ class MacosRunnerTest(unittest.TestCase):
         self.assertIn("security delete-keychain", restore["run"])
         self.assertNotIn("set -e", restore["run"])
 
+    def test_signing_keychain_uses_the_p12_password(self):
+        # Orca's script unlocks the temporary keychain with P12_PASSWORD in
+        # set-key-partition-list, so the keychain must be created with that same value.
+        s = step(load("build_orca.yml"), "build_orca", "Sign app and notary")
+        self.assertIn("-k $P12_PASSWORD $KEYCHAIN_PATH", s["run"])
+        self.assertEqual(s["env"]["KEYCHAIN_PASSWORD"], "${{ secrets.P12_PASSWORD }}")
+
 
 if __name__ == "__main__":
     unittest.main()
