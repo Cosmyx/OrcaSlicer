@@ -100,4 +100,5 @@ add_subdirectory(filament_group)
 if (UNIX AND NOT APPLE AND TARGET OrcaSlicer)
     add_subdirectory(cli)
 endif ()
+add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/cloud-in-development/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_cloud_in_development) # Cosmyx
 
