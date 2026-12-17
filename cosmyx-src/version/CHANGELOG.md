@@ -3,6 +3,12 @@
 What the `app/set-cosmyx-version` branch brings to the CosmoSlice version,
 newest first. One dated entry per change, in plain words.
 
+## 2026-12-16
+
+- Copies the Windows DLLs next to its Catch2 tests, so they run on Windows.
+- Fixes the build of the version tests: they no longer ask Catch2 to print a
+  parsed version it cannot show.
+
 ## 2026-12-15
 
 - The CosmoSlice version is written like the release tag: Orca's version

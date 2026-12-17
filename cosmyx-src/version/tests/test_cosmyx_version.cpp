@@ -21,14 +21,14 @@ TEST_CASE("SoftFever_VERSION stays Orca's three-number version", "[cosmyx][versi
 {
     // 3MF, presets and projects carry it, and OrcaSlicer reads it back.
     const std::string orca = SoftFever_VERSION;
-    REQUIRE(Semver::parse(orca));
+    REQUIRE(Semver::parse(orca).has_value());
     CHECK(parsed(orca).patch() < 100);
 }
 
 TEST_CASE("The app version is Orca's version followed by the Cosmyx patch", "[cosmyx][version]")
 {
     const std::string version = CosmyxVersion::app_version();
-    REQUIRE(Semver::parse(version));
+    REQUIRE(Semver::parse(version).has_value());
 #ifdef COSMYX_VERSION
     const std::string orca  = SoftFever_VERSION;
     const std::string::size_type dash = orca.find_first_of("-+");
