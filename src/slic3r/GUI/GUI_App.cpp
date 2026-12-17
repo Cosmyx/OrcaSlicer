@@ -6,6 +6,7 @@
 #include "libslic3r/Technologies.hpp"
 #include "libslic3r/Platform.hpp"
 #include "GUI_App.hpp"
+#include "Cosmyx/CosmyxVersion.hpp" // Cosmyx
 #include "BBLTopbar.hpp"
 #include "Shortcuts.hpp"
 #include "DeviceCore/DevConfigUtil.h"
@@ -3510,7 +3511,7 @@ bool GUI_App::on_init_inner()
                 bool skip_this_version = false;
                 if (!skip_version_str.empty()) {
                     BOOST_LOG_TRIVIAL(info) << "new version = " << version_info.version_str << ", skip version = " << skip_version_str;
-                    if (version_info.version_str <= skip_version_str) {
+                    if (!CosmyxVersion::is_newer(version_info.version_str, skip_version_str)) { // Cosmyx: numeric order, 2.5.3.10 after 2.5.3.9
                         skip_this_version = true;
                     } else {
                         app_config->set("skip_version", "");
@@ -6669,7 +6670,7 @@ void GUI_App::check_new_version_sf(bool show_tips, int by_user)
             boost::property_tree::read_json(json_stream, root);
 
             std::regex matcher("[0-9]+\\.[0-9]+(\\.[0-9]+)*(-[A-Za-z0-9]+)?(\\+[A-Za-z0-9]+)?");
-            Semver    current_version = get_version(SoftFever_VERSION, matcher);
+            Semver    current_version = get_version(CosmyxVersion::app_version(), matcher); // Cosmyx: compare the CosmoSlice version with the tag
             Semver    best_pre(0, 0, 0);
             Semver    best_release(0, 0, 0);
             bool      best_pre_valid = false;
@@ -6750,7 +6751,7 @@ void GUI_App::check_new_version_sf(bool show_tips, int by_user)
             }
 
             version_info.url           = prefer_release ? best_release_url : best_pre_url;
-            version_info.version_str   = prefer_release ? best_release.to_string_sf() : best_pre.to_string_sf();
+            version_info.version_str   = CosmyxVersion::release_version(version_info.url, prefer_release ? best_release : best_pre); // Cosmyx: the tag as written, 2.5.3.8 not 2.5.308
             version_info.description   = prefer_release ? best_release_content : best_pre_content;
             version_info.force_upgrade = false;
 
@@ -7030,7 +7031,7 @@ std::string GUI_App::format_display_version()
 {
     if (!version_display.empty()) return version_display;
 
-    version_display = SoftFever_VERSION;
+    version_display = CosmyxVersion::app_version(); // Cosmyx: CosmoSlice version
     return version_display;
 }
 
