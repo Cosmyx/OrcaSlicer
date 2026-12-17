@@ -5,6 +5,7 @@
 
 add_executable(cosmyx_version_tests
     test_cosmyx_version.cpp
+    nanosvg_impl.cpp
 )
 target_include_directories(cosmyx_version_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(cosmyx_version_tests test_common libslic3r Catch2::Catch2WithMain)
