@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "product": "CosmoSlice",
+  "upstream": "OrcaSlicer",
+  "rows": [
+    {
+      "file": "src/CMakeLists.txt",
+      "old": "        OUTPUT_NAME \"orca-slicer\"\n        WIN32_EXECUTABLE",
+      "new": "        OUTPUT_NAME \"CosmoSlice\"\n        WIN32_EXECUTABLE",
+      "count": 1,
+      "reason": "Windows executable CosmoSlice.exe; OrcaSlicer.dll and the Linux binary orca-slicer stay"
+    },
+    {
+      "file": "src/dev-utils/platform/msw/OrcaSlicer.rc.in",
+      "old": "VALUE \"OriginalFilename\", \"orca-slicer.exe\"",
+      "new": "VALUE \"OriginalFilename\", \"CosmoSlice.exe\"",
+      "count": 1,
+      "reason": "file name recorded in the Windows executable's version resource"
+    },
+    {
+      "file": "src/slic3r/Utils/Process.cpp",
+      "old": "path += (instance_type == NewSlicerInstanceType::Slicer) ? \"orca-slicer.exe\" : \"bambu-gcodeviewer.exe\";",
+      "new": "path += (instance_type == NewSlicerInstanceType::Slicer) ? wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetFullName() : \"bambu-gcodeviewer.exe\";",
+      "count": 1,
+      "reason": "a new instance starts the running executable by its own file name, so it follows the Windows executable name"
+    },
+    {
+      "file": "src/slic3r/Utils/BBLNetworkPlugin.cpp",
+      "old": "    std::size_t found = file_name_string.find(\"orca-slicer.exe\");\n    if (found == (file_name_string.size() - 16)) {\n        lib_path = library_name + \".dll\";\n        lib_path = file_name_string.replace(found, 16, lib_path);",
+      "new": "    std::size_t found = file_name_string.find(\"CosmoSlice.exe\");\n    if (found == (file_name_string.size() - 15)) {\n        lib_path = library_name + \".dll\";\n        lib_path = file_name_string.replace(found, 15, lib_path);",
+      "count": 1,
+      "reason": "network library next to the Windows executable: its name and length (one more than the name, as upstream) follow CosmoSlice.exe"
+    },
+    {
+      "file": "CMakeLists.txt",
+      "old": "set (CPACK_PACKAGE_FILE_NAME \"OrcaSlicer_Windows_Installer_V${SoftFever_VERSION}\")",
+      "new": "set (CPACK_PACKAGE_FILE_NAME \"CosmoSlice_Windows_Installer_V${SoftFever_VERSION}\")",
+      "count": 1,
+      "reason": "Windows installer file name; CPACK_PACKAGE_NAME, the install folder and the registry key stay"
+    },
+    {
+      "file": "CMakeLists.txt",
+      "old": "set (CPACK_NSIS_INSTALLED_ICON_NAME \"orca-slicer.exe\")",
+      "new": "set (CPACK_NSIS_INSTALLED_ICON_NAME \"CosmoSlice.exe\")",
+      "count": 1,
+      "reason": "Apps & features icon: the renamed Windows executable"
+    },
+    {
+      "file": "CMakeLists.txt",
+      "old": "set(CPACK_PACKAGE_EXECUTABLES \"orca-slicer;CosmoSlice\")",
+      "new": "set(CPACK_PACKAGE_EXECUTABLES \"CosmoSlice;CosmoSlice\")",
+      "count": 1,
+      "reason": "Start menu shortcut: the renamed Windows executable; the label is the rename step's, so this row runs after it"
+    },
+    {
+      "file": "CMakeLists.txt",
+      "old": "set(CPACK_CREATE_DESKTOP_LINKS \"orca-slicer\")",
+      "new": "set(CPACK_CREATE_DESKTOP_LINKS \"CosmoSlice\")",
+      "count": 1,
+      "reason": "desktop shortcut of the renamed Windows executable"
+    },
+    {
+      "file": "scripts/msix/AppxManifest.xml",
+      "old": "Executable=\"orca-slicer.exe\"",
+      "new": "Executable=\"CosmoSlice.exe\"",
+      "count": 1,
+      "reason": "MSIX application executable: the renamed Windows executable; the Application Id stays"
+    },
+    {
+      "file": "scripts/msix/AppxManifest.xml",
+      "old": "<desktop:ExecutionAlias Alias=\"orca-slicer.exe\" />",
+      "new": "<desktop:ExecutionAlias Alias=\"cosmoslice.exe\" />",
+      "count": 1,
+      "reason": "command line alias of the MSIX package"
+    },
+    {
+      "file": "scripts/msix/build_msix.ps1",
+      "old": "if (-not (Test-Path (Join-Path $InstallDir 'orca-slicer.exe'))) {\n    throw \"orca-slicer.exe not found in '$InstallDir' - build the install tree first\"",
+      "new": "if (-not (Test-Path (Join-Path $InstallDir 'CosmoSlice.exe'))) {\n    throw \"CosmoSlice.exe not found in '$InstallDir' - build the install tree first\"",
+      "count": 1,
+      "reason": "the MSIX build checks for the renamed Windows executable"
+    },
+    {
+      "file": "scripts/msix/build_msix.ps1",
+      "old": "[string]$OutputPath = \"build/OrcaSlicer_Windows_MSIX.msix\",",
+      "new": "[string]$OutputPath = \"build/CosmoSlice_Windows_MSIX.msix\",",
+      "count": 1,
+      "reason": "default MSIX file name when the script is run by hand; the workflow passes its own"
+    },
+    {
+      "file": "build_release_macos.sh",
+      "old": "./OrcaSlicer.app",
+      "new": "./CosmoSlice.app",
+      "count": 8,
+      "reason": "the per-arch bundle the build packs: CosmoSlice.app, copied from the build tree's OrcaSlicer.app; the bundle id and CFBundleExecutable stay"
+    },
+    {
+      "file": "build_release_macos.sh",
+      "old": "/OrcaSlicer/OrcaSlicer.app\"",
+      "new": "/OrcaSlicer/CosmoSlice.app\"",
+      "count": 3,
+      "reason": "the universal bundle is made from the two per-arch CosmoSlice.app; the folder build/<arch>/OrcaSlicer stays"
+    },
+    {
+      "file": "src/dev-utils/platform/unix/build_appimage.sh.in",
+      "old": "APP_IMAGE=\"@SLIC3R_APP_KEY@_Linux_V@SoftFever_VERSION@.AppImage\"",
+      "new": "APP_IMAGE=\"CosmoSlice_Linux_V@SoftFever_VERSION@.AppImage\"",
+      "count": 1,
+      "reason": "the AppImage file the build writes; build_linux_image.sh.in moves it by this name (next row)"
+    },
+    {
+      "file": "src/dev-utils/platform/unix/build_linux_image.sh.in",
+      "old": "\"@SLIC3R_APP_KEY@_Linux_V@SoftFever_VERSION@.AppImage\"",
+      "new": "\"CosmoSlice_Linux_V@SoftFever_VERSION@.AppImage\"",
+      "count": 2,
+      "reason": "the move of the AppImage out of package_appimage follows APP_IMAGE (row above)"
+    }
+  ]
+}
