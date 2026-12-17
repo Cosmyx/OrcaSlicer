@@ -7,6 +7,10 @@ words.
 This feature is temporary: it is dropped at V9, or as soon as the Cosmyx cloud
 server is ready. Nothing else depends on it.
 
+## 2026-12-17
+
+- Its Catch2 tests compile the nanosvg implementation, so they link.
+
 ## 2026-12-16
 
 - Copies the Windows DLLs next to its Catch2 tests, so they run on Windows.

@@ -6,6 +6,7 @@
 
 add_executable(cosmyx_cloud_in_development_tests
     test_login_side_panel.cpp
+    nanosvg_impl.cpp
 )
 target_include_directories(cosmyx_cloud_in_development_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(cosmyx_cloud_in_development_tests test_common libslic3r Catch2::Catch2WithMain)
