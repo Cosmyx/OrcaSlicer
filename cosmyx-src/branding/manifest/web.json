@@ -1,0 +1,26 @@
+{
+  "schema": 2,
+  "group": "web",
+  "rows": [
+    {
+      "dest": "resources/web/guide/0/loading.svg",
+      "usage": "web UI image"
+    },
+    {
+      "dest": "resources/web/guide/img/greencheck.svg",
+      "usage": "web UI image"
+    },
+    {
+      "dest": "resources/web/model/img/file_g.svg",
+      "usage": "web UI image"
+    },
+    {
+      "dest": "resources/web/model/img/info_g.svg",
+      "usage": "web UI image"
+    },
+    {
+      "dest": "resources/web/model/img/profile_g.svg",
+      "usage": "web UI image"
+    }
+  ]
+}
