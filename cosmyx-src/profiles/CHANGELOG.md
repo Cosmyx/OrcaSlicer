@@ -1,5 +1,7 @@
 # Profiles changelog
 
+Feature `profiles`, pull request [#149](https://github.com/Cosmyx/OrcaSlicer/pull/149).
+
 Each version lists what breaks, what is new and what is fixed. A breaking change always says what you have to do.
 The version is the one of the Cosmyx vendor bundle, written as in `resources/profiles/Cosmyx.json`, newest first.
 
@@ -9,6 +11,8 @@ was, so its content is the sum of every version below.
 
 ## 02.00.00.08 - 2026-12-15 {#v02-00-00-08}
 
+For CosmoSlice 2.5.3.8.
+
 ### Fixed {#v02-00-00-08-fixed}
 
 - The carbon-fibre filaments (Cosmyx PA6-CF, ENKY PETG CF, TECTONIC PP-CF15) require a nozzle hardness of HRC 40
@@ -17,6 +21,8 @@ was, so its content is the sum of every version below.
   nozzle type (branch printer/add-cht-nozzle).
 
 ## 02.00.00.07 - 2026-12-14 {#v02-00-00-07}
+
+For CosmoSlice 2.5.2.8.
 
 On 2026-12-15 the V8 rebuild brought this version over to OrcaSlicer 2.5.3 unchanged: CosmoSlice ships the eight
 Cosmyx printers (Nova, Nova can-out, Nova Haute Temperature, Nova Double Tete, Nova Metal Ceramique, SuperNova,
@@ -30,6 +36,8 @@ SuperNova Double Tete and SuperNova Double Tete Metal Ceramique), with their pro
 
 ## 02.00.00.06 - 2026-12-14 {#v02-00-00-06}
 
+For CosmoSlice 2.5.2.8.
+
 ### Fixed {#v02-00-00-06-fixed}
 
 - Each printer preselects exactly the Cosmyx filaments its nozzles can use. The setup guide used to leave out the
@@ -37,6 +45,8 @@ SuperNova Double Tete and SuperNova Double Tete Metal Ceramique), with their pro
   Ceramique printers, which had to be ticked by hand.
 
 ## 02.00.00.05 - 2026-12-14 {#v02-00-00-05}
+
+For CosmoSlice 2.5.2.8.
 
 ### Breaking {#v02-00-00-05-breaking}
 
@@ -50,6 +60,8 @@ SuperNova Double Tete and SuperNova Double Tete Metal Ceramique), with their pro
 
 ## 02.00.00.04 - 2026-12-09 {#v02-00-00-04}
 
+For CosmoSlice 2.5.2.8.
+
 ### Fixed {#v02-00-00-04-fixed}
 
 - Each Cosmyx printer model has its own model id. The Nova and the SuperNova Double Tete shared one, and the Nova and
@@ -58,6 +70,8 @@ SuperNova Double Tete and SuperNova Double Tete Metal Ceramique), with their pro
 
 ## 02.00.00.03 - 2026-12-08 {#v02-00-00-03}
 
+For CosmoSlice 2.5.2.8.
+
 ### Fixed {#v02-00-00-03-fixed}
 
 - Cosmyx PLN and the two TECTONIC CPE filaments get new filament ids that match their current name and type, so the
@@ -65,12 +79,16 @@ SuperNova Double Tete and SuperNova Double Tete Metal Ceramique), with their pro
 
 ## 02.00.00.02 - 2026-12-08 {#v02-00-00-02}
 
+For CosmoSlice 2.5.2.8.
+
 ### Breaking {#v02-00-00-02-breaking}
 
 - The "0.20mm Cosmyx Support W" processes (for the Cosmyx Nova and for Metal and Ceramics) are withdrawn. A user
   preset based on them keeps its settings but loses its parent: pick another process in your projects.
 
 ## 02.00.00.01 - 2026-12-07 {#v02-00-00-01}
+
+For CosmoSlice 2.5.2.8.
 
 The changes made on 2026-12-03 and 2026-12-06, while the bundle still read 02.00.00.00, shipped with this version
 and are listed here.
@@ -90,6 +108,8 @@ and are listed here.
 - The Nova bed texture draws its markings in white again, instead of black.
 
 ## 02.00.00.00 - 2026-11-25 {#v02-00-00-00}
+
+For CosmoSlice 2.5.2.8.
 
 The bundle is rebuilt on OrcaSlicer 2.5.2 for CosmoSlice 2.5.2-8, from the presets of bundle 7.
 
