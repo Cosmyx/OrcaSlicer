@@ -11,4 +11,8 @@ target_include_directories(cosmyx_cloud_in_development_tests PRIVATE ${CMAKE_SOU
 target_link_libraries(cosmyx_cloud_in_development_tests test_common libslic3r Catch2::Catch2WithMain)
 set_property(TARGET cosmyx_cloud_in_development_tests PROPERTY FOLDER "tests")
 
+# The tests link libslic3r, so on Windows the executable needs its DLLs next to
+# it before test discovery runs it after the build.
+orcaslicer_copy_test_dlls(cosmyx_cloud_in_development_tests)
+
 orcaslicer_discover_tests(cosmyx_cloud_in_development_tests)
