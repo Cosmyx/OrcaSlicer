@@ -1,8 +1,7 @@
 name: Orca Issue Dedupe
 description: Automatically dedupe GitHub issues using AI
 on:
-  issues:
-    types: [opened]
+  # Cosmyx: issues removed; run it by hand with workflow_dispatch.
   workflow_dispatch:
     inputs:
       issue_number:

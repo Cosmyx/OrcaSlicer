@@ -132,7 +132,7 @@ jobs:
         if: runner.os == 'macOS'
         working-directory: ${{ github.workspace }}
         run: |
-            if [ -z "${{ vars.SELF_HOSTED }}" ]; then
+            if [ -z "${{ vars.SELF_HOSTED }}" ] && [ "${{ runner.environment }}" != self-hosted ]; then # Cosmyx
               brew install automake texinfo libtool pkgconf yasm nasm
             fi
             ./build_release_macos.sh -dx ${{ !vars.SELF_HOSTED && '-j 3' || '' }} -a ${{ inputs.arch }} -t 10.15

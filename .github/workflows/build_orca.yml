@@ -44,6 +44,16 @@ jobs:
         with:
           lfs: 'false'
 
+      # Cosmyx: run the step list on the fresh checkout and commit the result
+      # locally, never pushed, so this leg builds it.
+      - name: Run the Cosmyx steps
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$(command -v python3 || command -v python)" ci.py
+          git add -A
+          git -c user.name=cosmyx-ci -c user.email=ci@invalid commit -q --allow-empty -m "Cosmyx build steps"
+
       - name: load cached deps
         if: ${{ !(runner.os == 'macOS' && inputs.macos-combine-only) }}
         uses: actions/cache@v6
@@ -164,14 +174,14 @@ jobs:
       - name: Install tools mac
         if: runner.os == 'macOS' && !inputs.macos-combine-only
         run: |
-          if [ -z "${{ vars.SELF_HOSTED }}" ]; then
+          if [ -z "${{ vars.SELF_HOSTED }}" ] && [ "${{ runner.environment }}" != self-hosted ]; then # Cosmyx
             brew install libtool
             brew list
           fi
           mkdir -p ${{ github.workspace }}/deps/build/${{ inputs.arch }}
 
       - name: Free disk space
-        if: runner.os == 'macOS' && !inputs.macos-combine-only && !vars.SELF_HOSTED
+        if: runner.os == 'macOS' && !inputs.macos-combine-only && !vars.SELF_HOSTED && runner.environment != 'self-hosted' # Cosmyx
         run: |
           df -hI /
           # Deleting the unused Xcodes takes minutes, so only do it when the
@@ -261,20 +271,35 @@ jobs:
       # TCP. Skipped on self-hosted runners, where the pf rules would outlive
       # the job.
       - name: Force stapler onto TCP
-        if: github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && runner.os == 'macOS' && inputs.macos-combine-only && !vars.SELF_HOSTED
+        # Cosmyx: the fork signs and notarizes every macOS build, on every ref; pull requests from
+        # other forks are left out because they get no secrets. Never on the fork's self-hosted Mac
+        # (COSMYX_MACOS_RUNNER): pf is machine-wide and the runner account has no sudo.
+        if: (github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) || (github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) && runner.os == 'macOS' && inputs.macos-combine-only && !vars.SELF_HOSTED && runner.environment != 'self-hosted'
         run: |
           echo "block return out quick proto udp from any to any port 443" | sudo pfctl -f -
           sudo pfctl -E
 
  # Thanks to RaySajuuk, it's working now
+      # Cosmyx: the signing step below makes its temporary keychain the default one and the only
+      # one in the user search list, and never puts them back. On the fork's self-hosted Mac the
+      # account would keep pointing at a deleted file, so both are saved here and restored after
+      # signing. GitHub-hosted runners are thrown away and are left as upstream has them.
+      - name: Save the user keychains # Cosmyx
+        if: (github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) || (github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) && runner.os == 'macOS' && inputs.macos-combine-only && runner.environment == 'self-hosted' # Cosmyx
+        run: | # Cosmyx
+          security list-keychain -d user | sed -e 's/^[[:space:]]*"//' -e 's/"$//' > "$RUNNER_TEMP/cosmyx-keychains.txt" || true # Cosmyx
+          { security default-keychain -d user 2> /dev/null || true; } | sed -e 's/^[[:space:]]*"//' -e 's/"$//' > "$RUNNER_TEMP/cosmyx-default-keychain.txt" || true # Cosmyx
+
       - name: Sign app and notary
-        if: github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && runner.os == 'macOS' && inputs.macos-combine-only
+        # Cosmyx: the fork signs and notarizes every macOS build, on every ref; pull requests from
+        # other forks are left out because they get no secrets.
+        if: (github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) || (github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) && runner.os == 'macOS' && inputs.macos-combine-only
         timeout-minutes: 30
         working-directory: ${{ github.workspace }}
         env:
           BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.P12_PASSWORD }} # Cosmyx: Orca reuses P12_PASSWORD to unlock this keychain
           CERTIFICATE_ID: ${{ secrets.MACOS_CERTIFICATE_ID }}
         run: |
           # Load the `retry` and `create_dmg` helpers.
@@ -357,7 +382,8 @@ jobs:
           fi
 
       - name: Create DMG without notary
-        if: github.ref != 'refs/heads/main' && runner.os == 'macOS' && inputs.macos-combine-only
+        # Cosmyx: skipped when the fork signed above, so the signed DMG is not overwritten.
+        if: github.ref != 'refs/heads/main' && !(github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && runner.os == 'macOS' && inputs.macos-combine-only
         working-directory: ${{ github.workspace }}
         run: |
           # Load the `retry` and `create_dmg` helpers.
@@ -377,6 +403,24 @@ jobs:
             ln -sfn /Applications ${{ github.workspace }}/build/universal/OrcaSlicer_profile_validator_dmg/Applications
             create_dmg "OrcaSlicer Profile Validator" ${{ github.workspace }}/build/universal/OrcaSlicer_profile_validator_dmg OrcaSlicer_profile_validator_Mac_universal_${{ env.ver }}.dmg
           fi
+
+      # Cosmyx: puts back what "Save the user keychains" saved, even when signing failed, and
+      # deletes the temporary keychain. Every command tolerates a missing save or an empty file.
+      # It sits after the DMG steps, which never touch the keychains, to stay clear of other
+      # Cosmyx steps placed right after the signing step.
+      - name: Restore the user keychains # Cosmyx
+        if: always() && (github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) || (github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) && runner.os == 'macOS' && inputs.macos-combine-only && runner.environment == 'self-hosted' # Cosmyx
+        run: | # Cosmyx
+          if [ -f "$RUNNER_TEMP/cosmyx-keychains.txt" ]; then # Cosmyx
+            originals=() # Cosmyx
+            while IFS= read -r line; do [ -n "$line" ] && originals+=("$line"); done < "$RUNNER_TEMP/cosmyx-keychains.txt" || true # Cosmyx
+            security list-keychain -d user -s ${originals[@]+"${originals[@]}"} || true # Cosmyx
+          fi # Cosmyx
+          if [ -s "$RUNNER_TEMP/cosmyx-default-keychain.txt" ]; then # Cosmyx
+            security default-keychain -d user -s "$(cat "$RUNNER_TEMP/cosmyx-default-keychain.txt")" || true # Cosmyx
+          fi # Cosmyx
+          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" 2> /dev/null || true # Cosmyx
+          rm -f "$RUNNER_TEMP/cosmyx-keychains.txt" "$RUNNER_TEMP/cosmyx-default-keychain.txt" # Cosmyx
 
       # Delete the per-arch bundles only after signing/DMG creation succeeded, so a
       # failed run keeps them available for a re-run instead of forcing a full rebuild.
@@ -507,6 +551,63 @@ jobs:
           distribution: microsoft
           java-version: '21'
 
+      # Cosmyx: Windows release builds of the fork are signed with Azure Artifact Signing:
+      # "Build all" on release/* branches and v* tags only, to fit the
+      # monthly signature quota. Orca's Google Cloud steps above stay skipped (their condition pins
+      # the upstream repository). No AZURE_* secret set: unsigned with a notice; only some: fail.
+      # ORCA_SIGN_KMS_KEY is only the sentinel CMakeLists.txt tests to wire signing into NSIS;
+      # COSMYX_SIGN_BACKEND=azure makes scripts/sign_windows.ps1 hand over to
+      # cosmyx-src/ci/sign_windows_azure.ps1.
+      - name: Configure Cosmyx code signing
+        id: cosmyx_sign
+        # Cosmyx: never on a branch named DEV* (DEV_V<n>): those are development builds, and signing
+        # them would spend the Azure monthly signature quota.
+        if: runner.os == 'Windows' && github.repository != 'OrcaSlicer/OrcaSlicer' && github.workflow == 'Build all' && github.event_name != 'pull_request' && !startsWith(github.ref_name, 'DEV') && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/tags/v'))
+        shell: pwsh
+        env:
+          AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          AZURE_CODE_SIGNING_NAME: ${{ secrets.AZURE_CODE_SIGNING_NAME }}
+          AZURE_CERT_PROFILE_NAME: ${{ secrets.AZURE_CERT_PROFILE_NAME }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          SIGN_SUBJECT: ${{ vars.COSMYX_SIGN_SUBJECT }}
+          SIGN_EKU: ${{ vars.COSMYX_SIGN_EKU }}
+        run: |
+          $names = 'AZURE_TRUSTED_SIGNING_ENDPOINT', 'AZURE_CODE_SIGNING_NAME', 'AZURE_CERT_PROFILE_NAME',
+              'AZURE_CLIENT_ID', 'AZURE_TENANT_ID', 'AZURE_SUBSCRIPTION_ID'
+          $missing = @($names | Where-Object { -not [Environment]::GetEnvironmentVariable($_) })
+          if ($missing.Count -eq $names.Count) {
+            Write-Host '::notice::Windows signing is off: the AZURE_* signing secrets are not set.'
+            'enabled=false' | Out-File -Append -FilePath $env:GITHUB_OUTPUT -Encoding utf8
+            return
+          }
+          if ($missing) { throw "Windows signing needs these secrets too: $($missing -join ', ')." }
+          $jar = Join-Path $env:RUNNER_TEMP "jsign-$env:JSIGN_VERSION.jar"
+          curl.exe -fsSL --retry 5 --retry-all-errors --retry-delay 15 -o $jar "https://github.com/ebourg/jsign/releases/download/$env:JSIGN_VERSION/jsign-$env:JSIGN_VERSION.jar"
+          if ($LASTEXITCODE -ne 0) { throw "Jsign $env:JSIGN_VERSION download failed." }
+          if ((Get-FileHash $jar -Algorithm SHA256).Hash -ne $env:JSIGN_SHA256) {
+            throw "Jsign $env:JSIGN_VERSION does not match its pinned SHA256."
+          }
+          @(
+            "ORCA_SIGN_JSIGN=$jar"
+            'ORCA_SIGN_KMS_KEY=cosmyx-azure'
+            'COSMYX_SIGN_BACKEND=azure'
+            "COSMYX_SIGN_ENDPOINT=$env:AZURE_TRUSTED_SIGNING_ENDPOINT"
+            "COSMYX_SIGN_ACCOUNT=$env:AZURE_CODE_SIGNING_NAME"
+            "COSMYX_SIGN_PROFILE=$env:AZURE_CERT_PROFILE_NAME"
+            "COSMYX_SIGN_SUBJECT=$env:SIGN_SUBJECT"
+            "COSMYX_SIGN_EKU=$env:SIGN_EKU"
+          ) | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
+          'enabled=true' | Out-File -Append -FilePath $env:GITHUB_OUTPUT -Encoding utf8
+
+      - name: Set up Java for Cosmyx code signing
+        if: steps.cosmyx_sign.outputs.enabled == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '21'
+
       - name: Build slicer Win
         if: runner.os == 'Windows'
         working-directory: ${{ github.workspace }}
@@ -525,6 +626,37 @@ jobs:
         # Shipped into both the already-installed tree (portable zip, MSIX) and
         # the checkout cpack re-installs from when it builds the NSIS installer.
         run: scripts\build_preset_cache.bat --prune-source "%BUILD_DIR%" "resources\profiles" "%BUILD_DIR%\OrcaSlicer\resources\profiles"
+
+      # Cosmyx: log in with OIDC after the build, like Orca's token: it lasts about an hour, which
+      # covers this signing, the installer build and the checks. The token reaches the installer
+      # build through GITHUB_ENV, masked; sign_windows_azure.ps1 renews it from this login when it
+      # nears its end.
+      - name: Log in to Azure for Cosmyx code signing
+        if: steps.cosmyx_sign.outputs.enabled == 'true'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign Windows binaries (Cosmyx)
+        if: steps.cosmyx_sign.outputs.enabled == 'true'
+        shell: pwsh
+        run: |
+          $answer = az account get-access-token --resource https://codesigning.azure.net --query '{token:accessToken,expires:expires_on}' -o json
+          if ($LASTEXITCODE -ne 0) { throw 'No Azure access token for Artifact Signing.' }
+          $fresh = ($answer -join "`n") | ConvertFrom-Json
+          if (-not $fresh.token) { throw 'No Azure access token for Artifact Signing.' }
+          Write-Host "::add-mask::$($fresh.token)"
+          $env:COSMYX_SIGN_TOKEN = $fresh.token
+          $env:COSMYX_SIGN_TOKEN_EXPIRES = "$($fresh.expires)"
+          "COSMYX_SIGN_TOKEN=$($fresh.token)"           | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
+          "COSMYX_SIGN_TOKEN_EXPIRES=$($fresh.expires)" | Out-File -Append -FilePath $env:GITHUB_ENV -Encoding utf8
+          $paths = @("$env:BUILD_DIR/OrcaSlicer")
+          foreach ($extra in 'build/src/Release/OrcaSlicer_profile_validator.exe', "$env:RUNNER_TEMP/nsis/Plugins") {
+            if (Test-Path $extra) { $paths += $extra }
+          }
+          ./scripts/sign_windows.ps1 -Path $paths
 
       # Taken after the build because the token lasts an hour, which covers signing, the installer
       # build and the checks.
@@ -596,6 +728,30 @@ jobs:
           $validator = 'build/src/Release/OrcaSlicer_profile_validator.exe'
           if (Test-Path $validator) { $paths += $validator }
           $installer = Get-ChildItem "$env:BUILD_DIR/OrcaSlicer_Windows_Installer_*.exe" | Select-Object -First 1
+          if ($installer) {
+            $payload = Join-Path $env:RUNNER_TEMP 'installer-payload'
+            & 'C:/Program Files/7-Zip/7z.exe' x -y "-o$payload" $installer.FullName | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "7-Zip could not unpack $($installer.Name)." }
+            $installed = Join-Path $env:RUNNER_TEMP 'installer-test'
+            Start-Process -Wait -FilePath $installer.FullName -ArgumentList '/S', "/D=$installed"
+            $paths += $installer.FullName, $payload, (Join-Path $installed 'Uninstall.exe')
+          }
+          ./scripts/sign_windows.ps1 -Verify -Path $paths
+
+      # Cosmyx: Orca's checks, except that a missing installer fails the step where one is built,
+      # and any product prefix matches the installer name.
+      - name: Verify Windows signatures (Cosmyx)
+        if: steps.cosmyx_sign.outputs.enabled == 'true'
+        timeout-minutes: 20
+        shell: pwsh
+        env:
+          REQUIRE_INSTALLER: ${{ !vars.SELF_HOSTED }}
+        run: |
+          $paths = @("$env:BUILD_DIR/OrcaSlicer")
+          $validator = 'build/src/Release/OrcaSlicer_profile_validator.exe'
+          if (Test-Path $validator) { $paths += $validator }
+          $installer = Get-ChildItem "$env:BUILD_DIR/*_Windows_Installer_*.exe" | Select-Object -First 1
+          if (-not $installer -and $env:REQUIRE_INSTALLER -eq 'true') { throw "No installer in $env:BUILD_DIR." }
           if ($installer) {
             $payload = Join-Path $env:RUNNER_TEMP 'installer-payload'
             & 'C:/Program Files/7-Zip/7z.exe' x -y "-o$payload" $installer.FullName | Out-Null
