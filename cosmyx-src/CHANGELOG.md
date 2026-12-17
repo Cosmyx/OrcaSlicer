@@ -4,6 +4,7 @@ One line per merge into DEV_V<n>, written by the integration, newest first.
 
 ## V8 (Orca 2.5.3)
 
+- CI runs (Build all, draft release, upstream mirror) are reported to the Cosmyx n8n webhook again ([#147](https://github.com/Cosmyx/OrcaSlicer/pull/147))
 - Show "feature in development" instead of the cloud login, and keep the login side panel hidden (temporary) ([#166](https://github.com/Cosmyx/OrcaSlicer/pull/166))
 - Write the tool change before the new tool's fan command, so each tool gets its own fan speed ([#165](https://github.com/Cosmyx/OrcaSlicer/pull/165))
 - Add a per-filament ironing temperature, used while that filament irons ([#164](https://github.com/Cosmyx/OrcaSlicer/pull/164))
