@@ -3,6 +3,10 @@
 What the `app/add-cosmyx-models-menu` branch changes in the context menus,
 newest first. One dated entry per change, in plain words.
 
+## 2026-12-17
+
+- Its Catch2 tests compile the nanosvg implementation, so they link.
+
 ## 2026-12-16
 
 - Fixes the Windows build of the models menu tests: the libraries they
