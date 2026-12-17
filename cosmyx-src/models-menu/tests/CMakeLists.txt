@@ -9,6 +9,7 @@
 add_executable(cosmyx_models_menu_tests
     test_cosmyx_models.cpp
     test_menu_slot.cpp
+    nanosvg_impl.cpp
 )
 target_include_directories(cosmyx_models_menu_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(cosmyx_models_menu_tests test_common libslic3r Catch2::Catch2WithMain)
