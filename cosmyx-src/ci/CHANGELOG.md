@@ -1,45 +1,36 @@
 # CI changelog
 
-What the `ci/adapt-orca-workflows` branch brings to Orca's CI, newest first.
-One dated entry per change, in plain words.
+Feature `ci`, pull request [#147](https://github.com/Cosmyx/OrcaSlicer/pull/147).
 
-## 2026-12-17
+Each version lists what breaks, what is new and what is fixed. A breaking change always says what you have to do.
+Each version names the CosmoSlice release it ships in.
 
-- CI runs are reported to the Cosmyx n8n webhook again (payload
-  `cosmyx-ci-notify/2`, unchanged): every "Build all" and "Publish to draft
-  release" run sends `build-done` / `build-failed` or `release-done` /
-  `release-failed`, cancelled runs included, with the failed jobs and their
-  log tails, the artifacts and the draft release. They are watched from the
-  new `cosmyx-notify.yml` workflow, so Orca's workflow files are not changed.
-  The upstream mirror sends `sync-safety-refused` or `sync-replay-failed` when
-  it fails, and `upstream-release-available` while OrcaSlicer has a release
-  newer than the fork's newest `UPSTREAM/<version>` branch. A notification
-  never fails a run.
+How it is built: the files of this feature live in `cosmyx-src/ci/`, with their unittest suites (`test_*.py`). Orca's
+workflows carry only short hooks marked `# Cosmyx`: the nightly schedule, bots and Flatpak jobs turned off, the "Run the
+Cosmyx steps" step of `build_orca.yml` (`ci.py` runs the step list of `cosmyx_steps.py`), the macOS runner choice
+(`COSMYX_MACOS_RUNNER`) and the keychain save and restore around signing on the self-hosted Mac, the macOS signing and
+notarization gate with `P12_PASSWORD` for the temporary keychain, the Windows Azure Artifact Signing setup
+(`scripts/sign_windows.ps1` hands over to `sign_windows_azure.ps1`, never on `DEV*` branches), and the
+`cosmyx_changelogs` job of `build_all.yml`, which calls `cosmyx-changelogs.yml`. The n8n notifications are sent from
+`cosmyx-notify.yml` through `workflow_run` and from the upstream mirror (`cosmyx-upstream-mirror.yml`), with `notify.py`
+and the `cosmyx-notify` action. The changelogs are checked and assembled by `changelog.py`.
 
-- macOS signing works with the fork's secrets: Orca's script unlocks its
-  temporary keychain with the `.p12` password, so the keychain is now created
-  with `P12_PASSWORD` too and the `KEYCHAIN_PASSWORD` secret is no longer used.
+## 1.0.0 - 2026-12-15 {#v1-0-0}
 
-## 2026-12-16
+For CosmoSlice 2.5.3.8.
 
-- On the fork's self-hosted Mac, the user's default keychain and keychain
-  search list are saved before the macOS build is signed and restored after
-  it, even when signing fails, and the temporary signing keychain is deleted.
+### New {#v1-0-0-new}
 
-- The macOS jobs of "Build all" run on the fork's own Mac, named by the
-  `COSMYX_MACOS_RUNNER` repository variable; pull requests from other forks
-  stay on GitHub's runners. The steps that need sudo or change the machine
-  (pf rule for the stapler, brew installs, deleting Xcodes) are skipped there.
-
-## 2026-12-15
-
-- Orca's scheduled workflows, bots and Flatpak build are turned off on the
-  fork.
-- A workflow keeps `UPSTREAM/main` an exact mirror of OrcaSlicer `main`.
-- "Build all" runs the Cosmyx build steps listed in `cosmyx_steps.py`, through
-  `ci.py`, before it builds.
-- The Windows build is signed with Azure Artifact Signing
-  (`cosmyx-src/ci/sign_windows_azure.ps1`, reached from
-  `scripts/sign_windows.ps1`), never on `DEV_V<n>` branches.
-- The macOS build is signed and notarized on the Cosmyx fork.
-- The files of this feature live in `cosmyx-src/ci/`.
+- Orca's scheduled workflows, bots and Flatpak build are turned off on the fork.
+- `UPSTREAM/main` is kept an exact mirror of OrcaSlicer `main` by a scheduled workflow.
+- "Build all" runs the Cosmyx build steps before it builds, so every package is CosmoSlice.
+- The Windows build is signed with Azure Artifact Signing, except on the `DEV_V<n>` development branches.
+- The macOS build is signed and notarized on the fork.
+- The macOS jobs of "Build all" run on the fork's own Mac, named by the `COSMYX_MACOS_RUNNER` repository variable.
+  Pull requests from other forks stay on GitHub's runners, and the steps that need sudo or change the machine are
+  skipped there. The user's keychains are put back after signing, even when it fails.
+- CI runs are reported to the Cosmyx n8n webhook: every "Build all" and "Publish to draft release" run, and the
+  upstream mirror when it fails or when OrcaSlicer has a newer release. A notification never fails a run.
+- Every feature keeps a changelog by version, checked by `changelog.py check`, and the CosmoSlice changelog is
+  assembled from them by `changelog.py assemble`. `changelog.py tags` lists the feature tags a release creates.
+- Every "Build all" run uploads the assembled CosmoSlice changelog and the profiles changelog as build artifacts.

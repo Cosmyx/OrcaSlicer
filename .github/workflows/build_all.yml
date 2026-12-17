@@ -180,6 +180,8 @@ jobs:
     with:
       os: ${{ vars.SELF_HOSTED && 'orca-lnx-server' || 'ubuntu-24.04' }}
       artifact: ${{ github.sha }}-tests-linux-x86_64
+  cosmyx_changelogs: # Cosmyx: uploads the changelogs, see cosmyx-changelogs.yml
+    uses: ./.github/workflows/cosmyx-changelogs.yml
   unit_tests_linux_aarch64:
     name: Linux aarch64
     needs: build_linux
