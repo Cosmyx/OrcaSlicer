@@ -14,4 +14,8 @@ target_include_directories(cosmyx_models_menu_tests PRIVATE ${CMAKE_SOURCE_DIR}/
 target_link_libraries(cosmyx_models_menu_tests test_common libslic3r Catch2::Catch2WithMain)
 set_property(TARGET cosmyx_models_menu_tests PROPERTY FOLDER "tests")
 
+# Model::read_from_file() pulls in the STEP reader, so on Windows the executable
+# needs the OCCT DLLs next to it before test discovery runs it after the build.
+orcaslicer_copy_test_dlls(cosmyx_models_menu_tests)
+
 orcaslicer_discover_tests(cosmyx_models_menu_tests)
