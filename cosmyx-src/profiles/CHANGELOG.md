@@ -11,7 +11,7 @@ was, so its content is the sum of every version below.
 
 ## 02.00.00.08 - 2026-12-15 {#v02-00-00-08}
 
-For CosmoSlice 2.5.3.8.
+For CosmoSlice 2.5.3-8.
 
 ### Fixed {#v02-00-00-08-fixed}
 
@@ -22,7 +22,7 @@ For CosmoSlice 2.5.3.8.
 
 ## 02.00.00.07 - 2026-12-14 {#v02-00-00-07}
 
-For CosmoSlice 2.5.2.8.
+For CosmoSlice 2.5.2-8.
 
 On 2026-12-15 the V8 rebuild brought this version over to OrcaSlicer 2.5.3 unchanged: CosmoSlice ships the eight
 Cosmyx printers (Nova, Nova can-out, Nova Haute Temperature, Nova Double Tete, Nova Metal Ceramique, SuperNova,
@@ -36,7 +36,7 @@ SuperNova Double Tete and SuperNova Double Tete Metal Ceramique), with their pro
 
 ## 02.00.00.06 - 2026-12-14 {#v02-00-00-06}
 
-For CosmoSlice 2.5.2.8.
+For CosmoSlice 2.5.2-8.
 
 ### Fixed {#v02-00-00-06-fixed}
 
@@ -46,7 +46,7 @@ For CosmoSlice 2.5.2.8.
 
 ## 02.00.00.05 - 2026-12-14 {#v02-00-00-05}
 
-For CosmoSlice 2.5.2.8.
+For CosmoSlice 2.5.2-8.
 
 ### Breaking {#v02-00-00-05-breaking}
 
@@ -60,7 +60,7 @@ For CosmoSlice 2.5.2.8.
 
 ## 02.00.00.04 - 2026-12-09 {#v02-00-00-04}
 
-For CosmoSlice 2.5.2.8.
+For CosmoSlice 2.5.2-8.
 
 ### Fixed {#v02-00-00-04-fixed}
 
@@ -70,7 +70,7 @@ For CosmoSlice 2.5.2.8.
 
 ## 02.00.00.03 - 2026-12-08 {#v02-00-00-03}
 
-For CosmoSlice 2.5.2.8.
+For CosmoSlice 2.5.2-8.
 
 ### Fixed {#v02-00-00-03-fixed}
 
@@ -79,7 +79,7 @@ For CosmoSlice 2.5.2.8.
 
 ## 02.00.00.02 - 2026-12-08 {#v02-00-00-02}
 
-For CosmoSlice 2.5.2.8.
+For CosmoSlice 2.5.2-8.
 
 ### Breaking {#v02-00-00-02-breaking}
 
@@ -88,7 +88,7 @@ For CosmoSlice 2.5.2.8.
 
 ## 02.00.00.01 - 2026-12-07 {#v02-00-00-01}
 
-For CosmoSlice 2.5.2.8.
+For CosmoSlice 2.5.2-8.
 
 The changes made on 2026-12-03 and 2026-12-06, while the bundle still read 02.00.00.00, shipped with this version
 and are listed here.
@@ -109,7 +109,7 @@ and are listed here.
 
 ## 02.00.00.00 - 2026-11-25 {#v02-00-00-00}
 
-For CosmoSlice 2.5.2.8.
+For CosmoSlice 2.5.2-8.
 
 The bundle is rebuilt on OrcaSlicer 2.5.2 for CosmoSlice 2.5.2-8, from the presets of bundle 7.
 
