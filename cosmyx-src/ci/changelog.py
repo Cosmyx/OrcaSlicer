@@ -104,7 +104,7 @@ APP_VERSION = re.compile(r"^\d+\.\d+\.\d+-\d+$")
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 BUNDLE = re.compile(r"^\d{2}\.\d{2}\.\d{2}\.\d{2}$")
 VERSION_INC_LINE = re.compile(r'^set\(SoftFever_VERSION "(\d+\.\d+\.\d+)(?:-(\d+)(?=["+]))?'
-                              r'(?:[-+][0-9A-Za-z.+-]*)?"\)\s*$')
+                              r'(?:[-+][0-9A-Za-z.+-]*)?"\)\s*(?:#.*)?$')
 APP_TAG = re.compile(r"^v(\d+\.\d+\.\d+-\d+)$")
 
 # Words whose final dot never ends a sentence, whatever follows.
