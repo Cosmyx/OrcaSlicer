@@ -11,7 +11,7 @@ single hook lines in `src/slic3r/GUI/GUI_App.cpp`, `src/slic3r/GUI/Preferences.c
 
 ## 1.0.0 - 2026-12-15 {#v1-0-0}
 
-For CosmoSlice 2.5.3.8.
+For CosmoSlice 2.5.3-8.
 
 ### New {#v1-0-0-new}
 
