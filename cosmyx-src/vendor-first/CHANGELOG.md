@@ -12,7 +12,7 @@ To remove it: delete that line and this folder.
 
 ## 1.0.0 - 2026-12-16 {#v1-0-0}
 
-For CosmoSlice 2.5.3.8.
+For CosmoSlice 2.5.3-8.
 
 ### New {#v1-0-0-new}
 
