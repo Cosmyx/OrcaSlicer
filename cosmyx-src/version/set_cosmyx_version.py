@@ -1,25 +1,31 @@
-"""Write the CosmoSlice version like the release tag (build step).
+"""Write the CosmoSlice version as semver, like the release tag (build step).
 
     python cosmyx-src/version/set_cosmyx_version.py [--root DIR]
 
 Run by ci.py from the repository root, on a fresh checkout, before the build.
 The CosmoSlice version is Orca's version followed by the Cosmyx patch number,
-written like the release tag: Orca 2.5.3 with patch 8 is 2.5.3.8, tag v2.5.3.8.
-An Orca pre-release suffix is kept after the patch: 2.5.3-dev gives 2.5.3.8-dev.
+separated by a dash: Orca 2.5.3 with patch 8 is 2.5.3-8, tag v2.5.3-8.
+An Orca pre-release suffix becomes build metadata: 2.5.3-dev gives 2.5.3-8+dev.
 Orca's version comes from version.inc, the patch from patch.txt next to this
 script, the one place it is written. A new Orca base only needs the patch reset.
+
+Why a dash. Semver has three numbers. Orca's parser accepts a fourth but folds it
+into the patch (2.5.3.8 is read as 2.5.308), which ranks it above 2.5.4-9. It
+reads 2.5.3-8 as is and compares the part after the dash by number, so
+2.5.3-10 comes after 2.5.3-9, and 2.5.4-1 after both. In semver 2.5.3-8 comes
+before a plain 2.5.3: never tag a CosmoSlice release without its patch number.
 
 Why the app keeps Orca's version in SoftFever_VERSION. The C++ code writes
 SoftFever_VERSION into the files other OrcaSlicer builds read back: the 3MF
 metadata, the slice info, the preset and project JSON "version", the G-code
-placeholders. Orca's semver folds a fourth part into the patch (2.5.3.8 is read
-as 2.5.308), so an OrcaSlicer 2.5.x opening a 3MF written as 2.5.3.8 would call
-it a newer version. The app therefore builds with SoftFever_VERSION = Orca's
+placeholders. They compare it with their own version, and 2.5.3-8 ranks before
+2.5.3: CosmoSlice would call the files of the OrcaSlicer it is based on newer
+than itself. The app therefore builds with SoftFever_VERSION = Orca's
 version, and gets the CosmoSlice version as COSMYX_VERSION, which only the
 version the user sees and the update check use (src/slic3r/GUI/Cosmyx/
 CosmyxVersion.hpp, through one-line hooks marked Cosmyx).
 
-Why the version.inc line itself carries 2.5.3.8. The workflows name every
+Why the version.inc line itself carries 2.5.3-8. The workflows name every
 package after that line (ver and ver_pure: DMG, portable zip, MSIX, AppImage),
 and CMake after the SoftFever_VERSION variable (Windows installer, AppImage).
 They must agree, and GitHub reads the workflows before any step runs, so the
@@ -38,9 +44,6 @@ every release), and without this step the app is built as Orca's version.
 Each original line must be found exactly once; if the Cosmyx line is there
 instead, that file is already done and is left as it is. Anything else fails
 the step, so an upstream change to one of these lines is noticed.
-
-The patch stays below 100: Orca's semver reads x.y.z.p as patch z*100+p, which
-the update check compares, so a larger patch would rank with the next z.
 
 Reverting it: drop this folder and its run() line in cosmyx_steps.py, and the
 lines marked Cosmyx that include src/slic3r/GUI/Cosmyx/CosmyxVersion.hpp or
@@ -100,12 +103,13 @@ def read_patch(root: Path) -> int:
 
 
 def compose(base: str, patch: int) -> str:
-    """Orca's version followed by the patch, the suffix kept last:
-    ("2.5.3", 8) gives "2.5.3.8", ("2.5.3-dev", 8) gives "2.5.3.8-dev"."""
+    """Orca's version, a dash and the patch, the suffix kept as build metadata:
+    ("2.5.3", 8) gives "2.5.3-8", ("2.5.3-dev", 8) gives "2.5.3-8+dev"."""
     match = BASE.match(base)
     if not match:
         raise StepError(f"{VERSION_INC.as_posix()}: SoftFever_VERSION {base!r} is not major.minor.patch")
-    return f"{match.group(1)}.{patch}{match.group(2) or ''}"
+    suffix = (match.group(2) or "")[1:].replace("+", ".")
+    return f"{match.group(1)}-{patch}" + (f"+{suffix}" if suffix else "")
 
 
 def _lines(root: Path, name: Path) -> list[bytes]:
@@ -186,7 +190,7 @@ def apply(root: Path) -> list[str]:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Write the CosmoSlice version like the release tag.")
+    parser = argparse.ArgumentParser(description="Write the CosmoSlice version as semver, like the release tag.")
     parser.add_argument("--root", type=Path, default=ROOT, help="repository root (default: this checkout)")
     args = parser.parse_args(argv)
     try:

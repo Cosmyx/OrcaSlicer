@@ -42,12 +42,23 @@ def real_base() -> str:
 
 class ComposeTest(unittest.TestCase):
     def test_patch_after_the_three_numbers(self):
-        self.assertEqual(step.compose("2.5.3", 8), "2.5.3.8")
-        self.assertEqual(step.compose("2.6.0", 10), "2.6.0.10")
+        self.assertEqual(step.compose("2.5.3", 8), "2.5.3-8")
+        self.assertEqual(step.compose("2.6.0", 10), "2.6.0-10")
 
-    def test_suffix_kept_last(self):
-        self.assertEqual(step.compose("2.5.3-dev", 8), "2.5.3.8-dev")
-        self.assertEqual(step.compose("2.6.0-beta2", 9), "2.6.0.9-beta2")
+    def test_suffix_becomes_build_metadata(self):
+        self.assertEqual(step.compose("2.5.3-dev", 8), "2.5.3-8+dev")
+        self.assertEqual(step.compose("2.6.0-beta2", 9), "2.6.0-9+beta2")
+        self.assertEqual(step.compose("2.6.0-beta2+abc", 9), "2.6.0-9+beta2.abc")
+
+    def test_the_result_is_semver(self):
+        # The expression semver.org gives, without its group names.
+        semver = re.compile(
+            r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+            r"(-(0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(\.(0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?"
+            r"(\+[0-9a-zA-Z-]+(\.[0-9a-zA-Z-]+)*)?")
+        for base in ("2.5.3", "2.5.3-dev", "2.6.0-beta2+abc", real_base()):
+            with self.subTest(base=base):
+                self.assertTrue(semver.fullmatch(step.compose(base, 8)))
 
     def test_refuses_what_is_not_three_numbers(self):
         for base in ("2.5", "2.5.3.1", "v2.5.3", "", "2.5.x"):
@@ -93,7 +104,7 @@ class VersionStepTest(unittest.TestCase):
         found = re.findall(r'^set\(SoftFever_VERSION "([^"]*)"', inc, re.M)
         self.assertEqual(found, [version])
         self.assertEqual(re.findall(r'^set\(COSMYX_ORCA_VERSION "([^"]*)"', inc, re.M), [base])
-        self.assertTrue(version.startswith(base.split("-")[0] + ".8"))
+        self.assertTrue(version.startswith(base.split("-")[0] + "-8"))
         # MSIX and CMake still read the first three numbers.
         self.assertRegex(inc, r'set\(SoftFever_VERSION "' + re.escape(base.split("-")[0]))
         header = self.read(step.HEADER)
