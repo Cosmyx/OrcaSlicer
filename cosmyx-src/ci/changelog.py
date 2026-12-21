@@ -2,9 +2,9 @@
 
 Usage, from the repository root (or with --root DIR):
 
-    changelog.py assemble [--write] [--release-date YYYY-MM-DD] [--app-version A.B.C.D]
-    changelog.py check [--app-version A.B.C.D]
-    changelog.py tags --version A.B.C.D
+    changelog.py assemble [--write] [--release-date YYYY-MM-DD] [--app-version A.B.C-D]
+    changelog.py check [--app-version A.B.C-D]
+    changelog.py tags --version A.B.C-D
 
 Every Cosmyx feature keeps its own changelog, cosmyx-src/<feature>/CHANGELOG.md, in its own branch:
 
@@ -18,7 +18,7 @@ Every Cosmyx feature keeps its own changelog, cosmyx-src/<feature>/CHANGELOG.md,
 
     ## <version> - YYYY-MM-DD {#v<version, dots as dashes>}
 
-    For CosmoSlice <A.B.C.D>.
+    For CosmoSlice <A.B.C-D>.
 
     <optional note paragraphs>
 
@@ -43,15 +43,15 @@ from the tag rules.
 The global changelog, cosmyx-src/CHANGELOG.md, exists only in DEV_V<n> and is generated, never hand-written: the open
 app version is assembled from every feature block that targets it (each Breaking bullet whole, since what you have
 to do follows its first sentence, and the first sentence of each New and Fixed bullet, sorted by pull request then
-file order), and every released app version (tag v<A.B.C.D>) is copied verbatim from the tagged file,
+file order), and every released app version (tag v<A.B.C-D>) is copied verbatim from the tagged file,
 so a feature dropped later stays in the release it shipped in. A feature whose preamble holds the MAINTAINERS_ONLY
 line only matters to the fork's maintainers (its CI, for example): it is left out of the global changelog, but its
 file is still checked and its tag still created, since it is released all the same.
 
-The app version is SoftFever_VERSION in version.inc when it already has four numbers (a tree the build steps ran
-on), else that version followed by the patch number of cosmyx-src/version/patch.txt. A feature branch has no
-patch.txt: `check` then only asks the open version to target a release of version.inc's Orca version, and
-`assemble` needs --app-version.
+The app version is SoftFever_VERSION in version.inc when it already ends in a patch number, as in 2.5.3-8 (a tree the
+build steps ran on), else that version followed by a dash and the patch number of cosmyx-src/version/patch.txt. A
+feature branch has no patch.txt: `check` then only asks the open version to target a release of version.inc's Orca
+version, and `assemble` needs --app-version.
 
 `tags` prints the feature tags the release flow creates for an app version; this script never creates a tag.
 Errors are printed as `path:line: message`; exit 1 on an error, 2 on a usage error. Standard library only.
@@ -77,7 +77,7 @@ PATCH_FILE = SRC / "version" / "patch.txt"
 VERSION_INC = Path("version.inc")
 PROFILES = "profiles"
 # The first CosmoSlice release made under these rules: targets older than this are history.
-FIRST_RELEASE = (2, 5, 3, 8)
+FIRST_RELEASE = "2.5.3-8"
 WIDTH = 120
 PR_URL = "https://github.com/Cosmyx/OrcaSlicer/pull/"
 
@@ -93,18 +93,19 @@ Each version lists what breaks, what is new and what is fixed. A breaking change
 This file is assembled from the changelog of every feature: each line names its pull request and the feature's
 version.
 
-Versions up to 2.5.2.8 were released before the changelog was kept by version; their changes are not listed here."""
+Versions up to 2.5.2-8 were released before the changelog was kept by version; their changes are not listed here."""
 
 H1 = re.compile(r"^# (\S.*) changelog$")
 FEATURE_LINE = re.compile(r"^Feature `([^`]+)`, pull request \[#(\d+)\]\((\S+)\)\.$")
 VERSION_HEADING = re.compile(r"^## (\S+) - (\S+) \{#v([0-9a-z-]+)\}$")
 GROUP_HEADING = re.compile(r"^### (\S+) \{#v([0-9a-z-]+)\}$")
 FOR_LINE = re.compile(r"^For CosmoSlice (\S+)\.$")
-APP_VERSION = re.compile(r"^\d+\.\d+\.\d+\.\d+$")
+APP_VERSION = re.compile(r"^\d+\.\d+\.\d+-\d+$")
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 BUNDLE = re.compile(r"^\d{2}\.\d{2}\.\d{2}\.\d{2}$")
-VERSION_INC_LINE = re.compile(r'^set\(SoftFever_VERSION "(\d+\.\d+\.\d+)(?:\.(\d+))?(?:[-+][0-9A-Za-z.+-]*)?"\)\s*$')
-APP_TAG = re.compile(r"^v(\d+\.\d+\.\d+\.\d+)$")
+VERSION_INC_LINE = re.compile(r'^set\(SoftFever_VERSION "(\d+\.\d+\.\d+)(?:-(\d+)(?=["+]))?'
+                              r'(?:[-+][0-9A-Za-z.+-]*)?"\)\s*$')
+APP_TAG = re.compile(r"^v(\d+\.\d+\.\d+-\d+)$")
 
 # Words whose final dot never ends a sentence, whatever follows.
 ABBREVIATIONS = ("e.g.", "i.e.", "vs.", "cf.", "approx.", "Mr.", "Mrs.", "Dr.", "St.", "No.", "Fig.")
@@ -115,7 +116,8 @@ class UsageError(Exception):
 
 
 def version_key(version: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in version.split("."))
+    """The numbers of 2.5.3-8, 1.0.0 or 02.00.00.08: the patch after the dash counts as a fourth number."""
+    return tuple(int(part) for part in version.replace("-", ".").split("."))
 
 
 def anchor(version: str) -> str:
@@ -156,7 +158,7 @@ class Block:
     def history(self) -> bool:
         if self.target is None or not APP_VERSION.match(self.target):
             return self.target is None
-        return version_key(self.target) < FIRST_RELEASE
+        return version_key(self.target) < version_key(FIRST_RELEASE)
 
 
 @dataclass
@@ -257,7 +259,7 @@ def parse(text: str, path: str, feature: str) -> Changelog:
                 log.error(number, "the `For CosmoSlice` line must come right after the version heading")
             block.target, block.target_line = match.group(1), number
             if not APP_VERSION.match(block.target):
-                log.error(number, f"`{block.target}` is not a CosmoSlice version A.B.C.D")
+                log.error(number, f"`{block.target}` is not a CosmoSlice version A.B.C-D")
         elif line.startswith("- "):
             log.error(number, "a bullet outside a `### Breaking`, `### New` or `### Fixed` group")
 
@@ -393,13 +395,13 @@ def app_version(root: Path) -> tuple[str, bool]:
         if match:
             base, patch = match.groups()
             if patch is not None:
-                return f"{base}.{patch}", True
+                return f"{base}-{patch}", True
             patch_file = root / PATCH_FILE
             if patch_file.is_file():
                 text = patch_file.read_text(encoding="utf-8").strip()
                 if not text.isdigit():
                     raise UsageError(f"{PATCH_FILE.as_posix()}: expected a number, found {text!r}")
-                return f"{base}.{int(text)}", True
+                return f"{base}-{int(text)}", True
             return base, False
     raise UsageError(f"{VERSION_INC.as_posix()}: no set(SoftFever_VERSION \"X.Y.Z\") line")
 
@@ -407,7 +409,7 @@ def app_version(root: Path) -> tuple[str, bool]:
 def resolve_version(root: Path, override: str | None) -> tuple[str, bool]:
     if override:
         if not APP_VERSION.match(override):
-            raise UsageError(f"--app-version {override!r} is not A.B.C.D")
+            raise UsageError(f"--app-version {override!r} is not A.B.C-D")
         return override, True
     return app_version(root)
 
@@ -474,7 +476,7 @@ def open_section(logs: list[Changelog], version: str, date: str) -> list[str]:
                     key = (log.pr or 0, log.feature, block.line, group.line, order)
                     entries[group.name].append((key, f"{summary} {suffix}"))
     head = anchor(version)
-    out = [f"## {version} - {date} {{#{head}}}", "", f"Based on OrcaSlicer {'.'.join(version.split('.')[:3])}."]
+    out = [f"## {version} - {date} {{#{head}}}", "", f"Based on OrcaSlicer {version.partition('-')[0]}."]
     for name in GROUPS:
         if entries[name]:
             out += ["", f"### {name} {{#{head}-{name.lower()}}}", ""]
@@ -508,7 +510,7 @@ def check_versions(root: Path, log: Changelog, tags: set[str], version: str, exa
         previous = block
         if block.target is None:
             if index == 0:
-                log.error(block.line, f"the newest version {block.version} needs a `For CosmoSlice A.B.C.D.` line")
+                log.error(block.line, f"the newest version {block.version} needs a `For CosmoSlice A.B.C-D.` line")
         elif APP_VERSION.match(block.target):
             if above_target and version_key(block.target) > version_key(above_target.target):
                 log.error(block.target_line, f"{block.version} targets {block.target}, newer than the "
@@ -516,7 +518,7 @@ def check_versions(root: Path, log: Changelog, tags: set[str], version: str, exa
             above_target = block
         if history_seen and not block.history:
             log.error(block.line, f"{block.version} is below the history version {history_seen.version}: it must "
-                                  f"target a release older than {'.'.join(map(str, FIRST_RELEASE))}")
+                                  f"target a release older than {FIRST_RELEASE}")
         if block.history:
             history_seen = history_seen or block
             continue
@@ -543,7 +545,7 @@ def check_versions(root: Path, log: Changelog, tags: set[str], version: str, exa
             if exact and block.target != version:
                 log.error(block.target_line, f"the open version {block.version} targets {block.target}, but the "
                                              f"app version is {version}")
-            if not exact and not block.target.startswith(version + "."):
+            if not exact and not block.target.startswith(version + "-"):
                 log.error(block.target_line, f"the open version {block.version} targets {block.target}, but "
                                              f"version.inc is OrcaSlicer {version}")
 
@@ -602,18 +604,18 @@ def main(argv: list[str] | None = None) -> int:
     cmd = commands.add_parser("assemble", help="print the global changelog, or write it with --write")
     cmd.add_argument("--write", action="store_true", help=f"write {GLOBAL.as_posix()} instead of printing it")
     cmd.add_argument("--release-date", help="date of the open version, written by the release flow")
-    cmd.add_argument("--app-version", help="app version A.B.C.D, instead of version.inc and patch.txt")
+    cmd.add_argument("--app-version", help="app version A.B.C-D, instead of version.inc and patch.txt")
     cmd = commands.add_parser("check", help="check every feature changelog and the global one")
-    cmd.add_argument("--app-version", help="app version A.B.C.D, instead of version.inc and patch.txt")
+    cmd.add_argument("--app-version", help="app version A.B.C-D, instead of version.inc and patch.txt")
     cmd = commands.add_parser("tags", help="print the feature tags to create for an app version")
-    cmd.add_argument("--version", required=True, help="app version A.B.C.D")
+    cmd.add_argument("--version", required=True, help="app version A.B.C-D")
     args = parser.parse_args(argv)
     root = args.root.resolve()
 
     try:
         if args.command == "tags":
             if not APP_VERSION.match(args.version):
-                raise UsageError(f"--version {args.version!r} is not A.B.C.D")
+                raise UsageError(f"--version {args.version!r} is not A.B.C-D")
             logs = features(root)
             for log in logs:
                 for message in log.errors:

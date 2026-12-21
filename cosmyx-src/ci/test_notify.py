@@ -516,9 +516,9 @@ class WatchedRunTest(NotifyTestCase):
 
     def test_release_run_describes_the_release_it_uploaded_to(self):
         releases = [
-            {"tag_name": "v2.5.3.7", "html_url": "https://r/7", "body": "old",
+            {"tag_name": "v2.5.3-7", "html_url": "https://r/7", "body": "old",
              "assets": [{"name": "old.dmg", "updated_at": "2026-12-01T10:00:00Z"}]},
-            {"tag_name": "v2.5.3.8", "name": "2.5.3.8", "html_url": "https://r/8", "body": "notes\r\n- a",
+            {"tag_name": "v2.5.3-8", "name": "2.5.3-8", "html_url": "https://r/8", "body": "notes\r\n- a",
              "assets": [{"name": "app.dmg", "browser_download_url": "https://r/8/app.dmg",
                          "updated_at": "2026-12-17T10:30:00Z"}]},
         ]
@@ -528,7 +528,7 @@ class WatchedRunTest(NotifyTestCase):
         self.assertEqual(payload["problem"], "release-done")
         self.assertEqual(payload["release"], {"url": "https://r/8", "changelog": "notes\n- a",
                                               "assets": [{"name": "app.dmg", "url": "https://r/8/app.dmg"}]})
-        self.assertEqual(payload["context"]["version"], "2.5.3.8")
+        self.assertEqual(payload["context"]["version"], "2.5.3-8")
         self.assertEqual(payload["artifacts"], [] if payload["artifacts"] is not None else None)
 
     def test_release_not_found_is_null_with_a_note(self):

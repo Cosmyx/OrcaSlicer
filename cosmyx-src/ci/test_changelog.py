@@ -137,17 +137,17 @@ class WrapTest(unittest.TestCase):
 class AssembleTest(RepoTest):
     def test_open_version_from_the_blocks_that_target_it_sorted_by_pull_request(self):
         r = self.repo
-        r.feature("zeta", 150, [("1.0.0", "2026-12-15", "2.5.3.8",
+        r.feature("zeta", 150, [("1.0.0", "2026-12-15", "2.5.3-8",
                                  {"New": ["Zeta first. Zeta details.", "Zeta second."],
                                   "Fixed": ["Zeta fix, e.g. this one. More."]})])
-        r.feature("alpha", 160, [("1.0.0", "2026-12-15", "2.5.3.8", {"Breaking": ["Alpha breaks: do this."],
+        r.feature("alpha", 160, [("1.0.0", "2026-12-15", "2.5.3-8", {"Breaking": ["Alpha breaks: do this."],
                                                                       "New": ["Alpha new."]})])
-        r.feature("profiles", 149, [("02.00.00.08", "2026-12-15", "2.5.3.8", {"Fixed": ["Bundle fix."]}),
+        r.feature("profiles", 149, [("02.00.00.08", "2026-12-15", "2.5.3-8", {"Fixed": ["Bundle fix."]}),
                                     ("02.00.00.07", "2026-12-14", None, {"New": ["Old one."]})])
         r.commit()
         out = r.assemble()
         expected = changelog.GLOBAL_PREAMBLE + "\n\n" + "\n".join([
-            "## 2.5.3.8 - Unreleased {#v2-5-3-8}",
+            "## 2.5.3-8 - Unreleased {#v2-5-3-8}",
             "",
             "Based on OrcaSlicer 2.5.3.",
             "",
@@ -170,8 +170,8 @@ class AssembleTest(RepoTest):
 
     def test_a_feature_with_no_block_for_the_open_version_is_absent(self):
         r = self.repo
-        r.feature("old", 100, [("1.0.0", "2026-01-01", "2.5.2.8", {"New": ["Old thing."]})])
-        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["Current thing."]})])
+        r.feature("old", 100, [("1.0.0", "2026-01-01", "2.5.2-8", {"New": ["Old thing."]})])
+        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["Current thing."]})])
         r.commit()
         out = r.assemble()
         self.assertNotIn("Old thing", out)
@@ -181,7 +181,7 @@ class AssembleTest(RepoTest):
     def test_breaking_bullets_are_copied_whole_new_and_fixed_by_first_sentence(self):
         r = self.repo
         what = " ".join(["Then you do this."] * 8)
-        r.feature("cur", 101, [("2.0.0", "2026-12-15", "2.5.3.8",
+        r.feature("cur", 101, [("2.0.0", "2026-12-15", "2.5.3-8",
                                 {"Breaking": ["The old menu is gone. " + what],
                                  "New": ["New thing. New details."], "Fixed": ["Fix. Fix details."]})])
         r.commit()
@@ -197,9 +197,9 @@ class AssembleTest(RepoTest):
 
     def test_a_maintainers_only_feature_is_left_out(self):
         r = self.repo
-        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3.8", {"Breaking": ["CI breaks."],
+        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3-8", {"Breaking": ["CI breaks."],
                                                                    "New": ["CI thing."]})], maintainers=True)
-        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["Current thing."]})])
+        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["Current thing."]})])
         r.commit()
         out = r.assemble()
         self.assertNotIn("CI", out.split(changelog.GLOBAL_PREAMBLE)[1])
@@ -208,7 +208,7 @@ class AssembleTest(RepoTest):
 
     def test_long_lines_are_wrapped(self):
         r = self.repo
-        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": [" ".join(["word"] * 40) + "."]})])
+        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": [" ".join(["word"] * 40) + "."]})])
         r.commit()
         lines = r.assemble().splitlines()
         self.assertTrue(all(len(line) <= 120 for line in lines))
@@ -216,45 +216,45 @@ class AssembleTest(RepoTest):
 
     def test_released_sections_are_copied_verbatim_and_a_dropped_feature_stays(self):
         r = self.repo
-        r.feature("temp", 166, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["Temporary thing."]})])
-        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["Current thing."]})])
+        r.feature("temp", 166, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["Temporary thing."]})])
+        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["Current thing."]})])
         r.commit()
         released = r.assemble("--release-date", "2026-12-20")
-        self.assertIn("## 2.5.3.8 - 2026-12-20 {#v2-5-3-8}", released)
+        self.assertIn("## 2.5.3-8 - 2026-12-20 {#v2-5-3-8}", released)
         # The release commit edits its section by hand to prove the copy is verbatim.
         released = released.replace("Temporary thing.", "Temporary thing, as released.")
         r.write("cosmyx-src/CHANGELOG.md", released)
-        r.commit("v2.5.3.8", "temp/v1.0.0", "cur/v1.0.0")
+        r.commit("v2.5.3-8", "temp/v1.0.0", "cur/v1.0.0")
         # Next version: temp is dropped, cur gets a new version.
         r.write("cosmyx-src/version/patch.txt", "9\n")
         (r.root / "cosmyx-src" / "temp" / "CHANGELOG.md").unlink()
         text = (r.root / "cosmyx-src" / "cur" / "CHANGELOG.md").read_text(encoding="utf-8")
-        head = feature_file("cur", 101, [("1.1.0", "2026-12-21", "2.5.3.9", {"New": ["Next thing."]})])
+        head = feature_file("cur", 101, [("1.1.0", "2026-12-21", "2.5.3-9", {"New": ["Next thing."]})])
         block = head[head.index("## 1.1.0"):]
         text = text.replace("## 1.0.0", block + "\n## 1.0.0")
         r.write("cosmyx-src/cur/CHANGELOG.md", text)
         r.commit()
         out = r.assemble()
-        self.assertIn("## 2.5.3.9 - Unreleased {#v2-5-3-9}", out)
+        self.assertIn("## 2.5.3-9 - Unreleased {#v2-5-3-9}", out)
         self.assertIn("Next thing.", out)
         self.assertIn("Temporary thing, as released.", out)
-        self.assertLess(out.index("## 2.5.3.9"), out.index("## 2.5.3.8"))
+        self.assertLess(out.index("## 2.5.3-9"), out.index("## 2.5.3-8"))
         r.write("cosmyx-src/CHANGELOG.md", out)
         self.assertEqual(r.errors(), (0, ""))
 
     def test_an_orca_tag_without_the_file_is_ignored(self):
         r = self.repo
-        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["Current thing."]})])
+        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["Current thing."]})])
         r.commit("v2.5.3")
         # A pre-contract global file with the same title is not copied either.
-        r.write("cosmyx-src/CHANGELOG.md", "# CosmoSlice changelog\n\n## 2.5.2.8 - 2026-12-06 {#v2-5-2-8}\n\n- Old.\n")
-        r.commit("v2.5.2.8")
+        r.write("cosmyx-src/CHANGELOG.md", "# CosmoSlice changelog\n\n## 2.5.2-8 - 2026-12-06 {#v2-5-2-8}\n\n- Old.\n")
+        r.commit("v2.5.2-8")
         (r.root / "cosmyx-src" / "CHANGELOG.md").unlink()
         self.assertEqual(r.assemble().count("\n## "), 1)
 
     def test_write_creates_the_file_and_assemble_needs_the_patch(self):
         r = self.repo
-        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["Current thing."]})])
+        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["Current thing."]})])
         r.commit()
         self.assertEqual(r.run("assemble", "--write")[0], 0)
         self.assertTrue((r.root / "cosmyx-src" / "CHANGELOG.md").read_text(encoding="utf-8").startswith(
@@ -263,19 +263,37 @@ class AssembleTest(RepoTest):
         code, _, err = r.run("assemble")
         self.assertEqual(code, 2)
         self.assertIn("--app-version", err)
-        self.assertEqual(r.run("assemble", "--app-version", "2.5.3.8")[0], 0)
+        self.assertEqual(r.run("assemble", "--app-version", "2.5.3-8")[0], 0)
+
+    def test_app_version_of_a_version_inc_line(self):
+        (self.repo.root / "cosmyx-src" / "version" / "patch.txt").unlink()
+        for text, expected in (("2.5.3-8", ("2.5.3-8", True)), ("2.5.3-8+dev", ("2.5.3-8", True)),
+                               ("2.5.3", ("2.5.3", False)), ("2.5.3-dev", ("2.5.3", False)),
+                               ("2.5.3-2b", ("2.5.3", False))):
+            with self.subTest(text=text):
+                self.repo.write("version.inc", f'set(SoftFever_VERSION "{text}")\n')
+                self.assertEqual(changelog.app_version(self.repo.root), expected)
+
+    def test_patch_numbers_are_ordered_by_value(self):
+        self.assertGreater(changelog.version_key("2.5.3-10"), changelog.version_key("2.5.3-9"))
+        self.assertGreater(changelog.version_key("2.5.4-1"), changelog.version_key("2.5.3-10"))
+
+    def test_the_four_number_form_is_refused(self):
+        code, _, err = self.repo.run("assemble", "--app-version", "2.5.3.8")
+        self.assertEqual(code, 2)
+        self.assertIn("is not A.B.C-D", err)
 
     def test_the_built_version_inc_is_read_as_is(self):
         r = self.repo
-        r.write("version.inc", 'set(SoftFever_VERSION "2.5.3.7")\n')
-        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.7", {"New": ["Current thing."]})])
+        r.write("version.inc", 'set(SoftFever_VERSION "2.5.3-7")\n')
+        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-7", {"New": ["Current thing."]})])
         r.commit()
-        self.assertIn("## 2.5.3.7 - Unreleased", r.assemble())
+        self.assertIn("## 2.5.3-7 - Unreleased", r.assemble())
 
 
 class CheckTest(RepoTest):
     def good(self):
-        self.repo.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["Current thing."]})])
+        self.repo.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["Current thing."]})])
 
     def test_a_valid_tree_passes(self):
         self.good()
@@ -284,7 +302,7 @@ class CheckTest(RepoTest):
 
     def test_structure_errors(self):
         r = self.repo
-        good = feature_file("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["Thing."]})])
+        good = feature_file("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["Thing."]})])
         cases = {
             "the first line must be": good.replace("# Cur changelog", "# Cur"),
             "expected the line `Feature": good.replace("Feature `cur`", "Feat `cur`"),
@@ -298,14 +316,14 @@ class CheckTest(RepoTest):
             "has no Breaking, New or Fixed group": good.replace("### New {#v1-0-0-new}\n\n- Thing.\n", ""),
             "group of 1.0.0 is empty": good.replace("- Thing.\n", ""),
             "a group holds only": good.replace("- Thing.", "- Thing.\nloose text"),
-            "a bullet outside": good.replace("For CosmoSlice 2.5.3.8.", "For CosmoSlice 2.5.3.8.\n\n- stray"),
-            "is not a CosmoSlice version": good.replace("For CosmoSlice 2.5.3.8.", "For CosmoSlice 2.5.3."),
+            "a bullet outside": good.replace("For CosmoSlice 2.5.3-8.", "For CosmoSlice 2.5.3-8.\n\n- stray"),
+            "is not a CosmoSlice version": good.replace("For CosmoSlice 2.5.3-8.", "For CosmoSlice 2.5.3."),
             "only `## <version>` and `### <group>`": good.replace("## 1.0.0", "#### x\n\n## 1.0.0"),
             "a version heading reads": good.replace("## 1.0.0 - 2026-12-15", "## 1.0.0 2026-12-15"),
             "line longer than 120": good.replace("- Thing.", "- " + "w " * 70),
             "must end with a newline": good.rstrip("\n"),
             "no `## <version>": good[:good.index("## 1.0.0")],
-            "needs a `For CosmoSlice": good.replace("For CosmoSlice 2.5.3.8.\n", ""),
+            "needs a `For CosmoSlice": good.replace("For CosmoSlice 2.5.3-8.\n", ""),
         }
         for fragment, text in cases.items():
             with self.subTest(fragment):
@@ -314,51 +332,51 @@ class CheckTest(RepoTest):
 
     def test_a_maintainers_only_feature_is_still_checked(self):
         r = self.repo
-        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3.9", {"New": ["CI thing."]})], maintainers=True)
-        self.assert_error("targets 2.5.3.9, but the app version is 2.5.3.8")
-        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["CI thing."]})], maintainers=True)
+        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3-9", {"New": ["CI thing."]})], maintainers=True)
+        self.assert_error("targets 2.5.3-9, but the app version is 2.5.3-8")
+        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["CI thing."]})], maintainers=True)
         self.assertEqual(r.errors(), (0, ""))
         r.write("cosmyx-src/ci/CHANGELOG.md", feature_file("ci", 147, [
-            ("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["CI thing."]})]) + "\n" + changelog.MAINTAINERS_ONLY + "\n")
+            ("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["CI thing."]})]) + "\n" + changelog.MAINTAINERS_ONLY + "\n")
         self.assert_error("the maintainers-only line belongs in the preamble")
 
     def test_group_order_and_duplicates(self):
         r = self.repo
-        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"Fixed": ["F."], "New": ["N."]})])
+        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"Fixed": ["F."], "New": ["N."]})])
         self.assert_error("the New group must come before Fixed")
-        text = feature_file("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["N."]})])
+        text = feature_file("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["N."]})])
         r.write("cosmyx-src/cur/CHANGELOG.md", text + "\n### New {#v1-0-0-new}\n\n- Again.\n")
         self.assert_error("a second New group")
 
     def test_profiles_use_the_bundle_version(self):
         r = self.repo
-        r.feature("profiles", 149, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["N."]})])
+        r.feature("profiles", 149, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["N."]})])
         self.assert_error("is not a bundle version")
-        r.feature("profiles", 149, [("02.00.00.08", "2026-12-15", "2.5.3.8", {"New": ["N."]}),
+        r.feature("profiles", 149, [("02.00.00.08", "2026-12-15", "2.5.3-8", {"New": ["N."]}),
                                     ("02.00.00.07", "2026-12-14", None, {"New": ["Old."]})])
         self.assertEqual(r.errors()[0], 0)
 
     def test_versions_newest_first(self):
-        self.repo.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["A."]}),
-                                       ("1.1.0", "2026-12-14", "2.5.3.8", {"New": ["B."]})])
+        self.repo.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["A."]}),
+                                       ("1.1.0", "2026-12-14", "2.5.3-8", {"New": ["B."]})])
         self.assert_error("1.1.0 must be older than 1.0.0 above it")
 
     def test_targets_never_go_back_up_the_file(self):
         r = self.repo
-        r.feature("cur", 101, [("1.1.0", "2026-12-15", "2.5.3.8", {"New": ["A."]}),
-                               ("1.0.0", "2026-12-14", "2.5.3.9", {"New": ["B."]})])
+        r.feature("cur", 101, [("1.1.0", "2026-12-15", "2.5.3-8", {"New": ["A."]}),
+                               ("1.0.0", "2026-12-14", "2.5.3-9", {"New": ["B."]})])
         r.commit("cur/v1.0.0")
-        self.assert_error("1.0.0 targets 2.5.3.9, newer than the 2.5.3.8 of 1.1.0 above it")
+        self.assert_error("1.0.0 targets 2.5.3-9, newer than the 2.5.3-8 of 1.1.0 above it")
 
     def test_at_most_one_open_version_the_newest_targeting_the_app_version(self):
         r = self.repo
-        r.feature("cur", 101, [("1.1.0", "2026-12-15", "2.5.3.8", {"New": ["A."]}),
-                               ("1.0.0", "2026-12-14", "2.5.3.8", {"New": ["B."]})])
+        r.feature("cur", 101, [("1.1.0", "2026-12-15", "2.5.3-8", {"New": ["A."]}),
+                               ("1.0.0", "2026-12-14", "2.5.3-8", {"New": ["B."]})])
         self.assert_error("1.0.0 has no tag cur/v1.0.0: at most one open version")
-        r.feature("cur", 101, [("1.1.0", "2026-12-15", "2.5.3.9", {"New": ["A."]})])
-        self.assert_error("targets 2.5.3.9, but the app version is 2.5.3.8")
-        r.feature("cur", 101, [("1.1.0", "2026-12-15", "2.5.3.9", {"New": ["A."]}),
-                               ("1.0.0", "2026-12-14", "2.5.3.8", {"New": ["B."]})])
+        r.feature("cur", 101, [("1.1.0", "2026-12-15", "2.5.3-9", {"New": ["A."]})])
+        self.assert_error("targets 2.5.3-9, but the app version is 2.5.3-8")
+        r.feature("cur", 101, [("1.1.0", "2026-12-15", "2.5.3-9", {"New": ["A."]}),
+                               ("1.0.0", "2026-12-14", "2.5.3-8", {"New": ["B."]})])
         r.commit("cur/v1.1.0")
         self.assert_error("the open version 1.0.0 must be the newest one")
 
@@ -373,14 +391,14 @@ class CheckTest(RepoTest):
 
     def test_history_versions_are_exempt_but_stay_below(self):
         r = self.repo
-        r.feature("cur", 101, [("2.0.0", "2026-12-15", "2.5.3.8", {"New": ["A."]}),
-                               ("1.0.0", "2025-01-01", "2.5.2.8", {"New": ["B."]}),
+        r.feature("cur", 101, [("2.0.0", "2026-12-15", "2.5.3-8", {"New": ["A."]}),
+                               ("1.0.0", "2025-01-01", "2.5.2-8", {"New": ["B."]}),
                                ("0.9.0", "2024-01-01", None, {"New": ["C."]})])
         r.commit()
         self.assertEqual(r.errors()[0], 0)
-        r.feature("cur", 101, [("2.0.0", "2026-12-15", "2.5.3.8", {"New": ["A."]}),
+        r.feature("cur", 101, [("2.0.0", "2026-12-15", "2.5.3-8", {"New": ["A."]}),
                                ("1.0.0", "2025-01-01", None, {"New": ["B."]}),
-                               ("0.9.0", "2024-01-01", "2.5.3.8", {"New": ["C."]})])
+                               ("0.9.0", "2024-01-01", "2.5.3-8", {"New": ["C."]})])
         self.assert_error("0.9.0 is below the history version 1.0.0")
 
     def test_a_tagged_version_is_frozen(self):
@@ -388,12 +406,12 @@ class CheckTest(RepoTest):
         self.good()
         r.commit("cur/v1.0.0")
         self.assertEqual(r.errors()[0], 0)
-        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["Changed thing."]})])
+        r.feature("cur", 101, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["Changed thing."]})])
         self.assert_error("1.0.0 is tagged cur/v1.0.0 and frozen, but it differs")
 
     def test_a_tag_whose_file_lacks_the_section(self):
         r = self.repo
-        r.feature("cur", 101, [("0.1.0", "2026-12-01", "2.5.3.8", {"New": ["Older."]})])
+        r.feature("cur", 101, [("0.1.0", "2026-12-01", "2.5.3-8", {"New": ["Older."]})])
         r.commit("cur/v1.0.0")
         self.good()
         self.assert_error("the tagged file has no such section")
@@ -414,18 +432,18 @@ class CheckTest(RepoTest):
         r.commit()
         r.run("assemble", "--write", "--release-date", "2026-12-20")
         self.assertEqual(r.errors()[0], 0)
-        self.assertIn("## 2.5.3.8 - 2026-12-20", r.assemble())
+        self.assertIn("## 2.5.3-8 - 2026-12-20", r.assemble())
 
     def test_a_released_section_edited_later_is_reported(self):
         r = self.repo
         self.good()
         r.commit()
         r.run("assemble", "--write")
-        r.commit("v2.5.3.8", "cur/v1.0.0")
+        r.commit("v2.5.3-8", "cur/v1.0.0")
         r.write("cosmyx-src/version/patch.txt", "9\n")
         path = r.root / "cosmyx-src" / "CHANGELOG.md"
         path.write_text(path.read_text(encoding="utf-8").replace("Current", "Edited"), encoding="utf-8")
-        self.assert_error("the released section 2.5.3.8 differs from tag v2.5.3.8")
+        self.assert_error("the released section 2.5.3-8 differs from tag v2.5.3-8")
 
     def test_the_global_file_without_patch_cannot_be_compared(self):
         r = self.repo
@@ -445,12 +463,12 @@ class CheckTest(RepoTest):
 class TagsTest(RepoTest):
     def test_lists_one_tag_per_feature_targeting_the_version(self):
         r = self.repo
-        r.feature("cur", 101, [("1.1.0", "2026-12-15", "2.5.3.9", {"New": ["A."]}),
-                               ("1.0.0", "2026-12-14", "2.5.3.8", {"New": ["B."]})])
-        r.feature("profiles", 149, [("02.00.00.08", "2026-12-15", "2.5.3.8", {"Fixed": ["F."]})])
-        r.feature("later", 170, [("1.0.0", "2026-12-15", "2.5.3.9", {"New": ["L."]})])
-        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3.8", {"New": ["C."]})], maintainers=True)
-        code, out, _ = r.run("tags", "--version", "2.5.3.8")
+        r.feature("cur", 101, [("1.1.0", "2026-12-15", "2.5.3-9", {"New": ["A."]}),
+                               ("1.0.0", "2026-12-14", "2.5.3-8", {"New": ["B."]})])
+        r.feature("profiles", 149, [("02.00.00.08", "2026-12-15", "2.5.3-8", {"Fixed": ["F."]})])
+        r.feature("later", 170, [("1.0.0", "2026-12-15", "2.5.3-9", {"New": ["L."]})])
+        r.feature("ci", 147, [("1.0.0", "2026-12-15", "2.5.3-8", {"New": ["C."]})], maintainers=True)
+        code, out, _ = r.run("tags", "--version", "2.5.3-8")
         self.assertEqual((code, out.split()), (0, ["ci/v1.0.0", "cur/v1.0.0", "profiles/v02.00.00.08"]))
         self.assertEqual(r.run("tags", "--version", "2.5")[0], 2)
         self.assertNotEqual(r.run("tags")[0], 0)
@@ -462,7 +480,7 @@ class RepositoryChangelogTest(unittest.TestCase):
                               "cosmyx-src/ci/CHANGELOG.md", "ci")
         self.assertEqual(log.errors, [])
         self.assertTrue(log.maintainers_only)
-        self.assertEqual((log.pr, [b.version for b in log.blocks], log.blocks[0].target), (147, ["1.0.0"], "2.5.3.8"))
+        self.assertEqual((log.pr, [b.version for b in log.blocks], log.blocks[0].target), (147, ["1.0.0"], "2.5.3-8"))
 
 
 def load(path):

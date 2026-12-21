@@ -639,7 +639,7 @@ def enrich(problem: str, items: list[dict[str, Any]], inputs: Mapping[str, Any],
             result.release, cut = _release_payload(found, environ)
             result.cut = result.cut or cut
             if context["version"] is None and found.get("tag"):
-                # A release tag is the version: 2.5.3.8 or v2.5.3.8 both give 2.5.3.8.
+                # A release tag is the version: 2.5.3-8 or v2.5.3-8 both give 2.5.3-8.
                 tag = found["tag"]
                 context["version"] = _text_or_none(tag[1:] if tag[:1] in "vV" else tag, environ=environ)
         else:
