@@ -273,6 +273,9 @@ class AssembleTest(RepoTest):
             with self.subTest(text=text):
                 self.repo.write("version.inc", f'set(SoftFever_VERSION "{text}")\n')
                 self.assertEqual(changelog.app_version(self.repo.root), expected)
+        # The build step leaves a comment after the version.
+        self.repo.write("version.inc", 'set(SoftFever_VERSION "2.5.3-8") # Cosmyx: CosmoSlice version (Orca 2.5.3)\n')
+        self.assertEqual(changelog.app_version(self.repo.root), ("2.5.3-8", True))
 
     def test_patch_numbers_are_ordered_by_value(self):
         self.assertGreater(changelog.version_key("2.5.3-10"), changelog.version_key("2.5.3-9"))
