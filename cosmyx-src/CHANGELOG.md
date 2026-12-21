@@ -4,9 +4,9 @@ Each version lists what breaks, what is new and what is fixed. A breaking change
 This file is assembled from the changelog of every feature: each line names its pull request and the feature's
 version.
 
-Versions up to 2.5.2.8 were released before the changelog was kept by version; their changes are not listed here.
+Versions up to 2.5.2-8 were released before the changelog was kept by version; their changes are not listed here.
 
-## 2.5.3.8 - Unreleased {#v2-5-3-8}
+## 2.5.3-8 - 2026-12-21 {#v2-5-3-8}
 
 Based on OrcaSlicer 2.5.3.
 
@@ -48,7 +48,7 @@ Based on OrcaSlicer 2.5.3.
   downloads the network plugin. ([#156](https://github.com/Cosmyx/OrcaSlicer/pull/156), stealth-mode 1.0.0)
 - The app looks for a new version on the Cosmyx GitHub releases instead of OrcaSlicer's server.
   ([#157](https://github.com/Cosmyx/OrcaSlicer/pull/157), update-check 1.0.0)
-- The CosmoSlice version is written like the release tag, `2.5.3.8` for tag `v2.5.3.8`.
+- The CosmoSlice version is semver and written like the release tag, `2.5.3-8` for tag `v2.5.3-8`.
   ([#158](https://github.com/Cosmyx/OrcaSlicer/pull/158), version 1.0.0)
 - The About dialog, the splash screen and the network test and troubleshoot dialogs show the CosmoSlice version, and the
   update check compares it with the latest release. ([#158](https://github.com/Cosmyx/OrcaSlicer/pull/158), version
