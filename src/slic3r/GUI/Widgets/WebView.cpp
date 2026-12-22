@@ -1,6 +1,7 @@
 #include "WebView.hpp"
 #include "slic3r/GUI/Widgets/StateColor.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
+#include "slic3r/GUI/Cosmyx/CosmyxVersion.hpp" // Cosmyx
 #include "slic3r/Utils/MacDarkMode.hpp"
 
 #include <algorithm>
@@ -304,9 +305,8 @@ static wxString linux_user_agent()
         g_object_unref(settings);
         return ua;
     }();
-    return wxString::Format("%s BBL-Slicer/v%s (%s) BBL-Language/%s", stock, Slic3r::GUI::wxGetApp().get_bbl_client_version(),
-                            Slic3r::GUI::wxGetApp().dark_mode() ? "dark" : "light",
-                            Slic3r::GUI::wxGetApp().current_language_code().BeforeFirst('_'));
+    return wxString::Format("%s CosmoSlice/v%s (%s)", stock, Slic3r::GUI::CosmyxVersion::app_version(), // Cosmyx
+                            Slic3r::GUI::wxGetApp().dark_mode() ? "dark" : "light"); // Cosmyx
 }
 #endif
 
@@ -340,12 +340,10 @@ wxWebView* WebView::CreateWebView(wxWindow * parent, wxString const & url)
     if (webView) {
         webView->SetBackgroundColour(StateColor::darkModeColorFor(*wxWHITE));
 
-        wxString language_code = Slic3r::GUI::wxGetApp().current_language_code().BeforeFirst('_');
-        language_code          = language_code.ToStdString();
 #ifdef __WIN32__
         webView->SetUserAgent(wxString::Format("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                                               "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36 Edg/107.0.1418.52 BBL-Slicer/v%s (%s) BBL-Language/%s",
-                                               Slic3r::GUI::wxGetApp().get_bbl_client_version(), Slic3r::GUI::wxGetApp().dark_mode() ? "dark" : "light", language_code.mb_str()));
+                                               "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36 Edg/107.0.1418.52 CosmoSlice/v%s (%s)", // Cosmyx
+                                               Slic3r::GUI::CosmyxVersion::app_version(), Slic3r::GUI::wxGetApp().dark_mode() ? "dark" : "light")); // Cosmyx
         webView->Create(parent, wxID_ANY, url2, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE);
         // We register the wxfs:// protocol for testing purposes
         webView->RegisterHandler(wxSharedPtr<wxWebViewHandler>(new wxWebViewArchiveHandler("bbl")));
@@ -365,8 +363,8 @@ wxWebView* WebView::CreateWebView(wxWindow * parent, wxString const & url)
 #ifdef __linux__
         webView->SetUserAgent(linux_user_agent());
 #else
-        webView->SetUserAgent(wxString::Format("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) BBL-Slicer/v%s (%s) BBL-Language/%s",
-                                               Slic3r::GUI::wxGetApp().get_bbl_client_version(), Slic3r::GUI::wxGetApp().dark_mode() ? "dark" : "light", language_code.mb_str()));
+        webView->SetUserAgent(wxString::Format("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) CosmoSlice/v%s (%s)", // Cosmyx
+                                               Slic3r::GUI::CosmyxVersion::app_version(), Slic3r::GUI::wxGetApp().dark_mode() ? "dark" : "light")); // Cosmyx
 #endif
 #endif
 #ifdef __WXMAC__
@@ -526,14 +524,12 @@ bool WebView::RunScript(wxWebView *webView, wxString const &javascript)
 void WebView::RecreateAll()
 {
     auto dark = Slic3r::GUI::wxGetApp().dark_mode();
-    wxString language_code = Slic3r::GUI::wxGetApp().current_language_code().BeforeFirst('_');
-    language_code          = language_code.ToStdString();
     for (auto webView : g_webviews) {
 #ifdef __linux__
         webView->SetUserAgent(linux_user_agent());
 #else
-        webView->SetUserAgent(wxString::Format("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) BBL-Slicer/v%s (%s) BBL-Language/%s",
-                                               Slic3r::GUI::wxGetApp().get_bbl_client_version(), dark ? "dark" : "light", language_code.mb_str()));
+        webView->SetUserAgent(wxString::Format("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) CosmoSlice/v%s (%s)", // Cosmyx
+                                               Slic3r::GUI::CosmyxVersion::app_version(), dark ? "dark" : "light")); // Cosmyx
 #endif
         // A host-themed WebViewHostDialog re-themes in place (no reload). If it handles
         // the event, skip the reload; legacy pages fall through and reload as before
