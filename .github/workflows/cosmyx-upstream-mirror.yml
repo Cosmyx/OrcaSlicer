@@ -9,6 +9,14 @@
 # moved with the git refs API and no clone is needed. GITHUB_TOKEN cannot
 # move a branch onto commits that touch .github/workflows, so the update uses
 # the UPSTREAM_SYNC_TOKEN secret (a token with the workflow scope).
+#
+# Every run also tells the n8n webhook (cosmyx-src/ci/notify.py):
+# - a failed mirror: sync-safety-refused when upstream main cannot be
+#   fast-forwarded (a rewrite to settle by hand), sync-replay-failed otherwise;
+# - upstream-release-available while the latest OrcaSlicer release is newer
+#   than every frozen UPSTREAM/<version> branch, the base of the current
+#   DEV_V<n> (sent on each run while it holds; n8n deduplicates).
+# A notification never fails the run.
 name: Cosmyx upstream mirror
 
 on:
@@ -18,6 +26,8 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 
 concurrency:
   group: cosmyx-upstream-mirror
@@ -34,6 +44,7 @@ jobs:
       BRANCH: UPSTREAM/main
     steps:
       - name: Move UPSTREAM/main to OrcaSlicer main
+        id: mirror
         shell: bash
         run: |
           set -euo pipefail
@@ -49,7 +60,8 @@ jobs:
           else
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" \
               -f sha="$new" -F force=false > /dev/null \
-              || { echo "::error::$BRANCH cannot fast-forward to OrcaSlicer main $new: upstream rewrote main, move it by hand"; exit 1; }
+              || { echo "problem=sync-safety-refused" >> "$GITHUB_OUTPUT"
+                   echo "::error::$BRANCH cannot fast-forward to OrcaSlicer main $new: upstream rewrote main, move it by hand"; exit 1; }
             result="moved forward"
           fi
           {
@@ -60,3 +72,34 @@ jobs:
             echo "| Old | \`${old:-none}\` |"
             echo "| New (OrcaSlicer main) | \`$new\` |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # The notify steps read only the script and its action, from this branch.
+      - name: Check out the notify script
+        if: always()
+        uses: actions/checkout@v7
+        with:
+          lfs: 'false'
+          sparse-checkout: |
+            cosmyx-src/ci
+            .github/actions/cosmyx-notify
+
+      - name: Notify the failed mirror
+        if: failure()
+        uses: ./.github/actions/cosmyx-notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          problem: ${{ steps.mirror.outputs.problem || 'sync-replay-failed' }}
+          items: '[{"kind": "job", "id": "mirror: failure"}]'
+          summary: ${{ steps.mirror.outputs.problem && 'UPSTREAM/main cannot fast-forward to OrcaSlicer main; move it by hand' || 'The UPSTREAM/main mirror failed' }}
+          context: '{"target": "UPSTREAM/main", "upstream_ref": "main"}'
+
+      - name: Notify a newer upstream release
+        if: always()
+        uses: ./.github/actions/cosmyx-notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          command: upstream-release
