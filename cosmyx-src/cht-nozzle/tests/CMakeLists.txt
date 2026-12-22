@@ -3,6 +3,7 @@
 
 add_executable(cosmyx_cht_nozzle_tests
     test_cht_nozzle.cpp
+    nanosvg_impl.cpp
 )
 target_link_libraries(cosmyx_cht_nozzle_tests test_common libslic3r nlohmann_json Catch2::Catch2WithMain)
 # deps_src puts <nlohmann/json.hpp> on the include path the way libslic3r resolves it.
