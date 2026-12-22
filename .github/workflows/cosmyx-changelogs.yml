@@ -1,0 +1,70 @@
+# Cosmyx: uploads, as artifacts of the "Build all" run that calls it, the
+# CosmoSlice changelog assembled from the feature changelogs
+# (cosmyx-src/ci/changelog.py assemble) and the profiles changelog
+# (cosmyx-src/profiles/CHANGELOG.md as it is).
+#
+# It is a reusable workflow so that build_all.yml carries a two-line job only:
+# artifacts belong to the run that uploads them, so a workflow_run watcher
+# (as cosmyx-notify.yml does) could not attach them to the build run. A
+# missing changelog is skipped with a notice and nothing here fails the build:
+# every step continues on error.
+name: Cosmyx changelogs
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  changelogs:
+    name: Cosmyx changelogs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      # Full history and tags: the released sections are read from the app tags.
+      - uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          lfs: 'false'
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Assemble the changelogs
+        id: assemble
+        continue-on-error: true
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/cosmyx-changelogs"
+          mkdir -p "$out"
+          if [ -f cosmyx-src/ci/changelog.py ] && python3 cosmyx-src/ci/changelog.py assemble > "$out/assembled.md"; then
+            echo "assembled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The CosmoSlice changelog could not be assembled; it is not uploaded."
+          fi
+          if [ -f cosmyx-src/profiles/CHANGELOG.md ]; then
+            echo "profiles=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No cosmyx-src/profiles/CHANGELOG.md; the profiles changelog is not uploaded."
+          fi
+
+      - name: Upload the CosmoSlice changelog
+        if: ${{ steps.assemble.outputs.assembled == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: cosmoslice-changelog
+          path: ${{ runner.temp }}/cosmyx-changelogs/assembled.md
+          overwrite: true
+          if-no-files-found: ignore
+
+      - name: Upload the profiles changelog
+        if: ${{ steps.assemble.outputs.profiles == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: cosmyx-profiles-changelog
+          path: cosmyx-src/profiles/CHANGELOG.md
+          overwrite: true
+          if-no-files-found: ignore
