@@ -1,0 +1,280 @@
+{
+  "schema": 1,
+  "rows": [
+    {
+      "language": "ca",
+      "old": "d'Orca Cloud",
+      "new": "de Cosmyx Cloud"
+    },
+    {
+      "language": "ca",
+      "old": "d'OrcaCloud",
+      "new": "de Cosmyx Cloud"
+    },
+    {
+      "language": "cs",
+      "old": "Orca Sliceru",
+      "new": "CosmoSlice"
+    },
+    {
+      "language": "cs",
+      "old": "OrcaSlicera zkuste",
+      "new": "CosmoSlice a zkuste"
+    },
+    {
+      "language": "cs",
+      "old": "OrcaSlicerem",
+      "new": "aplikací CosmoSlice"
+    },
+    {
+      "language": "cs",
+      "old": "OrcaSliceru",
+      "new": "CosmoSlice"
+    },
+    {
+      "language": "cs",
+      "old": "k OrcaSliceru",
+      "new": "k aplikaci CosmoSlice"
+    },
+    {
+      "language": "cs",
+      "old": "v Orca Sliceru",
+      "new": "v aplikaci CosmoSlice"
+    },
+    {
+      "language": "cs",
+      "old": "v OrcaSliceru",
+      "new": "v aplikaci CosmoSlice"
+    },
+    {
+      "language": "da_DK",
+      "old": "Orca Slicers",
+      "new": "CosmoSlices"
+    },
+    {
+      "language": "da_DK",
+      "old": "OrcaSlicers",
+      "new": "CosmoSlices"
+    },
+    {
+      "language": "eu",
+      "old": "Orca-ren",
+      "new": "CosmoSlice-en"
+    },
+    {
+      "language": "eu",
+      "old": "OrcaSlicer-etik",
+      "new": "CosmoSlice-tik"
+    },
+    {
+      "language": "eu",
+      "old": "OrcaSlicerrek",
+      "new": "CosmoSlice-ek"
+    },
+    {
+      "language": "eu",
+      "old": "OrcaSlicerrekin",
+      "new": "CosmoSlice-ekin"
+    },
+    {
+      "language": "eu",
+      "old": "OrcaSlicerreko",
+      "new": "CosmoSlice-ko"
+    },
+    {
+      "language": "eu",
+      "old": "OrcaSlicerren",
+      "new": "CosmoSlice-en"
+    },
+    {
+      "language": "eu",
+      "old": "OrcaSlicerrera",
+      "new": "CosmoSlice-era"
+    },
+    {
+      "language": "eu",
+      "old": "OrcaSlicerri",
+      "new": "CosmoSlice-i"
+    },
+    {
+      "language": "eu",
+      "old": "Orcak",
+      "new": "CosmoSlice-ek"
+    },
+    {
+      "language": "fi_FI",
+      "old": "Orca Sliceriin",
+      "new": "CosmoSliceen"
+    },
+    {
+      "language": "fi_FI",
+      "old": "Orca Slicerilla",
+      "new": "CosmoSlicella"
+    },
+    {
+      "language": "fi_FI",
+      "old": "Orca Slicerin",
+      "new": "CosmoSlicen"
+    },
+    {
+      "language": "fi_FI",
+      "old": "Orca Slicerissa",
+      "new": "CosmoSlicessa"
+    },
+    {
+      "language": "fi_FI",
+      "old": "OrcaSliceria",
+      "new": "CosmoSlicea"
+    },
+    {
+      "language": "fi_FI",
+      "old": "OrcaSliceriin",
+      "new": "CosmoSliceen"
+    },
+    {
+      "language": "fi_FI",
+      "old": "OrcaSlicerin",
+      "new": "CosmoSlicen"
+    },
+    {
+      "language": "fi_FI",
+      "old": "OrcaSlicerissa",
+      "new": "CosmoSlicessa"
+    },
+    {
+      "language": "fi_FI",
+      "old": "OrcaSlicerista",
+      "new": "CosmoSlicesta"
+    },
+    {
+      "language": "fi_FI",
+      "old": "Orcan",
+      "new": "CosmoSlicen"
+    },
+    {
+      "language": "fr",
+      "old": "d’Orca Cloud",
+      "new": "de Cosmyx Cloud"
+    },
+    {
+      "language": "hu",
+      "old": "Az Orca",
+      "new": "A CosmoSlice"
+    },
+    {
+      "language": "hu",
+      "old": "Az Orca Slicer",
+      "new": "A CosmoSlice"
+    },
+    {
+      "language": "hu",
+      "old": "Az Orca Slicerbe",
+      "new": "A CosmoSlice-ba"
+    },
+    {
+      "language": "hu",
+      "old": "Az OrcaCloud",
+      "new": "A Cosmyx Cloud"
+    },
+    {
+      "language": "hu",
+      "old": "Az OrcaSlicer",
+      "new": "A CosmoSlice"
+    },
+    {
+      "language": "hu",
+      "old": "Az OrcaSlicert",
+      "new": "A CosmoSlice-t"
+    },
+    {
+      "language": "hu",
+      "old": "Orca Slicerrel",
+      "new": "CosmoSlice-szal"
+    },
+    {
+      "language": "hu",
+      "old": "OrcaSlicerhez",
+      "new": "CosmoSlice-hoz"
+    },
+    {
+      "language": "hu",
+      "old": "az Orca",
+      "new": "a CosmoSlice"
+    },
+    {
+      "language": "hu",
+      "old": "az Orca Cloud",
+      "new": "a Cosmyx Cloud"
+    },
+    {
+      "language": "hu",
+      "old": "az Orca Slicer",
+      "new": "a CosmoSlice"
+    },
+    {
+      "language": "hu",
+      "old": "az Orca Slicerben",
+      "new": "a CosmoSlice-ban"
+    },
+    {
+      "language": "hu",
+      "old": "az Orca Slicernek",
+      "new": "a CosmoSlice-nak"
+    },
+    {
+      "language": "hu",
+      "old": "az Orca Slicert",
+      "new": "a CosmoSlice-t"
+    },
+    {
+      "language": "hu",
+      "old": "az OrcaCloud",
+      "new": "a Cosmyx Cloud"
+    },
+    {
+      "language": "hu",
+      "old": "az OrcaSlicer",
+      "new": "a CosmoSlice"
+    },
+    {
+      "language": "hu",
+      "old": "az OrcaSlicerbe",
+      "new": "a CosmoSlice-ba"
+    },
+    {
+      "language": "hu",
+      "old": "az OrcaSlicerből",
+      "new": "a CosmoSlice-ból"
+    },
+    {
+      "language": "hu",
+      "old": "az OrcaSlicerhez",
+      "new": "a CosmoSlice-hoz"
+    },
+    {
+      "language": "hu",
+      "old": "az OrcaSlicerrel",
+      "new": "a CosmoSlice-szal"
+    },
+    {
+      "language": "hu",
+      "old": "az OrcaSlicert",
+      "new": "a CosmoSlice-t"
+    },
+    {
+      "language": "nb_NO",
+      "old": "OrcaSlicers",
+      "new": "CosmoSlices"
+    },
+    {
+      "language": "sv",
+      "old": "Orca Slicers",
+      "new": "CosmoSlices"
+    },
+    {
+      "language": "sv",
+      "old": "OrcaSlicers",
+      "new": "CosmoSlices"
+    }
+  ]
+}
