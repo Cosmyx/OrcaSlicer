@@ -1,4 +1,5 @@
 #include "WebUserLoginDialog.hpp"
+#include "slic3r/GUI/Cosmyx/CosmyxVersion.hpp" // Cosmyx
 
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
@@ -177,7 +178,7 @@ ZUserLogin::ZUserLogin(std::shared_ptr<ICloudServiceAgent> cloud_agent)
 
         BOOST_LOG_TRIVIAL(info) << "login url = " << TargetUrl.ToStdString();
 
-        m_bbl_user_agent = wxString::Format("BBL-Slicer/v%s", wxGetApp().get_bbl_client_version());
+        m_bbl_user_agent = wxString::Format("CosmoSlice/v%s", CosmyxVersion::app_version()); // Cosmyx
 
         // Create the webview
         m_browser = WebView::CreateWebView(this, TargetUrl);
