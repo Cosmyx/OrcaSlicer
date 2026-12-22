@@ -1,8 +1,7 @@
 name: Generate Doxygen Documentation
 
 on:
-  schedule:
-    - cron: '0 0 * * 1'  # Every Monday at midnight UTC
+  # Cosmyx: schedule removed; run it by hand with workflow_dispatch.
   workflow_dispatch:      # Manual trigger
 
 concurrency:
