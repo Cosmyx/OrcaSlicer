@@ -1,0 +1,89 @@
+# Cosmyx: tells the n8n webhook how every "Build all" and "Publish to draft
+# release" run of the fork ended, success and cancellation included (the
+# receiver filters): build-done or build-failed, release-done or
+# release-failed, with the failed jobs, their failed step and log tail, the
+# run's artifacts and, for a release, the draft release it uploaded to.
+#
+# The runs are watched from here, through workflow_run, rather than from a job
+# added to Orca's workflows: those files then merge from upstream with no
+# conflict, and no list of Orca job names can go stale when upstream renames
+# or removes a job. A workflow_run workflow always runs from the default
+# branch with the fork's secrets, so it never checks out the watched run's
+# code, and runs of pull requests from other forks are not reported.
+# A notification never fails: the jobs continue on error.
+name: Cosmyx notify
+
+on:
+  workflow_run:
+    workflows: ["Build all", "Publish to draft release"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  build:
+    name: Notify Build all
+    if: >-
+      github.repository == 'Cosmyx/OrcaSlicer'
+      && github.event.workflow_run.name == 'Build all'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: 'false'
+          sparse-checkout: |
+            cosmyx-src/ci
+            .github/actions/cosmyx-notify
+
+      - name: Notify
+        uses: ./.github/actions/cosmyx-notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          command: run
+          done: build-done
+          failed: build-failed
+          run: ${{ toJSON(github.event.workflow_run) }}
+
+  release:
+    name: Notify Publish to draft release
+    if: >-
+      github.repository == 'Cosmyx/OrcaSlicer'
+      && github.event.workflow_run.name == 'Publish to draft release'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    # contents: write only because GitHub lists draft releases to tokens with
+    # push access alone; nothing is written.
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: 'false'
+          sparse-checkout: |
+            cosmyx-src/ci
+            .github/actions/cosmyx-notify
+
+      - name: Notify
+        uses: ./.github/actions/cosmyx-notify
+        env:
+          COSMYX_WEBHOOK_URL: ${{ secrets.COSMYX_WEBHOOK_URL }}
+          COSMYX_WEB_CREDENTIALS: ${{ secrets.COSMYX_WEB_CREDENTIALS }}
+        with:
+          command: run
+          done: release-done
+          failed: release-failed
+          release: 'true'
+          run: ${{ toJSON(github.event.workflow_run) }}
