@@ -94,6 +94,7 @@ add_subdirectory(slic3rutils)
 add_subdirectory(fff_print)
 add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/machine-detection/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_machine_detection) # Cosmyx
 add_subdirectory(sla_print)
+add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/connection-gif/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_connection_gif) # Cosmyx
 add_subdirectory(filament_group)
 
 # End-to-end checks of the orca-slicer binary. Linux only: they read result.json, which the CLI
