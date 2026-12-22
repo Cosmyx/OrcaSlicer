@@ -182,14 +182,14 @@ jobs:
       - name: Install tools mac
         if: runner.os == 'macOS' && !inputs.macos-combine-only
         run: |
-          if [ -z "${{ vars.SELF_HOSTED }}" ]; then
+          if [ -z "${{ vars.SELF_HOSTED }}" ] && [ "${{ runner.environment }}" != self-hosted ]; then # Cosmyx
             brew install libtool
             brew list
           fi
           mkdir -p ${{ github.workspace }}/deps/build/${{ inputs.arch }}
 
       - name: Free disk space
-        if: runner.os == 'macOS' && !inputs.macos-combine-only && !vars.SELF_HOSTED
+        if: runner.os == 'macOS' && !inputs.macos-combine-only && !vars.SELF_HOSTED && runner.environment != 'self-hosted' # Cosmyx
         run: |
           df -hI /
           # Deleting the unused Xcodes takes minutes, so only do it when the
@@ -280,13 +280,24 @@ jobs:
       # the job.
       - name: Force stapler onto TCP
         # Cosmyx: the fork signs and notarizes every macOS build, on every ref; pull requests from
-        # other forks are left out because they get no secrets.
-        if: (github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) || (github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) && runner.os == 'macOS' && inputs.macos-combine-only && !vars.SELF_HOSTED
+        # other forks are left out because they get no secrets. Never on the fork's self-hosted Mac
+        # (COSMYX_MACOS_RUNNER): pf is machine-wide and the runner account has no sudo.
+        if: (github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) || (github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) && runner.os == 'macOS' && inputs.macos-combine-only && !vars.SELF_HOSTED && runner.environment != 'self-hosted'
         run: |
           echo "block return out quick proto udp from any to any port 443" | sudo pfctl -f -
           sudo pfctl -E
 
  # Thanks to RaySajuuk, it's working now
+      # Cosmyx: the signing step below makes its temporary keychain the default one and the only
+      # one in the user search list, and never puts them back. On the fork's self-hosted Mac the
+      # account would keep pointing at a deleted file, so both are saved here and restored after
+      # signing. GitHub-hosted runners are thrown away and are left as upstream has them.
+      - name: Save the user keychains # Cosmyx
+        if: (github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) || (github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) && runner.os == 'macOS' && inputs.macos-combine-only && runner.environment == 'self-hosted' # Cosmyx
+        run: | # Cosmyx
+          security list-keychain -d user | sed -e 's/^[[:space:]]*"//' -e 's/"$//' > "$RUNNER_TEMP/cosmyx-keychains.txt" || true # Cosmyx
+          { security default-keychain -d user 2> /dev/null || true; } | sed -e 's/^[[:space:]]*"//' -e 's/"$//' > "$RUNNER_TEMP/cosmyx-default-keychain.txt" || true # Cosmyx
+
       - name: Sign app and notary
         # Cosmyx: the fork signs and notarizes every macOS build, on every ref; pull requests from
         # other forks are left out because they get no secrets.
@@ -296,7 +307,7 @@ jobs:
         env:
           BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.P12_PASSWORD }} # Cosmyx: Orca reuses P12_PASSWORD to unlock this keychain
           CERTIFICATE_ID: ${{ secrets.MACOS_CERTIFICATE_ID }}
         run: |
           # Load the `retry` and `create_dmg` helpers.
@@ -422,6 +433,24 @@ jobs:
             ln -sfn /Applications ${{ github.workspace }}/build/universal/OrcaSlicer_profile_validator_dmg/Applications
             create_dmg "OrcaSlicer Profile Validator" ${{ github.workspace }}/build/universal/OrcaSlicer_profile_validator_dmg OrcaSlicer_profile_validator_Mac_universal_${{ env.ver }}.dmg
           fi
+
+      # Cosmyx: puts back what "Save the user keychains" saved, even when signing failed, and
+      # deletes the temporary keychain. Every command tolerates a missing save or an empty file.
+      # It sits after the DMG steps, which never touch the keychains, to stay clear of other
+      # Cosmyx steps placed right after the signing step.
+      - name: Restore the user keychains # Cosmyx
+        if: always() && (github.repository == 'OrcaSlicer/OrcaSlicer' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) || (github.repository == 'Cosmyx/OrcaSlicer' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) && runner.os == 'macOS' && inputs.macos-combine-only && runner.environment == 'self-hosted' # Cosmyx
+        run: | # Cosmyx
+          if [ -f "$RUNNER_TEMP/cosmyx-keychains.txt" ]; then # Cosmyx
+            originals=() # Cosmyx
+            while IFS= read -r line; do [ -n "$line" ] && originals+=("$line"); done < "$RUNNER_TEMP/cosmyx-keychains.txt" || true # Cosmyx
+            security list-keychain -d user -s ${originals[@]+"${originals[@]}"} || true # Cosmyx
+          fi # Cosmyx
+          if [ -s "$RUNNER_TEMP/cosmyx-default-keychain.txt" ]; then # Cosmyx
+            security default-keychain -d user -s "$(cat "$RUNNER_TEMP/cosmyx-default-keychain.txt")" || true # Cosmyx
+          fi # Cosmyx
+          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" 2> /dev/null || true # Cosmyx
+          rm -f "$RUNNER_TEMP/cosmyx-keychains.txt" "$RUNNER_TEMP/cosmyx-default-keychain.txt" # Cosmyx
 
       # Delete the per-arch bundles only after signing/DMG creation succeeded, so a
       # failed run keeps them available for a re-run instead of forcing a full rebuild.
