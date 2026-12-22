@@ -88,6 +88,7 @@ function(orcaslicer_discover_tests TARGET)
     catch_discover_tests(${TARGET} ADD_TAGS_AS_LABELS)
 endfunction()
 
+add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/version/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_version) # Cosmyx
 add_subdirectory(libnest2d)
 add_subdirectory(libslic3r)
 add_subdirectory(${CMAKE_SOURCE_DIR}/cosmyx-src/cht-nozzle/tests ${CMAKE_CURRENT_BINARY_DIR}/cosmyx_cht_nozzle) # Cosmyx
