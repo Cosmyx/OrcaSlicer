@@ -5,11 +5,20 @@ Feature `version`, pull request [#158](https://github.com/Cosmyx/OrcaSlicer/pull
 Each version lists what breaks, what is new and what is fixed. A breaking change always says what you have to do.
 Each version names the CosmoSlice release it ships in.
 
-How it is built: the patch number lives in `cosmyx-src/version/patch.txt` (`8`); Orca's version comes from
+How it is built: the patch number lives in `cosmyx-src/version/patch.txt` (`9`); Orca's version comes from
 `version.inc`. A build step (`cosmyx-src/version/set_cosmyx_version.py` in `cosmyx_steps.py`) writes the version into
 the built tree; the git tree keeps upstream's lines. The step fails if one of the lines it rewrites is no longer found
 exactly once. Its step script, its tests and its Catch2 tests live in `cosmyx-src/version/`; the C++ helpers are in
 `src/slic3r/GUI/Cosmyx/CosmyxVersion.hpp`.
+
+## 1.1.0 - 2026-12-22 {#v1-1-0}
+
+For CosmoSlice 2.5.4-9.
+
+### New {#v1-1-0-new}
+
+- CosmoSlice 2.5.4-9 is based on OrcaSlicer 2.5.4: the patch number goes from 8 to 9, so the app, its packages and
+  the update check say `2.5.4-9`.
 
 ## 1.0.0 - 2026-12-15 {#v1-0-0}
 
