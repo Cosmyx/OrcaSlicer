@@ -1,0 +1,2582 @@
+{
+  "ca": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Models 3D Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Models de calibratge de doble capçal"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Models de calibratge de capçal únic"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Models útils Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Calage 2 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Calage 3 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Cub bicolor"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Calage 1 Nova Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cub Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Control de la tensió de les corretges"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Suport de bobina"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Sí - Canvia aquests paràmetres automàticament\nNo - No canviïs aquests paràmetres per mi"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Aquest model de calibratge funciona millor amb direccions de farciment de 0 graus. Per obtenir uns resultats de calibratge òptims, es recomana establir tant 'Direcció de farciment poc dens' com 'Direcció de farciment sòlid' a 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Suggeriment de calibratge"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Aquest model de calibratge funciona millor amb uns paràmetres de farciment concrets.\nPer obtenir uns resultats de calibratge òptims, es recomana establir:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Direcció de farciment poc dens: %1% graus"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Direcció de farciment sòlid: %1% graus"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Només un perímetre a la primera capa: habilitat"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Només un perímetre a la primera capa: deshabilitat"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Afegeix modificadors de calibratge Cosmyx"
+    }
+  ],
+  "cs": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "3D modely Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibrační modely – dvě hlavy"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibrační modely – jedna hlava"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Užitečné modely Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Dvoubarevná kostka"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Kostka Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Kontrola napnutí řemenů"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Držák cívky"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Ano  – Změnit tato nastavení automaticky\nNe   – Neměnit tato nastavení za mě"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Tento kalibrační model funguje nejlépe se směry výplně nastavenými na 0 stupňů. Pro optimální výsledky kalibrace doporučujeme nastavit „Směr řídké výplně“ i „Směr plného vyplnění“ na 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibrační návrh"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Tento kalibrační model funguje nejlépe se specifickým nastavením výplně.\nPro optimální výsledky kalibrace doporučujeme nastavit:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Směr řídké výplně: %1% stupňů"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Směr plného vyplnění: %1% stupňů"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Pouze jedna stěna na první vrstvě: zapnuto"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Pouze jedna stěna na první vrstvě: vypnuto"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Přidat kalibrační modifikátory Cosmyx"
+    }
+  ],
+  "da_DK": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D-modeller"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibreringsmodeller til dobbelt hoved"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibreringsmodeller til enkelt hoved"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Praktiske Cosmyx-modeller"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Tofarvet kube"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx-kube"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Kontrol af remspænding"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Spoleholder"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Ja  - Skift disse indstillinger automatisk\nNej - Skift ikke disse indstillinger for mig"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Denne kalibreringsmodel fungerer bedst med udfyldningsretninger sat til 0 grader. For optimale kalibreringsresultater anbefales det at sætte både 'Retning for sparsom udfyldning' og 'Retning for massiv udfyldning' til 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibreringsforslag"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Denne kalibreringsmodel fungerer bedst med bestemte udfyldningsindstillinger.\nFor optimale kalibreringsresultater anbefales det at sætte:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Retning for sparsom udfyldning: %1% grader"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Retning for massiv udfyldning: %1% grader"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Kun én væg på første lag: aktiveret"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Kun én væg på første lag: deaktiveret"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Tilføj Cosmyx-kalibreringsmodifikatorer"
+    }
+  ],
+  "de": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx-3D-Modelle"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibrierungsmodelle Dual-Head"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibrierungsmodelle Single-Head"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Cosmyx-Hilfsmodelle"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Zweifarbiger Würfel"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx-Würfel"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Riemenspannungsprüfung"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Spulenhalter"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Ja - Diese Einstellungen automatisch ändern\nNein - Diese Einstellungen nicht für mich ändern"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Dieses Kalibrierungsmodell funktioniert am besten, wenn die Füllrichtungen auf 0 Grad eingestellt sind. Für optimale Kalibrierungsergebnisse empfiehlt es sich, sowohl „Richtung des einfachereren Fülling“ als auch „Richtung des massiven Füllmusters“ auf 0 zu setzen."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibrierungsvorschlag"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Dieses Kalibrierungsmodell funktioniert am besten mit bestimmten Fülleinstellungen.\nFür optimale Kalibrierungsergebnisse empfiehlt es sich, Folgendes einzustellen:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Richtung des einfachereren Fülling: %1% Grad"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Richtung des massiven Füllmusters: %1% Grad"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Nur eine Wand in der ersten Schicht: aktiviert"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Nur eine Wand in der ersten Schicht: deaktiviert"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Cosmyx-Kalibrierungsmodifizierer hinzufügen"
+    }
+  ],
+  "el_GR": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Μοντέλα 3D Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Μοντέλα βαθμονόμησης διπλής κεφαλής"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Μοντέλα βαθμονόμησης μονής κεφαλής"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Χρήσιμα μοντέλα Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Δίχρωμος κύβος"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Κύβος Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Έλεγχος τάσης ιμάντα"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Βάση καρουλιού"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Ναι - Αλλαγή αυτών των ρυθμίσεων αυτόματα\nΌχι - Να μην αλλάξουν αυτές οι ρυθμίσεις"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Αυτό το μοντέλο βαθμονόμησης λειτουργεί καλύτερα με κατευθύνσεις γεμίσματος ορισμένες στις 0 μοίρες. Για βέλτιστα αποτελέσματα βαθμονόμησης, συνιστάται να ορίσετε τόσο την 'Κατεύθυνση αραιού γεμίσματος' όσο και την 'Κατεύθυνση συμπαγούς γεμίσματος' στο 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Πρόταση βαθμονόμησης"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Αυτό το μοντέλο βαθμονόμησης λειτουργεί καλύτερα με συγκεκριμένες ρυθμίσεις γεμίσματος.\nΓια βέλτιστα αποτελέσματα βαθμονόμησης, συνιστάται να ορίσετε:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Κατεύθυνση αραιού γεμίσματος: %1% μοίρες"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Κατεύθυνση συμπαγούς γεμίσματος: %1% μοίρες"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Μόνο ένα τοίχωμα στην πρώτη στρώση: ενεργοποιημένο"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Μόνο ένα τοίχωμα στην πρώτη στρώση: απενεργοποιημένο"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Προσθήκη τροποποιητών βαθμονόμησης Cosmyx"
+    }
+  ],
+  "es": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Modelos 3D de Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Modelos de calibración de doble cabezal"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Modelos de calibración de cabezal único"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Modelos prácticos de Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Calage 2 SNDT de Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Calage 3 SNDT de Cosmyx"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Cubo bicolor"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Calage 1 Nova de Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cubo Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Control de tensión de las correas"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Soporte de bobina"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Sí - Cambiar estos ajustes automáticamente\nNo - No cambiar estos ajustes por mí"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Este modelo de calibración funciona mejor con las direcciones de relleno establecidas en 0 grados. Para obtener unos resultados de calibración óptimos, se recomienda establecer tanto 'Dirección de relleno de baja densidad' como 'Dirección del relleno sólido' en 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Sugerencia de calibración"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Este modelo de calibración funciona mejor con ajustes de relleno específicos.\nPara obtener unos resultados de calibración óptimos, se recomienda establecer:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Dirección de relleno de baja densidad: %1% grados"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Dirección del relleno sólido: %1% grados"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Solo un perímetro en la primera capa: activado"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Solo un perímetro en la primera capa: desactivado"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Añadir modificadores de calibración de Cosmyx"
+    }
+  ],
+  "eu": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D ereduak"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibrazio-ereduak, buru bikoitza"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibrazio-ereduak, buru bakarra"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Cosmyx eredu praktikoak"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Kubo bikolorea"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx kuboa"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Gerrien tentsioaren kontrola"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Bobina-euskarria"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Bai - Aldatu ezarpen hauek automatikoki\nEz  - Ez aldatu ezarpen hauek niretzat"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Kalibrazio-eredu honek emaitza onenak ematen ditu betegarriaren norabideak 0 gradura ezarrita daudenean. Kalibrazio-emaitza optimoak lortzeko, komeni da 'Dentsitate baxuko betegarriaren norabidea' eta 'Betegarri solidoaren norabidea' biak 0ra ezartzea."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibrazio-iradokizuna"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Kalibrazio-eredu honek emaitza onenak ematen ditu betegarri-ezarpen zehatzekin.\nKalibrazio-emaitza optimoak lortzeko, komeni da hauek ezartzea:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Dentsitate baxuko betegarriaren norabidea: %1% gradu"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Betegarri solidoaren norabidea: %1% gradu"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Horma bakarra lehen geruzan: gaituta"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Horma bakarra lehen geruzan: desgaituta"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Gehitu Cosmyx kalibrazio-aldatzaileak"
+    }
+  ],
+  "fi_FI": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D-mallit"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibrointimallit kaksoispäälle"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibrointimallit yksittäispäälle"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Cosmyx-apumallit"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Kaksivärinen kuutio"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx-kuutio"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Hihnojen kireyden tarkistus"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Rullateline"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Kyllä - Muuta nämä asetukset automaattisesti\nEi   - Älä muuta näitä asetuksia puolestani"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Tämä kalibrointimalli toimii parhaiten, kun täytön suunnaksi on asetettu 0 astetta. Parhaan kalibrointituloksen saamiseksi on suositeltavaa asettaa sekä 'Harvan täytön suunta' että 'Kiinteän täytön suunta' arvoon 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibrointiehdotus"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Tämä kalibrointimalli toimii parhaiten tietyillä täyttöasetuksilla.\nParhaan kalibrointituloksen saamiseksi on suositeltavaa asettaa:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Harvan täytön suunta: %1% astetta"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Kiinteän täytön suunta: %1% astetta"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Vain yksi seinämä ensimmäisellä kerroksella: käytössä"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Vain yksi seinämä ensimmäisellä kerroksella: pois käytöstä"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Lisää Cosmyx-kalibroinnin muokkaimet"
+    }
+  ],
+  "fr": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Modèles 3D Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Modèles de calibration double tête"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Modèles de calibration simple tête"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Modèles pratiques Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Calage 2 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Calage 3 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Cube bicolore"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Calage 1 Nova Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cube Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Contrôle de la tension des courroies"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Support de bobine"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Oui - Modifier ces réglages automatiquement\nNon - Ne pas modifier ces réglages"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Ce modèle de calibration donne les meilleurs résultats avec des directions de remplissage à 0 degré. Pour une calibration optimale, il est conseillé de régler « Direction du remplissage » et « Direction du remplissage plein » sur 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Suggestion de calibration"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Ce modèle de calibration donne les meilleurs résultats avec des réglages de remplissage précis.\nPour une calibration optimale, il est conseillé de régler :"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Direction du remplissage : %1% degrés"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Direction du remplissage plein : %1% degrés"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Une seule paroi sur la première couche : activé"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Une seule paroi sur la première couche : désactivé"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Ajouter les modificateurs de calibration Cosmyx"
+    }
+  ],
+  "ga_IE": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Samhlacha 3D Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Samhlacha Calabrúcháin Dé-chinn"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Samhlacha Calabrúcháin Aon-chinn"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Samhlacha Áisiúla Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Calage 2 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Calage 3 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Ciúb dhathach dúbailte"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Calage 1 Nova Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Ciúb Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Seiceáil teannas crios"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Seasamh biorán"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Tá - Athraigh na socruithe seo go huathoibríoch\nNíl - Ná hathraigh na socruithe seo dom"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Oibríonn an samhail calabrúcháin seo is fearr nuair atá treonna an líonta socraithe ar 0 céim. Chun na torthaí calabrúcháin is fearr a fháil, moltar an dá cheann de 'Treo an líonta thanaí' agus 'Treo an líonta sholadaigh' a shocrú ar 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Moladh Calabrúcháin"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Oibríonn an samhail calabrúcháin seo is fearr le socruithe líonta ar leith.\nChun na torthaí calabrúcháin is fearr a fháil, moltar a shocrú:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Treo an líonta thanaí: %1% céim"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Treo an líonta sholadaigh: %1% céim"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Balla amháin amháin ar an gcéad sraith: cumasaithe"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Balla amháin amháin ar an gcéad sraith: díchumasaithe"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Cuir modhnóirí calabrúcháin Cosmyx leis"
+    }
+  ],
+  "hu": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D modellek"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibrációs modellek dupla fejhez"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibrációs modellek egyfejes nyomtatóhoz"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Cosmyx hasznos modellek"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Kétszínű kocka"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx kocka"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Szíjfeszesség-ellenőrzés"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Orsótartó"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Igen - A beállítások automatikus módosítása\nNem  - Ne módosítsa helyettem a beállításokat"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Ez a kalibrációs modell a 0 fokos kitöltési irányokkal működik a legjobban. Az optimális kalibrációs eredményhez javasolt a 'Kitöltés iránya' és a 'Tömör kitöltés iránya' beállítást is 0-ra állítani."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibrációs javaslat"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Ez a kalibrációs modell meghatározott kitöltési beállításokkal működik a legjobban.\nAz optimális kalibrációs eredményhez javasolt a következő beállítás:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Kitöltés iránya: %1% fok"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Tömör kitöltés iránya: %1% fok"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Csak egy fal az első rétegen: engedélyezve"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Csak egy fal az első rétegen: letiltva"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Cosmyx kalibrációs módosítók hozzáadása"
+    }
+  ],
+  "it": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Modelli 3D Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Modelli di calibrazione a doppia testa"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Modelli di calibrazione a testa singola"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Modelli utili Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Cubo bicolore"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cubo Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Controllo tensione cinghie"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Supporto bobina"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Sì - Modifica queste impostazioni automaticamente\nNo - Non modificare queste impostazioni per me"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Questo modello di calibrazione funziona meglio con le direzioni del riempimento impostate a 0 gradi. Per risultati di calibrazione ottimali, è consigliabile impostare sia 'Direzione riempimento sparso' sia 'Direzione riempimento solido' su 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Suggerimento di calibrazione"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Questo modello di calibrazione funziona meglio con impostazioni di riempimento specifiche.\nPer risultati di calibrazione ottimali, è consigliabile impostare:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Direzione riempimento sparso: %1% gradi"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Direzione riempimento solido: %1% gradi"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Solo una parete sul primo strato: abilitato"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Solo una parete sul primo strato: disabilitato"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Aggiungi modificatori di calibrazione Cosmyx"
+    }
+  ],
+  "ja": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3Dモデル"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "キャリブレーションモデル (デュアルヘッド)"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "キャリブレーションモデル (シングルヘッド)"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Cosmyx 便利モデル"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "2色キューブ"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyxキューブ"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "ベルトテンション確認"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "スプールホルダー"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "はい - これらの設定を自動的に変更する\nいいえ - これらの設定を変更しない"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "このキャリブレーションモデルは、インフィルの方向を0度に設定すると最適に動作します。最適なキャリブレーション結果を得るには、「スパース インフィルの方向」と「ソリッドインフィルの方向」の両方を0に設定することをお勧めします。"
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "キャリブレーションの提案"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "このキャリブレーションモデルは、特定のインフィル設定で最適に動作します。\n最適なキャリブレーション結果を得るには、次の設定をお勧めします。"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- スパース インフィルの方向: %1%度"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- ソリッドインフィルの方向: %1%度"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- 1層目は壁1本のみ: 有効"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- 1層目は壁1本のみ: 無効"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Cosmyxキャリブレーション用モディファイアを追加"
+    }
+  ],
+  "ko": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D 모델"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "교정 모델 듀얼 헤드"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "교정 모델 싱글 헤드"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Cosmyx 편의 모델"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "투톤 큐브"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx 큐브"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "벨트 장력 점검"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "스풀 홀더"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "예 - 이 설정을 자동으로 변경합니다\n아니오 - 이 설정을 변경하지 않습니다"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "이 교정 모델은 채우기 방향을 0도로 설정할 때 가장 좋은 결과를 냅니다. 최적의 교정 결과를 위해 '드문 채우기 방향'과 '꽉찬 채우기 방향'을 모두 0으로 설정하는 것이 좋습니다."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "교정 제안"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "이 교정 모델은 특정 채우기 설정에서 가장 좋은 결과를 냅니다.\n최적의 교정 결과를 위해 다음과 같이 설정하는 것이 좋습니다:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- 드문 채우기 방향: %1% 도"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- 꽉찬 채우기 방향: %1% 도"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- 하단 표면에 단일 벽 생성: 활성화"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- 하단 표면에 단일 벽 생성: 비활성화"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Cosmyx 교정 수정자 추가"
+    }
+  ],
+  "lt": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D modeliai"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibravimo modeliai (dvi galvutės)"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibravimo modeliai (viena galvutė)"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Naudingi Cosmyx modeliai"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Dviejų spalvų kubas"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx kubas"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Diržų įtempimo patikra"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Ritės laikiklis"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Taip - Šiuos nustatymus pakeisti automatiškai\nNe   - Šių nustatymų man nekeisti"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Šis kalibravimo modelis geriausiai veikia, kai užpildo kryptys nustatytos į 0 laipsnių. Norint gauti optimalius kalibravimo rezultatus, rekomenduojama abi nuostatas „Reto užpildo kryptis“ ir „Vientiso užpildo kryptis“ nustatyti į 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibravimo pasiūlymas"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Šis kalibravimo modelis geriausiai veikia su tam tikrais užpildo nustatymais.\nNorint gauti optimalius kalibravimo rezultatus, rekomenduojama nustatyti:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Reto užpildo kryptis: %1% laipsnių"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Vientiso užpildo kryptis: %1% laipsnių"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Tik viena sienelė pirmajame sluoksnyje: įjungta"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Tik viena sienelė pirmajame sluoksnyje: išjungta"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Pridėti Cosmyx kalibravimo modifikatorius"
+    }
+  ],
+  "nb_NO": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D-modeller"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibreringsmodeller dobbelt hode"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibreringsmodeller enkelt hode"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Praktiske Cosmyx-modeller"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Tofarget kube"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx-kube"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Kontroll av reimstramming"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Spolholder"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Ja    - Endre disse innstillingene automatisk\nNei - Ikke endre disse innstillingene for meg"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Denne kalibreringsmodellen fungerer best med fyllretning satt til 0 grader. For best kalibreringsresultat anbefales det å sette både 'Retning for glissent fyll' og 'Retning for massivt fyll' til 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibreringsforslag"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Denne kalibreringsmodellen fungerer best med bestemte fyllinnstillinger.\nFor best kalibreringsresultat anbefales det å sette:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Retning for glissent fyll: %1% grader"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Retning for massivt fyll: %1% grader"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Bare én vegg på første lag: aktivert"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Bare én vegg på første lag: deaktivert"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Legg til Cosmyx-kalibreringsmodifikatorer"
+    }
+  ],
+  "nl": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D-modellen"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibratiemodellen dubbele kop"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibratiemodellen enkele kop"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Handige Cosmyx-modellen"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Tweekleurige kubus"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx-kubus"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Controle van de riemspanning"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Spoelhouder"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Ja   - Deze instellingen automatisch wijzigen\nNee  - Deze instellingen niet voor mij wijzigen"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Dit kalibratiemodel werkt het best met een vullingsrichting van 0 graden. Voor optimale kalibratieresultaten wordt aangeraden zowel 'Richting van de dunne vulling (infill)' als 'Richting van de solide vulling' op 0 in te stellen."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibratiesuggestie"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Dit kalibratiemodel werkt het best met specifieke vullingsinstellingen.\nVoor optimale kalibratieresultaten wordt aangeraden het volgende in te stellen:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Richting van de dunne vulling (infill): %1% graden"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Richting van de solide vulling: %1% graden"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Slechts één wand op de eerste laag: ingeschakeld"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Slechts één wand op de eerste laag: uitgeschakeld"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Cosmyx-kalibratieaanpassers toevoegen"
+    }
+  ],
+  "nl_BE": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D-modellen"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibratiemodellen dubbele printkop"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibratiemodellen enkele printkop"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Handige Cosmyx-modellen"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Tweekleurige kubus"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx-kubus"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Controle van de riemspanning"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Spoelhouder"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Ja   - Deze instellingen automatisch wijzigen\nNee - Deze instellingen niet voor mij wijzigen"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Dit kalibratiemodel werkt het best met een vullingsrichting van 0 graden. Voor een optimaal kalibratieresultaat is het aan te raden zowel 'Richting van de dunne vulling (infill)' als 'Richting van de solide vulling' op 0 in te stellen."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibratiesuggestie"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Dit kalibratiemodel werkt het best met specifieke vullingsinstellingen.\nVoor een optimaal kalibratieresultaat is het aan te raden om in te stellen:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Richting van de dunne vulling (infill): %1% graden"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Richting van de solide vulling: %1% graden"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Slechts één wand op de eerste laag: ingeschakeld"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Slechts één wand op de eerste laag: uitgeschakeld"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Cosmyx-kalibratieaanpassers toevoegen"
+    }
+  ],
+  "pl": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Modele 3D Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Modele kalibracyjne z dwiema głowicami"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Modele kalibracyjne z jedną głowicą"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Praktyczne modele Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Calage 2 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Calage 3 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Dwukolorowy sześcian"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Calage 1 Nova Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Sześcian Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Kontrola napięcia pasków"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Uchwyt na szpulę"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Tak - Zmień te ustawienia automatycznie\nNie - Nie zmieniaj tych ustawień za mnie"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Ten model kalibracyjny działa najlepiej, gdy kierunki wypełnienia są ustawione na 0 stopni. Aby uzyskać optymalne wyniki kalibracji, zaleca się ustawienie zarówno „Kierunek wzoru wypełnienia”, jak i „Kierunek wzoru pełnego wypełnienia” na 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Sugestia kalibracji"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Ten model kalibracyjny działa najlepiej z określonymi ustawieniami wypełnienia.\nAby uzyskać optymalne wyniki kalibracji, zaleca się ustawienie:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Kierunek wzoru wypełnienia: %1% stopni"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Kierunek wzoru pełnego wypełnienia: %1% stopni"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Tylko jedna ściana na pierwszej warstwie: włączone"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Tylko jedna ściana na pierwszej warstwie: wyłączone"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Dodaj modyfikatory kalibracji Cosmyx"
+    }
+  ],
+  "pt_BR": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Modelos 3D Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Modelos de calibração de cabeçote duplo"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Modelos de calibração de cabeçote único"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Modelos práticos Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Calage 2 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Calage 3 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Cubo bicolor"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Calage 1 Nova Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cubo Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Verificação da tensão das correias"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Suporte de bobina"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Sim - Alterar estas configurações automaticamente\nNão - Não alterar estas configurações para mim"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Este modelo de calibração funciona melhor com as direções de preenchimento definidas em 0 grau. Para obter resultados ideais, é recomendável definir tanto 'Direção do preenchimento esparso' quanto 'Direção do preenchimento sólido' como 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Sugestão de calibração"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Este modelo de calibração funciona melhor com configurações de preenchimento específicas.\nPara obter resultados ideais, é recomendável definir:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Direção do preenchimento esparso: %1% graus"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Direção do preenchimento sólido: %1% graus"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Parede única na primeira camada: ativado"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Parede única na primeira camada: desativado"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Adicionar modificadores de calibração Cosmyx"
+    }
+  ],
+  "pt_PT": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Modelos 3D Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Modelos de calibração de cabeça dupla"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Modelos de calibração de cabeça simples"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Modelos práticos Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Calage 2 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Calage 3 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Cubo bicolor"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Calage 1 Nova Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cubo Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Verificação da tensão das correias"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Suporte para bobina"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Sim - Alterar estas definições automaticamente\nNão - Não alterar estas definições por mim"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Este modelo de calibração funciona melhor com as direções de preenchimento definidas para 0 graus. Para obter resultados de calibração ideais, é aconselhável definir 'Direção do preenchimento esparso' e 'Direção do preenchimento sólido' para 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Sugestão de calibração"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Este modelo de calibração funciona melhor com definições de preenchimento específicas.\nPara obter resultados de calibração ideais, é aconselhável definir:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Direção do preenchimento esparso: %1% graus"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Direção do preenchimento sólido: %1% graus"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Parede única na primeira camada: ativada"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Parede única na primeira camada: desativada"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Adicionar modificadores de calibração Cosmyx"
+    }
+  ],
+  "ru": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "3D-модели Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Калибровочные модели для двух печатающих головок"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Калибровочные модели для одной печатающей головки"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Полезные модели Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Двухцветный куб"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Куб Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Контроль натяжения ремней"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Держатель катушки"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Да - Изменить эти настройки автоматически\nНет - Не изменять эти настройки"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Эта калибровочная модель лучше всего работает при угле шаблона заполнения 0 градусов. Для оптимального результата калибровки рекомендуется установить для параметров «Угол шаблона заполнения» и «Угол шаблона сплошного заполнения» значение 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Рекомендация по калибровке"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Эта калибровочная модель лучше всего работает с определёнными настройками заполнения.\nДля оптимального результата калибровки рекомендуется установить:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Угол шаблона заполнения: %1% градусов"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Угол шаблона сплошного заполнения: %1% градусов"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Только один периметр на первом слое: включено"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Только один периметр на первом слое: отключено"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Добавить калибровочные модификаторы Cosmyx"
+    }
+  ],
+  "sv": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "3D-modeller från Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibreringsmodeller dubbelhuvud"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibreringsmodeller enkelhuvud"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Praktiska modeller från Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Tvåfärgad kub"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx-kub"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Kontroll av remspänning"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Spolhållare"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Ja - Ändra dessa inställningar automatiskt\nNej - Ändra inte dessa inställningar åt mig"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Den här kalibreringsmodellen fungerar bäst med ifyllnadsriktningar inställda på 0 grader. För bästa kalibreringsresultat rekommenderas att du ställer in både 'Riktning för sparsam ifyllnad' och 'Riktning för solid ifyllnad' på 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibreringsförslag"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Den här kalibreringsmodellen fungerar bäst med specifika ifyllnadsinställningar.\nFör bästa kalibreringsresultat rekommenderas att du ställer in:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Riktning för sparsam ifyllnad: %1% grader"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Riktning för solid ifyllnad: %1% grader"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Endast en vägg på första lagret: aktiverat"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Endast en vägg på första lagret: avstängt"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Lägg till Cosmyx kalibreringsmodifierare"
+    }
+  ],
+  "th": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "โมเดล 3D ของ Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "โมเดลการปรับเทียบ หัวคู่"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "โมเดลการปรับเทียบ หัวเดี่ยว"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "โมเดลอำนวยความสะดวกของ Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "คิวบ์สองสี"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "คิวบ์ Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "ตรวจสอบความตึงสายพาน"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "ที่ใส่ม้วนเส้นพลาสติก"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "ใช่ - เปลี่ยนการตั้งค่าเหล่านี้โดยอัตโนมัติ\nไม่ - ไม่ต้องเปลี่ยนการตั้งค่าเหล่านี้ให้ฉัน"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "โมเดลการปรับเทียบนี้ให้ผลดีที่สุดเมื่อตั้งทิศทางไส้ในเป็น 0 องศา เพื่อให้ได้ผลการปรับเทียบที่ดีที่สุด แนะนำให้ตั้งทั้ง 'ทิศทางไส้ในแบบโปร่ง' และ 'ทิศทางไส้ในแบบทึบ' เป็น 0"
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "คำแนะนำการปรับเทียบ"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "โมเดลการปรับเทียบนี้ให้ผลดีที่สุดเมื่อใช้การตั้งค่าไส้ในเฉพาะ\nเพื่อให้ได้ผลการปรับเทียบที่ดีที่สุด แนะนำให้ตั้งค่าดังนี้:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- ทิศทางไส้ในแบบโปร่ง: %1% องศา"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- ทิศทางไส้ในแบบทึบ: %1% องศา"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- มีเพียงผนังเดียวในเลเยอร์แรก: เปิดใช้"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- มีเพียงผนังเดียวในเลเยอร์แรก: ปิดใช้"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "เพิ่มตัวแก้ไขการปรับเทียบของ Cosmyx"
+    }
+  ],
+  "tr": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D Modelleri"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Kalibrasyon Modelleri Çift Kafa"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Kalibrasyon Modelleri Tek Kafa"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Cosmyx Pratik Modeller"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "İki renkli küp"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx Küp"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Kayış gerginliği kontrolü"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Makara tutucu"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Evet - Bu ayarları otomatik olarak değiştir\nHayır - Bu ayarları benim için değiştirme"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Bu kalibrasyon modeli, dolgu yönleri 0 derece olarak ayarlandığında en iyi sonucu verir. En iyi kalibrasyon sonuçları için hem 'Seyrek dolgu yönü' hem de 'Katı dolgu yönü' ayarlarını 0 olarak belirlemeniz önerilir."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Kalibrasyon Önerisi"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Bu kalibrasyon modeli, belirli dolgu ayarlarıyla en iyi sonucu verir.\nEn iyi kalibrasyon sonuçları için şunları ayarlamanız önerilir:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Seyrek dolgu yönü: %1% derece"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Katı dolgu yönü: %1% derece"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- İlk katmanda yalnızca bir duvar: etkin"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- İlk katmanda yalnızca bir duvar: devre dışı"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Cosmyx kalibrasyon değiştiricilerini ekle"
+    }
+  ],
+  "uk": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "3D-моделі Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Моделі калібрування, дві головки"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Моделі калібрування, одна головка"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Практичні моделі Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Calage 2 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Calage 3 SNDT Cosmyx"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Двокольоровий куб"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Calage 1 Nova Cosmyx"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Куб Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Перевірка натягу ременів"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Тримач котушки"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Так - Змінити ці налаштування автоматично\nНі  - Не змінювати ці налаштування"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Ця модель калібрування найкраще працює, коли напрямок заповнення встановлено на 0 градусів. Для оптимального результату калібрування радимо встановити для параметрів 'Напрямок часткового заповнення' і 'Напрямок суцільного заповнення' значення 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Рекомендація щодо калібрування"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Ця модель калібрування найкраще працює з певними налаштуваннями заповнення.\nДля оптимального результату калібрування радимо встановити:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Напрямок часткового заповнення: %1% градусів"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Напрямок суцільного заповнення: %1% градусів"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Тільки одна стінка на першому шарі: увімкнено"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Тільки одна стінка на першому шарі: вимкнено"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Додати модифікатори калібрування Cosmyx"
+    }
+  ],
+  "vi": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Mô hình 3D Cosmyx"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "Mô hình hiệu chỉnh hai đầu in"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "Mô hình hiệu chỉnh một đầu in"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Mô hình tiện ích Cosmyx"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "Khối lập phương hai màu"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Khối lập phương Cosmyx"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "Kiểm tra độ căng dây đai"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "Giá đỡ cuộn filament"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "Có  - Tự động thay đổi các cài đặt này\nKhông - Không thay đổi các cài đặt này cho tôi"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "Mô hình hiệu chỉnh này cho kết quả tốt nhất khi hướng infill đặt ở 0 độ. Để hiệu chỉnh tối ưu, nên đặt cả 'Hướng infill thưa' và 'Hướng infill đặc' về 0."
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "Gợi ý hiệu chỉnh"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "Mô hình hiệu chỉnh này cho kết quả tốt nhất với một số cài đặt infill cụ thể.\nĐể hiệu chỉnh tối ưu, nên đặt:"
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- Hướng infill thưa: %1% độ"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- Hướng infill đặc: %1% độ"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- Chỉ một thành trên lớp đầu tiên: bật"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- Chỉ một thành trên lớp đầu tiên: tắt"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "Thêm modifier hiệu chỉnh Cosmyx"
+    }
+  ],
+  "zh_CN": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D 模型"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "双喷头校准模型"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "单喷头校准模型"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Cosmyx 实用模型"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "双色立方体"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx 立方体"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "皮带张力检测"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "线轴支架"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "是 - 自动修改这些设置\n否 - 不要为我修改这些设置"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "此校准模型在填充方向设为 0 度时效果最佳。为获得最佳校准结果，建议将'稀疏填充方向'和'实心填充方向'都设为 0。"
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "校准建议"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "此校准模型在使用特定填充设置时效果最佳。\n为获得最佳校准结果，建议设置："
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- 稀疏填充方向：%1% 度"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- 实心填充方向：%1% 度"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- 首层仅单层墙：已启用"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- 首层仅单层墙：已禁用"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "添加 Cosmyx 校准修改器"
+    }
+  ],
+  "zh_HK": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D 模型"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "校正模型（雙噴頭）"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "校正模型（單噴頭）"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Cosmyx 實用模型"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "雙色立方體"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx 立方體"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "皮帶張力檢測"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "線卷架"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "是 - 自動更改這些設定\n否 - 不要為我更改這些設定"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "此校正模型在填充方向設為 0 度時效果最佳。為取得最理想的校正結果，建議將「稀疏填充方向」和「實心填充方向」都設為 0。"
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "校正建議"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "此校正模型在特定填充設定下效果最佳。\n為取得最理想的校正結果，建議設定："
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- 稀疏填充方向：%1% 度"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- 實心填充方向：%1% 度"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- 首層僅單層牆：啟用"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- 首層僅單層牆：停用"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "新增 Cosmyx 校正修改器"
+    }
+  ],
+  "zh_TW": [
+    {
+      "msgid": "Cosmyx 3D Models",
+      "msgstr": "Cosmyx 3D 模型"
+    },
+    {
+      "msgid": "Calibration Models Dual Head",
+      "msgstr": "雙頭校正模型"
+    },
+    {
+      "msgid": "Calibration Models Single Head",
+      "msgstr": "單頭校正模型"
+    },
+    {
+      "msgid": "Cosmyx Handy Models",
+      "msgstr": "Cosmyx 實用模型"
+    },
+    {
+      "msgid": "Calage 1 SNDT",
+      "msgstr": "Calage 1 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 2 SNDT",
+      "msgstr": "Cosmyx Calage 2 SNDT"
+    },
+    {
+      "msgid": "Cosmyx Calage 3 SNDT",
+      "msgstr": "Cosmyx Calage 3 SNDT"
+    },
+    {
+      "msgid": "Cube Bicolore",
+      "msgstr": "雙色立方體"
+    },
+    {
+      "msgid": "Cosmyx Calage 1 Nova",
+      "msgstr": "Cosmyx Calage 1 Nova"
+    },
+    {
+      "msgid": "Cosmyx Cube",
+      "msgstr": "Cosmyx 立方體"
+    },
+    {
+      "msgid": "Control Tension Belt",
+      "msgstr": "皮帶張力檢測"
+    },
+    {
+      "msgid": "Support Bobine",
+      "msgstr": "線材盤支架"
+    },
+    {
+      "msgid": "Yes - Change these settings automatically\nNo  - Do not change these settings for me",
+      "msgstr": "是 - 自動變更這些設定\n否 - 不要為我變更這些設定"
+    },
+    {
+      "msgid": "This calibration model works best with infill directions set to 0 degrees. For optimal calibration results, it is advisable to set both 'Sparse infill direction' and 'Solid infill direction' to 0.",
+      "msgstr": "此校正模型在填充方向設為 0 度時效果最佳。為獲得最佳校正結果，建議將「稀疏填充方向」與「實心填充方向」都設為 0。"
+    },
+    {
+      "msgid": "Calibration Suggestion",
+      "msgstr": "校正建議"
+    },
+    {
+      "msgid": "This calibration model works best with specific infill settings.\nFor optimal calibration results, it is advisable to set:",
+      "msgstr": "此校正模型在特定填充設定下效果最佳。\n為獲得最佳校正結果，建議設定："
+    },
+    {
+      "msgid": "- Sparse infill direction: %1% degrees",
+      "msgstr": "- 稀疏填充方向：%1% 度"
+    },
+    {
+      "msgid": "- Solid infill direction: %1% degrees",
+      "msgstr": "- 實心填充方向：%1% 度"
+    },
+    {
+      "msgid": "- Only one wall on first layer: enabled",
+      "msgstr": "- 首層僅單層牆：啟用"
+    },
+    {
+      "msgid": "- Only one wall on first layer: disabled",
+      "msgstr": "- 首層僅單層牆：停用"
+    },
+    {
+      "msgid": "Add Cosmyx calibration modifiers",
+      "msgstr": "新增 Cosmyx 校正修改器"
+    }
+  ]
+}

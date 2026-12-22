@@ -88,6 +88,8 @@ src/slic3r/GUI/GUI_App.cpp
 src/slic3r/GUI/GUI_AuxiliaryList.cpp
 src/slic3r/GUI/GUI_Init.cpp
 src/slic3r/GUI/GUI_Factories.cpp
+src/slic3r/GUI/Cosmyx/CosmyxModels.hpp
+src/slic3r/GUI/Cosmyx/CosmyxModelsMenu.hpp
 src/slic3r/GUI/GUI_ObjectList.cpp
 src/slic3r/GUI/GUI_ObjectSettings.cpp
 src/slic3r/GUI/GUI_ObjectLayers.cpp
