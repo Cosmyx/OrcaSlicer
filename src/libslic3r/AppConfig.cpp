@@ -116,6 +116,7 @@ bool AppConfig::get_stealth_mode()
 
 bool AppConfig::get_hide_login_side_panel()
 {
+    return true; // Cosmyx: login side panel hidden while the cloud is in development
     return get_bool("hide_login_side_panel");
 }
 

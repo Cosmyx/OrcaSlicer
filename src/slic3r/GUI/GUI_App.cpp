@@ -14,6 +14,7 @@
 #include "HMS.hpp"
 #include "PresetBundleDialog.hpp"
 #include "WebUserLoginDialog.hpp"
+#include "Cosmyx/CloudInDevelopment.hpp" // Cosmyx
 #include "WebViewDialog.hpp"
 #include "slic3r/Utils/BBLCloudServiceAgent.hpp"
 #include "slic3r/Utils/CloudDeleteQueue.hpp"
@@ -5138,6 +5139,7 @@ void GUI_App::ShowUserLogin(bool show, const std::string& provider)
 {
     // Show user Login Dialog for specified cloud
     if (show) {
+        if (Cosmyx::show_cloud_in_development()) return; // Cosmyx: cloud login in development
         try {
             delete login_dlg;
             auto cloud_agent = m_agent->get_cloud_agent(provider);
@@ -5556,6 +5558,7 @@ std::string GUI_App::handle_web_request(std::string cmd)
                 "homepage_orca_login_or_register",
                 "homepage_bambu_login_or_register",
             };
+            if (stealth_blocked_login_commands.count(command_str) && Cosmyx::show_cloud_in_development(true)) return ""; // Cosmyx: cloud login in development
             if (app_config->get_stealth_mode() && stealth_blocked_info_commands.count(command_str)) {
                 CallAfter([] {
                     if (WebViewPanel* home = WebViewPanel::if_built())
@@ -5806,6 +5809,7 @@ std::string GUI_App::handle_web_request(std::string cmd)
 
 void GUI_App::open_orca_cloud(const std::string& next)
 {
+    if (Cosmyx::block_cloud_pane()) return; // Cosmyx: cloud pane in development
     // Remembered so a login while the pane is open re-seeds the same page rather than the default.
     m_cloud_open_path = next;
     // Deferred: set_cloud_mode() may create the second native webview, so this must not run inside
