@@ -337,7 +337,7 @@ TEST_CASE("Signing in releases the pre-wizard stealth default", "[AppConfig]") {
     CHECK(config.get_stealth_mode());
 
     config.set_cloud_logged_in(true);
-    CHECK_FALSE(config.get_stealth_mode());
+    CHECK(config.get_stealth_mode()); // Cosmyx: stealth mode stays forced on after sign-in
 }
 
 TEST_CASE("The Stealth mode setting stays on after sign-in", "[AppConfig]") {
