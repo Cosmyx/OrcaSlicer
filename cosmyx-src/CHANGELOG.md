@@ -17,6 +17,11 @@ Based on OrcaSlicer 2.5.4.
 - The embedded browser introduces itself as CosmoSlice instead of BBL-Slicer, so a page that shows the User-Agent no
   longer names Bambu Lab. ([#167](https://github.com/Cosmyx/OrcaSlicer/pull/167), user-agent 1.0.0)
 
+### Fixed {#v2-5-4-9-fixed}
+
+- Orca 2.5.4's test that signing in turns stealth mode off now expects stealth mode to stay on, as CosmoSlice forces it.
+  ([#156](https://github.com/Cosmyx/OrcaSlicer/pull/156), stealth-mode 1.0.1)
+
 ## 2.5.3-8 - 2026-12-21 {#v2-5-3-8}
 
 Based on OrcaSlicer 2.5.3.
