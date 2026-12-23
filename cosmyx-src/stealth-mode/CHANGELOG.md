@@ -8,6 +8,15 @@ Each version names the CosmoSlice release it ships in.
 How it is built: one-line hand edits of Orca files marked `Cosmyx`, no build step; the guide policy is in
 `src/slic3r/GUI/Cosmyx/GuidePolicy.hpp` and the Catch2 tests are in `cosmyx-src/stealth-mode/tests/`.
 
+## 1.0.1 - 2026-12-23 {#v1-0-1}
+
+For CosmoSlice 2.5.4-9.
+
+### Fixed {#v1-0-1-fixed}
+
+- Orca 2.5.4's test that signing in turns stealth mode off now expects stealth mode to stay on, as CosmoSlice forces
+  it.
+
 ## 1.0.0 - 2026-12-15 {#v1-0-0}
 
 For CosmoSlice 2.5.3-8.
